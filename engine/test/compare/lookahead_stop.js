@@ -178,5 +178,45 @@ for (const src of [
   "(a, ".repeat(50) + "b c" + ")".repeat(50) + " => 1",
   "(a, ".repeat(50) + "b c" + ")".repeat(50),
   "(a, ".repeat(25) + "(b) => c, d e" + ")".repeat(25) + " => 1",
+  // the first token of the bracket as the lexer reads it: escapes in
+  // names, HTML comments in a script, and line comments that a line or
+  // paragraph separator ends
+  "var f = (function\\u0061) => 1; f()",
+  "var f = (function\\u0061) => 1; const z;",
+  "var f = (\\u0066unction) => 1; f()",
+  "var f = (\\u0061, b) => a + b; f(1, 2)",
+  "var f = (a\\u0062) => ab; f(7)",
+  "var f = (\\u{61}) => a; f(9)",
+  "var f = (ä) => ä; f(8)",
+  "var f = (\n--> comment\nx) => 1; f()",
+  "var f = (\n--> comment\nx) => 1; const z;",
+  "var f = (\n<!-- comment\nx) => 1; f()",
+  "var f = (<!-- comment\nx) => 1; f()",
+  "var y = 2; var x = (y-->0); x",
+  "var x = (-->0); x",
+  "var f = (// x) => 1\n+0; f()",
+  "var f = (// x) => 1\n+0; f()",
+  "var f = (// x) => 1\n; const z;",
+  "var f = (/* */x) => 1; f()",
+  "var f = (/*   */ x) => 1; f()",
+  "var f = (// c\n x) => 1; f()",
+  "var f = (/* c */ x, y) => x; f(2)",
+  "var a; [/* */a] = [3]; a",
+  "var a; ({/* c */a} = {a: 4}); a",
+  "var a; ({\\u0061} = {a: 5}); a",
+  "var a; [\n--> c\na] = [6]; a",
+  "var a; [// a] = [6]; a",
+  "(// 0);".repeat(30) + "1",
+  "(/* */0);".repeat(30) + "1",
+  "(0,".repeat(30) + ";",
+  "(a,".repeat(30) + ";",
+  // an error inside a function or a class inside a bracket the parse
+  // goes back to
+  "(function(){ return {x:1, y:(0 + )} }) => 0",
+  "(class { a = {x: (0 + )} }) => 0",
+  "(class A { m() { return (0 + ) } }) => 0",
+  "(class { a = (0 + ) }, b) => 0",
+  "[0 + (class { a = (0 + ) })] = 0",
+  "({a: 0 + (class { b = {c: (0 + )} })} = 0)",
 ]) run(src)
 out.join("\n")

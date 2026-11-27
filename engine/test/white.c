@@ -146,6 +146,14 @@ static unsigned long white_module_steps;
    (js_parse_skip_parens_token) */
 static unsigned long white_skip_tokens;
 #define JS_SKIP_TOKEN() (white_skip_tokens++)
+/* JS_SKIP_READ adds up the bytes the lookahead lexes (spaces and comments
+   too) */
+static unsigned long white_skip_bytes;
+#define JS_SKIP_READ(n) (white_skip_bytes += (n))
+/* JS_STOP_STATE counts the checks of the function of a bracket where the
+   parse goes back to it after an error, and the ones that fail */
+static unsigned long white_stop_checks, white_stop_bad;
+#define JS_STOP_STATE(same) (white_stop_checks++, white_stop_bad += !(same))
 
 /* JS_PAREN_GROW keeps the size the table of the answers of the lookahead
    (JSParenCache) last grew to. JS_PAREN_WORK counts the rest of the work
@@ -3436,6 +3444,23 @@ void white_bc_stop_set(int on)
 unsigned long white_ident_copies_read(void)
 {
     return white_ident_copies;
+}
+
+unsigned long white_skip_bytes_read(void)
+{
+    return white_skip_bytes;
+}
+
+/* the checks of JS_STOP_STATE since the last call, and in *bad the ones
+   that failed */
+unsigned long white_stop_state_take(unsigned long *bad)
+{
+    unsigned long n = white_stop_checks;
+
+    *bad = white_stop_bad;
+    white_stop_checks = 0;
+    white_stop_bad = 0;
+    return n;
 }
 
 /* the size the table of the answers of the lookahead last grew to

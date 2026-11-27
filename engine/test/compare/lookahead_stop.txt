@@ -141,3 +141,38 @@
 "(a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, b c)))))))))))))))))))))))))))))))))))))))))))))))))) => 1" -> SyntaxError missing formal parameter | at <input>:1:5
 "(a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, b c))))))))))))))))))))))))))))))))))))))))))))))))))" -> SyntaxError expecting ')' | at <input>:1:203
 "(a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (b) => c, d e))))))))))))))))))))))))) => 1" -> SyntaxError missing formal parameter | at <input>:1:5
+"var f = (function\\u0061) => 1; f()" -> 1
+"var f = (function\\u0061) => 1; const z;" -> SyntaxError missing initializer for const variable | at <input>:1:39
+"var f = (\\u0066unction) => 1; f()" -> SyntaxError 'function' is a reserved identifier | at <input>:1:10
+"var f = (\\u0061, b) => a + b; f(1, 2)" -> 3
+"var f = (a\\u0062) => ab; f(7)" -> 7
+"var f = (\\u{61}) => a; f(9)" -> 9
+"var f = (ä) => ä; f(8)" -> 8
+"var f = (\n--> comment\nx) => 1; f()" -> 1
+"var f = (\n--> comment\nx) => 1; const z;" -> SyntaxError missing initializer for const variable | at <input>:3:17
+"var f = (\n<!-- comment\nx) => 1; f()" -> 1
+"var f = (<!-- comment\nx) => 1; f()" -> 1
+"var y = 2; var x = (y-->0); x" -> true
+"var x = (-->0); x" -> SyntaxError unexpected token in expression: '>' | at <input>:1:12
+"var f = (// x) => 1\n+0; f()" -> 1
+"var f = (// x) => 1\n+0; f()" -> 1
+"var f = (// x) => 1\n; const z;" -> SyntaxError missing initializer for const variable | at <input>:2:10
+"var f = (/* */x) => 1; f()" -> 1
+"var f = (/*   */ x) => 1; f()" -> 1
+"var f = (// c\n x) => 1; f()" -> 1
+"var f = (/* c */ x, y) => x; f(2)" -> 2
+"var a; [/* */a] = [3]; a" -> 3
+"var a; ({/* c */a} = {a: 4}); a" -> 4
+"var a; ({\\u0061} = {a: 5}); a" -> 5
+"var a; [\n--> c\na] = [6]; a" -> 6
+"var a; [// a] = [6]; a" -> 6
+"(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);(// 0);1" -> 1
+"(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);(/* */0);1" -> 1
+"(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,(0,;" -> SyntaxError unexpected token in expression: ';' | at <input>:1:91
+"(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,(a,;" -> SyntaxError unexpected token in expression: ';' | at <input>:1:91
+"(function(){ return {x:1, y:(0 + )} }) => 0" -> SyntaxError missing formal parameter | at <input>:1:2
+"(class { a = {x: (0 + )} }) => 0" -> SyntaxError missing formal parameter | at <input>:1:2
+"(class A { m() { return (0 + ) } }) => 0" -> SyntaxError missing formal parameter | at <input>:1:2
+"(class { a = (0 + ) }, b) => 0" -> SyntaxError missing formal parameter | at <input>:1:2
+"[0 + (class { a = (0 + ) })] = 0" -> SyntaxError invalid destructuring target | at <input>:1:4
+"({a: 0 + (class { b = {c: (0 + )} })} = 0)" -> SyntaxError invalid destructuring target | at <input>:1:8

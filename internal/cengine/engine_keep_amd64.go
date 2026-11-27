@@ -1012,6 +1012,7 @@ var goasmKeep = []any{
 	js_own_key_kinds,
 	js_own_keys_next,
 	js_own_keys_scan,
+	js_paren_put,
 	js_parseFloat,
 	js_parseInt,
 	js_parse_assign_expr,

@@ -1049,6 +1049,7 @@ func js_object_valueOf(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintpt
 func js_own_key_kinds(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)
 func js_own_keys_next(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)
 func js_own_keys_scan(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr)
+func js_paren_put(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr)
 func js_parseFloat(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr)
 func js_parseInt(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr)
 func js_parse_assign_expr(a0 uintptr, a1 uintptr)
