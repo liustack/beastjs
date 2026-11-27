@@ -5626,6 +5626,103 @@ static void test_pass_room_refused_stopped(void)
     CHECK(refused == 3, "%d rooms of passes refused", refused);
 }
 
+/* The lookahead from a "(" where an arrow function may start, and from a
+   "{" or "[" where a destructuring assignment may, stops at the first token
+   right inside the bracket that no parameter list or assignment pattern can
+   hold (js_parse_skip_parens_token): a function or a number after the "(",
+   a "||" or a call after a name, a method, a number or a call as the value
+   of a property. For each shape, 40 lines whose bracket holds the body of a
+   function of 100 statements, the lookahead reads fewer tokens than a tenth
+   of the bytes, where it read the whole body before. The last shapes are a
+   parameter list and a pattern, which it reads to the end, and the bodies
+   of their functions, which it does not. */
+static void test_parens_lookahead_stops(void)
+{
+    static const struct {
+        const char *what, *head, *tail;
+    } shapes[] = {
+        { "a function in parentheses", "x = (function () {", "})();\n" },
+        { "an arrow function in parentheses", "x = (() => {", "})();\n" },
+        { "a sequence", "x = (0, function () {", "});\n" },
+        { "a logical expression", "x = (a || function () {", "});\n" },
+        { "a call in parentheses", "x = (f(function () {", "}));\n" },
+        { "an object with a method", "x = {m() {", "}};\n" },
+        { "an object with a number", "x = {a: 1, m: function () {", "}};\n" },
+        { "an object with a call", "x = {a: f(), m: function () {", "}};\n" },
+        { "an array of numbers", "x = [1, function () {", "}];\n" },
+        { "an array with an operator", "x = [a + b, function () {", "}];\n" },
+        { "an arrow function", "x = (a, b = 1, ...c) => {", "};\n" },
+        { "a destructuring assignment", "[a, {b: c.d}] = f(function () {", "});\n" },
+    };
+    int i, k, n;
+
+    for (i = 0; i < (int)countof(shapes); i++) {
+        VM v = vm_new();
+        size_t len = 0, cap = 40 * (strlen(shapes[i].head) + strlen(shapes[i].tail) + 100 * 12) + 1;
+        char *src = malloc(cap);
+        unsigned long read;
+        JSValue r;
+
+        for (k = 0; k < 40; k++) {
+            len += sprintf(src + len, "%s", shapes[i].head);
+            for (n = 0; n < 100; n++)
+                len += sprintf(src + len, "a = a + 1; ");
+            len += sprintf(src + len, "%s", shapes[i].tail);
+        }
+        read = white_skip_tokens_read();
+        r = JS_Eval(v.ctx, src, len, "stops.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+        read = white_skip_tokens_read() - read;
+        CHECK(!JS_IsException(r), "%s: does not compile", shapes[i].what);
+        if (JS_IsException(r))
+            free(exception_text(v.ctx));
+        JS_FreeValue(v.ctx, r);
+        CHECK(read * 10 < len, "%s: the lookahead read %lu tokens for %zu bytes", shapes[i].what, read, len);
+        printf("unit-white: test_parens_lookahead_stops: %s: %lu tokens read for %zu bytes\n", shapes[i].what, read, len);
+        free(src);
+        vm_free(&v);
+    }
+}
+
+/* A syntax error inside brackets the lookahead stopped in, nested 300 deep
+   around the body of a function of 2000 statements: the whole lookahead
+   that finds the error the parse gave before runs from the outermost of
+   them and answers the ones inside from its table
+   (js_parse_cond_expr_stopped), so it reads the body once and not once per
+   bracket around it. */
+static void test_parens_lookahead_stops_error(void)
+{
+    VM v = vm_new();
+    size_t len = 0;
+    char *src = malloc(300 * 5 + 64 + 2000 * 12);
+    unsigned long read;
+    char *text;
+    JSValue r;
+    int k;
+
+    for (k = 0; k < 300; k++)
+        len += sprintf(src + len, "(a, ");
+    len += sprintf(src + len, "function () {");
+    for (k = 0; k < 2000; k++)
+        len += sprintf(src + len, "a = a + 1; ");
+    len += sprintf(src + len, "x y }");
+    for (k = 0; k < 300; k++)
+        len += sprintf(src + len, ")");
+    read = white_skip_tokens_read();
+    r = JS_Eval(v.ctx, src, len, "stops.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+    read = white_skip_tokens_read() - read;
+    CHECK(JS_IsException(r), "the source compiles");
+    if (JS_IsException(r)) {
+        text = exception_text(v.ctx);
+        CHECK(strstr(text, "expecting ';'") != NULL, "the error is %s", text);
+        free(text);
+    }
+    JS_FreeValue(v.ctx, r);
+    CHECK(read < len, "the lookahead read %lu tokens for %zu bytes", read, len);
+    printf("unit-white: test_parens_lookahead_stops_error: %lu tokens read for %zu bytes\n", read, len);
+    free(src);
+    vm_free(&v);
+}
+
 /* The table of the answers of the lookahead (JSParenCache) grows for a new
    bracket only: an answer kept again from a bracket, under the mode of the
    function the parse has gone into, takes the place of the one before. The
@@ -5663,11 +5760,13 @@ static void test_parens_table_replace(void)
    a bracket, and the clearing of a new table and the copy of the old one
    into it when the table grows. Whether a string reads differently in
    strict mode is told by the lexer, not by a second scan of the string. The sources: a string of 131072 escapes, a comment of 200000
-   bytes after a bracket, and 140000 brackets, whose table grows to 524288
-   entries. The comment starts at 128 places 512 bytes apart, one of them
-   just after a multiple of JS_ROPE_STEP, where the look for a line feed
-   reads nearly JS_ROPE_STEP bytes before the table is made for the bracket:
-   the table reads the flag before it clears its entries. */
+   bytes after a bracket, and 140000 brackets in the default value of a
+   parameter, whose table grows to 524288 entries (the lookahead does not
+   read to its end a bracket that holds no parameters, js_scan_stop_next).
+   The comment starts at 128 places 512 bytes apart, one of them just after
+   a multiple of JS_ROPE_STEP, where the look for a line feed reads nearly
+   JS_ROPE_STEP bytes before the table is made for the bracket: the table
+   reads the flag before it clears its entries. */
 static void test_parens_work_gaps(void)
 {
     static const struct {
@@ -5678,7 +5777,7 @@ static void test_parens_work_gaps(void)
     } cases[] = {
         { "a string of escapes", "[\"", "\\n", "\"]", 131072, 0, 1 },
         { "a long comment", "((a)/*", "x", "*/, 1)", 200000, 200000, 128 },
-        { "many brackets", "(", "(0),", "0)", 140000, 262144, 1 },
+        { "many brackets", "(a = [", "(0),", "0]) => 0", 140000, 262144, 1 },
     };
     size_t i, len;
     int k, sh;
@@ -9563,18 +9662,19 @@ static void compile_one(int calls, size_t script, int fail, const char *want)
    fails in turn, and when it was one of the table (JS_PAREN_REFUSED), the
    compile works and its code gives what it gives with every call working.
    The sources take the table at its first allocation and, with 600
-   brackets, when it grows. */
+   brackets, when it grows: brackets in an array, which the lookahead from
+   the array reads to its end. */
 static void test_parens_alloc_refused(void)
 {
     char *many = malloc(16 + 8 * 600), *srcs[3];
     size_t i, len;
     int k;
 
-    len = sprintf(many, "var t = (");
+    len = sprintf(many, "var t = [");
     for (k = 0; k < 600; k++)
         len += sprintf(many + len, "(%d),", k);
-    sprintf(many + len, "0); t");
-    srcs[0] = "(0)";
+    sprintf(many + len, "0]; t");
+    srcs[0] = "[0]";
     srcs[1] = "((a) => ((b) => (c) => a + b + c))(1)(2)(3)";
     srcs[2] = many;
     for (i = 0; i < countof(srcs); i++) {
@@ -13051,6 +13151,8 @@ int main(int argc, char **argv)
     test_code_write_refused();
     test_pass_refused_before_error();
     test_pass_room_refused_stopped();
+    test_parens_lookahead_stops();
+    test_parens_lookahead_stops_error();
     test_parens_table_replace();
     test_parens_work_gaps();
     test_parens_alloc_refused();

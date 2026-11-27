@@ -1,0 +1,143 @@
+"((let) => let)(3)" -> 3
+"((async) => async)(4)" -> 4
+"((of) => of)(5)" -> 5
+"((yield) => yield)(6)" -> 6
+"((await) => await)(7)" -> 7
+"((static, get, set) => static + get + set)(1, 2, 3)" -> 6
+"((a, b = 1, ...c) => [a, b, c])(0, undefined, 2, 3)" -> [0,1,[2,3]]
+"(({a, b: [c] = [2], ...d}, [e, , g] = [5, 6, 7]) => [a, c, d, e, g])({a: 1, x: 4})" -> [1,2,{"x":4},5,7]
+"((a = (b, c) => b + c, {d = a(1, 2)} = {}) => d)()" -> 3
+"((a = /[)]/, b = `)${'('}`) => [a.source, b])()" -> ["[)]",")("]
+"((a = {m() { return 1 }, get g() { return 2 }, [k]: 3}) => [a.m(), a.g, a.a])()" -> [1,2,3]
+"((a,) => a)(8)" -> 8
+"(() => 9)()" -> 9
+"((...[a, b]) => a + b)(4, 5)" -> 9
+"(async (a, b = 1, ...c) => [a, b, c]) && 1" -> 1
+"(async () => 1) && 2" -> 2
+"(async function () {}) && 3" -> 3
+"(async) => 1" -> function
+"(function () { return 10 })()" -> 10
+"(() => 11)()" -> 11
+"((a) => a)(12)" -> 12
+"(0, f)().a" -> 1
+"(o.a || o.b)" -> 1
+"(o.a, o.b)" -> 2
+"(/[(]/.test(\"(\"))" -> true
+"(`${(1)}`)" -> "1"
+"(o)" -> {"a":1,"b":2,"c":3}
+"(o).b" -> 2
+"(this === undefined)" -> false
+"(typeof o)" -> "object"
+"(new C).x" -> 0
+"(-1)" -> -1
+"(!0)" -> true
+"(\"s\")" -> "s"
+"(class {}) && 13" -> 13
+"((o))" -> {"a":1,"b":2,"c":3}
+"(o.a) = 14" -> 14
+"var a, b, c, d; [a, b] = [1, 2]; [a, b]" -> [1,2]
+"var a; [(a)] = [3]; a" -> 3
+"var p = {}; ({a: p.x, b: p['y']} = o); [p.x, p.y]" -> [14,2]
+"var p = {}; [p.x, p[k], ...p.r] = [1, 2, 3]; p" -> {"x":1,"a":2,"r":[3]}
+"var a; ({a: (a)} = o); a" -> 14
+"var q = {x: {}}; ({a: f().x} = o); f().x" -> 14
+"var q = {}; ({a: 's'.length} = o); 's'.length" -> 1
+"var q; ({a: t`x`.y} = o); 1" -> 1
+"var q; ({a: /r/.lastIndex} = o); 2" -> 2
+"var q; ({a: new C().x} = o); 3" -> 3
+"var q = {m() { ({a: super.x} = o); return 4 }}; q.m()" -> 4
+"var q = {m() { ({a: this.x} = o); return this.x }}; q.m()" -> 14
+"var v, w, u; ({[k]: v, 'b': w, 1: u} = {a: 1, b: 2, 1: 3}); [v, w, u]" -> [1,2,3]
+"var v, w; ({a: v = 5, z: w = 6} = o); [v, w]" -> [14,6]
+"var v, w; ({a: {b: v} = {b: 7}, ...w} = o); [v, w]" -> [null,{"b":2,"c":3,"x":14}]
+"var v, w, x; [{a: [v, {c: w}]}, ...[x]] = [{a: [1, {c: 2}]}, 3]; [v, w, x]" -> [1,2,3]
+"var v, w; [v = 1, [w] = [2]] = []; [v, w]" -> [1,2]
+"var v; [, , v] = [1, 2, 3]; v" -> 3
+"var v; ({async: v} = {async: 8}); v" -> 8
+"var get, set; ({get, set} = {get: 1, set: 2}); get + set" -> 3
+"var v; ({if: v} = {if: 9}); v" -> 9
+"({get a() { return 1 }, set a(v) {}, [k + 1]: 2, async m() {}, *g() {}, async *h() {}}).a" -> 1
+"({a: 1, b: function () { return 2 }}).b()" -> 2
+"({a: f(), b: o.a + 1, c: o.a ? 1 : 2, d: () => 3}).b" -> 15
+"[1, 2, o.a + 1, f(), `x`, /y/, function () {}].length" -> 7
+"[{a: 1}, {b: 2}].length" -> 2
+"({a: 1}).a" -> 1
+"({'a': 1, 1: 2, [k]: 3}).a" -> 3
+"({...o}).c" -> 3
+"({a, b} = o, [a, b])" -> [14,2]
+"var s = 0; for ([a, b] of arr) s += a * b; s" -> 14
+"var s = 0; for ({0: a} of arr) s += a; s" -> 4
+"var s = 0; for (const {length = (1, 2)} of arr) s += length; s" -> 4
+"var s = []; for (var [x, y = (0, 9)] of [[1]]) s.push(x, y); s" -> [1,9]
+"(function () {}) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(a || b) => 1" -> SyntaxError expecting ',' | at <input>:1:4
+"(a, 1) => 1" -> SyntaxError missing formal parameter | at <input>:1:5
+"(...a, b) => 1" -> SyntaxError expecting ')' | at <input>:1:6
+"(a.b) => 1" -> SyntaxError expecting ',' | at <input>:1:3
+"(a)(b) => 1" -> SyntaxError expecting ';' | at <input>:1:8
+"(a).x => 1" -> SyntaxError expecting ';' | at <input>:1:7
+"(a, b)\n=> 1" -> SyntaxError unexpected token in expression: '=>' | at <input>:2:1
+"(this) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(1) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(\"s\") => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(`t`) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(!a) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"((a)) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(new C) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(a => b) => 1" -> SyntaxError expecting ',' | at <input>:1:4
+"(a + b) => 1" -> SyntaxError expecting ',' | at <input>:1:4
+"x = (a || b) => 1" -> SyntaxError expecting ',' | at <input>:1:8
+"f((a || b) => 1)" -> SyntaxError expecting ',' | at <input>:1:6
+"({a: 1} = x)" -> SyntaxError invalid destructuring target | at <input>:1:7
+"[1] = x" -> SyntaxError invalid destructuring target | at <input>:1:3
+"({a() {}} = x)" -> SyntaxError expecting ',' | at <input>:1:4
+"[a + b] = x" -> SyntaxError expecting ',' | at <input>:1:4
+"({get a() {}} = x)" -> SyntaxError expecting ',' | at <input>:1:7
+"({...a, b} = x)" -> SyntaxError assignment rest property must be last | at <input>:1:7
+"[...a, b] = x" -> SyntaxError rest element must be the last one | at <input>:1:6
+"({a: f()} = x)" -> SyntaxError invalid destructuring target | at <input>:1:9
+"({\"a\"} = x)" -> SyntaxError expecting ':' | at <input>:1:6
+"({a: b} = x) = y" -> SyntaxError invalid assignment left-hand side | at <input>:1:16
+"({a: this} = x)" -> SyntaxError invalid destructuring target | at <input>:1:10
+"({a: !b} = x)" -> SyntaxError unexpected token in expression: '!' | at <input>:1:6
+"({*g() {}} = x)" -> SyntaxError invalid property name | at <input>:1:3
+"({a: b + c, d: function () {}} = x)" -> SyntaxError expecting ',' | at <input>:1:8
+"[f(), g] = x" -> SyntaxError invalid destructuring target | at <input>:1:5
+"x = {m() {}} = y" -> SyntaxError expecting ',' | at <input>:1:7
+"(function () { a b }) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(function () { a b })" -> SyntaxError expecting ';' | at <input>:1:18
+"(a || ) => 1" -> SyntaxError expecting ',' | at <input>:1:4
+"(a || b) + ;" -> SyntaxError unexpected token in expression: ';' | at <input>:1:12
+"(a || b c)" -> SyntaxError expecting ')' | at <input>:1:9
+"(0, function () { return }" -> SyntaxError expecting ')' | at <input>:1:27
+"({a: 1, b: }) = x" -> SyntaxError unexpected token in expression: '}' | at <input>:1:12
+"({a: 1, b: }" -> SyntaxError unexpected token in expression: '}' | at <input>:1:12
+"[1, 2 3] = x" -> SyntaxError invalid destructuring target | at <input>:1:3
+"[1, function () { a b }] = x" -> SyntaxError invalid destructuring target | at <input>:1:3
+"({m() { a b }})" -> SyntaxError expecting ';' | at <input>:1:11
+"((a || b) => 1) => 2" -> SyntaxError missing formal parameter | at <input>:1:2
+"(0, (a || b) => 1)" -> SyntaxError expecting ',' | at <input>:1:8
+"(0, (a || b) => 1) => 2" -> SyntaxError missing formal parameter | at <input>:1:2
+"({a: 1, b: [1] = 2} = x)" -> SyntaxError invalid destructuring target | at <input>:1:7
+"({a: 1, b: {c: f()} = 2} = x)" -> SyntaxError invalid destructuring target | at <input>:1:7
+"((((function () {})))) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(class { x = (a || b) => 1 }) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(class { m() { a b } }) => 1" -> SyntaxError missing formal parameter | at <input>:1:2
+"(class { x = y z }) && 1" -> SyntaxError expecting ';' | at <input>:1:16
+"'use strict'; (a || b) => 1" -> SyntaxError expecting ',' | at <input>:1:18
+"'use strict'; ({a: 1} = x)" -> SyntaxError invalid destructuring target | at <input>:1:21
+"'use strict'; (function () { 'use strict'; with (o) {} }) => 1" -> SyntaxError missing formal parameter | at <input>:1:16
+"function* g() { (yield || a) => 1 }" -> SyntaxError missing formal parameter | at <input>:1:18
+"async function h() { (await || a) => 1 }" -> SyntaxError missing formal parameter | at <input>:1:23
+"async function h() { ({a: await b} = x) }" -> SyntaxError unexpected token in expression: 'await' | at <input>:1:27
+"(a, (b || c d), e f) => 1" -> SyntaxError missing formal parameter | at <input>:1:5
+"(a = (b || c d)) => 1" -> SyntaxError expecting ')' | at <input>:1:14
+"(a, (b, (c || d e)) => 1) => 2" -> SyntaxError missing formal parameter | at <input>:1:5
+"(a, (b, (c || d e)) => 1)" -> SyntaxError missing formal parameter | at <input>:1:9
+"({a: 1, b: (c || d e)} = x)" -> SyntaxError invalid destructuring target | at <input>:1:7
+"({a: 1, b: [f(), (c || d e)] = y} = x)" -> SyntaxError invalid destructuring target | at <input>:1:7
+"[f(), [g(), (h || i j)]] = x" -> SyntaxError invalid destructuring target | at <input>:1:5
+"[f(), [g(), (h || i j)] = y]" -> SyntaxError invalid destructuring target | at <input>:1:11
+"(a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, b c)))))))))))))))))))))))))))))))))))))))))))))))))) => 1" -> SyntaxError missing formal parameter | at <input>:1:5
+"(a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, b c))))))))))))))))))))))))))))))))))))))))))))))))))" -> SyntaxError expecting ')' | at <input>:1:203
+"(a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (a, (b) => c, d e))))))))))))))))))))))))) => 1" -> SyntaxError missing formal parameter | at <input>:1:5
