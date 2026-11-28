@@ -1667,7 +1667,7 @@ TEXT ·resolve_labels(SB), $272-24
 	QUAD $0x09c8818966000001
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+57837(SB), R14
+	LEAQ ·engine_rodata+57789(SB), R14
 	QUAD $0x0024a48b4cd58949
 	QUAD $0x8948cf894d000001
 	QUAD $0x894c000000f8248c
@@ -4125,7 +4125,7 @@ TEXT ·resolve_labels(SB), $272-24
 	QUAD $0x09c8818966000001
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+57837(SB), R14
+	LEAQ ·engine_rodata+57789(SB), R14
 	QUAD $0x0000010024a48b4c
 	QUAD $0x000000c024ac8b4c
 	QUAD $0xf8248c8948cf894d
@@ -6432,7 +6432,7 @@ TEXT ·check_polls(SB), $160-56
 	BYTE $0x74
 	BYTE $0x24
 	BYTE $0x70
-	LEAQ ·engine_rodata+56772(SB), AX
+	LEAQ ·engine_rodata+56724(SB), AX
 	QUAD $0x000327840fc13949
 	QUAD $0x017e850fc9854d00
 	QUAD $0xc48349ff89450000
@@ -7097,13 +7097,13 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x44
 	BYTE $0x24
 	BYTE $0x10
-	LEAQ ·engine_rodata+35704(SB), R14
+	LEAQ ·engine_rodata+35656(SB), R14
 	QUAD $0x00a824b48b482deb
 	QUAD $0xa0e902468d440000
 	QUAD $0xfffff9e0e9fffffb
 	QUAD $0x41000001808e8949
 	QUAD $0x0824548945243489
-	LEAQ ·engine_rodata+35503(SB), R14
+	LEAQ ·engine_rodata+35455(SB), R14
 	QUAD $0xe024a4894ce7894d
 	QUAD $0xc824a48b4c000000
 	QUAD $0xd824ac8b4c000000
@@ -7263,7 +7263,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x54
 	BYTE $0x24
 	BYTE $0x08
-	LEAQ ·engine_rodata+35533(SB), R14
+	LEAQ ·engine_rodata+35485(SB), R14
 	QUAD $0x8e8949fffffbc3e9
 	QUAD $0x24848b4800000180
 	QUAD $0x24048941000000d0
@@ -7272,7 +7272,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x54
 	BYTE $0x24
 	BYTE $0x08
-	LEAQ ·engine_rodata+35573(SB), R14
+	LEAQ ·engine_rodata+35525(SB), R14
 	QUAD $0x8e8949fffffb9fe9
 	QUAD $0x24848b4800000180
 	QUAD $0x24048941000000d0
@@ -7282,7 +7282,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x44
 	BYTE $0x24
 	BYTE $0x08
-	LEAQ ·engine_rodata+35604(SB), R14
+	LEAQ ·engine_rodata+35556(SB), R14
 	QUAD $0x7c8b41fffffb73e9
 	QUAD $0x00c024848b4c053b
 	QUAD $0x05c783c701440000
@@ -7317,7 +7317,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	QUAD $0x000000d024848b48
 	QUAD $0x247c894124048941
 	BYTE $0x08
-	LEAQ ·engine_rodata+35533(SB), R14
+	LEAQ ·engine_rodata+35485(SB), R14
 	QUAD $0x948b4cfffffa63e9
 	QUAD $0xd28545000000a024
 	QUAD $0xf63100000a48880f
@@ -7335,7 +7335,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x44
 	BYTE $0x24
 	BYTE $0x08
-	LEAQ ·engine_rodata+35533(SB), R14
+	LEAQ ·engine_rodata+35485(SB), R14
 	QUAD $0x4c8945fffff9fee9
 	QUAD $0x00fffff981411c24
 	QUAD $0x49fffff3cb8c0f00
@@ -7356,13 +7356,13 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x44
 	BYTE $0x24
 	BYTE $0x10
-	LEAQ ·engine_rodata+35665(SB), R14
+	LEAQ ·engine_rodata+35617(SB), R14
 	QUAD $0x8e8949fffff97ae9
 	QUAD $0x2404894100000180
 	QUAD $0x4489450824548945
 	BYTE $0x24
 	BYTE $0x10
-	LEAQ ·engine_rodata+35704(SB), R14
+	LEAQ ·engine_rodata+35656(SB), R14
 	QUAD $0x446349fffff959e9
 	QUAD $0x41030cb60f414424
 	QUAD $0x0824448941240c89
@@ -7374,7 +7374,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x83
 	BYTE $0xc4
 	BYTE $0x50
-	LEAQ ·engine_rodata+35604(SB), R14
+	LEAQ ·engine_rodata+35556(SB), R14
 	QUAD $0xfffff943e9cd894d
 	QUAD $0x000000e024a48b4c
 	QUAD $0x01708d3824448b41
@@ -7732,7 +7732,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x44
 	BYTE $0x24
 	BYTE $0x10
-	LEAQ ·engine_rodata+35665(SB), R14
+	LEAQ ·engine_rodata+35617(SB), R14
 	QUAD $0xf83941fffff05fe9
 	QUAD $0x048b00000837850f
 	QUAD $0xef65840fc83944b0
@@ -7751,7 +7751,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x89
 	BYTE $0x04
 	BYTE $0x24
-	LEAQ ·engine_rodata+35634(SB), R14
+	LEAQ ·engine_rodata+35586(SB), R14
 	QUAD $0x448d49ffffefebe9
 	QUAD $0x0088248489483024
 	QUAD $0x00302444c7490000
@@ -7788,7 +7788,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	BYTE $0x83
 	BYTE $0xc4
 	BYTE $0x50
-	LEAQ ·engine_rodata+35533(SB), R14
+	LEAQ ·engine_rodata+35485(SB), R14
 	QUAD $0x048941fffff5ebe9
 	QUAD $0x0000082444c74124
 	QUAD $0x00102444c7410000
@@ -7796,7 +7796,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	QUAD $0x8349000000e024a4
 	BYTE $0xc4
 	BYTE $0x50
-	LEAQ ·engine_rodata+35665(SB), R14
+	LEAQ ·engine_rodata+35617(SB), R14
 	QUAD $0x048941fffff5bae9
 	QUAD $0xffff082444c74124
 	QUAD $0x00102444c741ffff
@@ -7804,7 +7804,7 @@ TEXT ·compute_stack_size(SB), $240-32
 	QUAD $0x8349000000e024a4
 	BYTE $0xc4
 	BYTE $0x50
-	LEAQ ·engine_rodata+35704(SB), R14
+	LEAQ ·engine_rodata+35656(SB), R14
 	QUAD $0xf63145fffff589e9
 	QUAD $0xf63145ffffec7fe9
 	QUAD $0x9c894cffffed08e9
@@ -9534,7 +9534,7 @@ TEXT ·capture_by_value(SB), $416-24
 	QUAD $0x0003e0a78d4d0000
 	QUAD $0x00015824a4894c00
 	BYTE $0x00
-	LEAQ ·engine_rodata+57837(SB), R14
+	LEAQ ·engine_rodata+57789(SB), R14
 	QUAD $0x0000016024948948
 	QUAD $0x246c894c2424894c
 	QUAD $0x894c102474894c08
@@ -14321,7 +14321,7 @@ TEXT ·cbv_slot(SB), NOSPLIT|NOFRAME, $0-32
 	QUAD $0x0f0d7710f980c031
 	BYTE $0xb6
 	BYTE $0xc1
-	LEAQ ·engine_rodata+55980(SB), CX
+	LEAQ ·engine_rodata+55932(SB), CX
 	QUAD $0x0000017ee981048b
 	QUAD $0x050000000006c741
 	QUAD $0xb8078941ffffff3b
@@ -14918,7 +14918,7 @@ TEXT ·poll_scan(SB), $144-48
 	BYTE $0x04
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+56772(SB), AX
+	LEAQ ·engine_rodata+56724(SB), AX
 	QUAD $0x000001b8f078ff85
 	QUAD $0x602444c7f6314500
 	QUAD $0x6c2444c700000000
@@ -15067,7 +15067,7 @@ TEXT ·poll_scan(SB), $144-48
 	QUAD $0x247c83fffffbf1e9
 	BYTE $0x6c
 	BYTE $0x00
-	LEAQ ·engine_rodata+56772(SB), AX
+	LEAQ ·engine_rodata+56724(SB), AX
 	QUAD $0xc031fffffbdf880f
 	BYTE $0x83
 	BYTE $0x7c

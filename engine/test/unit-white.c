@@ -201,7 +201,6 @@ void white_bc_stop_set(int on);
 int64_t white_atom_refs_sum(JSRuntime *rt);
 void white_regexp_cache_drop(JSRuntime *rt);
 unsigned long white_skip_bytes_read(void);
-unsigned long white_stop_state_take(unsigned long *bad);
 unsigned long white_paren_size_take(void);
 unsigned long white_paren_work_take(unsigned long *total);
 int white_paren_refused_take(void);
@@ -5766,23 +5765,28 @@ static void test_parens_lookahead_first_token(void)
     }
 }
 
-/* 600 brackets that are never closed (300 objects with one inside each):
-   the lookahead from the first finds the end of the source and keeps
-   TOK_EOF as the answer of every bracket still open, so the source is read
-   once and not once for each bracket, with the error it had before. The
-   brackets of numbers stop the lookahead at their first token, and the
-   parse that fails in them reads from the outermost (js_parse_stop_decide). */
+/* 600 brackets that are never closed (300 objects with one inside each),
+   followed by a ";" or by a bracket that closes none of them: the
+   lookahead from the first stops at the end of the source or at that
+   bracket and keeps TOK_EOF as the answer of every bracket still open, so
+   the source is read once and not once for each bracket. The brackets of
+   numbers stop the lookahead at their first token. */
 static void test_parens_lookahead_unclosed(void)
 {
     static const struct {
-        const char *unit, *err;
+        const char *unit, *tail;
         int n;
     } units[] = {
-        { "(0,", "unexpected token in expression: ';'", 600 },
-        { "(a,", "unexpected token in expression: ';'", 600 },
-        { "[0,", "unexpected token in expression: ';'", 600 },
-        { "[a,", "unexpected token in expression: ';'", 600 },
-        { "{a: (0,", "unexpected token in expression: ';'", 300 },
+        { "(0,", ";", 600 },
+        { "(a,", ";", 600 },
+        { "[0,", ";", 600 },
+        { "[a,", ";", 600 },
+        { "{a: (0,", ";", 300 },
+        { "(0,", "]", 600 },
+        { "(a,", "]", 600 },
+        { "[a,", ")", 600 },
+        { "[a,", "}", 600 },
+        { "{a: (a,", "]", 300 },
     };
     int i, k;
 
@@ -5799,67 +5803,134 @@ static void test_parens_lookahead_unclosed(void)
             memcpy(src + len, units[i].unit, ulen);
             len += ulen;
         }
-        len += sprintf(src + len, ";");
+        len += sprintf(src + len, "%s", units[i].tail);
         read = white_skip_tokens_read();
         r = JS_Eval(v.ctx, src, len, "unclosed.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
         read = white_skip_tokens_read() - read;
-        CHECK(JS_IsException(r), "%s: the source compiles", units[i].unit);
+        CHECK(JS_IsException(r), "%s %s: the source compiles", units[i].unit, units[i].tail);
         if (JS_IsException(r)) {
             text = exception_text(v.ctx);
-            CHECK(strstr(text, units[i].err) != NULL, "%s: the error is %s", units[i].unit, text);
+            CHECK(strncmp(text, "SyntaxError: ", 13) == 0, "%s %s: the error is %s",
+                  units[i].unit, units[i].tail, text);
             free(text);
         }
         JS_FreeValue(v.ctx, r);
-        CHECK(read <= 4 * len, "%s: the lookahead read %lu tokens for %zu bytes",
-              units[i].unit, read, len);
-        printf("unit-white: test_parens_lookahead_unclosed: %s: %lu tokens read for %zu bytes\n",
-               units[i].unit, read, len);
+        CHECK(read <= 4 * len, "%s %s: the lookahead read %lu tokens for %zu bytes",
+              units[i].unit, units[i].tail, read, len);
+        printf("unit-white: test_parens_lookahead_unclosed: %s %s: %lu tokens read for %zu bytes\n",
+               units[i].unit, units[i].tail, read, len);
         free(src);
         vm_free(&v);
     }
 }
 
-/* An error in a function or a class inside a bracket the lookahead stopped
-   in, where the whole lookahead finds "=>" or "=": the parse goes back to
-   the bracket and parses it as parameters or a pattern, from the function
-   of the bracket as it was there (JS_STOP_STATE): the lookaheads that
-   decide it leave the function the error is in as it was, and the scopes a
-   class left open are closed. */
-static void test_parens_stop_state(void)
+/* Arrays nested 300 deep, each the object of a member assignment
+   ("[0,[0,0].x=1].x=1"): the lookahead from each stops at its first
+   comma, and the parse reads each once, as an expression, to the ".x = 1"
+   after it, with no lookahead from the bracket again. */
+static void test_parens_lookahead_member_assign(void)
 {
-    static const struct {
-        const char *src, *err;
-    } cases[] = {
-        { "(function(){ return {x:1, y:(0 + )} }) => 0", "missing formal parameter" },
-        { "(function(){ return {x:1, y:{z: (0 + )}} }) => 0", "missing formal parameter" },
-        { "(class { a = {x: (0 + )} }) => 0", "missing formal parameter" },
-        { "(class A { m() { return {x: (0 + )} } }) => 0", "missing formal parameter" },
-        { "(class { a = (0 + ) }, b) => 0", "missing formal parameter" },
-        { "[0 + (class { a = (0 + ) })] = 0", "invalid destructuring target" },
-        { "({a: 0 + (class { b = {c: (0 + )} })} = 0)", "invalid destructuring target" },
-        { "x = {a: 1, b: (0, function () { return {c: (0 + )} })} = 0", "invalid destructuring target" },
+    VM v = vm_new();
+    size_t len = 0;
+    char *src = malloc(300 * 8 + 16);
+    unsigned long read;
+    JSValue r;
+    int k;
+
+    for (k = 0; k < 300; k++)
+        len += sprintf(src + len, "[0,");
+    len += sprintf(src + len, "0");
+    for (k = 0; k < 300; k++)
+        len += sprintf(src + len, "].x=1");
+    read = white_skip_tokens_read();
+    r = JS_Eval(v.ctx, src, len, "member.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+    read = white_skip_tokens_read() - read;
+    CHECK(!JS_IsException(r), "the nested member assignments do not compile");
+    if (JS_IsException(r))
+        free(exception_text(v.ctx));
+    JS_FreeValue(v.ctx, r);
+    CHECK(read <= len, "the lookahead read %lu tokens for %zu bytes", read, len);
+    printf("unit-white: test_parens_lookahead_member_assign: %lu tokens read for %zu bytes\n", read, len);
+    free(src);
+    vm_free(&v);
+}
+
+/* Programs that are not valid, with a bracket the lookahead stops in and
+   "=>" or "=" after it: the parse of the expression is never undone, and
+   the program fails with a SyntaxError, also where the parse of the
+   expression runs into a limit of the parser (the depth of the C stack,
+   the number of locals) the parse of the parameters or of the pattern
+   never came to. */
+static void test_parens_stopped_errors(void)
+{
+    static const char *const cases[] = {
+        "(function(){ return {x:1, y:(0 + )} }) => 0",
+        "(class { a = {x: (0 + )} }) => 0",
+        "(class { a = (0 + ) }, b) => 0",
+        "[0 + (class { a = (0 + ) })] = 0",
+        "x = {a: 1, b: (0, function () { return {c: (0 + )} })} = 0",
+        "(010, class { a = (0 + ) }) => 0",
+        "(0, [a, ...b, c] = []) => 1",
+        "(0, ({...a, b} = {})) => 1",
+        "(0, {a:1,b:class { x = (0 + ) }}) => 0",
+        "(0, a) => 1",
+        "(a, 0) => 1",
+        "(0)\n=> 1",
+        "[0, a] = 1",
+        "[0 + a] = 1",
+        "x = {a: 0 + b} = 1",
+        "(a, (b, 0)) => 1",
     };
-    unsigned long checks, bad;
     int i;
 
-    white_stop_state_take(&bad);
-    for (i = 0; i < (int)countof(cases); i++) {
+    for (i = 0; i < (int)countof(cases) + 4; i++) {
         VM v = vm_new();
-        char *text;
+        char *src = NULL, *text;
+        const char *p;
+        size_t len = 0;
         JSValue r;
+        int k;
 
-        r = JS_Eval(v.ctx, cases[i].src, strlen(cases[i].src), "state.js",
-                    JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
-        checks = white_stop_state_take(&bad);
-        CHECK(JS_IsException(r), "%s: compiles", cases[i].src);
+        if (i < (int)countof(cases)) {
+            p = cases[i];
+            len = strlen(p);
+        } else if (i == (int)countof(cases)) {
+            /* the review case: 16500 classes in the targets, and the
+               error at the last element */
+            src = malloc(16500 * 10 + 16);
+            len = sprintf(src, "[");
+            for (k = 0; k < 16500; k++)
+                len += sprintf(src + len, "class{}.x,");
+            len += sprintf(src + len, "0+1]=[]");
+            p = src;
+        } else {
+            /* 3000 parentheses after the token the lookahead stops at,
+               past the depth the parse of an expression reaches, in a
+               function, a class field of a sloppy function that has a
+               legacy octal number before it, and a pattern */
+            static const char *const heads[] = { "(0, ", "(010, class { a = ", "[0 + " };
+            static const char *const tails[] = { ") => 1", "}) => 1", "] = 1" };
+            int h = i - (int)countof(cases) - 1;
+
+            src = malloc(3000 * 2 + 64);
+            len = sprintf(src, "%s", heads[h]);
+            for (k = 0; k < 3000; k++)
+                src[len++] = '(';
+            src[len++] = '0';
+            for (k = 0; k < 3000; k++)
+                src[len++] = ')';
+            len += sprintf(src + len, "%s", tails[h]);
+            p = src;
+        }
+        r = JS_Eval(v.ctx, p, len, "stopped.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+        CHECK(JS_IsException(r), "case %d: compiles", i);
         if (JS_IsException(r)) {
             text = exception_text(v.ctx);
-            CHECK(strstr(text, cases[i].err) != NULL, "%s: the error is %s", cases[i].src, text);
+            CHECK(strncmp(text, "SyntaxError: ", 13) == 0, "case %d: the error is %s", i, text);
             free(text);
         }
         JS_FreeValue(v.ctx, r);
-        CHECK(checks >= 2 && bad == 0, "%s: %lu of %lu checks of the function failed",
-              cases[i].src, bad, checks);
+        free(src);
         vm_free(&v);
     }
 }
@@ -13296,7 +13367,8 @@ int main(int argc, char **argv)
     test_parens_lookahead_stops_error();
     test_parens_lookahead_first_token();
     test_parens_lookahead_unclosed();
-    test_parens_stop_state();
+    test_parens_lookahead_member_assign();
+    test_parens_stopped_errors();
     test_parens_table_replace();
     test_parens_work_gaps();
     test_parens_alloc_refused();

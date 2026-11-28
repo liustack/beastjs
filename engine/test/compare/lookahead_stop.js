@@ -8,10 +8,11 @@ const out = [], print = (...a) => out.push(a.join(" "))
 // inside the bracket that no parameter list or assignment pattern can hold.
 // Programs that are valid read as before: parameter lists and patterns of
 // every kind, and objects, arrays and parentheses that only look like one at
-// first. Programs that are not valid fail with the error they failed with
-// before, at the same place: an arrow function or a pattern the lookahead
-// stopped in, errors inside the bracket and after it, and brackets nested in
-// each other. The file is what the engine printed before the change.
+// first. Programs that are not valid fail with a SyntaxError: an arrow
+// function or a pattern the lookahead stopped in, errors inside the bracket
+// and after it, and brackets nested in each other. The valid ones print what
+// the engine printed before the change, and the others an error of the same
+// type, whose text and place may differ.
 function show(v) {
   if (typeof v === "function") return "function"
   try { return JSON.stringify(v) } catch (e) { return String(v) }
@@ -218,5 +219,27 @@ for (const src of [
   "(class { a = (0 + ) }, b) => 0",
   "[0 + (class { a = (0 + ) })] = 0",
   "({a: 0 + (class { b = {c: (0 + )} })} = 0)",
+  // the second review: a bracket the lookahead stopped in is parsed once
+  "(010, class { a = (0 + ) }) => 0",
+  "(0, [a, ...b, c] = []) => 1",
+  "(0, ({...a, b} = {})) => 1",
+  "(0, {a:1,b:class { x = (0 + ) }}) => 0",
+  "[0,".repeat(30) + "0" + "].x=1".repeat(30),
+  "(0,".repeat(30) + "]",
+  "[a,".repeat(30) + ")",
 ]) run(src)
+// sources too long to print, by name
+for (const [name, src] of [
+  ["16500 classes in the targets of a pattern", "[" + "class{}.x,".repeat(16500) + "0+1]=[]"],
+  ["3000 parentheses after a number in parameters", "(0, " + "(".repeat(3000) + "0" + ")".repeat(3000) + ") => 1"],
+  ["3000 parentheses in a class field after a legacy octal number",
+   "(010, class { a = " + "(".repeat(3000) + "0" + ")".repeat(3000) + "}) => 1"],
+  ["3000 parentheses in a pattern", "[0 + " + "(".repeat(3000) + "0" + ")".repeat(3000) + "] = 1"],
+]) {
+  try {
+    print(name, "->", show((0, eval)(src)))
+  } catch (e) {
+    print(name, "->", e.name)
+  }
+}
 out.join("\n")
