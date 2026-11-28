@@ -866,7 +866,7 @@ var bridge = []*beastjs.Builtin{
 		s, give, _ := door.LongWTF8(0)
 		defer give()
 		w.read()
-		text, wide, ok, err := premapCase(w, s, units, lang, upper)
+		text, wide, ok, err := premapCase(w, s, lang, upper)
 		switch {
 		case err != nil:
 			return beastjs.Value{}, err

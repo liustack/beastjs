@@ -48,23 +48,36 @@ func caseLanguage(tag string) (string, error) {
 	return "", nil
 }
 
-// caseRunes is s, a string as the engine holds it in WTF-8, as code points,
-// a lone surrogate as itself.
-func caseRunes(w *walk, s string, units int) []rune {
-	r := w.runes(units)
-	for i := 0; i < len(s); {
-		w.step()
-		if i+2 < len(s) && s[i] == 0xed && s[i+1] >= 0xa0 {
-			r = append(r, rune(s[i]&0x0f)<<12|rune(s[i+1]&0x3f)<<6|rune(s[i+2]&0x3f))
-			i += 3
-			continue
-		}
-
-		c, n := utf8.DecodeRuneInString(s[i:])
-		r = append(r, c)
-		i += n
+// codePoint is the code point of s, a string as the engine holds it in
+// WTF-8, at byte i, a lone surrogate as itself, and its length in bytes.
+func codePoint(s string, i int) (rune, int) {
+	switch c := s[i]; {
+	case c < utf8.RuneSelf:
+		return rune(c), 1
+	case c >= 0xc2 && c <= 0xdf && i+1 < len(s) && s[i+1]&0xc0 == 0x80:
+		// Two bytes, as utf8.DecodeRuneInString reads them, which does it
+		// out of line: Greek and Cyrillic letters and the combining marks.
+		return rune(c&0x1f)<<6 | rune(s[i+1]&0x3f), 2
+	case c == 0xed && i+2 < len(s) && s[i+1] >= 0xa0:
+		return rune(c&0x0f)<<12 | rune(s[i+1]&0x3f)<<6 | rune(s[i+2]&0x3f), 3
 	}
-	return r
+	return utf8.DecodeRuneInString(s[i:])
+}
+
+// codePointBefore is the code point of s that ends at byte j, as codePoint
+// reads it, and the byte it starts at. A byte that no code point read from
+// before it ends at is one, as codePoint reads it: the engine's WTF-8 has
+// none.
+func codePointBefore(s string, j int) (rune, int) {
+	i := j - 1
+	for i > 0 && j-i < utf8.UTFMax && s[i]&0xc0 == 0x80 {
+		i--
+	}
+	if c, n := codePoint(s, i); i+n == j {
+		return c, i
+	}
+	c, _ := codePoint(s, j-1)
+	return c, j - 1
 }
 
 func isSurrogate(c rune) bool { return c >= 0xd800 && c <= 0xdfff }
@@ -80,7 +93,7 @@ type walk struct {
 	vm    *beastjs.VM
 	steps int
 	held  int64
-	// gives gives back the arrays of code points of the call (runes).
+	// gives gives back the output arrays of the call (bytes, units).
 	gives []func()
 	// room is the room of the VM, -1 for no limit, or unknownRoom before it
 	// is asked: what Go takes does not change it, so it is asked once, when
@@ -132,20 +145,10 @@ func (w *walk) over() {
 	}
 }
 
-// runes is an empty array with room for n code points: from 1 MiB a block
+// bytes is an empty array with room for n bytes: from 1 MiB a block
 // (intlhook.Take), which done gives back. Go clears an allocation in one go,
 // with no check of the call, while the OS hands over its pages; the pages of
-// a block come as the walk writes them, a step at a time.
-func (w *walk) runes(n int) []rune {
-	if !hostmem.Mapped[rune](n) {
-		return make([]rune, 0, n)
-	}
-	r, give := intlhook.Take[rune](w.vm, n)
-	w.gives = append(w.gives, give)
-	return r[:0]
-}
-
-// bytes is runes for an array of n bytes.
+// a block come as the rule writes them, a step at a time.
 func (w *walk) bytes(n int) []byte {
 	if !hostmem.Mapped[byte](n) {
 		return make([]byte, 0, n)
@@ -155,7 +158,7 @@ func (w *walk) bytes(n int) []byte {
 	return b[:0]
 }
 
-// units is runes for an array of n UTF-16 code units.
+// units is bytes for an array of n UTF-16 code units.
 func (w *walk) units(n int) []uint16 {
 	if !hostmem.Mapped[uint16](n) {
 		return make([]uint16, 0, n)
@@ -173,108 +176,104 @@ func (w *walk) done() {
 	w.gives = nil
 }
 
-// put appends the code points of from to out, which has room for them, a
-// piece at a time with a check of the call between two.
-func (w *walk) put(out, from []rune) []rune {
-	for lo := 0; lo < len(from); lo += intlhook.Piece {
-		if lo > 0 {
-			w.check()
+// A caseOut takes the code points of what a case rule makes of a text, the
+// unchanged ones included. A rule runs twice over the text: the first time
+// caseOut counts the output, and whether the rule changed anything, and the
+// second it writes the output into one array of that length, of bytes, or
+// of UTF-16 code units when a lone surrogate is in it, which a Go string
+// cannot carry to the engine. So the call holds its text once and its
+// output once, and nothing more that grows with them.
+type caseOut struct {
+	// changed is whether the rule changed a code point, or dropped one.
+	changed bool
+	// lone is whether a lone surrogate is in the output.
+	lone bool
+	// size and wide are the length of the output in bytes of UTF-8 and in
+	// UTF-16 code units.
+	size, wide int
+	// write is whether the output is written, into b, or into u when lone.
+	write bool
+	b     []byte
+	u     []uint16
+}
+
+// put adds c to the output.
+func (o *caseOut) put(c rune) {
+	switch {
+	case !o.write:
+		switch {
+		case isSurrogate(c):
+			o.lone = true
+			o.wide++
+		case c > 0xffff:
+			o.size += utf8.RuneLen(c)
+			o.wide += 2
+		default:
+			o.size += utf8.RuneLen(c)
+			o.wide++
 		}
-		out = append(out, from[lo:min(lo+intlhook.Piece, len(from))]...)
+	case o.lone && c > 0xffff:
+		c -= 0x10000
+		o.u = append(o.u, uint16(0xd800+c>>10), uint16(0xdc00+c&0x3ff))
+	case o.lone:
+		o.u = append(o.u, uint16(c))
+	default:
+		o.b = utf8.AppendRune(o.b, c)
 	}
-	return out
 }
 
-// begin is the output of a rule that first changes in at i: the code points
-// before i as they are, in an array with room for those of in and extra
-// more, counted first.
-func (w *walk) begin(in []rune, i, extra int) []rune {
-	w.take(4 * int64(len(in)+extra))
-	return w.put(w.runes(len(in)+extra), in[:i])
-}
-
-// add appends c to out, in an array twice as long when out has no room for
-// it, counted first.
-func (w *walk) add(out []rune, c rune) []rune {
-	if len(out) == cap(out) {
-		out = w.grow(out)
-	}
-	return append(out, c)
-}
-
-// grow is out in an array of twice its length, and one more, apart so that
-// add inlines.
-//
-//go:noinline
-func (w *walk) grow(out []rune) []rune {
-	w.take(8 * int64(len(out)+1))
-	return w.put(w.runes(2*len(out)+1), out)
-}
+// A caseRule puts what the case rules of a language make of s into o.
+type caseRule func(w *walk, s string, o *caseOut) error
 
 // premapCase maps in s, as WTF-8, what the case rules of lang, from
 // caseLanguage, change, for the engine to map the rest: ok is false when
 // they change nothing. The result is a string, or its UTF-16 code units when
 // it has a lone surrogate, which a Go string cannot carry to the engine.
 // Both live until the walk is done, after the engine has its own copy.
-func premapCase(w *walk, s string, units int, lang string, upper bool) (text string, wide []uint16, ok bool, err error) {
-	w.take(4 * int64(units))
-	in := caseRunes(w, s, units)
-	var out []rune
+func premapCase(w *walk, s string, lang string, upper bool) (text string, wide []uint16, ok bool, err error) {
+	var rule caseRule
 	switch {
 	case lang == "tr" && upper:
-		out = turkishUpper(w, in)
+		rule = turkishUpper
 	case lang == "tr":
-		out, err = turkishLower(w, in)
+		rule = turkishLower
 	case lang == "lt" && upper:
-		out, err = lithuanianUpper(w, in)
+		rule = lithuanianUpper
 	case lang == "lt":
-		out, err = lithuanianLower(w, in)
+		rule = lithuanianLower
 	case lang == "el" && upper:
-		out, err = greekUpper(w, in)
-	}
-	if out == nil || err != nil {
-		return "", nil, false, err
+		rule = greekUpper
+	default:
+		return "", nil, false, nil
 	}
 
-	// The result is written in one array, counted first: of bytes, or of
-	// UTF-16 code units when a lone surrogate is in it.
-	size, wideSize, lone := 0, 0, false
-	var buf [utf8.UTFMax]byte
-	for _, c := range out {
-		w.step()
-		switch {
-		case isSurrogate(c):
-			lone = true
-			wideSize++
-		case c > 0xffff:
-			size += len(utf8.AppendRune(buf[:0], c))
-			wideSize += 2
-		default:
-			size += len(utf8.AppendRune(buf[:0], c))
-			wideSize++
+	var o caseOut
+	if err := rule(w, s, &o); err != nil || !o.changed {
+		return "", nil, false, err
+	}
+	// The output in one array, counted first.
+	if o.lone {
+		w.take(2 * int64(o.wide))
+		o.u = w.units(o.wide)
+	} else {
+		w.take(int64(o.size))
+		o.b = w.bytes(o.size)
+	}
+	size, units := o.size, o.wide
+	o = caseOut{write: true, lone: o.lone, b: o.b, u: o.u}
+	if err := rule(w, s, &o); err != nil {
+		return "", nil, false, err
+	}
+	if o.lone {
+		if len(o.u) != units {
+			panic("intl: the case rule wrote another output than it counted")
 		}
+		return "", o.u, true, nil
 	}
-	if lone {
-		w.take(2 * int64(wideSize))
-		u := w.units(wideSize)
-		for _, c := range out {
-			w.step()
-			if c > 0xffff {
-				c -= 0x10000
-				u = append(u, uint16(0xd800+c>>10), uint16(0xdc00+c&0x3ff))
-				continue
-			}
-			u = append(u, uint16(c))
-		}
-		return "", u, true, nil
+	if len(o.b) != size {
+		panic("intl: the case rule wrote another output than it counted")
 	}
-	w.take(int64(size))
-	b := w.bytes(size)
-	for _, c := range out {
-		w.step()
-		b = utf8.AppendRune(b, c)
-	}
-	return unsafe.String(unsafe.SliceData(b), len(b)), nil, true, nil
+	return unsafe.String(unsafe.SliceData(o.b), len(o.b)), nil, true, nil
 }
 
 var caseNormalizer = sync.OnceValues(gointl.NewNormalizer)
@@ -304,65 +303,137 @@ func dotTypeOf(n *gointl.Normalizer, c rune) dotType {
 	return otherAccent
 }
 
-// turkishUpper maps "i" to "İ", or answers nil where there is none.
-func turkishUpper(w *walk, in []rune) []rune {
-	var out []rune
-	for i, c := range in {
-		w.step()
-		if c == 'i' {
-			if out == nil {
-				out = w.begin(in, i, 0)
-			}
-			c = 'İ'
-		}
-		if out != nil {
-			out = w.add(out, c)
-		}
-	}
-	return out
+// caseProps are dotTypeOf, isCased and isCaseIgnorable of the code points
+// below 0x400 and from 0x1f00 to 0x1fff, read once from the tables, whose
+// searches took longer than the rest of a step: the case rules ask them of
+// nearly every code point of a text, in each of their two passes.
+type caseProps struct {
+	n     *gointl.Normalizer
+	props [0x500]uint8
 }
 
-// turkishLower maps "İ" to "i", an "I" that no dot above follows to "ı",
-// and drops the dot above after an "I", or answers nil where none is.
-func turkishLower(w *walk, in []rune) ([]rune, error) {
+// The bits of a code point in caseProps.props.
+const (
+	propDot       = 3 // its dotType
+	propCased     = 4
+	propIgnorable = 8
+)
+
+var caseProperties = sync.OnceValues(func() (*caseProps, error) {
 	n, err := caseNormalizer()
 	if err != nil {
 		return nil, err
 	}
 
-	var out []rune
-	for i, c := range in {
+	p := &caseProps{n: n}
+	for i := range p.props {
+		c := rune(i)
+		if c >= 0x400 {
+			c += 0x1f00 - 0x400
+		}
+		v := uint8(dotTypeOf(n, c))
+		if isCased(c) {
+			v |= propCased
+		}
+		if isCaseIgnorable(c) {
+			v |= propIgnorable
+		}
+		p.props[i] = v
+	}
+	return p, nil
+})
+
+// of is the bits of c, or false when the table does not have it.
+func (p *caseProps) of(c rune) (uint8, bool) {
+	switch {
+	case c < 0x400:
+		return p.props[c], true
+	case c >= 0x1f00 && c < 0x2000:
+		return p.props[c-0x1f00+0x400], true
+	}
+	return 0, false
+}
+
+func (p *caseProps) dot(c rune) dotType {
+	if v, ok := p.of(c); ok {
+		return dotType(v & propDot)
+	}
+	return dotTypeOf(p.n, c)
+}
+
+func (p *caseProps) cased(c rune) bool {
+	if v, ok := p.of(c); ok {
+		return v&propCased != 0
+	}
+	return isCased(c)
+}
+
+func (p *caseProps) ignorable(c rune) bool {
+	if v, ok := p.of(c); ok {
+		return v&propIgnorable != 0
+	}
+	return isCaseIgnorable(c)
+}
+
+// turkishUpper maps "i" to "İ".
+func turkishUpper(w *walk, s string, o *caseOut) error {
+	for i := 0; i < len(s); {
 		w.step()
+		c, n := codePoint(s, i)
+		i += n
+		if c == 'i' {
+			c = 'İ'
+			o.changed = true
+		}
+		o.put(c)
+	}
+	return nil
+}
+
+// turkishLower maps "İ" to "i" and an "I" that no dot above follows to "ı",
+// and drops the dot above after an "I".
+func turkishLower(w *walk, s string, o *caseOut) error {
+	p, err := caseProperties()
+	if err != nil {
+		return err
+	}
+
+	for i := 0; i < len(s); {
+		w.step()
+		c, size := codePoint(s, i)
 		m, drop := c, false
 		switch c {
 		case 'İ':
 			m = 'i'
 		case 'I':
-			if !followedByDotAbove(w, n, in[i+1:]) {
+			if !followedByDotAbove(w, p, s[i+size:]) {
 				m = 'ı'
 			}
 		case 0x307:
-			drop = precededByI(w, n, in[:i])
+			drop = precededByI(w, p, s[:i])
 		}
-		if out == nil && (m != c || drop) {
-			out = w.begin(in, i, 0)
+		i += size
+		if m != c || drop {
+			o.changed = true
 		}
-		if out != nil && !drop {
-			out = w.add(out, m)
+		if !drop {
+			o.put(m)
 		}
 	}
-	return out, nil
+	return nil
 }
 
 // followedByDotAbove is SpecialCasing.txt's Before_Dot for what follows a
 // character.
-func followedByDotAbove(w *walk, n *gointl.Normalizer, after []rune) bool {
-	for _, c := range after {
+func followedByDotAbove(w *walk, p *caseProps, after string) bool {
+	for i := 0; i < len(after); {
 		w.step()
+		c, size := codePoint(after, i)
+		i += size
 		if c == 0x307 {
 			return true
 		}
-		if dotTypeOf(n, c) != otherAccent {
+		if p.dot(c) != otherAccent {
 			return false
 		}
 	}
@@ -370,13 +441,15 @@ func followedByDotAbove(w *walk, n *gointl.Normalizer, after []rune) bool {
 }
 
 // precededByI is SpecialCasing.txt's After_I for what precedes a character.
-func precededByI(w *walk, n *gointl.Normalizer, before []rune) bool {
-	for i := len(before) - 1; i >= 0; i-- {
+func precededByI(w *walk, p *caseProps, before string) bool {
+	for j := len(before); j > 0; {
 		w.step()
-		if before[i] == 'I' {
+		c, i := codePointBefore(before, j)
+		j = i
+		if c == 'I' {
 			return true
 		}
-		if dotTypeOf(n, before[i]) != otherAccent {
+		if p.dot(c) != otherAccent {
 			return false
 		}
 	}
@@ -384,32 +457,34 @@ func precededByI(w *walk, n *gointl.Normalizer, before []rune) bool {
 }
 
 // lithuanianUpper drops a dot above after a soft dotted letter, which the
-// upper case letter has no dot for, or answers nil where none is.
-func lithuanianUpper(w *walk, in []rune) ([]rune, error) {
-	n, err := caseNormalizer()
+// upper case letter has no dot for.
+func lithuanianUpper(w *walk, s string, o *caseOut) error {
+	p, err := caseProperties()
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	var out []rune
-	for i, c := range in {
+	for i := 0; i < len(s); {
 		w.step()
-		drop := c == 0x307 && precededBySoftDotted(w, n, in[:i])
-		if out == nil && drop {
-			out = w.begin(in, i, 0)
+		c, size := codePoint(s, i)
+		drop := c == 0x307 && precededBySoftDotted(w, p, s[:i])
+		i += size
+		if drop {
+			o.changed = true
+			continue
 		}
-		if out != nil && !drop {
-			out = w.add(out, c)
-		}
+		o.put(c)
 	}
-	return out, nil
+	return nil
 }
 
 // precededBySoftDotted is SpecialCasing.txt's After_Soft_Dotted.
-func precededBySoftDotted(w *walk, n *gointl.Normalizer, before []rune) bool {
-	for i := len(before) - 1; i >= 0; i-- {
+func precededBySoftDotted(w *walk, p *caseProps, before string) bool {
+	for j := len(before); j > 0; {
 		w.step()
-		switch dotTypeOf(n, before[i]) {
+		c, i := codePointBefore(before, j)
+		j = i
+		switch p.dot(c) {
 		case softDotted:
 			return true
 		case otherAccent:
@@ -422,21 +497,21 @@ func precededBySoftDotted(w *walk, n *gointl.Normalizer, before []rune) bool {
 
 // lithuanianLower keeps the dot of "i" and "j" with an accent above: "I",
 // "J" and "Į" with one following, and "Ì", "Í" and "Ĩ", which have one,
-// map with a dot above. It answers nil where none is.
-func lithuanianLower(w *walk, in []rune) ([]rune, error) {
-	n, err := caseNormalizer()
+// map with a dot above.
+func lithuanianLower(w *walk, s string, o *caseOut) error {
+	p, err := caseProperties()
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	var out []rune
-	for i, c := range in {
+	for i := 0; i < len(s); {
 		w.step()
+		c, size := codePoint(s, i)
 		var mb [3]rune
 		var m []rune
 		switch c {
 		case 'I', 'J', 'Į':
-			if followedByMoreAbove(w, n, in[i+1:]) {
+			if followedByMoreAbove(w, p, s[i+size:]) {
 				m = append(mb[:0], unicode.ToLower(c), 0x307)
 			}
 		case 'Ì':
@@ -446,26 +521,26 @@ func lithuanianLower(w *walk, in []rune) ([]rune, error) {
 		case 'Ĩ':
 			m = append(mb[:0], 'i', 0x307, 0x303)
 		}
-		if out == nil && m != nil {
-			out = w.begin(in, i, 2)
+		i += size
+		if m == nil {
+			o.put(c)
+			continue
 		}
-		switch {
-		case m != nil:
-			for _, r := range m {
-				out = w.add(out, r)
-			}
-		case out != nil:
-			out = w.add(out, c)
+		o.changed = true
+		for _, r := range m {
+			o.put(r)
 		}
 	}
-	return out, nil
+	return nil
 }
 
 // followedByMoreAbove is SpecialCasing.txt's More_Above.
-func followedByMoreAbove(w *walk, n *gointl.Normalizer, after []rune) bool {
-	for _, c := range after {
+func followedByMoreAbove(w *walk, p *caseProps, after string) bool {
+	for i := 0; i < len(after); {
 		w.step()
-		switch dotTypeOf(n, c) {
+		c, size := codePoint(after, i)
+		i += size
+		switch p.dot(c) {
 		case above:
 			return true
 		case otherAccent:
@@ -500,14 +575,15 @@ const (
 )
 
 // greekLetters are the data of the Greek letters and their spellings with
-// diacritics, worked out from their decompositions as ICU's tables are.
-var greekLetters = sync.OnceValues(func() (map[rune]uint32, error) {
-	n, err := caseNormalizer()
+// diacritics, worked out from their decompositions as ICU's tables are, and
+// the caseProps that greekUpper asks too.
+var greekLetters = sync.OnceValues(func() (*greekTable, error) {
+	p, err := caseProperties()
 	if err != nil {
 		return nil, err
 	}
 
-	m := map[rune]uint32{}
+	n, m := p.n, &greekTable{props: p}
 	add := func(c rune) {
 		d := []rune(n.Normalize(string(c), gointl.NFD))
 		base := d[0]
@@ -534,7 +610,7 @@ var greekLetters = sync.OnceValues(func() (map[rune]uint32, error) {
 			}
 			data |= f
 		}
-		m[c] = data
+		m.set(c, data)
 	}
 	for c := rune(0x370); c <= 0x3ff; c++ {
 		add(c)
@@ -545,6 +621,41 @@ var greekLetters = sync.OnceValues(func() (map[rune]uint32, error) {
 	add(0x2126)
 	return m, nil
 })
+
+// A greekTable is the data of each Greek letter, 0 for any other code point,
+// in arrays, which a map took four times as long to read.
+type greekTable struct {
+	props *caseProps
+	greek [0x90]uint32
+	// extended is the data of the Greek Extended block, from 0x1f00.
+	extended [0x100]uint32
+	ohm      uint32
+}
+
+func (g *greekTable) set(c rune, data uint32) {
+	switch {
+	case c >= 0x370 && c < 0x400:
+		g.greek[c-0x370] = data
+	case c >= 0x1f00 && c < 0x2000:
+		g.extended[c-0x1f00] = data
+	case c == 0x2126:
+		g.ohm = data
+	default:
+		panic("intl: a Greek letter out of the Greek blocks")
+	}
+}
+
+func (g *greekTable) data(c rune) uint32 {
+	switch {
+	case c >= 0x370 && c < 0x400:
+		return g.greek[c-0x370]
+	case c >= 0x1f00 && c < 0x2000:
+		return g.extended[c-0x1f00]
+	case c == 0x2126:
+		return g.ohm
+	}
+	return 0
+}
 
 // greekDiacritic is the flag of a combining diacritic after a Greek letter,
 // or 0 for any other character.
@@ -583,12 +694,14 @@ func isCaseIgnorable(c rune) bool {
 
 // followedByCased reports whether a cased letter follows, past case
 // ignorable characters.
-func followedByCased(w *walk, after []rune) bool {
-	for _, c := range after {
+func followedByCased(w *walk, p *caseProps, after string) bool {
+	for i := 0; i < len(after); {
 		w.step()
+		c, size := codePoint(after, i)
+		i += size
 		switch {
-		case isCaseIgnorable(c):
-		case isCased(c):
+		case p.ignorable(c):
+		case p.cased(c):
 			return true
 		default:
 			return false
@@ -597,42 +710,38 @@ func followedByCased(w *walk, after []rune) bool {
 	return false
 }
 
-// greekUpper maps the Greek letters of in, and the diacritics after them,
-// to their capitals, or answers nil where it has none.
-func greekUpper(w *walk, in []rune) ([]rune, error) {
+// greekUpper maps the Greek letters of s, and the diacritics after them, to
+// their capitals. A Greek letter counts as a change, even one that is its
+// own capital.
+func greekUpper(w *walk, s string, o *caseOut) error {
 	letters, err := greekLetters()
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	var out []rune
 	state := 0
-	for i := 0; i < len(in); {
+	for i := 0; i < len(s); {
 		w.step()
-		c := in[i]
-		next := i + 1
+		c, size := codePoint(s, i)
+		next := i + size
 		nextState := 0
 		switch {
-		case isCaseIgnorable(c):
+		case letters.props.ignorable(c):
 			nextState |= state & greekAfterCased
-		case isCased(c):
+		case letters.props.cased(c):
 			nextState |= greekAfterCased
 		}
-		data := letters[c]
+		data := letters.data(c)
 		if data == 0 {
-			if out != nil {
-				out = w.add(out, c)
-			}
+			o.put(c)
 			i, state = next, nextState
 			continue
 		}
 
-		if out == nil {
-			out = w.begin(in, i, 4)
-		}
+		o.changed = true
 		up := rune(data & greekUpperMask)
 		if data&greekVowel != 0 && state&greekAfterVowelWithAccent != 0 && (up == 'Ι' || up == 'Υ') {
-			// Spelled as the accent was: "α\u0301ι" is "ΑΙ\u0308".
+			// Spelled as the accent was: "άι" is "ΑΪ".
 			if state&greekAfterVowelWithPrecomposedAccent != 0 {
 				data |= greekDialytika
 			} else {
@@ -644,9 +753,10 @@ func greekUpper(w *walk, in []rune) ([]rune, error) {
 			ypogegrammeni = 1
 		}
 		precomposedAccent := data&greekAccent != 0
-		for next < len(in) {
+		for next < len(s) {
 			w.step()
-			f := greekDiacritic(in[next])
+			mark, size := codePoint(s, next)
+			f := greekDiacritic(mark)
 			if f == 0 {
 				break
 			}
@@ -655,7 +765,7 @@ func greekUpper(w *walk, in []rune) ([]rune, error) {
 			if f&greekYpogegrammeni != 0 {
 				ypogegrammeni++
 			}
-			next++
+			next += size
 		}
 		if data&greekVowelAccentAndDialytka == greekVowel|greekAccent {
 			if precomposedAccent {
@@ -667,7 +777,7 @@ func greekUpper(w *walk, in []rune) ([]rune, error) {
 		addTonos := false
 		switch {
 		case up == 'Η' && data&greekAccent != 0 && ypogegrammeni == 0 && state&greekAfterCased == 0 &&
-			!followedByCased(w, in[next:]):
+			!followedByCased(w, letters.props, s[next:]):
 			// The disjunctive "ή", "or", keeps its accent.
 			if precomposedAccent {
 				up = 'Ή'
@@ -679,17 +789,17 @@ func greekUpper(w *walk, in []rune) ([]rune, error) {
 		case data&greekDialytika != 0 && up == 'Υ':
 			up, data = 'Ϋ', data&^greekEitherDialytika
 		}
-		out = w.add(out, up)
+		o.put(up)
 		if data&greekEitherDialytika != 0 {
-			out = w.add(out, 0x308)
+			o.put(0x308)
 		}
 		if addTonos {
-			out = w.add(out, 0x301)
+			o.put(0x301)
 		}
 		for ; ypogegrammeni > 0; ypogegrammeni-- {
-			out = w.add(out, 'Ι')
+			o.put('Ι')
 		}
 		i, state = next, nextState
 	}
-	return out, nil
+	return nil
 }
