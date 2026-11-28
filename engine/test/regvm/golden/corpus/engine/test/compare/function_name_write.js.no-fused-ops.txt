@@ -1,0 +1,32 @@
+result sloppy write no error function
+result sloppy arrow no error function
+result sloppy += no error function
+result strict write TypeError
+result strict arrow in sloppy TypeError
+result strict function in sloppy TypeError
+result strict nested arrows TypeError
+result strict arrow += TypeError
+result strict arrow ++ TypeError
+result strict arrow &&= TypeError
+result strict arrow ||= true
+result strict arrow pattern TypeError
+result strict arrow for of TypeError
+result class method TypeError
+result strict eval in sloppy TypeError
+result strict function in eval TypeError
+result with and strict arrow TypeError
+result with holding f 1
+result eval in sloppy, strict arrow TypeError
+result eval in strict TypeError
+result eval in strict, arrow TypeError
+result eval in strict, function TypeError
+result eval in strict, arrow ++ TypeError
+result eval in strict, named function TypeError
+result eval in strict, arrow ||= true
+result write in strict eval TypeError
+result arrow in strict eval TypeError
+result function in strict eval TypeError
+result sloppy eval writes no error function
+mem-end obj=201 atom=561 shape=126 prop=979 jsfunc=7 cfunc=129 array=2 fast_array=2 elements=29 binary=0
+mem-gc obj=197 atom=557 shape=124 prop=969 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=29 binary=0
+--- status exit 0

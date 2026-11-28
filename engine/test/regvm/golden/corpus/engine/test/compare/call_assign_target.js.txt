@@ -1,0 +1,59 @@
+result call = compiles
+result call += compiles
+result call **= compiles
+result call ++ compiles
+result call -- compiles
+result ++ call compiles
+result -- call compiles
+result for in compiles
+result for of compiles
+result method = compiles
+result call of call = compiles
+result parenthesized = compiles
+result async name = compiles
+result eval = compiles
+result eval ++ compiles
+result ++ eval compiles
+result eval += compiles
+result eval for of compiles
+result parenthesized eval = compiles
+result eval in with = compiles
+result spread = compiles
+result spread method = compiles
+result spread eval = compiles
+result spread ++ compiles
+result member of call = compiles
+result logical SyntaxError
+result logical eval SyntaxError
+result logical spread SyntaxError
+result array pattern SyntaxError
+result object pattern SyntaxError
+result eval pattern SyntaxError
+result spread pattern SyntaxError
+result optional SyntaxError
+result optional eval SyntaxError
+result optional method SyntaxError
+result tagged SyntaxError
+result new SyntaxError
+result new spread SyntaxError
+result import SyntaxError
+result strict spec: SyntaxError
+result strict eval spec: SyntaxError
+result strict spread spec: SyntaxError
+result run = ReferenceError 1
+result run += ReferenceError 1
+result run ++ ReferenceError 1
+result run ++ before ReferenceError 1
+result run for in ReferenceError 1
+result run for in empty no error 0
+result run for of ReferenceError 1
+result run eval = ReferenceError 1
+result run eval ++ ReferenceError 1
+result run eval spread = ReferenceError 1
+result run spread = ReferenceError 1
+result run spread method = ReferenceError 1
+result run spread ++ ReferenceError 1
+result run eval for of ReferenceError 1
+mem-end obj=193 atom=556 shape=123 prop=966 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=56 binary=0
+mem-gc obj=193 atom=556 shape=123 prop=966 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=56 binary=0
+--- status exit 0

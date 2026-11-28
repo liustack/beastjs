@@ -1,0 +1,33 @@
+result = ReferenceError
+result += ReferenceError
+result ++ ReferenceError
+result ??= ReferenceError
+result pattern ReferenceError
+result for in ReferenceError
+result closure ReferenceError
+result closure += ReferenceError
+result eval ReferenceError
+result with = ReferenceError
+result with += ReferenceError
+result with ++ ReferenceError
+result with ||= ReferenceError
+result with read ReferenceError
+result with closure ReferenceError
+result with in block ReferenceError
+result let with ReferenceError
+result right side first ReferenceError1
+result initialized TypeError
+result initialized with TypeError
+result initialized closure TypeError
+result for of const TypeError
+result class heritage ReferenceError
+result class heritage with ReferenceError
+result class heritage arrow ReferenceError
+result class heritage arrow with ReferenceError
+result class name later TypeError
+result global ReferenceError
+result global with ReferenceError
+result global let ReferenceError
+mem-end obj=194 atom=554 shape=124 prop=959 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=30 binary=0
+mem-gc obj=192 atom=552 shape=122 prop=955 jsfunc=3 cfunc=126 array=2 fast_array=2 elements=30 binary=0
+--- status exit 0

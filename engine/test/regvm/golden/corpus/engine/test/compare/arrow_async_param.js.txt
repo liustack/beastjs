@@ -1,0 +1,24 @@
+result statement 2
+result parentheses 3
+result default value 3
+result object value 8
+result argument 6
+result for head 6
+result class field 7
+result after yield 8
+result body block 9
+result await name 10
+result regexp in default true
+result divide 11
+result two names 3
+result pattern 11
+result async async true
+result async async line break SyntaxError
+result line break SyntaxError
+result return line break SyntaxError
+result escaped 13
+result call named async 42
+result module like await 15
+mem-end obj=203 atom=555 shape=132 prop=982 jsfunc=7 cfunc=132 array=2 fast_array=2 elements=21 binary=0
+mem-gc obj=200 atom=555 shape=130 prop=976 jsfunc=4 cfunc=132 array=2 fast_array=2 elements=21 binary=0
+--- status exit 0
