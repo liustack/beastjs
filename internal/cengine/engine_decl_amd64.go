@@ -800,7 +800,7 @@ func js_date_setYear(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr,
 func js_date_toJSON(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr)
 func js_dbuf_init(a0 uintptr, a1 uintptr, a2 uintptr)
 func js_dbuf_realloc_rt(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)
-func js_define_var(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)
+func js_define_var(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr)
 func js_dst_find(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr)
 func js_dst_iter(a0 uintptr, a1 uintptr, a2 uintptr)
 func js_dst_next(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)
