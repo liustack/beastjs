@@ -10373,9 +10373,9 @@ TEXT ·__JS_EvalInternal(SB), $232-16
 	WORD $0xf1000d1f
 	WORD $0x91000a89
 	WORD $0x54008f63
-	MOVD $·engine_rodata+100168(SB), R24
-	MOVD $·engine_rodata+100139(SB), R25
-	MOVD $·engine_rodata+100144(SB), R0
+	MOVD $·engine_rodata+100104(SB), R24
+	MOVD $·engine_rodata+100075(SB), R25
+	MOVD $·engine_rodata+100080(SB), R0
 	WORD $0x52820281
 	WORD $0x91000a82
 	WORD $0x92679988
@@ -10443,10 +10443,10 @@ TEXT ·__JS_EvalInternal(SB), $232-16
 	WORD $0xa949dff5
 	WORD $0x92679988
 	WORD $0xa94adbf4
-	MOVD $·engine_rodata+100144(SB), R0
+	MOVD $·engine_rodata+100080(SB), R0
 	WORD $0xf94067eb
-	MOVD $·engine_rodata+100139(SB), R25
-	MOVD $·engine_rodata+100168(SB), R24
+	MOVD $·engine_rodata+100075(SB), R25
+	MOVD $·engine_rodata+100104(SB), R24
 	WORD $0xb9404fe7
 	WORD $0xf9402be6
 	WORD $0xb9405fe5
@@ -10482,12 +10482,12 @@ TEXT ·__JS_EvalInternal(SB), $232-16
 	WORD $0xa9470be9
 	WORD $0x52820281
 	WORD $0xa949dff5
-	MOVD $·engine_rodata+100144(SB), R0
+	MOVD $·engine_rodata+100080(SB), R0
 	WORD $0xa94adbf4
-	MOVD $·engine_rodata+100139(SB), R25
+	MOVD $·engine_rodata+100075(SB), R25
 	WORD $0xf94037f3
 	WORD $0xb940c3f0
-	MOVD $·engine_rodata+100168(SB), R24
+	MOVD $·engine_rodata+100104(SB), R24
 	WORD $0xf9406fed
 	WORD $0xf94077ec
 	WORD $0x17ffff8a
@@ -12035,7 +12035,7 @@ TEXT ·__JS_EvalInternal(SB), $232-16
 	WORD $0x396722e8
 	WORD $0x35000408
 	WORD $0xf94077e8
-	MOVD $·engine_rodata+56205(SB), R22
+	MOVD $·engine_rodata+56141(SB), R22
 	WORD $0xaa0d03f5
 	WORD $0x91048114
 	WORD $0x91010117

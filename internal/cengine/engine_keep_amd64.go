@@ -399,7 +399,6 @@ var goasmKeep = []any{
 	cbrt,
 	cbv_check_file,
 	cbv_jump,
-	cbv_slot,
 	ceil,
 	check_define_prop_desc,
 	check_exception_free,

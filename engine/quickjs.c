@@ -47868,7 +47868,7 @@ enum { CBV_NONE, CBV_READ, CBV_WRITE, CBV_CLOSE, CBV_REF, CBV_BAD };
 
 /* the slot the instruction at p names: *space is 0 for a local, 1 for an
    argument and 2 for a closure variable */
-static int cbv_slot(const uint8_t *p, int *space, int *idx)
+static force_inline int cbv_slot(const uint8_t *p, int *space, int *idx)
 {
     int op = p[0];
     switch (op) {
@@ -48093,7 +48093,8 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
     memset(&g, 0, sizeof(g));
     if (len < 0 || len > INT32_MAX / 8)
         goto bad;
-    /* one walk: the instructions, eval, the mapped arguments, the opcodes */
+    /* one walk: the instructions, eval, the mapped arguments, the opcodes,
+       and the closure variables of b that b writes */
     starts = js_mallocz_rt(rt, len + 1);
     if (!starts)
         goto no_mem;
@@ -48101,6 +48102,8 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
        reading of the flag before each (js_code_piece), which leaves its loop
        as it was */
 #define CBV_PIECE() do { piece_end = js_code_piece(ctx, pos, len); if (piece_end < 0) { stopped = TRUE; goto bad; } } while (0)
+    for (i = 0; i < b->closure_var_count; i++)
+        b->closure_var[i].written = 0;
     pos = 0;
     prev = -1;
  walk_starts:
@@ -48138,20 +48141,9 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
             eval = TRUE;
         else if (op == OP_special_object && buf[pos + 1] == OP_SPECIAL_OBJECT_MAPPED_ARGUMENTS)
             mapped = TRUE;
-        if (cbv_slot(buf + pos, &space, &idx) == CBV_BAD)
-            goto bad;
-    }
-    if (pos < len)
-        goto walk_starts;
-
-    /* the closure variables of b that b or a function below it writes */
-    for (i = 0; i < b->closure_var_count; i++)
-        b->closure_var[i].written = eval;
-    pos = 0;
- walk_written:
-    CBV_PIECE();
-    for (; pos < piece_end; pos += short_opcode_info(buf[pos]).size) {
         kind = cbv_slot(buf + pos, &space, &idx);
+        if (kind == CBV_BAD)
+            goto bad;
         if ((kind == CBV_WRITE || kind == CBV_REF) && space == 2) {
             if (idx >= b->closure_var_count)
                 goto bad;
@@ -48159,7 +48151,14 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
         }
     }
     if (pos < len)
-        goto walk_written;
+        goto walk_starts;
+
+    /* with eval every closure variable of b may be written, and those a
+       function below b writes are */
+    if (eval) {
+        for (i = 0; i < b->closure_var_count; i++)
+            b->closure_var[i].written = 1;
+    }
     for (i = 0; i < b->cpool_count; i++) {
         JSFunctionBytecode *c = cbv_child(b, i);
         if (!c)

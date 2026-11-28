@@ -6982,6 +6982,7 @@ static void test_capture_by_value(void)
         { "function f() { let x = 1; return () => () => { x = 2 } }", "x=0" },
         { "function f() { let x = 1; return () => () => x }", "x=1" },
         { "function f() { let x = 1; return () => () => () => x++ }", "x=0" },
+        { "function f() { let x = 1; return () => { const g = () => x; eval(''); return g } }", "x=0 this=0 new.target=0 arguments=0" },
         /* the dead zone: a capture before the declaration, and one no write follows */
         { "function f() { const g = () => x; let x = 1; return g }", "x=0" },
         { "function f(v) { switch (v) { case 0: let x = 1; break; case 1: return () => x } }", "x=1" },
@@ -7020,6 +7021,23 @@ static void test_capture_by_value(void)
         free(src);
         free(want);
         free(got2);
+    }
+    /* a function between f and the closure that writes the variable it
+       passes on, in the first piece of its code or past 2000 statements,
+       in a later one (JS_CODE_PIECE), or does not write it */
+    for (i = 0; i < 4; i++) {
+        size_t cap2 = 16 * 2000 + 256, at = 0, k;
+        char *src = malloc(cap2);
+        at += snprintf(src + at, cap2 - at, "function f() { let x = 1; return (y) => { const g = () => x;\n");
+        for (k = 0; k < (i & 1 ? 2000 : 0); k++)
+            at += snprintf(src + at, cap2 - at, "y = y + 1;\n");
+        snprintf(src + at, cap2 - at, "%s return g } }", i < 2 ? "x = y;" : "y = x;");
+        for (read = 0; read < 2; read++) {
+            r = white_by_value(v.ctx, src, "f", read, got, sizeof(got));
+            CHECK(r == 0 && !strcmp(got, i < 2 ? "x=0" : "x=1"), "a function between that %s x%s%s: %d \"%s\"",
+                  i < 2 ? "writes" : "reads", i & 1 ? " after 2000 statements" : "", read ? " (read back)" : "", r, got);
+        }
+        free(src);
     }
     /* 2000 try and finally blocks: OP_ret goes to after each of the 4000
        OP_gosub through one node, not by an edge for each pair */
