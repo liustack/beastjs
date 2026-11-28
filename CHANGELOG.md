@@ -4,7 +4,13 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Changed
+
+- Compiling is faster: the look ahead for an arrow function or a destructuring assignment stops at the first token no parameter list or pattern can hold, so tifa's shop and mui bundles compile in about 6% less time, with the same bytecode. Some programs with a syntax error there report it with another message or position, such as `(a || b) => 1`, which reports "expecting ';'" at the `=>`.
+
 ### Fixed
+
+- A function inside an async function or a generator that declares `let` with an escaped `await` or `yield`, followed on the next line by a regexp with a bracket, compiles, as in Node, where it failed with a SyntaxError since v0.33.3.
 
 - `toLocaleUpperCase` and `toLocaleLowerCase` in Turkish, Azerbaijani and Lithuanian, and `toLocaleUpperCase` in Greek, hold their text and their output once, where they held up to 38 times the text, so a call stopped at its timeout ends within a few milliseconds, and a long string under a memory limit that failed may now convert.
 
