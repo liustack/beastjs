@@ -44021,7 +44021,42 @@ typedef struct CodeContext {
 #define M3(op1, op2, op3)       ((op1) | ((op2) << 8) | ((op3) << 16))
 #define M4(op1, op2, op3, op4)  ((op1) | ((op2) << 8) | ((op3) << 16) | ((op4) << 24))
 
-static BOOL code_match(CodeContext *s, int pos, ...)
+/* code_match(s, pos, op1, ...) tells whether the code at pos matches the
+   pattern: opcodes (one, or up to four in one with M2, M3 and M4) and
+   their operands, -1 for an operand it takes into s, the pattern ending
+   with -1. It skips the OP_line_num before each opcode. Most patterns do
+   not match at their first opcode: code_match_first checks that inline,
+   and only a match goes on to the function, which keeps the name code_match
+   (in brackets, so the macro is not expanded there): the generator knows
+   it by that name as a function of variable arguments with no format. */
+static BOOL (code_match)(CodeContext *s, int pos, ...);
+
+static force_inline BOOL code_match_first(const CodeContext *s, int pos, int op1)
+{
+    int op;
+
+    for (;;) {
+        if (pos >= s->bc_len)
+            return FALSE;
+        op = s->bc_buf[pos];
+        if (op != OP_line_num)
+            break;
+        pos += opcode_info[OP_line_num].size;
+    }
+    if (op == op1)
+        return TRUE;
+    if (op1 == (uint8_t)op1 || !op)
+        return FALSE;
+    return op == (uint8_t)op1 || op == (uint8_t)(op1 >> 8) ||
+           op == (uint8_t)(op1 >> 16) || op == (uint8_t)(op1 >> 24);
+}
+
+#define code_match(s, pos, op1, ...)                                    \
+    ({ int code_match_pos_ = (pos);                                     \
+       code_match_first(s, code_match_pos_, op1) &&                     \
+           (code_match)(s, code_match_pos_, op1, __VA_ARGS__); })
+
+static BOOL (code_match)(CodeContext *s, int pos, ...)
 {
     const uint8_t *tab = s->bc_buf;
     int op, len, op1, line_num, pos_next;

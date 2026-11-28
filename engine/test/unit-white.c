@@ -6613,6 +6613,48 @@ static void test_tail_c_calls(void)
 }
 
 
+/* The patterns of resolve_variables and resolve_labels skip the
+   OP_line_num before each opcode they match (code_match), and most of them fail at their first opcode,
+   which code_match_first checks inline. A break on a line of its own after
+   its if makes one if_true in place of an if_false and a goto, a goto to
+   a return on a line of its own a return. The jumps and returns of these
+   and of a loop with a break in an else, on lines of their own and on one
+   line, are those the patterns left before code_match_first. */
+static void test_code_match_lines(void)
+{
+    static const struct { const char *src; int gotos, if_trues, if_falses, returns; } cases[] = {
+        { "function f(a) {\n  let i = 0;\n  while (i < a.length) {\n    if (a[i])\n      break;\n    i++;\n  }\n  return i;\n}", 1, 1, 1, 1 },
+        { "function f(a) { let i = 0; while (i < a.length) { if (a[i]) break; i++ } return i }", 1, 1, 1, 1 },
+        { "function f(c, g, h) {\n  if (c) {\n    g();\n  } else {\n    h();\n  }\n  return;\n}", 0, 0, 1, 2 },
+        { "function f(c, g, h) { if (c) { g() } else { h() } return }", 0, 0, 1, 2 },
+        { "function f(c, d, g) {\n  for (;;) {\n    if (c) {\n      if (d)\n        g();\n    }\n    else\n      break;\n  }\n  return 1;\n}", 1, 0, 2, 1 },
+    };
+    VM v = vm_new();
+    int shape[2 * 256];
+
+    for (size_t i = 0; i < countof(cases); i++) {
+        const uint8_t *code;
+        JSValue top;
+        int len, n, k, gotos = 0, if_trues = 0, if_falses = 0, returns = 0;
+
+        CHECK(code_of(v.ctx, cases[i].src, &top, &code, &len) == 0, "compile %s", cases[i].src);
+        n = code ? white_code_shape(code, len, shape, 256) : -1;
+        CHECK(n > 0, "%s: the shape of the code", cases[i].src);
+        for (k = 0; k < n; k++) {
+            gotos += shape[2 * k] == white_op(W_GOTO);
+            if_trues += shape[2 * k] == white_op(W_IF_TRUE);
+            if_falses += shape[2 * k] == white_op(W_IF_FALSE);
+            returns += shape[2 * k] == white_op(W_RETURN) || shape[2 * k] == white_op(W_RETURN_UNDEF);
+        }
+        CHECK(gotos == cases[i].gotos && if_trues == cases[i].if_trues && if_falses == cases[i].if_falses &&
+              returns == cases[i].returns, "%s: %d goto, %d if_true, %d if_false, %d return, want %d, %d, %d, %d",
+              cases[i].src, gotos, if_trues, if_falses, returns,
+              cases[i].gotos, cases[i].if_trues, cases[i].if_falses, cases[i].returns);
+        JS_FreeValue(v.ctx, top);
+    }
+    vm_free(&v);
+}
+
 /* The compiler joins each pair of fused_runs into one opcode, unless a jump
    lands inside the pair or JS_SetFusedOps turned it off. poll_scan holds
    code read by JS_ReadObject to the rest of each run, and code written with
@@ -13931,6 +13973,7 @@ int main(int argc, char **argv)
     test_array_grow_stops();
     test_object_lit_read();
     test_tail_c_calls();
+    test_code_match_lines();
     test_fused_ops();
     test_typeof_is();
     test_share_local_slots();

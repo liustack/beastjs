@@ -1408,6 +1408,7 @@ var goasmKeep = []any{
 	resolve_pseudo_var,
 	resolve_scope_private_field1,
 	resolve_scope_var,
+	resolve_variables,
 	rint,
 	round,
 	rqsort,
