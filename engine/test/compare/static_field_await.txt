@@ -1,0 +1,18 @@
+static, name SyntaxError
+static, operator SyntaxError
+static, in async arrow SyntaxError
+static, in async method SyntaxError
+static, member SyntaxError
+static, arrow compiles
+static, async arrow compiles
+static, private SyntaxError
+static block SyntaxError
+computed key compiles
+static computed key compiles
+instance, arrow compiles
+after the class compiles
+after the class, name SyntaxError
+nested class SyntaxError
+generator, yield SyntaxError
+script, arrow compiles
+script, instance compiles

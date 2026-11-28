@@ -27841,6 +27841,10 @@ typedef struct JSFunctionDef {
     BOOL arguments_allowed; /* true if the 'arguments' identifier is allowed */
     BOOL is_derived_class_constructor;
     BOOL in_function_body;
+    /* the function of the initializers of the static fields of a class:
+       await is a keyword in them where it is one around the class
+       (Initializer[?Await]), in an async function or a static block */
+    BOOL await_of_parent;
     JSFunctionKindEnum func_kind : 8;
     JSParseFunctionEnum func_type : 8;
     uint8_t js_mode; /* bitmap of JS_MODE_x */
@@ -28759,6 +28763,8 @@ static BOOL func_has_ancestor_kind(JSFunctionDef *fd, int forced_func_kind, int 
             return TRUE;
         /* Arrow function parameters inherit binding from parent context */
         if (fd->func_type == JS_PARSE_FUNC_ARROW && !fd->in_function_body && fd->parent) 
+            fd = fd->parent;
+        else if (fd->await_of_parent && kind_flags == JS_FUNC_ASYNC)
             fd = fd->parent;
         else
             break;
@@ -33959,6 +33965,7 @@ static __exception int emit_class_init_start(JSParseState *s,
     cf->fields_init_fd = js_parse_function_class_fields_init(s);
     if (!cf->fields_init_fd)
         return -1;
+    cf->fields_init_fd->await_of_parent = cf->is_static;
 
     s->cur_func = cf->fields_init_fd;
 
