@@ -51,8 +51,15 @@ func caseLanguage(tag string) (string, error) {
 // codePoint is the code point of s, a string as the engine holds it in
 // WTF-8, at byte i, a lone surrogate as itself, and its length in bytes.
 func codePoint(s string, i int) (rune, int) {
-	if i+2 < len(s) && s[i] == 0xed && s[i+1] >= 0xa0 {
-		return rune(s[i]&0x0f)<<12 | rune(s[i+1]&0x3f)<<6 | rune(s[i+2]&0x3f), 3
+	switch c := s[i]; {
+	case c < utf8.RuneSelf:
+		return rune(c), 1
+	case c >= 0xc2 && c <= 0xdf && i+1 < len(s) && s[i+1]&0xc0 == 0x80:
+		// Two bytes, as utf8.DecodeRuneInString reads them, which does it
+		// out of line: Greek and Cyrillic letters and the combining marks.
+		return rune(c&0x1f)<<6 | rune(s[i+1]&0x3f), 2
+	case c == 0xed && i+2 < len(s) && s[i+1] >= 0xa0:
+		return rune(c&0x0f)<<12 | rune(s[i+1]&0x3f)<<6 | rune(s[i+2]&0x3f), 3
 	}
 	return utf8.DecodeRuneInString(s[i:])
 }
@@ -296,6 +303,78 @@ func dotTypeOf(n *gointl.Normalizer, c rune) dotType {
 	return otherAccent
 }
 
+// caseProps are dotTypeOf, isCased and isCaseIgnorable of the code points
+// below 0x400 and from 0x1f00 to 0x1fff, read once from the tables, whose
+// searches took longer than the rest of a step: the case rules ask them of
+// nearly every code point of a text, in each of their two passes.
+type caseProps struct {
+	n     *gointl.Normalizer
+	props [0x500]uint8
+}
+
+// The bits of a code point in caseProps.props.
+const (
+	propDot       = 3 // its dotType
+	propCased     = 4
+	propIgnorable = 8
+)
+
+var caseProperties = sync.OnceValues(func() (*caseProps, error) {
+	n, err := caseNormalizer()
+	if err != nil {
+		return nil, err
+	}
+
+	p := &caseProps{n: n}
+	for i := range p.props {
+		c := rune(i)
+		if c >= 0x400 {
+			c += 0x1f00 - 0x400
+		}
+		v := uint8(dotTypeOf(n, c))
+		if isCased(c) {
+			v |= propCased
+		}
+		if isCaseIgnorable(c) {
+			v |= propIgnorable
+		}
+		p.props[i] = v
+	}
+	return p, nil
+})
+
+// of is the bits of c, or false when the table does not have it.
+func (p *caseProps) of(c rune) (uint8, bool) {
+	switch {
+	case c < 0x400:
+		return p.props[c], true
+	case c >= 0x1f00 && c < 0x2000:
+		return p.props[c-0x1f00+0x400], true
+	}
+	return 0, false
+}
+
+func (p *caseProps) dot(c rune) dotType {
+	if v, ok := p.of(c); ok {
+		return dotType(v & propDot)
+	}
+	return dotTypeOf(p.n, c)
+}
+
+func (p *caseProps) cased(c rune) bool {
+	if v, ok := p.of(c); ok {
+		return v&propCased != 0
+	}
+	return isCased(c)
+}
+
+func (p *caseProps) ignorable(c rune) bool {
+	if v, ok := p.of(c); ok {
+		return v&propIgnorable != 0
+	}
+	return isCaseIgnorable(c)
+}
+
 // turkishUpper maps "i" to "İ".
 func turkishUpper(w *walk, s string, o *caseOut) error {
 	for i := 0; i < len(s); {
@@ -314,7 +393,7 @@ func turkishUpper(w *walk, s string, o *caseOut) error {
 // turkishLower maps "İ" to "i" and an "I" that no dot above follows to "ı",
 // and drops the dot above after an "I".
 func turkishLower(w *walk, s string, o *caseOut) error {
-	n, err := caseNormalizer()
+	p, err := caseProperties()
 	if err != nil {
 		return err
 	}
@@ -327,11 +406,11 @@ func turkishLower(w *walk, s string, o *caseOut) error {
 		case 'İ':
 			m = 'i'
 		case 'I':
-			if !followedByDotAbove(w, n, s[i+size:]) {
+			if !followedByDotAbove(w, p, s[i+size:]) {
 				m = 'ı'
 			}
 		case 0x307:
-			drop = precededByI(w, n, s[:i])
+			drop = precededByI(w, p, s[:i])
 		}
 		i += size
 		if m != c || drop {
@@ -346,7 +425,7 @@ func turkishLower(w *walk, s string, o *caseOut) error {
 
 // followedByDotAbove is SpecialCasing.txt's Before_Dot for what follows a
 // character.
-func followedByDotAbove(w *walk, n *gointl.Normalizer, after string) bool {
+func followedByDotAbove(w *walk, p *caseProps, after string) bool {
 	for i := 0; i < len(after); {
 		w.step()
 		c, size := codePoint(after, i)
@@ -354,7 +433,7 @@ func followedByDotAbove(w *walk, n *gointl.Normalizer, after string) bool {
 		if c == 0x307 {
 			return true
 		}
-		if dotTypeOf(n, c) != otherAccent {
+		if p.dot(c) != otherAccent {
 			return false
 		}
 	}
@@ -362,7 +441,7 @@ func followedByDotAbove(w *walk, n *gointl.Normalizer, after string) bool {
 }
 
 // precededByI is SpecialCasing.txt's After_I for what precedes a character.
-func precededByI(w *walk, n *gointl.Normalizer, before string) bool {
+func precededByI(w *walk, p *caseProps, before string) bool {
 	for j := len(before); j > 0; {
 		w.step()
 		c, i := codePointBefore(before, j)
@@ -370,7 +449,7 @@ func precededByI(w *walk, n *gointl.Normalizer, before string) bool {
 		if c == 'I' {
 			return true
 		}
-		if dotTypeOf(n, c) != otherAccent {
+		if p.dot(c) != otherAccent {
 			return false
 		}
 	}
@@ -380,7 +459,7 @@ func precededByI(w *walk, n *gointl.Normalizer, before string) bool {
 // lithuanianUpper drops a dot above after a soft dotted letter, which the
 // upper case letter has no dot for.
 func lithuanianUpper(w *walk, s string, o *caseOut) error {
-	n, err := caseNormalizer()
+	p, err := caseProperties()
 	if err != nil {
 		return err
 	}
@@ -388,7 +467,7 @@ func lithuanianUpper(w *walk, s string, o *caseOut) error {
 	for i := 0; i < len(s); {
 		w.step()
 		c, size := codePoint(s, i)
-		drop := c == 0x307 && precededBySoftDotted(w, n, s[:i])
+		drop := c == 0x307 && precededBySoftDotted(w, p, s[:i])
 		i += size
 		if drop {
 			o.changed = true
@@ -400,12 +479,12 @@ func lithuanianUpper(w *walk, s string, o *caseOut) error {
 }
 
 // precededBySoftDotted is SpecialCasing.txt's After_Soft_Dotted.
-func precededBySoftDotted(w *walk, n *gointl.Normalizer, before string) bool {
+func precededBySoftDotted(w *walk, p *caseProps, before string) bool {
 	for j := len(before); j > 0; {
 		w.step()
 		c, i := codePointBefore(before, j)
 		j = i
-		switch dotTypeOf(n, c) {
+		switch p.dot(c) {
 		case softDotted:
 			return true
 		case otherAccent:
@@ -420,7 +499,7 @@ func precededBySoftDotted(w *walk, n *gointl.Normalizer, before string) bool {
 // "J" and "Į" with one following, and "Ì", "Í" and "Ĩ", which have one,
 // map with a dot above.
 func lithuanianLower(w *walk, s string, o *caseOut) error {
-	n, err := caseNormalizer()
+	p, err := caseProperties()
 	if err != nil {
 		return err
 	}
@@ -432,7 +511,7 @@ func lithuanianLower(w *walk, s string, o *caseOut) error {
 		var m []rune
 		switch c {
 		case 'I', 'J', 'Į':
-			if followedByMoreAbove(w, n, s[i+size:]) {
+			if followedByMoreAbove(w, p, s[i+size:]) {
 				m = append(mb[:0], unicode.ToLower(c), 0x307)
 			}
 		case 'Ì':
@@ -456,12 +535,12 @@ func lithuanianLower(w *walk, s string, o *caseOut) error {
 }
 
 // followedByMoreAbove is SpecialCasing.txt's More_Above.
-func followedByMoreAbove(w *walk, n *gointl.Normalizer, after string) bool {
+func followedByMoreAbove(w *walk, p *caseProps, after string) bool {
 	for i := 0; i < len(after); {
 		w.step()
 		c, size := codePoint(after, i)
 		i += size
-		switch dotTypeOf(n, c) {
+		switch p.dot(c) {
 		case above:
 			return true
 		case otherAccent:
@@ -496,14 +575,15 @@ const (
 )
 
 // greekLetters are the data of the Greek letters and their spellings with
-// diacritics, worked out from their decompositions as ICU's tables are.
-var greekLetters = sync.OnceValues(func() (map[rune]uint32, error) {
-	n, err := caseNormalizer()
+// diacritics, worked out from their decompositions as ICU's tables are, and
+// the caseProps that greekUpper asks too.
+var greekLetters = sync.OnceValues(func() (*greekTable, error) {
+	p, err := caseProperties()
 	if err != nil {
 		return nil, err
 	}
 
-	m := map[rune]uint32{}
+	n, m := p.n, &greekTable{props: p}
 	add := func(c rune) {
 		d := []rune(n.Normalize(string(c), gointl.NFD))
 		base := d[0]
@@ -530,7 +610,7 @@ var greekLetters = sync.OnceValues(func() (map[rune]uint32, error) {
 			}
 			data |= f
 		}
-		m[c] = data
+		m.set(c, data)
 	}
 	for c := rune(0x370); c <= 0x3ff; c++ {
 		add(c)
@@ -541,6 +621,41 @@ var greekLetters = sync.OnceValues(func() (map[rune]uint32, error) {
 	add(0x2126)
 	return m, nil
 })
+
+// A greekTable is the data of each Greek letter, 0 for any other code point,
+// in arrays, which a map took four times as long to read.
+type greekTable struct {
+	props *caseProps
+	greek [0x90]uint32
+	// extended is the data of the Greek Extended block, from 0x1f00.
+	extended [0x100]uint32
+	ohm      uint32
+}
+
+func (g *greekTable) set(c rune, data uint32) {
+	switch {
+	case c >= 0x370 && c < 0x400:
+		g.greek[c-0x370] = data
+	case c >= 0x1f00 && c < 0x2000:
+		g.extended[c-0x1f00] = data
+	case c == 0x2126:
+		g.ohm = data
+	default:
+		panic("intl: a Greek letter out of the Greek blocks")
+	}
+}
+
+func (g *greekTable) data(c rune) uint32 {
+	switch {
+	case c >= 0x370 && c < 0x400:
+		return g.greek[c-0x370]
+	case c >= 0x1f00 && c < 0x2000:
+		return g.extended[c-0x1f00]
+	case c == 0x2126:
+		return g.ohm
+	}
+	return 0
+}
 
 // greekDiacritic is the flag of a combining diacritic after a Greek letter,
 // or 0 for any other character.
@@ -579,14 +694,14 @@ func isCaseIgnorable(c rune) bool {
 
 // followedByCased reports whether a cased letter follows, past case
 // ignorable characters.
-func followedByCased(w *walk, after string) bool {
+func followedByCased(w *walk, p *caseProps, after string) bool {
 	for i := 0; i < len(after); {
 		w.step()
 		c, size := codePoint(after, i)
 		i += size
 		switch {
-		case isCaseIgnorable(c):
-		case isCased(c):
+		case p.ignorable(c):
+		case p.cased(c):
 			return true
 		default:
 			return false
@@ -611,12 +726,12 @@ func greekUpper(w *walk, s string, o *caseOut) error {
 		next := i + size
 		nextState := 0
 		switch {
-		case isCaseIgnorable(c):
+		case letters.props.ignorable(c):
 			nextState |= state & greekAfterCased
-		case isCased(c):
+		case letters.props.cased(c):
 			nextState |= greekAfterCased
 		}
-		data := letters[c]
+		data := letters.data(c)
 		if data == 0 {
 			o.put(c)
 			i, state = next, nextState
@@ -662,7 +777,7 @@ func greekUpper(w *walk, s string, o *caseOut) error {
 		addTonos := false
 		switch {
 		case up == 'Η' && data&greekAccent != 0 && ypogegrammeni == 0 && state&greekAfterCased == 0 &&
-			!followedByCased(w, s[next:]):
+			!followedByCased(w, letters.props, s[next:]):
 			// The disjunctive "ή", "or", keeps its accent.
 			if precomposedAccent {
 				up = 'Ή'

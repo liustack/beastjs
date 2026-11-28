@@ -5,7 +5,10 @@
 
 package intl // import "github.com/liustack/beastjs/intl"
 
-import "testing"
+import (
+	"testing"
+	"unicode/utf8"
+)
 
 // A lone surrogate has combining class 0 and is neither cased nor case
 // ignorable, so it ends every scan of the case rules of Turkish, Lithuanian
@@ -43,5 +46,35 @@ func TestCaseLoneSurrogatesAsPieces(t *testing.T) {
 	})()`)
 	if got != "" {
 		t.Error(got)
+	}
+}
+
+// The tables of caseProps and codePoint's reading of two bytes give what Go's
+// tables and utf8.DecodeRuneInString give.
+func TestCaseTablesAsGoTables(t *testing.T) {
+	p, err := caseProperties()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for c := rune(0); c <= 0x10ffff; c++ {
+		if got, want := p.dot(c), dotTypeOf(p.n, c); got != want {
+			t.Errorf("dot type of %U: %d, want %d", c, got, want)
+		}
+		if got, want := p.cased(c), isCased(c); got != want {
+			t.Errorf("cased %U: %v, want %v", c, got, want)
+		}
+		if got, want := p.ignorable(c), isCaseIgnorable(c); got != want {
+			t.Errorf("case ignorable %U: %v, want %v", c, got, want)
+		}
+	}
+	for b0 := 0x80; b0 < 0x100; b0++ {
+		for b1 := 0; b1 < 0x100; b1++ {
+			s := string([]byte{byte(b0), byte(b1)})
+			c, n := codePoint(s, 0)
+			wc, wn := utf8.DecodeRuneInString(s)
+			if c != wc || n != wn {
+				t.Errorf("codePoint of % x: %U %d, want %U %d", s, c, n, wc, wn)
+			}
+		}
 	}
 }
