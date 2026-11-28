@@ -27657,6 +27657,7 @@ enum {
     TOK_YIELD,
     TOK_AWAIT, /* must be last */
     TOK_OF,     /* only used for js_parse_skip_parens_token() */
+    TOK_SKIP_NOT, /* js_parse_skip_parens_token() stopped early: not "=>", not "=" */
 };
 
 #define TOK_FIRST_KEYWORD   TOK_NULL
@@ -28004,6 +28005,10 @@ typedef struct JSParseState {
     /* the marks of js_scan_mark, NULL until the first one */
     uint8_t *scan_marks;
     BOOL scan_marks_off;
+    /* the offset + 1 of the first bracket where the lookahead stopped early
+       and the whole one finds the "=>" or "=" the parse asks for after
+       all, 0 for none (js_scan_check_stop) */
+    uint32_t scan_stop_bad;
 #endif
 } JSParseState;
 
@@ -29435,12 +29440,18 @@ static void js_scan_mark(JSParseState *s, const uint8_t *p, int mark,
 }
 
 /* at the end of a parse that worked: -1 with a SyntaxError when a "/" the
-   lookahead read is not what the parser read */
+   lookahead read is not what the parser read, or when a lookahead stopped
+   early at a bracket that "=>" or "=" follows after all */
 static int js_scan_check_end(JSParseState *s)
 {
     size_t i, n = s->buf_end - s->buf_start;
     uint8_t *m = s->scan_marks;
 
+    if (s->scan_stop_bad) {
+        JS_ThrowSyntaxError(s->ctx, "scan check: the lookahead stopped early at offset %u, and the whole one finds the token the parse asks for",
+                            s->scan_stop_bad - 1);
+        return -1;
+    }
     if (!m)
         return 0;
     for (i = 0; i < n; i++) {
@@ -31925,6 +31936,8 @@ static __exception int js_parse_seek_token(JSParseState *s, const JSParsePos *sp
 #define SKIP_NO_LINE_TERMINATOR (1 << 0) /* a line break before the token after gives '\n' */
 #define SKIP_FOR_HEAD           (1 << 1) /* the parenthesis is the head of a for */
 #define SKIP_NO_TABLE           (1 << 2) /* read again without the answers kept (JS_SCAN_CHECK) */
+#define SKIP_ARROW_HEAD         (1 << 3) /* the parse asks for "=>": the lookahead may stop early */
+#define SKIP_ASSIGN_TARGET      (1 << 4) /* the parse asks for "=": the lookahead may stop early */
 
 static BOOL has_lf_in_range(const uint8_t *p1, const uint8_t *p2)
 {
@@ -32000,6 +32013,12 @@ typedef struct JSParenCache {
     uint32_t size;
     uint32_t count;
     BOOL full;                  /* the table could not grow (js_paren_put) */
+    /* the brackets parsed as an expression after the lookahead from them
+       stopped early, the innermost last (js_parse_stop_push): here, and
+       not on the stack the parse recurses on */
+    struct JSStopFrame *stops;
+    uint32_t stop_count;
+    uint32_t stop_size;
 } JSParenCache;
 
 /* how next_token reads the tokens in the current function: what the
@@ -32187,6 +32206,7 @@ static void js_parse_free_paren_cache(JSParseState *s)
 
     if (pc) {
         js_free(s->ctx, pc->tab);
+        js_free(s->ctx, pc->stops);
         js_free(s->ctx, pc);
         s->paren_cache = NULL;
     }
@@ -32196,6 +32216,18 @@ static void js_parse_free_paren_cache(JSParseState *s)
    js_parse_skip_parens_token() reads: white.c counts them */
 #ifndef JS_SKIP_TOKEN
 #define JS_SKIP_TOKEN() ((void)0)
+#endif
+/* JS_SKIP_EARLY_STOP says whether the lookahead may stop early
+   (SKIP_ARROW_HEAD, SKIP_ASSIGN_TARGET): white.c turns it off, to read
+   and parse as before the early stop */
+#ifndef JS_SKIP_EARLY_STOP
+#define JS_SKIP_EARLY_STOP 1
+#endif
+/* JS_SKIP_READ(n) is called with the bytes next_token1 went over for each
+   token the lookahead reads (spaces and comments too): white.c adds them
+   up */
+#ifndef JS_SKIP_READ
+#define JS_SKIP_READ(n) ((void)0)
 #endif
 
 /* The lookahead of js_parse_skip_parens_token() met an error. A syntax error
@@ -32348,6 +32380,32 @@ static inline BOOL js_scan_is_name(int val)
     return val == TOK_IDENT || (val >= TOK_IMPLEMENTS && val <= TOK_AWAIT);
 }
 
+/* Whether the name at s->token is a keyword after let, where the lookahead
+   reads it at the level L, as is_let reads it in the function the parse is
+   in there: a name with an escape that is a keyword there
+   (update_token_ident) starts no declaration. The lexer reads a yield or an
+   await with an escape in the function the lookahead started in, which is
+   not the one of a level inside a function: they read by the level
+   (L->ctx), and yield also in the strict mode, which comes from the mode
+   the lookahead started in, as the answer then does (SKIP_MODE_DEP). */
+static BOOL js_scan_let_reserved(JSParseState *s, JSScanLevel *L)
+{
+    JSAtom atom;
+
+    if (s->token.val != TOK_IDENT || !s->token.u.ident.has_escape)
+        return FALSE;
+    atom = s->token.u.ident.atom;
+    if (atom == JS_ATOM_yield) {
+        L->bits |= SKIP_MODE_DEP;
+        return (L->ctx & SCAN_GEN) || (s->cur_func->js_mode & JS_MODE_STRICT);
+    }
+    if (atom == JS_ATOM_await) {
+        L->bits |= SKIP_MODE_DEP;
+        return (L->ctx & SCAN_ASYNC) != 0;
+    }
+    return s->token.u.ident.is_reserved;
+}
+
 /* Ends the levels without a bracket on top of lv[level - 1], which end with
    the level around them, and returns the level after. */
 static size_t js_scan_end_open(JSScanLevel *lv, size_t level)
@@ -32397,6 +32455,211 @@ static int js_scan_grow(JSContext *ctx, JSScanLevel **plv,
     return 0;
 }
 
+/* The early stop of js_parse_skip_parens_token(). When the parse asks
+   whether "=>" follows a "(" (SKIP_ARROW_HEAD) or "=" follows a "{" or a
+   "[" (SKIP_ASSIGN_TARGET), the answer is not that token unless the
+   bracket holds the parameters of an arrow function or an assignment
+   pattern. The lookahead follows the tokens right inside the bracket as
+   js_parse_function_decl2 reads parameters and
+   js_parse_destructuring_element reads a pattern, and stops at the first
+   one they refuse whatever comes after: it returns TOK_SKIP_NOT, and the
+   parse reads the bracket as an expression (js_parse_stop_push).
+   A bracket inside is one token here, the one that opens it: its inside
+   is not looked at, and the token after it is the next one. A token the
+   state does not know turns the stop off (PS_OFF), and the lookahead
+   reads to the end as before. */
+#define PS_OFF     0  /* no early stop */
+#define PS_PARAM   1  /* a parameter must come: a name, a pattern or "..." */
+#define PS_PNAME   2  /* a parameter ended: "," or "=" */
+#define PS_PREST   3  /* the parameter after "..." must come */
+#define PS_PLAST   4  /* the rest parameter ended: nothing but ")" */
+#define PS_PINIT   5  /* the default value of a parameter, up to "," */
+#define PS_KEY     6  /* a property of an object pattern must come */
+#define PS_IDKEY   7  /* a key that is a name ended: ":", "," or "=" */
+#define PS_LITKEY  8  /* a string, a number or a computed key ended: ":" */
+#define PS_ELEM    9  /* an element of an array pattern or "," must come */
+#define PS_TARGET 10  /* the target of a property or an element must come */
+#define PS_REF    11  /* an expression that may be a target ended: a name, a member */
+#define PS_NOREF  12  /* an expression that is no target ended: a literal, a call */
+#define PS_DOT    13  /* "." came: a name must come */
+#define PS_FN     14  /* a function expression up to its body */
+#define PS_INIT   15  /* the default value of a property or an element, up to "," */
+#define PS_STATE  0x0f
+#define PS_ARRAY  0x10 /* in an array pattern */
+#define PS_REST   0x20 /* the target after "...", which must end the pattern */
+#define PS_STOP   (-1)
+
+/* a token that makes an expression before it into a larger one, which is
+   no target: a binary or an assignment operator, "?", ":", "=>", "...",
+   "in", "instanceof", a postfix "++" or "--" */
+static BOOL js_scan_is_operator(int val)
+{
+    switch(val) {
+    case '+': case '-': case '*': case '/': case '%':
+    case '<': case '>': case '&': case '|': case '^':
+    case '?': case ':':
+    case TOK_IN:
+    case TOK_INSTANCEOF:
+        return TRUE;
+    default:
+        return val >= TOK_MUL_ASSIGN && val <= TOK_DOUBLE_QUESTION_MARK;
+    }
+}
+
+/* the state after the token val right inside the bracket, PS_STOP when no
+   parameter list or pattern holds it */
+static int js_scan_stop_next(int ps, int val)
+{
+    int st = ps & PS_STATE, sep;
+
+    switch(st) {
+    case PS_PARAM:
+        if (js_scan_is_name(val) || val == '[' || val == '{')
+            return PS_PNAME;
+        if (val == TOK_ELLIPSIS)
+            return PS_PREST;
+        return PS_STOP;
+    case PS_PNAME:
+        if (val == ',')
+            return PS_PARAM;
+        if (val == '=')
+            return PS_PINIT;
+        return PS_STOP;
+    case PS_PREST:
+        if (js_scan_is_name(val))
+            return PS_PLAST;
+        /* a pattern after "..." may have a default value */
+        if (val == '[' || val == '{')
+            return PS_PNAME;
+        return PS_STOP;
+    case PS_PLAST:
+        return PS_STOP;
+    case PS_PINIT:
+        return val == ',' ? PS_PARAM : ps;
+    case PS_KEY:
+        if (token_is_ident(val))
+            return PS_IDKEY;
+        if (val == TOK_STRING || val == TOK_NUMBER || val == '[')
+            return PS_LITKEY;
+        if (val == TOK_ELLIPSIS)
+            return PS_TARGET | PS_REST;
+        return PS_STOP;
+    case PS_IDKEY:
+        if (val == ':')
+            return PS_TARGET;
+        if (val == ',')
+            return PS_KEY;
+        if (val == '=')
+            return PS_INIT;
+        return PS_STOP;
+    case PS_LITKEY:
+        return val == ':' ? PS_TARGET : PS_STOP;
+    case PS_INIT:
+        if (val == ',')
+            return (ps & PS_ARRAY) ? PS_ELEM | PS_ARRAY : PS_KEY;
+        return ps;
+    case PS_ELEM:
+        if (val == ',')
+            return ps;
+        if (val == TOK_ELLIPSIS)
+            return PS_TARGET | PS_ARRAY | PS_REST;
+        ps = PS_TARGET | PS_ARRAY;
+        /* fall through */
+    case PS_TARGET:
+        ps &= ~PS_STATE;
+        if (js_scan_is_name(val) || val == '[' || val == '{' || val == '(')
+            return ps | PS_REF;
+        switch(val) {
+        case TOK_NUMBER:
+        case TOK_STRING:
+        case TOK_TEMPLATE:
+        case TOK_REGEXP:
+        case TOK_NULL:
+        case TOK_FALSE:
+        case TOK_TRUE:
+        case TOK_THIS:
+        case TOK_SUPER:
+        case TOK_NEW:
+        case TOK_IMPORT:
+        case TOK_CLASS:
+            return ps | PS_NOREF;
+        case TOK_FUNCTION:
+            return ps | PS_FN;
+        case ',':
+        case '=':
+        case '!':
+        case '~':
+        case TOK_TYPEOF:
+        case TOK_VOID:
+        case TOK_DELETE:
+            return PS_STOP;
+        default:
+            return js_scan_is_operator(val) ? PS_STOP : PS_OFF;
+        }
+    case PS_REF:
+    case PS_NOREF:
+        ps &= ~PS_STATE;
+        sep = (ps & PS_ARRAY) ? PS_ELEM | PS_ARRAY : PS_KEY;
+        switch(val) {
+        case '.':
+            return ps | PS_DOT;
+        case '[':
+            return ps | PS_REF;
+        case '(':
+        case TOK_TEMPLATE:
+            return ps | PS_NOREF;
+        case ',':
+            return (st == PS_NOREF || (ps & PS_REST)) ? PS_STOP : sep;
+        case '=':
+            return (st == PS_NOREF || (ps & PS_REST)) ? PS_STOP : ps | PS_INIT;
+        case TOK_FUNCTION:
+            /* async function */
+            return st == PS_REF ? ps | PS_FN : PS_OFF;
+        default:
+            if (js_scan_is_operator(val))
+                return PS_STOP;
+            if (js_scan_is_name(val))
+                /* new C */
+                return st == PS_NOREF ? ps | PS_NOREF : PS_STOP;
+            return PS_OFF;
+        }
+    case PS_DOT:
+        if (token_is_ident(val) || val == TOK_PRIVATE_NAME)
+            return (ps & ~PS_STATE) | PS_REF;
+        return PS_OFF;
+    case PS_FN:
+        if (val == '*' || js_scan_is_name(val) || val == '(')
+            return ps;
+        if (val == '{')
+            return (ps & ~PS_STATE) | PS_NOREF;
+        return PS_OFF;
+    default:
+        return PS_OFF;
+    }
+}
+
+/* the class of the answers of the brackets of a level (JS_PAREN_CLASS_*),
+   -1 for a level the parse never asks from */
+static inline int js_scan_level_class(int kind)
+{
+    switch(kind) {
+    case SK_PAREN:
+    case SK_PARAMS:
+    case SK_BRACKET:
+        return JS_PAREN_CLASS_EXPR;
+    case SK_FOR:
+        return JS_PAREN_CLASS_FOR;
+    case SK_OBJECT:
+        return JS_PAREN_CLASS_OBJECT;
+    default:
+        return -1;
+    }
+}
+
+#ifdef JS_SCAN_CHECK
+static int js_scan_check_stop(JSParseState *s, int *pbits, int flags);
+#endif
+
 /* Skip the tokens up to the one after the closing parenthesis (or bracket or
    brace) the current token opens, and come back to the current token. Returns
    the token after, TOK_EOF when the lookahead could not read up to there, or
@@ -32435,6 +32698,8 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
     JSParenEntry *e;
     uint32_t mode, cls;
     BOOL fresh;
+    /* the early stop, PS_OFF for none */
+    int ps = PS_OFF;
 
     pc = s->paren_cache;
     if (!pc && !s->paren_cache_off) {
@@ -32474,7 +32739,9 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             {
                 int tok1, bits1 = 0;
 
-                tok1 = js_parse_skip_parens_token(s, &bits1, flags | SKIP_NO_TABLE);
+                tok1 = js_parse_skip_parens_token(s, &bits1,
+                                                  (flags & ~(SKIP_ARROW_HEAD | SKIP_ASSIGN_TARGET)) |
+                                                  SKIP_NO_TABLE);
                 if (tok1 == TOK_ERROR)
                     return TOK_ERROR;
                 if (tok1 != tok || bits1 != bits) {
@@ -32487,6 +32754,15 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             js_parse_get_pos(s, &pos);
             goto done;
         }
+    }
+    /* the first token of the bracket is read by next_token1 as any other:
+       most parentheses where an arrow function may start show by it that
+       they hold no parameters (a function, a parenthesis, a number, a
+       string, a unary operator), and the lookahead stops there */
+    if ((flags & SKIP_ARROW_HEAD) && JS_SKIP_EARLY_STOP) {
+        ps = PS_PARAM;
+    } else if ((flags & SKIP_ASSIGN_TARGET) && JS_SKIP_EARLY_STOP) {
+        ps = (s->token.val == '{') ? PS_KEY : PS_ELEM | PS_ARRAY;
     }
 
     /* the level below the bracket, which protects from underflow */
@@ -32540,7 +32816,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
                    follows, on its line in a substatement (is_let) */
                 if (val == '[' ||
                     ((val == '{' || (js_scan_is_name(val) &&
-                                     !(val == TOK_IDENT && s->token.u.ident.is_reserved))) &&
+                                     !js_scan_let_reserved(s, L))) &&
                      !(lf && (pend & SP_LET_SUB)))) {
                     L->flags |= SL_DECL;
                     pend |= SP_DECL;
@@ -32763,14 +33039,14 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             if (val == ')') {
                 if (k != SK_PAREN && k != SK_PARAMS && k != SK_HEAD &&
                     k != SK_FOR)
-                    goto done;
+                    goto unclosed;
             } else if (val == ']') {
                 if (k != SK_BRACKET)
-                    goto done;
+                    goto unclosed;
             } else {
                 if (k != SK_OBJECT && k != SK_BLOCK && k != SK_CLASS &&
                     k != SK_TEMPLATE)
-                    goto done;
+                    goto unclosed;
             }
             level--;
             lv[level - 1].bits |= L->bits & (SKIP_HAS_ASSIGNMENT | SKIP_MODE_DEP);
@@ -32783,7 +33059,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
                 if (js_parse_template_part(s, s->buf_ptr)) {
                     if (js_parse_skip_parens_error(s))
                         goto fail;
-                    goto done;
+                    goto unread;
                 }
                 val = s->token.val;
                 goto template;
@@ -32823,6 +33099,37 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             }
             break;
         case TOK_EOF:
+        unclosed:
+            /* the end of the source, or a closing bracket that closes no
+               bracket open: the brackets still open are never closed. The
+               lookahead from each of them reads the same tokens up to here,
+               with the same brackets open from it, and stops here with
+               TOK_EOF, with in its bits what is inside it, which the
+               levels inside it have not given it yet. Kept, a source of
+               brackets that are never closed is read once and not once
+               for each of them. */
+            if (pc) {
+                size_t i;
+                uint32_t v, c_mode;
+                int c;
+
+                for (i = level - 1; i > 1; i--)
+                    lv[i - 1].bits |= lv[i].bits & (SKIP_HAS_ASSIGNMENT | SKIP_MODE_DEP);
+                for (i = 1; i < level; i++) {
+                    c = js_scan_level_class(lv[i].kind);
+                    if (c < 0 || (i == 1 && !fresh))
+                        continue;
+                    c_mode = (mode & 1) | ((lv[i].ctx & SCAN_GEN) ? 2 : 0) |
+                        ((lv[i].ctx & SCAN_ASYNC) ? 4 : 0);
+                    v = (TOK_EOF & JS_PAREN_TOK_MASK) |
+                        ((lv[i].bits & 7) << JS_PAREN_BITS_SHIFT) |
+                        (c_mode << JS_PAREN_MODE_SHIFT) | c;
+                    if (!(lv[i].bits & SKIP_MODE_DEP))
+                        v |= JS_PAREN_ANY_MODE;
+                    if (js_paren_put(s->ctx, pc, lv[i].pos + 1, v))
+                        goto fail;
+                }
+            }
             goto done;
         case ';':
             level = js_scan_end_open(lv, level);
@@ -32891,7 +33198,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
                 if (js_parse_regexp(s)) {
                     if (js_parse_skip_parens_error(s))
                         goto fail;
-                    goto done;
+                    goto unread;
                 }
                 next_st = SCAN_END;
             } else {
@@ -33051,6 +33358,16 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             break;
         }
     next:
+        /* a token right inside the bracket, but for the closing one of a
+           bracket inside and the body of a class, which goes on with the
+           head the token class opened */
+        if (ps != PS_OFF && level == 2 && closed != 2 && push != SK_CLASS) {
+            ps = js_scan_stop_next(ps, s->token.val);
+            if (ps == PS_STOP) {
+                tok = TOK_SKIP_NOT;
+                goto done;
+            }
+        }
         if (push >= 0) {
             if (level >= lv_size) {
                 ret = js_scan_grow(s->ctx, &lv, lv_local, &lv_size);
@@ -33078,8 +33395,9 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             next_token1(s)) {
             if (js_parse_skip_parens_error(s))
                 goto fail;
-            break;
+            goto unread;
         }
+        JS_SKIP_READ(s->buf_ptr - s->last_ptr);
         if (closed && pc) {
             /* the answer of the lookahead from the bracket just closed:
                the token read now, and what it saw inside */
@@ -33087,23 +33405,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             uint32_t v, c_mode;
             int c;
 
-            switch(C->kind) {
-            case SK_PAREN:
-            case SK_PARAMS:
-            case SK_BRACKET:
-                c = JS_PAREN_CLASS_EXPR;
-                break;
-            case SK_FOR:
-                c = JS_PAREN_CLASS_FOR;
-                break;
-            case SK_OBJECT:
-                c = JS_PAREN_CLASS_OBJECT;
-                break;
-            default:
-                /* the parse never asks from the others */
-                c = -1;
-                break;
-            }
+            c = js_scan_level_class(C->kind);
             if (c >= 0) {
                 /* the mode of the level, but for a token after that reads
                    otherwise in another mode: the lookahead reads it, as
@@ -33152,12 +33454,47 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
     }
     if (js_parse_seek_token(s, &pos))
         return TOK_ERROR;
+#ifdef JS_SCAN_CHECK
+    if (tok == TOK_SKIP_NOT)
+        return js_scan_check_stop(s, pbits, flags);
+#endif
     return tok;
  fail:
     if (lv != lv_local)
         js_free(s->ctx, lv);
     return TOK_ERROR;
+ unread:
+    /* a token the lookahead does not read (a syntax error, or what it took
+       for a regexp): the lookahead from each bracket still open reads the
+       same tokens up to here and stops here too, with TOK_EOF, as at the
+       end of the source. The token may read in another mode, so the answers
+       are kept for this one only. */
+    lv[level - 1].bits |= SKIP_MODE_DEP;
+    goto unclosed;
 }
+
+#ifdef JS_SCAN_CHECK
+/* The lookahead stopped early at the bracket at s->token: the whole one
+   must not find the token the parse asks for in a program that parses.
+   When it does, the parse takes its answer, and the check fails at the end
+   of a parse that worked (js_scan_check_end): the stop was wrong. */
+static int js_scan_check_stop(JSParseState *s, int *pbits, int flags)
+{
+    int tok, bits = 0;
+
+    tok = js_parse_skip_parens_token(s, &bits,
+                                     flags & ~(SKIP_ARROW_HEAD | SKIP_ASSIGN_TARGET));
+    if (tok == TOK_ERROR)
+        return TOK_ERROR;
+    if (tok != ((flags & SKIP_ARROW_HEAD) ? TOK_ARROW : '='))
+        return TOK_SKIP_NOT;
+    if (!s->scan_stop_bad)
+        s->scan_stop_bad = s->token.ptr - s->buf_start + 1;
+    if (pbits)
+        *pbits = bits;
+    return tok;
+}
+#endif
 
 static void set_object_name(JSParseState *s, JSAtom name)
 {
@@ -36610,11 +36947,219 @@ static __exception int js_parse_cond_expr(JSParseState *s, int parse_flags)
     return 0;
 }
 
+/* The lookahead from the bracket at s->token stopped early (TOK_SKIP_NOT):
+   the bracket holds no parameters of an arrow function, or no assignment
+   pattern, and is parsed as an expression, to its end. For a program that
+   is valid, the whole lookahead gives the same answer: neither "=>" nor
+   "=" comes after the bracket. For one that is not, it may: the bracket
+   holds a token no parameter list or pattern holds, and "=>" or "=" comes
+   after it. Without the early stop, the parse took the way of an arrow
+   function or of a pattern there, and failed with a syntax error in it.
+   The parse of the expression is never undone: it fails with a syntax
+   error of its own inside the bracket, or the "=>" after the expression
+   is one (no expression goes on with it), or the "=" is one (the bracket
+   is no target of an assignment, get_lvalue).
+
+   It may also fail with another error a script could catch: a limit of
+   the parser (the depth of the C stack, the number of locals). That error
+   becomes a syntax error at the outermost bracket whose whole lookahead
+   finds the token asked for, as the program is not valid. Without the
+   early stop, the parse of the parameters or the pattern failed with a
+   syntax error there too, but for one that met the limit itself before
+   it came to the token that is not one (in a default value): that error
+   was the one of the limit, and it is a syntax error now. Brackets parsed
+   this way nest, and each has a JSStopFrame in the table of the answers
+   (JSParenCache.stops), not on the stack: the parse of a bracket nested
+   in a bracket recurses no deeper and takes no more stack than it did
+   before the early stop (js_parse_assign_expr21 calls js_parse_cond_expr
+   itself). The first frame that such an error reaches decides the frames
+   no error has reached yet, from the outside in (js_parse_stop_decide). A
+   frame the table had no room for is not kept, and the error goes through
+   its bracket as it is. */
+#define STOP_OPEN  0 /* no error has reached the frame */
+#define STOP_EXPR  1 /* the whole lookahead does not find the token asked for */
+#define STOP_OTHER 2 /* it does, and no frame around does */
+
+typedef struct JSStopFrame {
+    JSParsePos pos;             /* the bracket */
+    JSFunctionDef *fd;          /* the function the bracket is in */
+    /* rt->internal_depth in the js_parse_assign_expr21 that parses the
+       bracket, which tells its frame from those of the brackets around:
+       each js_parse_assign_expr21 runs one level deeper (js_parse_assign_expr2) */
+    int depth;
+    uint8_t js_mode;            /* of fd at the bracket */
+    uint8_t arrow;              /* "(": the parse asks for "=>", else "=" */
+    uint8_t way;                /* STOP_* */
+} JSStopFrame;
+
+/* Keeps a frame for the bracket at s->token, whose lookahead stopped
+   early. Nothing is kept when the table is off or has no room for it: the
+   parse goes on the same. */
+static no_inline void js_parse_stop_push(JSParseState *s)
+{
+    JSParenCache *pc = s->paren_cache;
+    JSStopFrame *f;
+    uint32_t n;
+
+    if (!pc)
+        return;
+    if (pc->stop_count == pc->stop_size) {
+        n = pc->stop_size ? pc->stop_size * 2 : 8;
+        f = js_realloc_rt(s->ctx->rt, pc->stops, n * sizeof(*f));
+        if (!f) {
+            JS_PAREN_REFUSED();
+            return;
+        }
+        pc->stops = f;
+        pc->stop_size = n;
+    }
+    f = &pc->stops[pc->stop_count++];
+    js_parse_get_pos(s, &f->pos);
+    f->fd = s->cur_func;
+    f->depth = s->ctx->rt->internal_depth;
+    f->js_mode = f->fd->js_mode;
+    f->arrow = (s->token.val == '(');
+    f->way = STOP_OPEN;
+}
+
+/* whether the innermost frame is the one of the js_parse_assign_expr21
+   running now: it kept one for its bracket, and the frames inside are
+   gone */
+static inline BOOL js_parse_stop_mine(JSParseState *s)
+{
+    JSParenCache *pc = s->paren_cache;
+
+    return pc && pc->stop_count &&
+        pc->stops[pc->stop_count - 1].depth == s->ctx->rt->internal_depth;
+}
+
+/* The lookahead from the frame f, as js_parse_assign_expr2 asked it there
+   before the early stop: the same flags (SKIP_NO_LINE_TERMINATOR for a
+   "(", 0 for a "{" or a "["), the function of the bracket, which the parse
+   may have left for one inside, and the strict mode it had there, which a
+   class inside turns on while it is parsed (js_parse_class). The answer
+   depends on nothing else but the source, as the table only keeps the
+   answers (JS_SCAN_CHECK checks each it gives). */
+static int js_parse_stop_lookahead(JSParseState *s, JSStopFrame *f)
+{
+    int tok, js_mode;
+
+    s->cur_func = f->fd;
+    js_mode = f->fd->js_mode;
+    f->fd->js_mode = f->js_mode;
+    if (js_parse_seek_token(s, &f->pos))
+        tok = TOK_ERROR;
+    else
+        tok = js_parse_skip_parens_token(s, NULL, f->arrow ? SKIP_NO_LINE_TERMINATOR : 0);
+    f->fd->js_mode = js_mode;
+    return tok;
+}
+
+/* An error a script could catch, pending, reached the innermost frame,
+   which no error had reached: decide the frames from the outermost of
+   those no error reached in to it. Each takes the answer the lookahead
+   gave there before the early stop, from the outside in, up to the first
+   that finds the token asked for: up to there, the parse before the early
+   stop read the brackets as expressions too, as here, and asked the
+   lookahead at each, and there it took the way of an arrow function or of
+   a pattern. The lookahead runs from each frame as it ran there, with the
+   same table: what it reads is what the parse before the early stop read
+   at these brackets. The error stays pending, and the parser is left as
+   it was (the function, the token and where the tokens are read from), for
+   the error to go on from the frame: only the frames and the table change.
+   -1 with an exception in place of the error when a lookahead fails (out
+   of memory, an interrupt). */
+static int js_parse_stop_decide(JSParseState *s)
+{
+    JSContext *ctx = s->ctx;
+    JSParenCache *pc = s->paren_cache;
+    JSStopFrame *f;
+    JSFunctionDef *fd = s->cur_func;
+    JSToken token = s->token;
+    const uint8_t *buf_ptr = s->buf_ptr, *last_ptr = s->last_ptr;
+    BOOL got_lf = s->got_lf, found = FALSE;
+    JSValue exc;
+    uint32_t i, last = pc->stop_count - 1;
+    int tok, ret = 0;
+
+    /* the token is kept in token, and next_token frees none in its place */
+    s->token.val = TOK_EOF;
+    i = last;
+    while (i > 0 && pc->stops[i - 1].way == STOP_OPEN)
+        i--;
+    exc = JS_GetException(ctx);
+    for (; i <= last; i++) {
+        f = &pc->stops[i];
+        if (found) {
+            f->way = STOP_EXPR;
+            continue;
+        }
+        tok = js_parse_stop_lookahead(s, f);
+        if (tok == TOK_ERROR)
+            goto fail;
+        found = (tok == (f->arrow ? TOK_ARROW : '='));
+        f->way = found ? STOP_OTHER : STOP_EXPR;
+    }
+    JS_Throw(ctx, exc);
+ done:
+    free_token(s, &s->token);
+    s->token = token;
+    s->buf_ptr = buf_ptr;
+    s->last_ptr = last_ptr;
+    s->got_lf = got_lf;
+    s->cur_func = fd;
+    return ret;
+ fail:
+    JS_FreeValue(ctx, exc);
+    ret = -1;
+    goto done;
+}
+
+/* whether the exception pending is a SyntaxError */
+static BOOL js_parse_syntax_error_pending(JSContext *ctx)
+{
+    JSValue e = ctx->rt->current_exception;
+
+    return JS_VALUE_GET_TAG(e) == JS_TAG_OBJECT &&
+        JS_VALUE_GET_OBJ(e)->shape->proto ==
+        JS_VALUE_GET_OBJ(ctx->native_error_proto[JS_SYNTAX_ERROR]);
+}
+
+/* The parse of the bracket of the innermost frame failed: lets go of the
+   frame and returns -1, with the error made a syntax error at the bracket
+   when the frame is STOP_OTHER. */
+static no_inline int js_parse_stop_fail(JSParseState *s)
+{
+    JSContext *ctx = s->ctx;
+    JSParenCache *pc = s->paren_cache;
+    JSStopFrame *f = &pc->stops[pc->stop_count - 1];
+    const uint8_t *ptr;
+    BOOL arrow;
+
+    if (js_uncatchable_pending(ctx->rt) || js_parse_syntax_error_pending(ctx))
+        goto fail;
+    if (f->way == STOP_OPEN && js_parse_stop_decide(s))
+        goto fail;
+    if (f->way != STOP_OTHER)
+        goto fail;
+    ptr = f->pos.ptr;
+    arrow = f->arrow;
+    pc->stop_count--;
+    JS_FreeValue(ctx, JS_GetException(ctx));
+    return js_parse_error_pos(s, ptr, arrow ?
+                              "invalid parameters of an arrow function" :
+                              "invalid destructuring target");
+ fail:
+    pc->stop_count--;
+    return -1;
+}
+
 /* allowed parse_flags: PF_IN_ACCEPTED */
 static __exception int js_parse_assign_expr2(JSParseState *s, int parse_flags);
+
 static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
 {
-    int opcode, op, scope, skip_bits, tok1;
+    int opcode, op, scope, skip_bits, tok1 = 0;
     JSAtom name0 = JS_ATOM_NULL;
     JSAtom name;
 
@@ -36756,7 +37301,8 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
         }
         return 0;
     } else if (s->token.val == '(' &&
-               (tok1 = js_parse_skip_parens_token(s, NULL, SKIP_NO_LINE_TERMINATOR)) == TOK_ERROR) {
+               (tok1 = js_parse_skip_parens_token(s, NULL, SKIP_NO_LINE_TERMINATOR |
+                                                  SKIP_ARROW_HEAD)) == TOK_ERROR) {
         return -1;
     } else if (s->token.val == '(' && tok1 == TOK_ARROW) {
         return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
@@ -36799,7 +37345,7 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
                                       JS_FUNC_NORMAL, JS_ATOM_NULL,
                                       s->token.ptr);
     } else if ((s->token.val == '{' || s->token.val == '[') &&
-               (tok1 = js_parse_skip_parens_token(s, &skip_bits, 0)) == TOK_ERROR) {
+               (tok1 = js_parse_skip_parens_token(s, &skip_bits, SKIP_ASSIGN_TARGET)) == TOK_ERROR) {
         return -1;
     } else if ((s->token.val == '{' || s->token.val == '[') && tok1 == '=') {
         if (js_parse_destructuring_element(s, 0, 0, FALSE, skip_bits & SKIP_HAS_ELLIPSIS, TRUE, FALSE) < 0)
@@ -36811,8 +37357,15 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
         /* name0 is used to check for OP_set_name pattern, not duplicated */
         name0 = s->token.u.ident.atom;
     }
-    if (js_parse_cond_expr(s, parse_flags))
+    if (unlikely(tok1 == TOK_SKIP_NOT))
+        js_parse_stop_push(s);
+    if (js_parse_cond_expr(s, parse_flags)) {
+        if (unlikely(js_parse_stop_mine(s)))
+            return js_parse_stop_fail(s);
         return -1;
+    }
+    if (unlikely(js_parse_stop_mine(s)))
+        s->paren_cache->stop_count--;
 
     op = s->token.val;
     if (op == '=' || (op >= TOK_MUL_ASSIGN && op <= TOK_POW_ASSIGN)) {
