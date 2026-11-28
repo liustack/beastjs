@@ -10303,6 +10303,48 @@ static void test_parens_stop_lookahead_mode(void)
            sb.sources, sb.syntax, sb.allowed, sb.ratio);
 }
 
+/* let and a name with an escape that is a keyword in some functions: yield
+   and await in a function inside a generator or an async function, where
+   they are names. The parse reads a declaration, and the line after it
+   starts a regexp, whose bracket the lookahead must not take for one of
+   the code: it reads the name as the parse does in the function it is in
+   (js_scan_let_reserved), and not as in the function the lookahead started
+   in. Node 24 compiles the first five, and fails the last three, where the
+   name is a keyword in its own function. */
+static void test_parens_let_escaped(void)
+{
+    static const struct { const char *src; int ok; } cases[] = {
+        { "async function f(){return (a = function(){let \\u0061wait\n/[(]/.test(\"\")})=>1}", 1 },
+        { "async function f(){var [a = function(){let \\u0061wait\n/]/}] = [0]}", 1 },
+        { "function* f(){return (a = function(){let \\u0079ield\n/[(]/.test(\"\")})=>1}", 1 },
+        { "async function f(){[a = function(){let \\u0061wait\n/]/}] = [0]}", 1 },
+        { "async function f(){return (a = function(){return (a = function(){let \\u0061wait\n/\\d/.test(\"\")})=>1})}", 1 },
+        { "async function f(){let \\u0061wait\n/x/}", 0 },
+        { "function* f(){let \\u0079ield\n/x/}", 0 },
+        { "\"use strict\"; function f(){return (a = function(){let \\u0079ield\n/[(]/})=>1}", 0 },
+    };
+    int i;
+
+    for (i = 0; i < (int)countof(cases); i++) {
+        VM v = vm_new();
+        char *text = NULL;
+        JSValue r;
+
+        r = JS_Eval(v.ctx, cases[i].src, strlen(cases[i].src), "let.js",
+                    JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+        if (JS_IsException(r))
+            text = exception_text(v.ctx);
+        if (cases[i].ok)
+            CHECK(!text, "case %d: %s", i, text ? text : "");
+        else
+            CHECK(text && strncmp(text, "SyntaxError: ", 13) == 0, "case %d: the error is %s",
+                  i, text ? text : "none");
+        free(text);
+        JS_FreeValue(v.ctx, r);
+        vm_free(&v);
+    }
+}
+
 /* get_line_col reads eight bytes at once when none of them is a line feed.
    Over bytes of every kind (line feeds, ASCII, bytes that continue a
    character, bytes that start one, and bytes one bit from a line feed),
@@ -13771,6 +13813,7 @@ int main(int argc, char **argv)
     test_parens_stop_skip_levels();
     test_parens_stop_lookahead_mode();
     test_parens_unread_kept();
+    test_parens_let_escaped();
     test_line_col_bytes();
     test_line_col_linear();
     test_line_col_flag();

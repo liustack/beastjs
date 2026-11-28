@@ -1147,6 +1147,7 @@ var goasmKeep = []any{
 	js_rope_to_string_gc,
 	js_scan_grow,
 	js_scan_is_operator,
+	js_scan_let_reserved,
 	js_set_difference,
 	js_set_fast_array_element_out_of_line,
 	js_set_intersection,

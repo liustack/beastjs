@@ -32380,6 +32380,32 @@ static inline BOOL js_scan_is_name(int val)
     return val == TOK_IDENT || (val >= TOK_IMPLEMENTS && val <= TOK_AWAIT);
 }
 
+/* Whether the name at s->token is a keyword after let, where the lookahead
+   reads it at the level L, as is_let reads it in the function the parse is
+   in there: a name with an escape that is a keyword there
+   (update_token_ident) starts no declaration. The lexer reads a yield or an
+   await with an escape in the function the lookahead started in, which is
+   not the one of a level inside a function: they read by the level
+   (L->ctx), and yield also in the strict mode, which comes from the mode
+   the lookahead started in, as the answer then does (SKIP_MODE_DEP). */
+static BOOL js_scan_let_reserved(JSParseState *s, JSScanLevel *L)
+{
+    JSAtom atom;
+
+    if (s->token.val != TOK_IDENT || !s->token.u.ident.has_escape)
+        return FALSE;
+    atom = s->token.u.ident.atom;
+    if (atom == JS_ATOM_yield) {
+        L->bits |= SKIP_MODE_DEP;
+        return (L->ctx & SCAN_GEN) || (s->cur_func->js_mode & JS_MODE_STRICT);
+    }
+    if (atom == JS_ATOM_await) {
+        L->bits |= SKIP_MODE_DEP;
+        return (L->ctx & SCAN_ASYNC) != 0;
+    }
+    return s->token.u.ident.is_reserved;
+}
+
 /* Ends the levels without a bracket on top of lv[level - 1], which end with
    the level around them, and returns the level after. */
 static size_t js_scan_end_open(JSScanLevel *lv, size_t level)
@@ -32790,7 +32816,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
                    follows, on its line in a substatement (is_let) */
                 if (val == '[' ||
                     ((val == '{' || (js_scan_is_name(val) &&
-                                     !(val == TOK_IDENT && s->token.u.ident.is_reserved))) &&
+                                     !js_scan_let_reserved(s, L))) &&
                      !(lf && (pend & SP_LET_SUB)))) {
                     L->flags |= SL_DECL;
                     pend |= SP_DECL;
