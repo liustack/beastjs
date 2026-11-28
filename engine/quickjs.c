@@ -42848,6 +42848,15 @@ static inline void capture_var(JSFunctionDef *s, JSVarDef *vd)
     }
 }
 
+/* The name of a function expression is bound in a scope around the
+   function, so a var of the function of the same name hides it, and so
+   does a var a direct eval of the function declares in its var objects
+   (add_eval_variables): the name is looked for after them. */
+static BOOL func_name_after_eval(JSFunctionDef *fd)
+{
+    return fd->var_object_idx >= 0 || fd->arg_var_object_idx >= 0;
+}
+
 /* The write of a variable a write may not change: a TypeError. When the
    variable is lexical (a const), a ReferenceError first when it is not
    initialized yet, as SetMutableBinding has it: check_op is the read with
@@ -42949,6 +42958,9 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
            variables are visible */
         if (!is_arg_scope) {
             var_idx = find_var(ctx, s, var_name);
+            if (var_idx >= 0 && var_idx == s->func_var_idx &&
+                func_name_after_eval(s))
+                var_idx = -1;
         }
 
         if (var_idx < 0 && is_pseudo_var) {
@@ -42963,13 +42975,15 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             if (var_idx < 0)
                 return -1;
         }
-        if (var_idx < 0 && s->is_func_expr && var_name == s->func_name) {
+        if (var_idx < 0 && s->is_func_expr && var_name == s->func_name &&
+            !func_name_after_eval(s)) {
             /* add a new variable with the function name */
             var_idx = add_func_var(ctx, s, var_name);
             if (var_idx < 0)
                 return -1;
         }
     }
+ local_var:
     if (var_idx >= 0) {
         if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
             !(var_idx & ARGUMENT_VAR_OFFSET) &&
@@ -43101,6 +43115,13 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
         dbuf_put_u16(bc, s->arg_var_object_idx);
         var_object_test(ctx, s, var_name, op, bc, &label_done, 0);
     }
+    if (s->is_func_expr && var_name == s->func_name &&
+        func_name_after_eval(s)) {
+        var_idx = add_func_var(ctx, s, var_name);
+        if (var_idx < 0)
+            return -1;
+        goto local_var;
+    }
 
     /* check parent scopes */
     for (fd = s; fd->parent;) {
@@ -43163,8 +43184,10 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
 
         if (!is_arg_scope) {
             var_idx = find_var(ctx, fd, var_name);
-            if (var_idx >= 0)
+            if (var_idx >= 0 &&
+                !(var_idx == fd->func_var_idx && func_name_after_eval(fd)))
                 break;
+            var_idx = -1;
         }
         if (is_pseudo_var) {
             if (resolve_pseudo_var(ctx, fd, var_name, &var_idx))
@@ -43178,7 +43201,8 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                 return -1;
             break;
         }
-        if (fd->is_func_expr && fd->func_name == var_name) {
+        if (fd->is_func_expr && fd->func_name == var_name &&
+            !func_name_after_eval(fd)) {
             /* add a new variable with the function name */
             var_idx = add_func_var(ctx, fd, var_name);
             if (var_idx < 0)
@@ -43212,6 +43236,13 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             dbuf_putc(bc, OP_get_var_ref);
             dbuf_put_u16(bc, idx);
             var_object_test(ctx, s, var_name, op, bc, &label_done, 0);
+        }
+        if (fd->is_func_expr && fd->func_name == var_name &&
+            func_name_after_eval(fd)) {
+            var_idx = add_func_var(ctx, fd, var_name);
+            if (var_idx < 0)
+                return -1;
+            break;
         }
 
         if (fd->is_eval)
@@ -43740,7 +43771,10 @@ static __exception int add_eval_variables(JSContext *ctx, JSFunctionDef *s)
                 return -1;
         }
     }
-    if (s->is_func_expr && s->func_name != JS_ATOM_NULL) {
+    /* a var or an argument of the same name hides the function name
+       (func_name_after_eval) */
+    if (s->is_func_expr && s->func_name != JS_ATOM_NULL &&
+        find_var(ctx, s, s->func_name) < 0) {
         if (add_func_var(ctx, s, s->func_name) < 0)
             return -1;
     }
@@ -43785,7 +43819,8 @@ static __exception int add_eval_variables(JSContext *ctx, JSFunctionDef *s)
             has_arguments_binding = TRUE;
         }
         /* add function name */
-        if (fd->is_func_expr && fd->func_name != JS_ATOM_NULL) {
+        if (fd->is_func_expr && fd->func_name != JS_ATOM_NULL &&
+            find_var(ctx, fd, fd->func_name) < 0) {
             if (add_func_var(ctx, fd, fd->func_name) < 0)
                 return -1;
         }
