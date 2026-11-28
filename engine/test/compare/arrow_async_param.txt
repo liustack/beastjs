@@ -1,0 +1,21 @@
+statement 2
+parentheses 3
+default value 3
+object value 8
+argument 6
+for head 6
+class field 7
+after yield 8
+body block 9
+await name 10
+regexp in default true
+divide 11
+two names 3
+pattern 11
+async async true
+async async line break SyntaxError
+line break SyntaxError
+return line break SyntaxError
+escaped 13
+call named async 42
+module like await 15

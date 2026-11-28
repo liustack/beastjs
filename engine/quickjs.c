@@ -37328,6 +37328,11 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
         tok = peek_token(s, TRUE);
         if (tok == TOK_FUNCTION || tok == '\n')
             goto next;
+        /* async => 1: an arrow function whose parameter is named async */
+        if (tok == TOK_ARROW)
+            return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
+                                          JS_FUNC_NORMAL, JS_ATOM_NULL,
+                                          s->token.ptr);
 
         source_ptr = s->token.ptr;
         js_parse_get_pos(s, &pos);
