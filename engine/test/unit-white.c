@@ -10077,6 +10077,59 @@ static void test_parens_stop_decide_once(void)
     }
 }
 
+/* A token the lookahead does not read ("010" in strict mode) inside
+   brackets nested 240 deep: the lookahead from the outermost stops there,
+   and keeps the answer of each bracket inside (TOK_EOF), which the parse
+   asks at each, so the source is read once and not again from each
+   bracket, also in a function in strict mode. Out of strict mode, "010"
+   is a number, and the source compiles. */
+static void test_parens_unread_kept(void)
+{
+    static const char *pre[] = { "\"use strict\"; x = ", "x = ", "x = function(){\"use strict\"; return " },
+        *post[] = { "", "", "}" };
+    unsigned long read;
+    size_t len;
+    char *src, *p, *text;
+    JSValue r;
+    int k, i;
+
+    for (k = 0; k < 3; k++) {
+        VM v = vm_new();
+
+        p = src = malloc(strlen(pre[k]) + 2 * 240 + 16);
+        if (!src) {
+            fprintf(stderr, "no memory\n");
+            exit(2);
+        }
+        p += sprintf(p, "%s", pre[k]);
+        for (i = 0; i < 240; i++)
+            *p++ = '[';
+        p += sprintf(p, "010");
+        for (i = 0; i < 240; i++)
+            *p++ = ']';
+        p += sprintf(p, "%s", post[k]);
+        *p = 0;
+        len = p - src;
+        read = white_skip_tokens_read();
+        r = JS_Eval(v.ctx, src, len, "unread.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+        read = white_skip_tokens_read() - read;
+        if (k == 1) {
+            CHECK(!JS_IsException(r), "%s...: does not compile", pre[k]);
+        } else {
+            CHECK(JS_IsException(r), "%s...: compiles", pre[k]);
+            text = exception_text(v.ctx);
+            CHECK(text && strncmp(text, "SyntaxError: ", 13) == 0, "%s...: the error is %s",
+                  pre[k], text ? text : "none");
+            free(text);
+        }
+        CHECK(read <= 2 * len, "%s...: the lookahead read %lu tokens for %zu bytes", pre[k], read, len);
+        printf("unit-white: test_parens_unread_kept: %s...: %lu tokens read for %zu bytes\n", pre[k], read, len);
+        JS_FreeValue(v.ctx, r);
+        vm_free(&v);
+        free(src);
+    }
+}
+
 /* get_line_col reads eight bytes at once when none of them is a line feed.
    Over bytes of every kind (line feeds, ASCII, bytes that continue a
    character, bytes that start one, and bytes one bit from a line feed),
@@ -13542,6 +13595,7 @@ int main(int argc, char **argv)
     test_parens_alloc_refused();
     test_parens_stop_stack();
     test_parens_stop_decide_once();
+    test_parens_unread_kept();
     test_line_col_bytes();
     test_line_col_linear();
     test_line_col_flag();

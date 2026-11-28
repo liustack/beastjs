@@ -33032,7 +33032,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
                 if (js_parse_template_part(s, s->buf_ptr)) {
                     if (js_parse_skip_parens_error(s))
                         goto fail;
-                    goto done;
+                    goto unread;
                 }
                 val = s->token.val;
                 goto template;
@@ -33171,7 +33171,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
                 if (js_parse_regexp(s)) {
                     if (js_parse_skip_parens_error(s))
                         goto fail;
-                    goto done;
+                    goto unread;
                 }
                 next_st = SCAN_END;
             } else {
@@ -33368,7 +33368,7 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
             next_token1(s)) {
             if (js_parse_skip_parens_error(s))
                 goto fail;
-            break;
+            goto unread;
         }
         JS_SKIP_READ(s->buf_ptr - s->last_ptr);
         if (closed && pc) {
@@ -33436,6 +33436,14 @@ static int js_parse_skip_parens_token(JSParseState *s, int *pbits, int flags)
     if (lv != lv_local)
         js_free(s->ctx, lv);
     return TOK_ERROR;
+ unread:
+    /* a token the lookahead does not read (a syntax error, or what it took
+       for a regexp): the lookahead from each bracket still open reads the
+       same tokens up to here and stops here too, with TOK_EOF, as at the
+       end of the source. The token may read in another mode, so the answers
+       are kept for this one only. */
+    lv[level - 1].bits |= SKIP_MODE_DEP;
+    goto unclosed;
 }
 
 #ifdef JS_SCAN_CHECK
