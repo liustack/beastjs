@@ -8,7 +8,7 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ### Changed
 
-- Compiling is faster: the look ahead for an arrow function or a destructuring assignment stops at the first token no parameter list or pattern can hold, so tifa's shop and mui bundles compile in about 6% less time, with the same bytecode. Some programs with a syntax error there report it with another message or position, such as `(a || b) => 1`, which reports "expecting ';'" at the `=>`.
+- Compiling is faster: the look ahead for an arrow function or a destructuring assignment stops at the first token no parameter list or pattern can hold, with the same bytecode. A bundle wrapped in one function, such as `(function(){...})()`, compiles in about 6% less time, and tifa's shop and mui bundles, ES modules with no wrapper, compile with 5.5% and 4.5% fewer instructions, too little to show in tifa's timing on an Apple M4. Some programs with a syntax error there report it with another message or position, such as `(a || b) => 1`, which reports "expecting ';'" at the `=>`.
 
 ### Fixed
 
