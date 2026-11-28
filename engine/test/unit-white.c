@@ -205,6 +205,7 @@ unsigned long white_skip_bytes_read(void);
 unsigned long white_paren_size_take(void);
 unsigned long white_paren_work_take(unsigned long *total);
 int white_paren_refused_take(void);
+void white_skip_early_stop(int on);
 unsigned long white_line_col_take(unsigned long *longest);
 int white_line_col_refused_take(void);
 int white_line_col_first_line_take(int at_start);
@@ -10005,76 +10006,129 @@ static void test_parens_stop_stack(void)
     }
 }
 
-/* A limit of the parser met inside brackets the lookahead stopped in is
-   decided with one lookahead at most (js_parse_stop_decide). "(0," nested
-   64 deep, with the depth left for the parse ending near the innermost: a
-   RangeError, also with each allocation of the table refused in turn
-   (without the table no frame is kept, and the error stays as it is). And
-   "(0," nested 5000 deep, past JS_SKIP_LEVELS: the lookahead from the
-   outermost gives up, the brackets inside have no answer, and the error
-   stays. In all, the lookahead reads at most two tokens for each byte of
-   the source, and not the source again for each bracket. */
+/* The compile of src with the early stop of the lookahead (on), or without
+   it (as before it): the type of its error in ty ("" when it compiles), and
+   the tokens the lookahead read */
+static unsigned long stop_compile(const char *src, size_t len, int on, char *ty, size_t cap)
+{
+    VM v = vm_new();
+    unsigned long read;
+    JSValue r;
+    char *text;
+
+    white_skip_early_stop(on);
+    read = white_skip_tokens_read();
+    r = JS_Eval(v.ctx, src, len, "stop.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+    read = white_skip_tokens_read() - read;
+    white_skip_early_stop(1);
+    ty[0] = 0;
+    if (JS_IsException(r)) {
+        text = exception_text(v.ctx);
+        snprintf(ty, cap, "%.*s", text ? (int)strcspn(text, ":") : 4, text ? text : "none");
+        free(text);
+    }
+    JS_FreeValue(v.ctx, r);
+    vm_free(&v);
+    return read;
+}
+
+/* The checks of src with the early stop against the compile without it:
+   the same error, but for one of a limit of the parser without it that is
+   a SyntaxError with it (js_parse_stop_fail: the parse of the parameters
+   or the pattern met the limit before the token that is not one), and at
+   most twice the tokens read without it and one for each byte. sb counts
+   the sources, those of a SyntaxError without the early stop and those of
+   that difference, and keeps the most of the tokens with the early stop
+   to those without. */
+typedef struct {
+    int sources, syntax, allowed;
+    double ratio;
+} StopBase;
+
+static void stop_check_base(StopBase *sb, const char *what, const char *src, size_t len)
+{
+    char ty[40], base[40];
+    unsigned long read, read_base;
+    int allowed;
+
+    read_base = stop_compile(src, len, 0, base, sizeof base);
+    read = stop_compile(src, len, 1, ty, sizeof ty);
+    allowed = base[0] && strcmp(base, "SyntaxError") != 0 && strcmp(ty, "SyntaxError") == 0;
+    CHECK(strcmp(ty, base) == 0 || allowed, "%s: \"%s\" with the early stop, \"%s\" without",
+          what, ty, base);
+    CHECK(read <= 2 * read_base + len, "%s: %lu tokens read with the early stop, %lu without, for %zu bytes",
+          what, read, read_base, len);
+    sb->sources++;
+    sb->syntax += strcmp(base, "SyntaxError") == 0;
+    sb->allowed += allowed;
+    if (read_base && (double)read / read_base > sb->ratio)
+        sb->ratio = (double)read / read_base;
+}
+
+/* A limit of the parser met inside brackets the lookahead stopped in
+   (js_parse_stop_decide). "(0," nested 64 deep, with the depth left for
+   the parse ending near the innermost: a RangeError, also with each
+   allocation of the table refused in turn (without the table no frame is
+   kept, and the error stays as it is), and at most twice the tokens of
+   the parse without the early stop with each refused in turn, which reads
+   the source again from each bracket when the table is refused. And "(0,"
+   nested 5000 deep, past JS_SKIP_LEVELS, against the parse without the
+   early stop. */
 static void test_parens_stop_decide_once(void)
 {
     StopNest paren = { "", "(0,", ")", 0 };
-    unsigned long read, most = 0;
+    StopBase sb = { 0 };
+    unsigned long read, most[2] = { 0, 0 };
     size_t len;
     char *src, *text;
     JSValue r;
-    int fail, n = 0, refused = 0, k;
+    int fail, n, refused = 0, k, on;
 
     src = stop_nest_source(&paren, 64, &len);
-    for (fail = 0; fail == 0 || fail <= n; fail++) {
-        VM v = vm_new();
-        int m;
+    for (on = 0; on < 2; on++) {
+        n = 0;
+        for (fail = 0; fail == 0 || fail <= n; fail++) {
+            VM v = vm_new();
+            int m;
 
-        white_paren_refused_take();
-        JS_SetInternalDepth(v.rt, JS_MAX_INTERNAL_DEPTH - 3 * 60);
-        read = white_skip_tokens_read();
-        r = white_compile_failing(v.ctx, src, fail, MODE_CALLS, &m);
-        read = white_skip_tokens_read() - read;
-        JS_SetInternalDepth(v.rt, 0);
-        if (fail == 0)
-            n = m;
-        k = white_paren_refused_take();
-        if (fail == 0 || k) {
-            refused += k;
-            CHECK(JS_IsException(r), "call %d refused: compiles", fail);
-            text = exception_text(v.ctx);
-            CHECK(text && strncmp(text, "RangeError: ", 12) == 0, "call %d refused: the error is %s",
-                  fail, text ? text : "none");
-            free(text);
-            CHECK(read <= 2 * len, "call %d refused: the lookahead read %lu tokens for %zu bytes", fail, read, len);
-            if (read > most)
-                most = read;
-        } else {
-            free(exception_text(v.ctx));
+            white_paren_refused_take();
+            white_skip_early_stop(on);
+            JS_SetInternalDepth(v.rt, JS_MAX_INTERNAL_DEPTH - 3 * 60);
+            read = white_skip_tokens_read();
+            r = white_compile_failing(v.ctx, src, fail, MODE_CALLS, &m);
+            read = white_skip_tokens_read() - read;
+            JS_SetInternalDepth(v.rt, 0);
+            white_skip_early_stop(1);
+            if (fail == 0)
+                n = m;
+            k = white_paren_refused_take();
+            if (on && (fail == 0 || k)) {
+                refused += k;
+                CHECK(JS_IsException(r), "call %d refused: compiles", fail);
+                text = exception_text(v.ctx);
+                CHECK(text && strncmp(text, "RangeError: ", 12) == 0, "call %d refused: the error is %s",
+                      fail, text ? text : "none");
+                free(text);
+            } else if (JS_IsException(r)) {
+                free(exception_text(v.ctx));
+            }
+            if (read > most[on])
+                most[on] = read;
+            JS_FreeValue(v.ctx, r);
+            vm_free(&v);
         }
-        JS_FreeValue(v.ctx, r);
-        vm_free(&v);
     }
     CHECK(refused >= 2, "%d calls of the table refused", refused);
-    printf("unit-white: test_parens_stop_decide_once: 64 deep: at most %lu tokens read for %zu bytes, %d refused\n",
-           most, len, refused);
+    CHECK(most[1] <= 2 * most[0] + len, "64 deep: at most %lu tokens read with the early stop, %lu without, for %zu bytes",
+          most[1], most[0], len);
+    printf("unit-white: test_parens_stop_decide_once: 64 deep: at most %lu tokens read, %lu without the early stop, for %zu bytes, %d refused\n",
+           most[1], most[0], len, refused);
     free(src);
 
-    {
-        VM v = vm_new();
-
-        src = stop_nest_source(&paren, 5000, &len);
-        read = white_skip_tokens_read();
-        r = JS_Eval(v.ctx, src, len, "deep.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
-        read = white_skip_tokens_read() - read;
-        CHECK(JS_IsException(r), "5000 deep compiles");
-        text = exception_text(v.ctx);
-        CHECK(text && strncmp(text, "RangeError: ", 12) == 0, "5000 deep: the error is %s", text ? text : "none");
-        free(text);
-        JS_FreeValue(v.ctx, r);
-        CHECK(read <= 2 * len, "5000 deep: the lookahead read %lu tokens for %zu bytes", read, len);
-        printf("unit-white: test_parens_stop_decide_once: 5000 deep: %lu tokens read for %zu bytes\n", read, len);
-        free(src);
-        vm_free(&v);
-    }
+    src = stop_nest_source(&paren, 5000, &len);
+    stop_check_base(&sb, "5000 deep", src, len);
+    printf("unit-white: test_parens_stop_decide_once: 5000 deep: %.2f times the tokens without the early stop\n", sb.ratio);
+    free(src);
 }
 
 /* A token the lookahead does not read ("010" in strict mode) inside
@@ -10128,6 +10182,125 @@ static void test_parens_unread_kept(void)
         vm_free(&v);
         free(src);
     }
+}
+
+/* Brackets nested about JS_SKIP_LEVELS deep, where the lookahead from a
+   frame may give up and the one from a frame inside may not: a frames
+   around b more, the outermost of the b followed by "=>" or "=", and n
+   levels inside them that the parse does not get through. n from 4090 - b
+   to 4098 - b, and 2 and 3 times JS_SKIP_LEVELS. Each against the parse
+   without the early stop. */
+static void test_parens_stop_skip_levels(void)
+{
+    enum { SKIP_LEVELS = 4096 }; /* JS_SKIP_LEVELS */
+    static const struct { const char *pre, *open, *in, *in_close, *close, *tail; } kinds[] = {
+        { "", "(0, ", "(", ")", ")", " => 0" },
+        { "", "[0, ", "[", "]", "]", " = 0" },
+        { "x = ", "{a: 0, b: ", "[", "]", "}", " = 0" },
+        { "", "(0, ", "(a, ", ")", ")", " => 0" },
+    };
+    static const int as[] = { 0, 1, 5, 50 }, bs[] = { 1, 3, 40 };
+    StopBase sb = { 0 };
+    size_t cap, lin;
+    char *src, *p, what[80];
+    int kind, ia, ib, k, a, b, n, i;
+
+    for (kind = 0; kind < (int)countof(kinds); kind++)
+    for (ia = 0; ia < (int)countof(as); ia++)
+    for (ib = 0; ib < (int)countof(bs); ib++)
+    for (k = 0; k < 11; k++) {
+        a = as[ia];
+        b = bs[ib];
+        n = k < 9 ? SKIP_LEVELS - b - 6 + k : (k - 7) * SKIP_LEVELS;
+        lin = strlen(kinds[kind].in);
+        cap = strlen(kinds[kind].pre) + (size_t)(a + b) * strlen(kinds[kind].open) +
+            (size_t)n * (lin + 1) + (size_t)(a + b) + 16;
+        p = src = malloc(cap);
+        if (!src) {
+            fprintf(stderr, "no memory\n");
+            exit(2);
+        }
+        p += sprintf(p, "%s", kinds[kind].pre);
+        for (i = 0; i < a + b; i++)
+            p += sprintf(p, "%s", kinds[kind].open);
+        for (i = 0; i < n; i++, p += lin)
+            memcpy(p, kinds[kind].in, lin);
+        *p++ = '1';
+        memset(p, kinds[kind].in_close[0], n);
+        p += n;
+        for (i = 0; i < b; i++)
+            *p++ = kinds[kind].close[0];
+        p += sprintf(p, "%s", kinds[kind].tail);
+        for (i = 0; i < a; i++)
+            *p++ = kinds[kind].close[0];
+        *p = 0;
+        snprintf(what, sizeof what, "\"%s\" \"%s\" a %d b %d n %d", kinds[kind].open, kinds[kind].in, a, b, n);
+        stop_check_base(&sb, what, src, p - src);
+        free(src);
+    }
+    printf("unit-white: test_parens_stop_skip_levels: %d sources, %d SyntaxError, %d allowed, at most %.2f times the tokens without the early stop\n",
+           sb.sources, sb.syntax, sb.allowed, sb.ratio);
+}
+
+/* The lookahead from a frame reads in the mode of the function of its
+   bracket, and may meet an error there that the one from a frame around
+   does not ("010" in strict mode): each frame takes the answer of its own
+   lookahead, as before the early stop. And the parse of the parameters
+   that meets the limit in a default value before the token that is not
+   one: a RangeError without the early stop, a SyntaxError with it. Each
+   against the parse without the early stop. */
+static void test_parens_stop_lookahead_mode(void)
+{
+    static const struct { const char *pre, *open, *mid, *close, *post; int n, k; } cases[] = {
+        { "(0,(0,function(){\"use strict\";return ", "(", "010", ")", "})=>0)", 700, 0 },
+        { "(0,(0,function(){\"use strict\";return ", "(0,[{a:", "010", "}])", "})=>0)", 240, 0 },
+        { "(0,(0,function(){\"use strict\";return ", "(", "010", ")", "})=>0,", 700, 4096 },
+        { "(0,(0,function(){\"use strict\";return ", "(", "010", ")", "})=>0,", 700, 8192 },
+        { "(0,(0,function(){\"use strict\";return ", "(", "010", ")", "})=>0,", 700, 12288 },
+        { "(0,(0,function(){return ", "(", "010", ")", "})=>0)", 700, 0 },
+        { "(a = ", "(", "1", ")", ", 0) => 0", 700, 0 },
+        { "(0, (a = ", "(", "1", ")", ", 0) => 0)", 700, 0 },
+        { "(a, 0, ", "(", "1", ")", ") => 0", 700, 0 },
+        { "[a = ", "(", "1", ")", ", 0] = 1", 700, 0 },
+    };
+    StopBase sb = { 0 };
+    size_t cap;
+    char *src, *p, what[40];
+    int c, i, n, k;
+
+    for (c = 0; c < (int)countof(cases); c++) {
+        n = cases[c].n;
+        k = cases[c].k;
+        cap = strlen(cases[c].pre) + strlen(cases[c].post) + strlen(cases[c].mid) +
+            (size_t)n * (strlen(cases[c].open) + strlen(cases[c].close)) + (size_t)k * 2 + 8;
+        p = src = malloc(cap);
+        if (!src) {
+            fprintf(stderr, "no memory\n");
+            exit(2);
+        }
+        p += sprintf(p, "%s", cases[c].pre);
+        for (i = 0; i < n; i++)
+            p += sprintf(p, "%s", cases[c].open);
+        p += sprintf(p, "%s", cases[c].mid);
+        for (i = 0; i < n; i++)
+            p += sprintf(p, "%s", cases[c].close);
+        p += sprintf(p, "%s", cases[c].post);
+        if (k) {
+            memset(p, '[', k);
+            p += k;
+            *p++ = '1';
+            memset(p, ']', k);
+            p += k;
+            *p++ = ')';
+        }
+        *p = 0;
+        snprintf(what, sizeof what, "case %d", c);
+        stop_check_base(&sb, what, src, p - src);
+        free(src);
+    }
+    CHECK(sb.allowed == 2, "%d sources a SyntaxError for a limit without the early stop", sb.allowed);
+    printf("unit-white: test_parens_stop_lookahead_mode: %d sources, %d SyntaxError, %d allowed, at most %.2f times the tokens without the early stop\n",
+           sb.sources, sb.syntax, sb.allowed, sb.ratio);
 }
 
 /* get_line_col reads eight bytes at once when none of them is a line feed.
@@ -13595,6 +13768,8 @@ int main(int argc, char **argv)
     test_parens_alloc_refused();
     test_parens_stop_stack();
     test_parens_stop_decide_once();
+    test_parens_stop_skip_levels();
+    test_parens_stop_lookahead_mode();
     test_parens_unread_kept();
     test_line_col_bytes();
     test_line_col_linear();

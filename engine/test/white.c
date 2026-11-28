@@ -161,6 +161,10 @@ static unsigned long white_paren_size, white_paren_work, white_paren_work_max, w
 /* JS_PAREN_REFUSED counts the allocations of the table the allocator refused */
 static int white_paren_refused;
 #define JS_PAREN_REFUSED() (white_paren_refused++)
+/* JS_SKIP_EARLY_STOP: 0 turns the early stop of the lookahead off, and the
+   parse reads and fails as before it (white_skip_early_stop) */
+static int white_early_stop = 1;
+#define JS_SKIP_EARLY_STOP white_early_stop
 
 /* JS_LINE_COL_SCAN counts the bytes the lookups of lines and columns walk
    (get_line_col, get_line_col_cached): all of them, and the most between two
@@ -3504,6 +3508,12 @@ int white_paren_refused_take(void)
 
     white_paren_refused = 0;
     return n;
+}
+
+/* turns the early stop of the lookahead on or off (JS_SKIP_EARLY_STOP) */
+void white_skip_early_stop(int on)
+{
+    white_early_stop = on;
 }
 
 /* the longest stretch of JS_PAREN_WORK between two readings of the flag,
