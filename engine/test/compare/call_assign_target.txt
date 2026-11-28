@@ -1,0 +1,56 @@
+call = compiles
+call += compiles
+call **= compiles
+call ++ compiles
+call -- compiles
+++ call compiles
+-- call compiles
+for in compiles
+for of compiles
+method = compiles
+call of call = compiles
+parenthesized = compiles
+async name = compiles
+eval = compiles
+eval ++ compiles
+++ eval compiles
+eval += compiles
+eval for of compiles
+parenthesized eval = compiles
+eval in with = compiles
+spread = compiles
+spread method = compiles
+spread eval = compiles
+spread ++ compiles
+member of call = compiles
+logical SyntaxError
+logical eval SyntaxError
+logical spread SyntaxError
+array pattern SyntaxError
+object pattern SyntaxError
+eval pattern SyntaxError
+spread pattern SyntaxError
+optional SyntaxError
+optional eval SyntaxError
+optional method SyntaxError
+tagged SyntaxError
+new SyntaxError
+new spread SyntaxError
+import SyntaxError
+strict spec: SyntaxError
+strict eval spec: SyntaxError
+strict spread spec: SyntaxError
+run = ReferenceError 1
+run += ReferenceError 1
+run ++ ReferenceError 1
+run ++ before ReferenceError 1
+run for in ReferenceError 1
+run for in empty no error 0
+run for of ReferenceError 1
+run eval = ReferenceError 1
+run eval ++ ReferenceError 1
+run eval spread = ReferenceError 1
+run spread = ReferenceError 1
+run spread method = ReferenceError 1
+run spread ++ ReferenceError 1
+run eval for of ReferenceError 1

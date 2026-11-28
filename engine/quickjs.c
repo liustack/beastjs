@@ -34751,10 +34751,19 @@ static __exception int get_lvalue(JSParseState *s, int *popcode, int *pscope,
     case OP_get_super_value:
         depth = 3;
         break;
+    case OP_apply:
+        /* a spread call f(...a) or o.m(...a), but not new f(...a) or
+           super(...a), whose OP_apply has 1 */
+        if (get_u16(fd->byte_code.buf + fd->last_opcode_pos + 1) != 0)
+            goto invalid_lvalue;
+        /* fall through */
     case OP_call:
     case OP_call_method:
+    case OP_eval:
+    case OP_apply_eval:
         /* Annex B: allow call expression as assignment target in
-           non-strict mode, but throw ReferenceError at runtime. */
+           non-strict mode, but throw ReferenceError at runtime. A direct
+           eval, eval(...) or eval(...a), is such a call too. */
         if ((fd->js_mode & JS_MODE_STRICT) ||
             tok == TOK_LAND_ASSIGN || tok == TOK_LOR_ASSIGN ||
             tok == TOK_DOUBLE_QUESTION_MARK_ASSIGN ||
