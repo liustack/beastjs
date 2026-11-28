@@ -4,6 +4,8 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+## [v0.33.5] - 2026-11-29
+
 ### Changed
 
 - Compiling is faster: the look ahead for an arrow function or a destructuring assignment stops at the first token no parameter list or pattern can hold, so tifa's shop and mui bundles compile in about 6% less time, with the same bytecode. Some programs with a syntax error there report it with another message or position, such as `(a || b) => 1`, which reports "expecting ';'" at the `=>`.
@@ -997,7 +999,8 @@ The first release of the fork, from modernc.org/quickjs v0.25.0 and libquickjs v
 - A VM that runs out of memory inside `JSON.parse`, or anything else that converts a string with non-ASCII characters to UTF-8, no longer leaks that string.
 - `VM.Call` and `VM.CallValue` report the exception thrown while evaluating the function expression instead of `cannot call a non-function`.
 
-[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.4...main
+[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.5...main
+[v0.33.5]: https://github.com/liustack/beastjs/compare/v0.33.4...v0.33.5
 [v0.33.4]: https://github.com/liustack/beastjs/compare/v0.33.3...v0.33.4
 [v0.33.3]: https://github.com/liustack/beastjs/compare/v0.33.2...v0.33.3
 [v0.33.2]: https://github.com/liustack/beastjs/compare/v0.33.1...v0.33.2
