@@ -115,6 +115,26 @@ static int interrupted(JSContext *ctx, const char *src)
     return r;
 }
 
+/* The readings of the interrupt flag that each eval of src makes, for a small
+   src. The count of the compile work goes on from one compile to the next
+   (rt->compile_left in engine/quickjs.c), and the eval that takes it past its
+   end reads the flag once more, so one eval of the same source may read it
+   once more than the next. A small source never does that twice in a row:
+   the fewer readings of two evals is the number. -1 when it threw. */
+static long eval_reads(JSContext *ctx, const char *src)
+{
+    long first, before = host_poll_reads;
+
+    if (!eval(ctx, src))
+        return -1;
+    first = host_poll_reads - before;
+    before = host_poll_reads;
+    if (!eval(ctx, src))
+        return -1;
+    before = host_poll_reads - before;
+    return first < before ? first : before;
+}
+
 /* run_jobs ends the job that ran (JS_ClearKeptObjects), runs the jobs of rt,
    each its own job, until none is left, and reports whether none threw. */
 static int run_jobs(JSRuntime *rt)
@@ -5437,10 +5457,9 @@ static void test_string_copy_polls(void)
     CHECK(eval(ctx, setup), "the script threw");
     for(i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         const char *call = cases[i];
-        long before = host_poll_reads, reads, j, k, stops;
+        long reads = eval_reads(ctx, call), j, k, stops;
 
-        CHECK(eval(ctx, call), "%s: the script threw", call);
-        reads = host_poll_reads - before;
+        CHECK(reads >= 0, "%s: the script threw", call);
         CHECK(reads >= 12, "%s: %ld readings of the flag, want at least 12", call, reads);
         stops = reads < 64 ? reads : 64;
         for(j = 0; j < stops; j++) {
@@ -5712,10 +5731,9 @@ static void test_heap_move_polls(void)
     CHECK(eval(ctx, setup), "the script threw");
     for(i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         const char *call = cases[i];
-        long before = host_poll_reads, reads, j, k, stops;
+        long reads = eval_reads(ctx, call), j, k, stops;
 
-        CHECK(eval(ctx, call), "%s: the script threw", call);
-        reads = host_poll_reads - before;
+        CHECK(reads >= 0, "%s: the script threw", call);
         /* the copy of 8 MiB and the clear of 24 MiB */
         CHECK(reads >= 32, "%s: %ld readings of the flag, want at least 32", call, reads);
         stops = reads < 64 ? reads : 64;
