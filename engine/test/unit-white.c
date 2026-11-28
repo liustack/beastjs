@@ -15,6 +15,7 @@
 
      unit-white */
 #include <errno.h>
+#include <pthread.h>
 #include <limits.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -5685,11 +5686,10 @@ static void test_parens_lookahead_stops(void)
 }
 
 /* A syntax error inside brackets the lookahead stopped in, nested 300 deep
-   around the body of a function of 2000 statements: the whole lookahead
-   that finds the error the parse gave before runs from the outermost of
-   them and answers the ones inside from its table
-   (js_parse_cond_expr_stopped), so it reads the body once and not once per
-   bracket around it. */
+   around the body of a function of 2000 statements: each bracket is parsed
+   as an expression after its lookahead stopped, and the syntax error ends
+   the parse with no lookahead after it (js_parse_stop_fail), so the body is
+   read by the parse alone and not once per bracket around it. */
 static void test_parens_lookahead_stops_error(void)
 {
     VM v = vm_new();
@@ -9909,6 +9909,174 @@ static void test_parens_alloc_refused(void)
     free(many);
 }
 
+/* The frames of the brackets the lookahead stopped in are kept in the table
+   of its answers, not on the stack the parse recurses on
+   (js_parse_stop_push): brackets the lookahead stops in nest as deep on a
+   stack as brackets it reads through. "[0," and "{a: 0, b: " stop it at
+   the 0 of each level, "[a," and "{a: a, b: " at the innermost only, and
+   the parse of both goes through the same functions. On a thread with a
+   stack of 256 KiB, the deepest nesting of each that compiles is found by
+   bisection: the stack bounds it, not JS_MAX_INTERNAL_DEPTH. */
+typedef struct {
+    const char *pre, *open, *close;
+    int deepest;
+} StopNest;
+
+static char *stop_nest_source(const StopNest *t, int n, size_t *plen)
+{
+    size_t lo = strlen(t->open), lc = strlen(t->close);
+    char *src = malloc(strlen(t->pre) + n * (lo + lc) + 2), *p = src;
+    int k;
+
+    if (!src) {
+        fprintf(stderr, "no memory\n");
+        exit(2);
+    }
+    p += sprintf(p, "%s", t->pre);
+    for (k = 0; k < n; k++, p += lo)
+        memcpy(p, t->open, lo);
+    *p++ = '0';
+    for (k = 0; k < n; k++, p += lc)
+        memcpy(p, t->close, lc);
+    *p = 0;
+    *plen = p - src;
+    return src;
+}
+
+static void *stop_nest_run(void *arg)
+{
+    StopNest *t = arg;
+    VM v = vm_new();
+    size_t len;
+    char *src;
+    JSValue r;
+    int lo, hi, mid;
+
+    for (; t->open; t++) {
+        lo = 0;
+        hi = 4000;
+        while (lo < hi) {
+            mid = (lo + hi + 1) / 2;
+            src = stop_nest_source(t, mid, &len);
+            r = JS_Eval(v.ctx, src, len, "nest.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+            free(src);
+            if (JS_IsException(r)) {
+                free(exception_text(v.ctx));
+                hi = mid - 1;
+            } else {
+                lo = mid;
+            }
+            JS_FreeValue(v.ctx, r);
+        }
+        t->deepest = lo;
+    }
+    vm_free(&v);
+    return NULL;
+}
+
+static void test_parens_stop_stack(void)
+{
+    StopNest t[] = {
+        { "", "[0,", "]", 0 },
+        { "", "[a,", "]", 0 },
+        { "x = ", "{a: 0, b: ", "}", 0 },
+        { "x = ", "{a: a, b: ", "}", 0 },
+        { NULL, NULL, NULL, 0 },
+    };
+    pthread_attr_t attr;
+    pthread_t tid;
+    int i;
+
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 256 * 1024);
+    if (pthread_create(&tid, &attr, stop_nest_run, t) != 0) {
+        fprintf(stderr, "cannot start a thread\n");
+        exit(2);
+    }
+    pthread_join(tid, NULL);
+    pthread_attr_destroy(&attr);
+    for (i = 0; i < 4; i += 2) {
+        CHECK(t[i].deepest >= t[i + 1].deepest, "\"%s\" nests %d deep, \"%s\" %d",
+              t[i].open, t[i].deepest, t[i + 1].open, t[i + 1].deepest);
+        CHECK(t[i + 1].deepest > 10 && t[i + 1].deepest * 3 < JS_MAX_INTERNAL_DEPTH,
+              "\"%s\" nests %d deep: the stack does not bound it", t[i + 1].open, t[i + 1].deepest);
+        printf("unit-white: test_parens_stop_stack: \"%s\" %d deep, \"%s\" %d deep\n",
+               t[i].open, t[i].deepest, t[i + 1].open, t[i + 1].deepest);
+    }
+}
+
+/* A limit of the parser met inside brackets the lookahead stopped in is
+   decided with one lookahead at most (js_parse_stop_decide). "(0," nested
+   64 deep, with the depth left for the parse ending near the innermost: a
+   RangeError, also with each allocation of the table refused in turn
+   (without the table no frame is kept, and the error stays as it is). And
+   "(0," nested 5000 deep, past JS_SKIP_LEVELS: the lookahead from the
+   outermost gives up, the brackets inside have no answer, and the error
+   stays. In all, the lookahead reads at most two tokens for each byte of
+   the source, and not the source again for each bracket. */
+static void test_parens_stop_decide_once(void)
+{
+    StopNest paren = { "", "(0,", ")", 0 };
+    unsigned long read, most = 0;
+    size_t len;
+    char *src, *text;
+    JSValue r;
+    int fail, n = 0, refused = 0, k;
+
+    src = stop_nest_source(&paren, 64, &len);
+    for (fail = 0; fail == 0 || fail <= n; fail++) {
+        VM v = vm_new();
+        int m;
+
+        white_paren_refused_take();
+        JS_SetInternalDepth(v.rt, JS_MAX_INTERNAL_DEPTH - 3 * 60);
+        read = white_skip_tokens_read();
+        r = white_compile_failing(v.ctx, src, fail, MODE_CALLS, &m);
+        read = white_skip_tokens_read() - read;
+        JS_SetInternalDepth(v.rt, 0);
+        if (fail == 0)
+            n = m;
+        k = white_paren_refused_take();
+        if (fail == 0 || k) {
+            refused += k;
+            CHECK(JS_IsException(r), "call %d refused: compiles", fail);
+            text = exception_text(v.ctx);
+            CHECK(text && strncmp(text, "RangeError: ", 12) == 0, "call %d refused: the error is %s",
+                  fail, text ? text : "none");
+            free(text);
+            CHECK(read <= 2 * len, "call %d refused: the lookahead read %lu tokens for %zu bytes", fail, read, len);
+            if (read > most)
+                most = read;
+        } else {
+            free(exception_text(v.ctx));
+        }
+        JS_FreeValue(v.ctx, r);
+        vm_free(&v);
+    }
+    CHECK(refused >= 2, "%d calls of the table refused", refused);
+    printf("unit-white: test_parens_stop_decide_once: 64 deep: at most %lu tokens read for %zu bytes, %d refused\n",
+           most, len, refused);
+    free(src);
+
+    {
+        VM v = vm_new();
+
+        src = stop_nest_source(&paren, 5000, &len);
+        read = white_skip_tokens_read();
+        r = JS_Eval(v.ctx, src, len, "deep.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+        read = white_skip_tokens_read() - read;
+        CHECK(JS_IsException(r), "5000 deep compiles");
+        text = exception_text(v.ctx);
+        CHECK(text && strncmp(text, "RangeError: ", 12) == 0, "5000 deep: the error is %s", text ? text : "none");
+        free(text);
+        JS_FreeValue(v.ctx, r);
+        CHECK(read <= 2 * len, "5000 deep: the lookahead read %lu tokens for %zu bytes", read, len);
+        printf("unit-white: test_parens_stop_decide_once: 5000 deep: %lu tokens read for %zu bytes\n", read, len);
+        free(src);
+        vm_free(&v);
+    }
+}
+
 /* get_line_col reads eight bytes at once when none of them is a line feed.
    Over bytes of every kind (line feeds, ASCII, bytes that continue a
    character, bytes that start one, and bytes one bit from a line feed),
@@ -13372,6 +13540,8 @@ int main(int argc, char **argv)
     test_parens_table_replace();
     test_parens_work_gaps();
     test_parens_alloc_refused();
+    test_parens_stop_stack();
+    test_parens_stop_decide_once();
     test_line_col_bytes();
     test_line_col_linear();
     test_line_col_flag();
