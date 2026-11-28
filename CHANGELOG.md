@@ -4,6 +4,10 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Fixed
+
+- `toLocaleUpperCase` and `toLocaleLowerCase` in Turkish, Azerbaijani and Lithuanian, and `toLocaleUpperCase` in Greek, hold their text and their output once, where they held up to 38 times the text, so a call stopped at its timeout ends within a few milliseconds, and a long string under a memory limit that failed may now convert.
+
 ## [v0.33.4] - 2026-11-28
 
 ### Changed
