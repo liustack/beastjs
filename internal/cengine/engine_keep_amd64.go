@@ -463,6 +463,7 @@ var goasmKeep = []any{
 	emit_op,
 	emit_push_const,
 	emit_return,
+	emit_ro_write_error,
 	emit_source_pos,
 	emit_u16,
 	emit_u32,

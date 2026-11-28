@@ -1,0 +1,30 @@
+= ReferenceError
++= ReferenceError
+++ ReferenceError
+??= ReferenceError
+pattern ReferenceError
+for in ReferenceError
+closure ReferenceError
+closure += ReferenceError
+eval ReferenceError
+with = ReferenceError
+with += ReferenceError
+with ++ ReferenceError
+with ||= ReferenceError
+with read ReferenceError
+with closure ReferenceError
+with in block ReferenceError
+let with ReferenceError
+right side first ReferenceError1
+initialized TypeError
+initialized with TypeError
+initialized closure TypeError
+for of const TypeError
+class heritage ReferenceError
+class heritage with ReferenceError
+class heritage arrow ReferenceError
+class heritage arrow with ReferenceError
+class name later TypeError
+global ReferenceError
+global with ReferenceError
+global let ReferenceError

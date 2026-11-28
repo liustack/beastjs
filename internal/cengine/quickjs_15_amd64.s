@@ -4,6 +4,62 @@
 #include "textflag.h"
 #include "funcdata.h"
 
+TEXT ·js_parse_destructuring_element(SB), $96-16
+	NO_LOCAL_POINTERS
+#ifdef GOOS_windows
+	LEAQ -12288(SP), R12
+	CMPQ R12, 16(R14)
+	JHI 2(PC)
+	CALL ·goasm_room(SB)
+	BYTE $0x90
+#endif
+	PCALIGN $16
+	MOVQ a0+0(FP), R12
+	MOVQ a1+8(FP), R13
+	QUAD $0x8b4de7894dee894c
+	QUAD $0xb88110458b49006d
+	QUAD $0x000007cf000009ac
+	QUAD $0x8d41000000918f0f
+	QUAD $0x01ffffffe181104f
+	QUAD $0xba00000980880348
+	QUAD $0x48ca294801fffff0
+	QUAD $0x6f7e0000fffffa81
+	QUAD $0x8349000009ac80ff
+	QUAD $0xf58949fc894d10c7
+	QUAD $0x3145ffffffd1be41
+	QUAD $0x894800000001bfff
+	QUAD $0xffffffffbe502474
+	QUAD $0x4cc93100000001ba
+	QUAD $0x08246c894c242489
+	QUAD $0x7c894c102474894c
+	QUAD $0x4820247c89481824
+	QUAD $0x2454894828247489
+	BYTE $0x30
+	BYTE $0x48
+	BYTE $0x89
+	BYTE $0x4c
+	BYTE $0x24
+	BYTE $0x38
+	CALL ·js_parse_destructuring_element1(SB)
+	QUAD $0x098b4850244c8b48
+	QUAD $0x09ac89ff10498b48
+	QUAD $0x10678d4d2aeb0000
+	LEAQ ·engine_rodata+6712(SB), R14
+	QUAD $0x246c894c2424894c
+	QUAD $0x894c102474894c08
+	BYTE $0x7c
+	BYTE $0x24
+	BYTE $0x18
+	CALL ·JS_ThrowRangeError(SB)
+	BYTE $0xb8
+	BYTE $0xff
+	BYTE $0xff
+	BYTE $0xff
+	BYTE $0xff
+	BYTE $0xeb
+	BYTE $0xd4
+	RET
+
 TEXT ·js_define_var(SB), $48-40
 	NO_LOCAL_POINTERS
 #ifdef GOOS_windows

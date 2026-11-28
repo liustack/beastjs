@@ -42706,6 +42706,14 @@ static int optimize_scope_make_ref_const(JSContext *ctx, DynBuf *bc,
         dbuf_putc(bc, get_op);
         dbuf_put_u16(bc, idx);
         pos_next++;
+    } else if (get_op == OP_get_loc_check || get_op == OP_get_var_ref_check) {
+        /* a write with no read before it (x = v, [x] = a, for (x of a)) of
+           a const that may not be initialized: its ReferenceError comes
+           here, before the right side, as there is no room for the check
+           where the write is */
+        dbuf_putc(bc, get_op);
+        dbuf_put_u16(bc, idx);
+        dbuf_putc(bc, OP_drop);
     }
     /* the label and the write take 6 or 7 bytes, the throw 6 */
     bc_buf[pos] = OP_throw_error;
@@ -42840,6 +42848,25 @@ static inline void capture_var(JSFunctionDef *s, JSVarDef *vd)
     }
 }
 
+/* The write of a variable a write may not change: a TypeError. When the
+   variable is lexical (a const), a ReferenceError first when it is not
+   initialized yet, as SetMutableBinding has it: check_op is the read with
+   that check (OP_get_loc_check or OP_get_var_ref_check) of the variable idx,
+   or -1 for a variable that is never uninitialized (the name of a function
+   expression). */
+static void emit_ro_write_error(JSContext *ctx, DynBuf *bc, int check_op,
+                                int idx, JSAtom var_name)
+{
+    if (check_op >= 0) {
+        dbuf_putc(bc, check_op);
+        dbuf_put_u16(bc, idx);
+        dbuf_putc(bc, OP_drop);
+    }
+    dbuf_putc(bc, OP_throw_error);
+    pass_put_atom_dup(ctx, bc, var_name);
+    dbuf_putc(bc, JS_THROW_VAR_RO);
+}
+
 /* return the position of the next opcode or -1 if error */
 static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                              JSAtom var_name, int scope_level, int op,
@@ -42878,9 +42905,8 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             }
             if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
                 vd->is_const) {
-                dbuf_putc(bc, OP_throw_error);
-                pass_put_atom_dup(ctx, bc, var_name);
-                dbuf_putc(bc, JS_THROW_VAR_RO);
+                emit_ro_write_error(ctx, bc, vd->is_lexical ? OP_get_loc_check : -1,
+                                    idx, var_name);
                 goto done;
             }
             var_idx = idx;
@@ -42901,9 +42927,8 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                     goto done;
                 }
                 if (vd->is_const) {
-                    dbuf_putc(bc, OP_throw_error);
-                    pass_put_atom_dup(ctx, bc, var_name);
-                    dbuf_putc(bc, JS_THROW_VAR_RO);
+                    emit_ro_write_error(ctx, bc, vd->is_lexical ? OP_get_loc_check : -1,
+                                        idx, var_name);
                     goto done;
                 }
             }
@@ -42958,9 +42983,9 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                                                          var_idx, var_name);
                 goto done;
             }
-            dbuf_putc(bc, OP_throw_error);
-            pass_put_atom_dup(ctx, bc, var_name);
-            dbuf_putc(bc, JS_THROW_VAR_RO);
+            emit_ro_write_error(ctx, bc,
+                                s->vars[var_idx].is_lexical ? OP_get_loc_check : -1,
+                                var_idx, var_name);
             goto done;
         }
         /* OP_scope_put_var_init is only used to initialize a
@@ -43087,7 +43112,7 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                 vd = &fd->vars[idx];
                 /* as in the walk below */
                 if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
-                    vd->is_const &&
+                    vd->is_const && !vd->is_lexical &&
                     !(op == OP_scope_make_ref && label_done == -1 &&
                       scope_make_ref_put_pos(bc_buf, ls) >= 0)) {
                     dbuf_putc(bc, OP_throw_error);
@@ -43106,8 +43131,10 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             if (vd->var_name == var_name) {
                 if (op == OP_scope_put_var || op == OP_scope_make_ref) {
                     /* a reference to a const that no with object can take
-                       goes on to the closure variable */
-                    if (vd->is_const &&
+                       goes on to the closure variable, and so does a write
+                       to a const, which reads it first when it may not be
+                       initialized (emit_ro_write_error) */
+                    if (vd->is_const && !vd->is_lexical &&
                         !(op == OP_scope_make_ref && label_done == -1 &&
                           scope_make_ref_put_pos(bc_buf, ls) >= 0)) {
                         dbuf_putc(bc, OP_throw_error);
@@ -43343,9 +43370,10 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             }
             if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
                 s->closure_var[idx].is_const) {
-                dbuf_putc(bc, OP_throw_error);
-                pass_put_atom_dup(ctx, bc, var_name);
-                dbuf_putc(bc, JS_THROW_VAR_RO);
+                emit_ro_write_error(ctx, bc,
+                                    s->closure_var[idx].is_lexical ?
+                                    OP_get_var_ref_check : -1,
+                                    idx, var_name);
                 goto done;
             }
             switch (op) {
