@@ -1,0 +1,29 @@
+sloppy write no error function
+sloppy arrow no error function
+sloppy += no error function
+strict write TypeError
+strict arrow in sloppy TypeError
+strict function in sloppy TypeError
+strict nested arrows TypeError
+strict arrow += TypeError
+strict arrow ++ TypeError
+strict arrow &&= TypeError
+strict arrow ||= true
+strict arrow pattern TypeError
+strict arrow for of TypeError
+class method TypeError
+strict eval in sloppy TypeError
+strict function in eval TypeError
+with and strict arrow TypeError
+with holding f 1
+eval in sloppy, strict arrow TypeError
+eval in strict TypeError
+eval in strict, arrow TypeError
+eval in strict, function TypeError
+eval in strict, arrow ++ TypeError
+eval in strict, named function TypeError
+eval in strict, arrow ||= true
+write in strict eval TypeError
+arrow in strict eval TypeError
+function in strict eval TypeError
+sloppy eval writes no error function

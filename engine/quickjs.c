@@ -42886,7 +42886,7 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
     int label_done;
     JSFunctionDef *fd;
     JSVarDef *vd;
-    BOOL is_pseudo_var, is_arg_scope;
+    BOOL is_pseudo_var, is_arg_scope, ro;
 
     label_done = -1;
 
@@ -43391,7 +43391,16 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
         }
         if (idx >= 0) {
         has_idx:
-            if (op == OP_scope_make_ref && s->closure_var[idx].is_const &&
+            /* a write may not change a const, nor the name of a function
+               expression from strict code (SetMutableBinding of an
+               immutable binding throws when the reference is strict),
+               whatever the mode of the function the name belongs to: an
+               arrow function or a function with "use strict" in a sloppy
+               function, or the code of a strict direct eval */
+            ro = s->closure_var[idx].is_const ||
+                (s->closure_var[idx].var_kind == JS_VAR_FUNCTION_NAME &&
+                 (s->js_mode & JS_MODE_STRICT));
+            if (op == OP_scope_make_ref && ro &&
                 label_done == -1 && scope_make_ref_put_pos(bc_buf, ls) >= 0) {
                 pos_next = optimize_scope_make_ref_const(ctx, bc, bc_buf, ls, pos_next,
                                                          s->closure_var[idx].is_lexical ?
@@ -43399,8 +43408,7 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                                                          idx, var_name);
                 goto done;
             }
-            if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
-                s->closure_var[idx].is_const) {
+            if ((op == OP_scope_put_var || op == OP_scope_make_ref) && ro) {
                 emit_ro_write_error(ctx, bc,
                                     s->closure_var[idx].is_lexical ?
                                     OP_get_var_ref_check : -1,
