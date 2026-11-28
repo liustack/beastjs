@@ -34414,9 +34414,15 @@ static __exception int js_parse_class(JSParseState *s, BOOL is_class_expr,
             goto fail;
     }
 
-    /* consume the '}' */
+    /* consume the '}': the token after it is read in the mode of the code
+       around the class, where `static`, `yield`, `let` or 010 may follow
+       on the next line outside strict code. What the class still makes
+       after it, such as the initializer that adds the private brand, is
+       strict code. */
+    fd->js_mode = saved_js_mode;
     if (next_token(s))
         goto fail;
+    fd->js_mode |= JS_MODE_STRICT;
 
     {
         ClassFieldsDef *cf = &class_fields[0];
