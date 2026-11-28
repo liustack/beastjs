@@ -315,6 +315,30 @@ static inline int dbuf_put_u64(DynBuf *s, uint64_t val)
     }
 }
 
+/* dbuf_put of a few bytes from outside the buffer, such as one
+   instruction: inline when they are at most 8 and fit in the room, as two
+   copies of 4, 2 or 1 bytes that may overlap but read and write no byte
+   outside the len */
+static force_inline int dbuf_put_short(DynBuf *s, const uint8_t *data, size_t len)
+{
+    uint8_t *d;
+
+    if (unlikely(len > 8 || (s->allocated_size - s->size) < len))
+        return dbuf_put(s, data, len);
+    d = s->buf + s->size;
+    if (len >= 4) {
+        put_u32(d, get_u32(data));
+        put_u32(d + len - 4, get_u32(data + len - 4));
+    } else if (len >= 2) {
+        put_u16(d, get_u16(data));
+        put_u16(d + len - 2, get_u16(data + len - 2));
+    } else if (len) {
+        d[0] = data[0];
+    }
+    s->size += len;
+    return 0;
+}
+
 int __attribute__((format(printf, 2, 3))) dbuf_printf(DynBuf *s,
                                                       const char *fmt, ...);
 void dbuf_free(DynBuf *s);

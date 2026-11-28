@@ -42816,7 +42816,7 @@ static force_inline void pass_put_atom(JSContext *ctx, DynBuf *bc, JSAtom atom)
 
 static force_inline void pass_put_code(JSContext *ctx, DynBuf *bc, const uint8_t *code, int len)
 {
-    if (unlikely(dbuf_put(bc, code, len)))
+    if (unlikely(dbuf_put_short(bc, code, len)))
         pass_lost_code(ctx, code, len);
 }
 
@@ -45409,12 +45409,12 @@ static __exception int insert_polls(JSContext *ctx, JSFunctionDef *s, DynBuf *bc
             break;
         case OP_FMT_atom_label_u8:
             target = pos + 5 + (int32_t)get_u32(buf + pos + 5);
-            dbuf_put(&out, buf + pos, 5);
+            dbuf_put_short(&out, buf + pos, 5);
             dbuf_put_u32(&out, npos[target] - ins[target] - (npos[pos] + 5));
             dbuf_putc(&out, buf[pos + 9]);
             break;
         default:
-            dbuf_put(&out, buf + pos, sz);
+            dbuf_put_short(&out, buf + pos, sz);
             break;
         }
     }
