@@ -10387,7 +10387,7 @@ static void test_line_col_bytes(void)
 }
 
 /* The lines and columns of the code of a compile (compute_pc2line_info) are
-   counted from marks the compile makes every 128 bytes of the source, or
+   counted from marks the compile makes every 32 bytes of the source, or
    from the lookup before when it is nearer, so the lookups walk the source
    about once, however deep the functions nest. Each function looks its
    lines up after the functions in it, and before the marks it walked back
@@ -10395,8 +10395,9 @@ static void test_line_col_bytes(void)
    as many times as there are functions around it. For each shape, 20 copies
    of functions nested 40 to 150 deep, with code after the function in
    each, the lookups walk fewer than 3 times as many bytes as the source
-   has, and 512 for each function, whose lookups start from a mark a few
-   times. Before the marks, they walked 15 to 150 times as many. */
+   has, and 128 for each function, whose lookups start from a mark a few
+   times. Before the marks, they walked 15 to 150 times as many, and with
+   a mark every 128 bytes up to 9 times as many. */
 static void test_line_col_linear(void)
 {
     static const struct {
@@ -10436,7 +10437,7 @@ static void test_line_col_linear(void)
         if (JS_IsException(r))
             free(exception_text(v.ctx));
         JS_FreeValue(v.ctx, r);
-        CHECK(walked < 3 * len + 512 * funcs, "%s: the lookups walked %lu bytes for %zu bytes and %lu functions",
+        CHECK(walked < 3 * len + 128 * funcs, "%s: the lookups walked %lu bytes for %zu bytes and %lu functions",
               shapes[i].what, walked, len, funcs);
         printf("unit-white: test_line_col_linear: %s: %lu bytes walked for %zu bytes and %lu functions\n",
                shapes[i].what, walked, len, funcs);
@@ -10564,6 +10565,91 @@ static void test_line_col_alloc_refused(void)
     printf("unit-white: test_line_col_alloc_refused: without the marks, %d lookups back to the start of the source, %d inside the first line\n",
            first_at_start, first_inside);
     free(deep);
+}
+
+/* the code of src compiled as a script in v, as JS_WriteObject writes it
+   (malloc'd, its length in *len), or NULL with the text of the exception in
+   *err (malloc'd) when the compile failed */
+static uint8_t *compile_bytes(VM *v, const char *src, size_t n, size_t *len, char **err)
+{
+    JSValue c = JS_Eval(v->ctx, src, n, "linecol.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+    uint8_t *b, *out = NULL;
+
+    *err = NULL;
+    if (JS_IsException(c)) {
+        *err = exception_text(v->ctx);
+        return NULL;
+    }
+    b = JS_WriteObject(v->ctx, len, c, JS_WRITE_OBJ_BYTECODE);
+    if (b) {
+        out = malloc(*len);
+        memcpy(out, b, *len);
+        js_free(v->ctx, b);
+    } else {
+        *err = exception_text(v->ctx);
+    }
+    JS_FreeValue(v->ctx, c);
+    return out;
+}
+
+/* The marks of the lines and columns of a compile take 8 bytes for each 32
+   of the source, from the allocator and under the memory limit: a script of
+   1 MiB, one small function and comments, needs 256 KiB for them. Compiled
+   with a room of 0 to 320 KiB under the limit, in steps of 8 KiB, each
+   compile works and gives the code it gives with no limit, or fails with
+   the out of memory error, or with null where the room cannot hold even
+   that error (as in unit-oom.c). With 128 KiB the marks are refused, and
+   the compile works without them, and with 320 KiB they are made. */
+static void test_line_col_limit(void)
+{
+    size_t cap = (1 << 20) + 256, len = 0, left, want_len, got_len;
+    char *src = malloc(cap), *err;
+    uint8_t *want, *got;
+    int oom = 0, worked = 0, refused, refused_worked = 0;
+
+    len += sprintf(src + len, "function f() {\n  return 1;\n}\n");
+    while (len + 16 < cap - 64)
+        len += sprintf(src + len, "/* a b c d e */\n");
+    len += sprintf(src + len, "f()");
+    {
+        VM v = vm_new();
+        want = compile_bytes(&v, src, len, &want_len, &err);
+        CHECK(want != NULL, "the script does not compile with no limit: %s", err ? err : "");
+        free(err);
+        vm_free(&v);
+    }
+    for (left = 0; want && left <= 320 << 10; left += 8 << 10) {
+        VM v = vm_new();
+
+        white_line_col_refused_take();
+        room(&v, left);
+        got = compile_bytes(&v, src, len, &got_len, &err);
+        unlimit(&v);
+        refused = white_line_col_refused_take();
+        if (!got) {
+            oom++;
+            CHECK(err && (strstr(err, "out of memory") || strcmp(err, "null") == 0), "room %zu: the compile failed with %s", left, err ? err : "no exception");
+        } else {
+            worked++;
+            refused_worked += refused;
+            CHECK(got_len == want_len && memcmp(got, want, want_len) == 0, "room %zu: the code differs from the code with no limit%s",
+                  left, refused ? " (the marks refused)" : "");
+        }
+        if (left == 128 << 10)
+            CHECK(got && refused, "room %zu: the marks were %s", left, got ? "made" : "refused and the compile failed");
+        if (left == 320 << 10)
+            CHECK(got && !refused, "room %zu: the marks were refused", left);
+        CHECK(!JS_HasException(v.ctx), "room %zu: an exception is pending", left);
+        CHECK(eval_ok(v.ctx, "[1, 2, 3].map(x => x * 2).join()"), "room %zu: the runtime does not run code after the compile", left);
+        free(got);
+        free(err);
+        vm_free(&v);
+    }
+    CHECK(refused_worked > 0, "no compile worked with the marks refused");
+    printf("unit-white: test_line_col_limit: %d compiles worked (%d without the marks), %d ran out of memory\n",
+           worked, refused_worked, oom);
+    free(want);
+    free(src);
 }
 
 static void test_compile_one_failure(int calls)
@@ -13818,6 +13904,7 @@ int main(int argc, char **argv)
     test_line_col_linear();
     test_line_col_flag();
     test_line_col_alloc_refused();
+    test_line_col_limit();
     test_poll_scan();
     test_poll_insert();
     test_poll_compile();

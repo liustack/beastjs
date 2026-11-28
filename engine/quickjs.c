@@ -28138,8 +28138,9 @@ static __exception int get_line_col(JSContext *ctx, int *pcol_num, const uint8_t
 
 /* the step of the marks of GetLineColCache, a power of 2 that divides
    JS_POLL_SHORT_STEP: a lookup walks fewer bytes than this, and the marks
-   take sizeof(LineColMark) bytes for each step of the source */
-#define JS_LINE_COL_STEP 128
+   take sizeof(LineColMark) bytes for each step of the source, a quarter
+   of its size, for the time of the compile */
+#define JS_LINE_COL_STEP 32
 
 /* the marks of s up to number idx, after the mark_count it has. The walk
    reads the interrupt flag after each JS_POLL_SHORT_STEP bytes, as
