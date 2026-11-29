@@ -36418,6 +36418,7 @@ static __exception int js_parse_postfix_expr1(JSParseState *s, int parse_flags)
                 return -1;
         } else if (s->token.val == '[') {
             int prev_op;
+            BOOL super_after_key;
             op_token_ptr = s->token.ptr;
         parse_array_access:
             prev_op = get_prev_opcode(fd);
@@ -36426,10 +36427,28 @@ static __exception int js_parse_postfix_expr1(JSParseState *s, int parse_flags)
             }
             if (next_token(s))
                 return -1;
+            /* super[key] reads the prototype of the home object after the
+               key (MakeSuperPropertyReference), which may change it: the
+               OP_get_super emitted after super goes after the key. A key
+               that is a literal runs no code, and keeps it before */
+            super_after_key = FALSE;
+            if (prev_op == OP_get_super &&
+                !((s->token.val == TOK_STRING || s->token.val == TOK_NUMBER) &&
+                  peek_token(s, FALSE) == ']')) {
+                fd->byte_code.size = fd->last_opcode_pos;
+                fd->last_opcode_pos = -1;
+                super_after_key = TRUE;
+            }
             if (js_parse_expr(s))
                 return -1;
             if (js_parse_expect(s, ']'))
                 return -1;
+            if (super_after_key) {
+                /* this home_object key -> this prototype key */
+                emit_op(s, OP_swap);
+                emit_op(s, OP_get_super);
+                emit_op(s, OP_swap);
+            }
             emit_source_pos(s, op_token_ptr);
             if (prev_op == OP_get_super) {
                 emit_op(s, OP_get_super_value);
