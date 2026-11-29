@@ -1,0 +1,22 @@
+result eval in a default function
+result eval in a default, typeof function
+result eval in a default, body var set function,2
+result eval in a default, body function false
+result eval in a default, write function
+result eval in a default, no body var function
+result arrow in a default function
+result arrow in a default, write function
+result default reads the name function
+result eval in an arrow of a default function
+result eval in an arrow of a default, called in the body function
+result eval in a function of a default function
+result eval of arguments in a default 0
+result eval in the body, no var function
+result eval in the body, delete [false,"function"]
+result eval in the body writes function
+result eval in an inner function 3
+result eval in an inner function, no var function
+result strict eval var function
+mem-end obj=198 atom=553 shape=121 prop=973 jsfunc=8 cfunc=126 array=2 fast_array=2 elements=19 binary=0
+mem-gc obj=192 atom=550 shape=121 prop=957 jsfunc=2 cfunc=126 array=2 fast_array=2 elements=19 binary=0
+--- status exit 0

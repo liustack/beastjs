@@ -13,7 +13,16 @@ result with ++ ReferenceError
 result with ||= ReferenceError
 result with read ReferenceError
 result with closure ReferenceError
-result with in block ReferenceError
+result with block, right side 1
+result with block, right side throws SyntaxError
+result with block, pattern 1
+result with block, object pattern 1
+result with block, default 1
+result with block, for of 1
+result with block, iterator 1
+result with block, += 0
+result with block, ||= 0
+result with block, closure 1
 result let with ReferenceError
 result right side first ReferenceError1
 result initialized TypeError
@@ -21,13 +30,11 @@ result initialized with TypeError
 result initialized closure TypeError
 result for of const TypeError
 result class heritage ReferenceError
-result class heritage with ReferenceError
 result class heritage arrow ReferenceError
-result class heritage arrow with ReferenceError
 result class name later TypeError
 result global ReferenceError
 result global with ReferenceError
 result global let ReferenceError
-mem-end obj=194 atom=554 shape=124 prop=959 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=30 binary=0
-mem-gc obj=192 atom=552 shape=122 prop=955 jsfunc=3 cfunc=126 array=2 fast_array=2 elements=30 binary=0
+mem-end obj=197 atom=560 shape=129 prop=970 jsfunc=5 cfunc=127 array=2 fast_array=2 elements=37 binary=0
+mem-gc obj=195 atom=558 shape=127 prop=966 jsfunc=4 cfunc=127 array=2 fast_array=2 elements=37 binary=0
 --- status exit 0
