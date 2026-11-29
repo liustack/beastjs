@@ -31,6 +31,10 @@ static const char *compile_scripts[] = {
     "with ({w: 1}) { w + 1 }",
     "label: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j == 1) continue label; if (i == 2) break label } } typeof undefinedThing",
     "for (const k in {a: 1, b: 2}) { for (var i = 0, n = 0; i < 2; i++) n += i } try { undefinedThing } catch (e) { e.name }",
+    /* The lookups of names that throw where a const or the name of a
+       function expression is written, and the name beside a var of a
+       direct eval, with the parameter async and let in a pattern. */
+    "(function f() { const c = 1; eval('var f = 2'); with ({}) { c; } try { x += 1 } catch (e) {} try { (() => { 'use strict'; x = 1 })() } catch (e) {} const x = 0; function h([let = 1]) { h() = let; } return [f, (async => async)(3), (function g() { 'use strict'; eval(''); try { (() => { g = 1 })() } catch (e) { return e.name } })()] })().join()",
     /* Scopes in scopes, which grow the function's scope array: made by
        nested_scopes, as the Go test made it. */
     NULL,

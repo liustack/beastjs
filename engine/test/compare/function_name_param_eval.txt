@@ -1,0 +1,19 @@
+eval in a default function
+eval in a default, typeof function
+eval in a default, body var set function,2
+eval in a default, body function false
+eval in a default, write function
+eval in a default, no body var function
+arrow in a default function
+arrow in a default, write function
+default reads the name function
+eval in an arrow of a default function
+eval in an arrow of a default, called in the body function
+eval in a function of a default function
+eval of arguments in a default 0
+eval in the body, no var function
+eval in the body, delete [false,"function"]
+eval in the body writes function
+eval in an inner function 3
+eval in an inner function, no var function
+strict eval var function

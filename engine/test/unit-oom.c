@@ -595,6 +595,62 @@ static void test_buffer_after_failure(void)
     failat = 0;
 }
 
+/* dbuf_put_short, inline for up to 8 bytes, does what dbuf_put does: a
+   write of 0 to 12 bytes into a buffer with room for one byte less,
+   exactly or one more holds the bytes after those before and leaves the
+   rest of the memory of the buffer as it was. When the buffer has to grow
+   and the growth fails, the write fails, the buffer holds what it held and
+   is in error, and then takes no more bytes, not even one that fits. */
+static void test_buffer_short_writes(void)
+{
+    uint8_t d[16];
+    size_t len, pre, k, room;
+    int extra, fail, r;
+
+    for (k = 0; k < sizeof(d); k++)
+        d[k] = (uint8_t)(0xa0 + k);
+    for (len = 0; len <= 12; len++) {
+        for (extra = -1; extra <= 1; extra++) {
+            for (fail = 0; fail < 2; fail++) {
+                DynBuf b;
+                size_t cap;
+                int same = 1;
+
+                if ((int)len + extra < 0)
+                    continue;
+                dbuf_init2(&b, NULL, failing_realloc);
+                allocs = 0;
+                failat = 0;
+                CHECK(dbuf_claim(&b, 64) == 0, "the buffer does not grow");
+                cap = b.allocated_size;
+                pre = cap - (len + extra);
+                for (k = 0; k < pre; k++)
+                    dbuf_putc(&b, 0x11);
+                memset(b.buf + pre, 0xee, cap - pre);
+                room = cap - pre;
+                if (fail)
+                    failat = allocs + 1;
+                r = dbuf_put_short(&b, d, len);
+                failat = 0;
+                for (k = 0; k < pre; k++)
+                    same &= b.buf[k] == 0x11;
+                if (room < len && fail) {
+                    CHECK(r != 0 && b.error && b.size == pre && same, "%zu bytes, room %zu, growth failing: %d, error %d, size %zu",
+                          len, room, r, b.error, b.size);
+                    CHECK(dbuf_put_short(&b, d, 1) != 0 && b.size == pre, "%zu bytes, room %zu: a byte went in after the failure", len, room);
+                } else {
+                    CHECK(r == 0 && !b.error && b.size == pre + len && same && memcmp(b.buf + pre, d, len) == 0,
+                          "%zu bytes, room %zu%s: %d, size %zu", len, room, fail ? ", growth failing" : "", r, b.size);
+                    for (k = pre + len; room >= len && k < cap; k++)
+                        same &= b.buf[k] == 0xee;
+                    CHECK(same, "%zu bytes, room %zu: a byte after them changed", len, room);
+                }
+                dbuf_free(&b);
+            }
+        }
+    }
+}
+
 /* ---- the stack of an error, read with little memory ---- */
 
 static const char deep_error[] =
@@ -3894,6 +3950,7 @@ int main(void)
     test_compile_oom_fine();
     test_write_bytecode_oom();
     test_buffer_after_failure();
+    test_buffer_short_writes();
     test_backtrace_read_oom();
     test_backtrace_overwrite();
     test_backtrace_print_oom();

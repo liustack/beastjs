@@ -6613,6 +6613,48 @@ static void test_tail_c_calls(void)
 }
 
 
+/* The patterns of resolve_variables and resolve_labels skip the
+   OP_line_num before each opcode they match (code_match), and most of them fail at their first opcode,
+   which code_match_first checks inline. A break on a line of its own after
+   its if makes one if_true in place of an if_false and a goto, a goto to
+   a return on a line of its own a return. The jumps and returns of these
+   and of a loop with a break in an else, on lines of their own and on one
+   line, are those the patterns left before code_match_first. */
+static void test_code_match_lines(void)
+{
+    static const struct { const char *src; int gotos, if_trues, if_falses, returns; } cases[] = {
+        { "function f(a) {\n  let i = 0;\n  while (i < a.length) {\n    if (a[i])\n      break;\n    i++;\n  }\n  return i;\n}", 1, 1, 1, 1 },
+        { "function f(a) { let i = 0; while (i < a.length) { if (a[i]) break; i++ } return i }", 1, 1, 1, 1 },
+        { "function f(c, g, h) {\n  if (c) {\n    g();\n  } else {\n    h();\n  }\n  return;\n}", 0, 0, 1, 2 },
+        { "function f(c, g, h) { if (c) { g() } else { h() } return }", 0, 0, 1, 2 },
+        { "function f(c, d, g) {\n  for (;;) {\n    if (c) {\n      if (d)\n        g();\n    }\n    else\n      break;\n  }\n  return 1;\n}", 1, 0, 2, 1 },
+    };
+    VM v = vm_new();
+    int shape[2 * 256];
+
+    for (size_t i = 0; i < countof(cases); i++) {
+        const uint8_t *code;
+        JSValue top;
+        int len, n, k, gotos = 0, if_trues = 0, if_falses = 0, returns = 0;
+
+        CHECK(code_of(v.ctx, cases[i].src, &top, &code, &len) == 0, "compile %s", cases[i].src);
+        n = code ? white_code_shape(code, len, shape, 256) : -1;
+        CHECK(n > 0, "%s: the shape of the code", cases[i].src);
+        for (k = 0; k < n; k++) {
+            gotos += shape[2 * k] == white_op(W_GOTO);
+            if_trues += shape[2 * k] == white_op(W_IF_TRUE);
+            if_falses += shape[2 * k] == white_op(W_IF_FALSE);
+            returns += shape[2 * k] == white_op(W_RETURN) || shape[2 * k] == white_op(W_RETURN_UNDEF);
+        }
+        CHECK(gotos == cases[i].gotos && if_trues == cases[i].if_trues && if_falses == cases[i].if_falses &&
+              returns == cases[i].returns, "%s: %d goto, %d if_true, %d if_false, %d return, want %d, %d, %d, %d",
+              cases[i].src, gotos, if_trues, if_falses, returns,
+              cases[i].gotos, cases[i].if_trues, cases[i].if_falses, cases[i].returns);
+        JS_FreeValue(v.ctx, top);
+    }
+    vm_free(&v);
+}
+
 /* The compiler joins each pair of fused_runs into one opcode, unless a jump
    lands inside the pair or JS_SetFusedOps turned it off. poll_scan holds
    code read by JS_ReadObject to the rest of each run, and code written with
@@ -6982,6 +7024,7 @@ static void test_capture_by_value(void)
         { "function f() { let x = 1; return () => () => { x = 2 } }", "x=0" },
         { "function f() { let x = 1; return () => () => x }", "x=1" },
         { "function f() { let x = 1; return () => () => () => x++ }", "x=0" },
+        { "function f() { let x = 1; return () => { const g = () => x; eval(''); return g } }", "x=0 this=0 new.target=0 arguments=0" },
         /* the dead zone: a capture before the declaration, and one no write follows */
         { "function f() { const g = () => x; let x = 1; return g }", "x=0" },
         { "function f(v) { switch (v) { case 0: let x = 1; break; case 1: return () => x } }", "x=1" },
@@ -7020,6 +7063,23 @@ static void test_capture_by_value(void)
         free(src);
         free(want);
         free(got2);
+    }
+    /* a function between f and the closure that writes the variable it
+       passes on, in the first piece of its code or past 2000 statements,
+       in a later one (JS_CODE_PIECE), or does not write it */
+    for (i = 0; i < 4; i++) {
+        size_t cap2 = 16 * 2000 + 256, at = 0, k;
+        char *src = malloc(cap2);
+        at += snprintf(src + at, cap2 - at, "function f() { let x = 1; return (y) => { const g = () => x;\n");
+        for (k = 0; k < (i & 1 ? 2000 : 0); k++)
+            at += snprintf(src + at, cap2 - at, "y = y + 1;\n");
+        snprintf(src + at, cap2 - at, "%s return g } }", i < 2 ? "x = y;" : "y = x;");
+        for (read = 0; read < 2; read++) {
+            r = white_by_value(v.ctx, src, "f", read, got, sizeof(got));
+            CHECK(r == 0 && !strcmp(got, i < 2 ? "x=0" : "x=1"), "a function between that %s x%s%s: %d \"%s\"",
+                  i < 2 ? "writes" : "reads", i & 1 ? " after 2000 statements" : "", read ? " (read back)" : "", r, got);
+        }
+        free(src);
     }
     /* 2000 try and finally blocks: OP_ret goes to after each of the 4000
        OP_gosub through one node, not by an edge for each pair */
@@ -10387,7 +10447,7 @@ static void test_line_col_bytes(void)
 }
 
 /* The lines and columns of the code of a compile (compute_pc2line_info) are
-   counted from marks the compile makes every 128 bytes of the source, or
+   counted from marks the compile makes every 32 bytes of the source, or
    from the lookup before when it is nearer, so the lookups walk the source
    about once, however deep the functions nest. Each function looks its
    lines up after the functions in it, and before the marks it walked back
@@ -10395,8 +10455,9 @@ static void test_line_col_bytes(void)
    as many times as there are functions around it. For each shape, 20 copies
    of functions nested 40 to 150 deep, with code after the function in
    each, the lookups walk fewer than 3 times as many bytes as the source
-   has, and 512 for each function, whose lookups start from a mark a few
-   times. Before the marks, they walked 15 to 150 times as many. */
+   has, and 128 for each function, whose lookups start from a mark a few
+   times. Before the marks, they walked 15 to 150 times as many, and with
+   a mark every 128 bytes up to 9 times as many. */
 static void test_line_col_linear(void)
 {
     static const struct {
@@ -10436,7 +10497,7 @@ static void test_line_col_linear(void)
         if (JS_IsException(r))
             free(exception_text(v.ctx));
         JS_FreeValue(v.ctx, r);
-        CHECK(walked < 3 * len + 512 * funcs, "%s: the lookups walked %lu bytes for %zu bytes and %lu functions",
+        CHECK(walked < 3 * len + 128 * funcs, "%s: the lookups walked %lu bytes for %zu bytes and %lu functions",
               shapes[i].what, walked, len, funcs);
         printf("unit-white: test_line_col_linear: %s: %lu bytes walked for %zu bytes and %lu functions\n",
                shapes[i].what, walked, len, funcs);
@@ -10564,6 +10625,91 @@ static void test_line_col_alloc_refused(void)
     printf("unit-white: test_line_col_alloc_refused: without the marks, %d lookups back to the start of the source, %d inside the first line\n",
            first_at_start, first_inside);
     free(deep);
+}
+
+/* the code of src compiled as a script in v, as JS_WriteObject writes it
+   (malloc'd, its length in *len), or NULL with the text of the exception in
+   *err (malloc'd) when the compile failed */
+static uint8_t *compile_bytes(VM *v, const char *src, size_t n, size_t *len, char **err)
+{
+    JSValue c = JS_Eval(v->ctx, src, n, "linecol.js", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+    uint8_t *b, *out = NULL;
+
+    *err = NULL;
+    if (JS_IsException(c)) {
+        *err = exception_text(v->ctx);
+        return NULL;
+    }
+    b = JS_WriteObject(v->ctx, len, c, JS_WRITE_OBJ_BYTECODE);
+    if (b) {
+        out = malloc(*len);
+        memcpy(out, b, *len);
+        js_free(v->ctx, b);
+    } else {
+        *err = exception_text(v->ctx);
+    }
+    JS_FreeValue(v->ctx, c);
+    return out;
+}
+
+/* The marks of the lines and columns of a compile take 8 bytes for each 32
+   of the source, from the allocator and under the memory limit: a script of
+   1 MiB, one small function and comments, needs 256 KiB for them. Compiled
+   with a room of 0 to 320 KiB under the limit, in steps of 8 KiB, each
+   compile works and gives the code it gives with no limit, or fails with
+   the out of memory error, or with null where the room cannot hold even
+   that error (as in unit-oom.c). With 128 KiB the marks are refused, and
+   the compile works without them, and with 320 KiB they are made. */
+static void test_line_col_limit(void)
+{
+    size_t cap = (1 << 20) + 256, len = 0, left, want_len, got_len;
+    char *src = malloc(cap), *err;
+    uint8_t *want, *got;
+    int oom = 0, worked = 0, refused, refused_worked = 0;
+
+    len += sprintf(src + len, "function f() {\n  return 1;\n}\n");
+    while (len + 16 < cap - 64)
+        len += sprintf(src + len, "/* a b c d e */\n");
+    len += sprintf(src + len, "f()");
+    {
+        VM v = vm_new();
+        want = compile_bytes(&v, src, len, &want_len, &err);
+        CHECK(want != NULL, "the script does not compile with no limit: %s", err ? err : "");
+        free(err);
+        vm_free(&v);
+    }
+    for (left = 0; want && left <= 320 << 10; left += 8 << 10) {
+        VM v = vm_new();
+
+        white_line_col_refused_take();
+        room(&v, left);
+        got = compile_bytes(&v, src, len, &got_len, &err);
+        unlimit(&v);
+        refused = white_line_col_refused_take();
+        if (!got) {
+            oom++;
+            CHECK(err && (strstr(err, "out of memory") || strcmp(err, "null") == 0), "room %zu: the compile failed with %s", left, err ? err : "no exception");
+        } else {
+            worked++;
+            refused_worked += refused;
+            CHECK(got_len == want_len && memcmp(got, want, want_len) == 0, "room %zu: the code differs from the code with no limit%s",
+                  left, refused ? " (the marks refused)" : "");
+        }
+        if (left == 128 << 10)
+            CHECK(got && refused, "room %zu: the marks were %s", left, got ? "made" : "refused and the compile failed");
+        if (left == 320 << 10)
+            CHECK(got && !refused, "room %zu: the marks were refused", left);
+        CHECK(!JS_HasException(v.ctx), "room %zu: an exception is pending", left);
+        CHECK(eval_ok(v.ctx, "[1, 2, 3].map(x => x * 2).join()"), "room %zu: the runtime does not run code after the compile", left);
+        free(got);
+        free(err);
+        vm_free(&v);
+    }
+    CHECK(refused_worked > 0, "no compile worked with the marks refused");
+    printf("unit-white: test_line_col_limit: %d compiles worked (%d without the marks), %d ran out of memory\n",
+           worked, refused_worked, oom);
+    free(want);
+    free(src);
 }
 
 static void test_compile_one_failure(int calls)
@@ -13818,6 +13964,7 @@ int main(int argc, char **argv)
     test_line_col_linear();
     test_line_col_flag();
     test_line_col_alloc_refused();
+    test_line_col_limit();
     test_poll_scan();
     test_poll_insert();
     test_poll_compile();
@@ -13826,6 +13973,7 @@ int main(int argc, char **argv)
     test_array_grow_stops();
     test_object_lit_read();
     test_tail_c_calls();
+    test_code_match_lines();
     test_fused_ops();
     test_typeof_is();
     test_share_local_slots();

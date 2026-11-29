@@ -1,0 +1,28 @@
+result array 1
+result object 2
+result array default 3
+result object default 4
+result renamed 5
+result nested 6
+result after default 7
+result after default object 8
+result rest 9
+result arrow 10
+result arrow object 11
+result async arrow true
+result generator 13
+result method 14
+result body var 16
+result closure 17
+result var 18
+result assignment 19
+result duplicate SyntaxError
+result strict SyntaxError
+result strict function SyntaxError
+result let declaration SyntaxError
+result const declaration SyntaxError
+result catch SyntaxError
+result for let SyntaxError
+mem-end obj=196 atom=555 shape=131 prop=968 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=25 binary=0
+mem-gc obj=196 atom=555 shape=131 prop=968 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=25 binary=0
+--- status exit 0

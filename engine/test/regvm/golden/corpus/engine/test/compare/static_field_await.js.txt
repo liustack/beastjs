@@ -1,0 +1,21 @@
+result static, name SyntaxError
+result static, operator SyntaxError
+result static, in async arrow SyntaxError
+result static, in async method SyntaxError
+result static, member SyntaxError
+result static, arrow compiles
+result static, async arrow compiles
+result static, private SyntaxError
+result static block SyntaxError
+result computed key compiles
+result static computed key compiles
+result instance, arrow compiles
+result after the class compiles
+result after the class, name SyntaxError
+result nested class SyntaxError
+result generator, yield SyntaxError
+result script, arrow compiles
+result script, instance compiles
+mem-end obj=197 atom=553 shape=125 prop=967 jsfunc=9 cfunc=125 array=2 fast_array=2 elements=18 binary=0
+mem-gc obj=191 atom=553 shape=122 prop=954 jsfunc=5 cfunc=125 array=2 fast_array=2 elements=18 binary=0
+--- status exit 0

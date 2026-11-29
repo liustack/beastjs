@@ -1,0 +1,25 @@
+array 1
+object 2
+array default 3
+object default 4
+renamed 5
+nested 6
+after default 7
+after default object 8
+rest 9
+arrow 10
+arrow object 11
+async arrow true
+generator 13
+method 14
+body var 16
+closure 17
+var 18
+assignment 19
+duplicate SyntaxError
+strict SyntaxError
+strict function SyntaxError
+let declaration SyntaxError
+const declaration SyntaxError
+catch SyntaxError
+for let SyntaxError

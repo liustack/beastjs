@@ -4,6 +4,19 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+## [v0.33.6] - 2026-11-29
+
+### Changed
+
+- Compiling is faster: lines and columns are counted from a mark every 32 bytes of the source, the analysis of closures walks the code once, and the passes check a pattern and copy an instruction inline, so tifa's shop and mui bundles compile as modules in about 5% and 6% less time, with the same bytecode. While a source compiles, its marks take a quarter of its size, up from a sixteenth, so a compile that just fit under a memory limit may now run out of memory.
+
+### Fixed
+
+- Several programs Node compiles now compile: a class followed on the next line by `static`, `yield`, `let` or `010` outside strict code, a parameter named `let` in a pattern of a function with default values, `async => async`, and `eval() = 1` or `f(...a) = 1` outside strict code, which throw a ReferenceError when they run.
+- `static x = await` in a class inside an async function is a SyntaxError, as in Node, where it read a variable named `await`.
+- A write to a const before its declaration throws a ReferenceError, as in Node, where it threw a TypeError, except for a const declared in the block of a `with` statement.
+- Strict code inside a sloppy named function expression throws a TypeError when it writes the name of the function, as in Node, except past a `with` statement or in a function that calls `eval`.
+
 ## [v0.33.5] - 2026-11-29
 
 ### Changed
@@ -999,7 +1012,8 @@ The first release of the fork, from modernc.org/quickjs v0.25.0 and libquickjs v
 - A VM that runs out of memory inside `JSON.parse`, or anything else that converts a string with non-ASCII characters to UTF-8, no longer leaks that string.
 - `VM.Call` and `VM.CallValue` report the exception thrown while evaluating the function expression instead of `cannot call a non-function`.
 
-[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.5...main
+[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.6...main
+[v0.33.6]: https://github.com/liustack/beastjs/compare/v0.33.5...v0.33.6
 [v0.33.5]: https://github.com/liustack/beastjs/compare/v0.33.4...v0.33.5
 [v0.33.4]: https://github.com/liustack/beastjs/compare/v0.33.3...v0.33.4
 [v0.33.3]: https://github.com/liustack/beastjs/compare/v0.33.2...v0.33.3

@@ -1,0 +1,20 @@
+result expression static 1
+result expression yield 2
+result expression let 3
+result expression implements 4
+result expression octal 8
+result expression 08 8
+result expression octal escape "A"
+result declaration yield 5
+result declaration let 6
+result declaration octal 9
+result in generator 7
+result arrow body 8
+result member after 9
+result strict function SyntaxError
+result strict after SyntaxError
+result class body still strict SyntaxError
+result heritage still strict SyntaxError
+mem-end obj=218 atom=557 shape=129 prop=1016 jsfunc=16 cfunc=127 array=2 fast_array=2 elements=17 binary=0
+mem-gc obj=194 atom=553 shape=126 prop=967 jsfunc=4 cfunc=127 array=2 fast_array=2 elements=17 binary=0
+--- status exit 0

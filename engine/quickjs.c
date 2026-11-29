@@ -27841,6 +27841,10 @@ typedef struct JSFunctionDef {
     BOOL arguments_allowed; /* true if the 'arguments' identifier is allowed */
     BOOL is_derived_class_constructor;
     BOOL in_function_body;
+    /* the function of the initializers of the static fields of a class:
+       await is a keyword in them where it is one around the class
+       (Initializer[?Await]), in an async function or a static block */
+    BOOL await_of_parent;
     JSFunctionKindEnum func_kind : 8;
     JSParseFunctionEnum func_type : 8;
     uint8_t js_mode; /* bitmap of JS_MODE_x */
@@ -28134,8 +28138,9 @@ static __exception int get_line_col(JSContext *ctx, int *pcol_num, const uint8_t
 
 /* the step of the marks of GetLineColCache, a power of 2 that divides
    JS_POLL_SHORT_STEP: a lookup walks fewer bytes than this, and the marks
-   take sizeof(LineColMark) bytes for each step of the source */
-#define JS_LINE_COL_STEP 128
+   take sizeof(LineColMark) bytes for each step of the source, a quarter
+   of its size, for the time of the compile */
+#define JS_LINE_COL_STEP 32
 
 /* the marks of s up to number idx, after the mark_count it has. The walk
    reads the interrupt flag after each JS_POLL_SHORT_STEP bytes, as
@@ -28759,6 +28764,8 @@ static BOOL func_has_ancestor_kind(JSFunctionDef *fd, int forced_func_kind, int 
             return TRUE;
         /* Arrow function parameters inherit binding from parent context */
         if (fd->func_type == JS_PARSE_FUNC_ARROW && !fd->in_function_body && fd->parent) 
+            fd = fd->parent;
+        else if (fd->await_of_parent && kind_flags == JS_FUNC_ASYNC)
             fd = fd->parent;
         else
             break;
@@ -33959,6 +33966,7 @@ static __exception int emit_class_init_start(JSParseState *s,
     cf->fields_init_fd = js_parse_function_class_fields_init(s);
     if (!cf->fields_init_fd)
         return -1;
+    cf->fields_init_fd->await_of_parent = cf->is_static;
 
     s->cur_func = cf->fields_init_fd;
 
@@ -34414,9 +34422,15 @@ static __exception int js_parse_class(JSParseState *s, BOOL is_class_expr,
             goto fail;
     }
 
-    /* consume the '}' */
+    /* consume the '}': the token after it is read in the mode of the code
+       around the class, where `static`, `yield`, `let` or 010 may follow
+       on the next line outside strict code. What the class still makes
+       after it, such as the initializer that adds the private brand, is
+       strict code. */
+    fd->js_mode = saved_js_mode;
     if (next_token(s))
         goto fail;
+    fd->js_mode |= JS_MODE_STRICT;
 
     {
         ClassFieldsDef *cf = &class_fields[0];
@@ -34738,10 +34752,19 @@ static __exception int get_lvalue(JSParseState *s, int *popcode, int *pscope,
     case OP_get_super_value:
         depth = 3;
         break;
+    case OP_apply:
+        /* a spread call f(...a) or o.m(...a), but not new f(...a) or
+           super(...a), whose OP_apply has 1 */
+        if (get_u16(fd->byte_code.buf + fd->last_opcode_pos + 1) != 0)
+            goto invalid_lvalue;
+        /* fall through */
     case OP_call:
     case OP_call_method:
+    case OP_eval:
+    case OP_apply_eval:
         /* Annex B: allow call expression as assignment target in
-           non-strict mode, but throw ReferenceError at runtime. */
+           non-strict mode, but throw ReferenceError at runtime. A direct
+           eval, eval(...) or eval(...a), is such a call too. */
         if ((fd->js_mode & JS_MODE_STRICT) ||
             tok == TOK_LAND_ASSIGN || tok == TOK_LOR_ASSIGN ||
             tok == TOK_DOUBLE_QUESTION_MARK_ASSIGN ||
@@ -35002,7 +35025,12 @@ static int js_unsupported_keyword(JSParseState *s, JSAtom atom)
                           JS_AtomGetStr(s->ctx, buf, sizeof(buf), atom));
 }
 
-static __exception int js_define_var(JSParseState *s, JSAtom name, int tok)
+/* Define the name a declaration or a destructuring pattern binds. is_arg is
+   TRUE for a parameter: the parameters of a function with default values or
+   patterns are defined as TOK_LET, but they are not lexical declarations, so
+   they may be named let outside strict code. */
+static __exception int js_define_var(JSParseState *s, JSAtom name, int tok,
+                                     BOOL is_arg)
 {
     JSFunctionDef *fd = s->cur_func;
     JSVarDefEnum var_def_type;
@@ -35014,7 +35042,7 @@ static __exception int js_define_var(JSParseState *s, JSAtom name, int tok)
     &&  (fd->js_mode & JS_MODE_STRICT)) {
         return js_parse_error(s, "invalid variable name in strict mode");
     }
-    if (name == JS_ATOM_let
+    if (name == JS_ATOM_let && !is_arg
     &&  (tok == TOK_LET || tok == TOK_CONST)) {
         return js_parse_error(s, "invalid lexical variable name");
     }
@@ -35487,7 +35515,7 @@ static __exception int js_parse_destructuring_element1(JSParseState *s, int tok,
             }
         set_val:
             if (tok) {
-                if (js_define_var(s, var_name, tok))
+                if (js_define_var(s, var_name, tok, is_arg))
                     goto var_error;
                 if (export_flag) {
                     if (!add_export_entry(s, s->cur_func->module, var_name, var_name,
@@ -35587,7 +35615,7 @@ static __exception int js_parse_destructuring_element1(JSParseState *s, int tok,
                     var_name = js_parse_destructuring_var(s, tok, is_arg);
                     if (var_name == JS_ATOM_NULL)
                         goto var_error;
-                    if (js_define_var(s, var_name, tok))
+                    if (js_define_var(s, var_name, tok, is_arg))
                         goto var_error;
                     if (need_var_reference(s, tok)) {
                         /* Must make a reference for proper `with` semantics */
@@ -37317,6 +37345,11 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
         tok = peek_token(s, TRUE);
         if (tok == TOK_FUNCTION || tok == '\n')
             goto next;
+        /* async => 1: an arrow function whose parameter is named async */
+        if (tok == TOK_ARROW)
+            return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
+                                          JS_FUNC_NORMAL, JS_ATOM_NULL,
+                                          s->token.ptr);
 
         source_ptr = s->token.ptr;
         js_parse_get_pos(s, &pos);
@@ -37745,7 +37778,7 @@ static __exception int js_parse_var(JSParseState *s, int parse_flags, int tok,
             }
             if (next_token(s))
                 goto var_error;
-            if (js_define_var(s, name, tok))
+            if (js_define_var(s, name, tok, FALSE))
                 goto var_error;
             if (export_flag) {
                 if (!add_export_entry(s, s->cur_func->module, name, name,
@@ -37947,7 +37980,7 @@ static __exception int js_parse_for_in_of(JSParseState *s, int label_name,
                 JS_FreeAtom(s->ctx, var_name);
                 return -1;
             }
-            if (js_define_var(s, var_name, tok)) {
+            if (js_define_var(s, var_name, tok, FALSE)) {
                 JS_FreeAtom(s->ctx, var_name);
                 return -1;
             }
@@ -38684,7 +38717,7 @@ static __exception int js_parse_statement_or_decl1(JSParseState *s,
                     } else {
                         name = JS_DupAtom(ctx, s->token.u.ident.atom);
                         if (next_token(s)
-                        ||  js_define_var(s, name, TOK_CATCH) < 0) {
+                        ||  js_define_var(s, name, TOK_CATCH, FALSE) < 0) {
                             JS_FreeAtom(ctx, name);
                             goto fail;
                         }
@@ -42675,7 +42708,10 @@ static int optimize_scope_make_ref_const(JSContext *ctx, DynBuf *bc,
         dbuf_put_u16(bc, idx);
         pos_next++;
     }
-    /* the label and the write take 6 or 7 bytes, the throw 6 */
+    /* the label and the write take 6 or 7 bytes, the throw 6: a write with
+       no read before it (x = v, [x] = a, for (x of a)) of a const that may
+       not be initialized has no room for the check of its TDZ there, and
+       throws the TypeError, after the right side as it must */
     bc_buf[pos] = OP_throw_error;
     put_u32(bc_buf + pos + 1, JS_DupAtom(ctx, var_name));
     bc_buf[pos + 5] = JS_THROW_VAR_RO;
@@ -42775,7 +42811,7 @@ static force_inline void pass_put_atom(JSContext *ctx, DynBuf *bc, JSAtom atom)
 
 static force_inline void pass_put_code(JSContext *ctx, DynBuf *bc, const uint8_t *code, int len)
 {
-    if (unlikely(dbuf_put(bc, code, len)))
+    if (unlikely(dbuf_put_short(bc, code, len)))
         pass_lost_code(ctx, code, len);
 }
 
@@ -42808,6 +42844,50 @@ static inline void capture_var(JSFunctionDef *s, JSVarDef *vd)
     }
 }
 
+/* The write of a variable a write may not change: a TypeError. When the
+   variable is lexical (a const), a ReferenceError first when it is not
+   initialized yet, as SetMutableBinding has it: check_op is the read with
+   that check (OP_get_loc_check or OP_get_var_ref_check) of the variable idx,
+   or -1 for a variable that is never uninitialized (the name of a function
+   expression). */
+static void emit_ro_write_error(JSContext *ctx, DynBuf *bc, int check_op,
+                                int idx, JSAtom var_name)
+{
+    if (check_op >= 0) {
+        dbuf_putc(bc, check_op);
+        dbuf_put_u16(bc, idx);
+        dbuf_putc(bc, OP_drop);
+    }
+    dbuf_putc(bc, OP_throw_error);
+    pass_put_atom_dup(ctx, bc, var_name);
+    dbuf_putc(bc, JS_THROW_VAR_RO);
+}
+
+/* Whether strict code s may not write the name of a sloppy function
+   expression it reaches through its closure variable idx: when the function
+   the name belongs to is known and has no var object, which a var of its
+   direct eval could put in front of the name, and when the write is not
+   that of a reference past a with statement, which reads first (f ||= v
+   does not write a function), and which the code made for the reference
+   does not stop. The name stays as it was in the other cases. */
+static BOOL func_name_closure_ro(JSFunctionDef *s, int idx, int op,
+                                 BOOL ref_rewritten)
+{
+    JSClosureVar *cv;
+
+    if (op == OP_scope_make_ref && !ref_rewritten)
+        return FALSE;
+    for (;;) {
+        cv = &s->closure_var[idx];
+        s = s->parent;
+        if (!s || cv->closure_type != JS_CLOSURE_REF)
+            break;
+        idx = cv->var_idx;
+    }
+    return s && cv->closure_type == JS_CLOSURE_LOCAL &&
+        s->var_object_idx < 0 && s->arg_var_object_idx < 0;
+}
+
 /* return the position of the next opcode or -1 if error */
 static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                              JSAtom var_name, int scope_level, int op,
@@ -42818,7 +42898,7 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
     int label_done;
     JSFunctionDef *fd;
     JSVarDef *vd;
-    BOOL is_pseudo_var, is_arg_scope;
+    BOOL is_pseudo_var, is_arg_scope, ro;
 
     label_done = -1;
 
@@ -42846,9 +42926,8 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             }
             if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
                 vd->is_const) {
-                dbuf_putc(bc, OP_throw_error);
-                pass_put_atom_dup(ctx, bc, var_name);
-                dbuf_putc(bc, JS_THROW_VAR_RO);
+                emit_ro_write_error(ctx, bc, vd->is_lexical ? OP_get_loc_check : -1,
+                                    idx, var_name);
                 goto done;
             }
             var_idx = idx;
@@ -42869,9 +42948,8 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                     goto done;
                 }
                 if (vd->is_const) {
-                    dbuf_putc(bc, OP_throw_error);
-                    pass_put_atom_dup(ctx, bc, var_name);
-                    dbuf_putc(bc, JS_THROW_VAR_RO);
+                    emit_ro_write_error(ctx, bc, vd->is_lexical ? OP_get_loc_check : -1,
+                                        idx, var_name);
                     goto done;
                 }
             }
@@ -42926,9 +43004,9 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                                                          var_idx, var_name);
                 goto done;
             }
-            dbuf_putc(bc, OP_throw_error);
-            pass_put_atom_dup(ctx, bc, var_name);
-            dbuf_putc(bc, JS_THROW_VAR_RO);
+            emit_ro_write_error(ctx, bc,
+                                s->vars[var_idx].is_lexical ? OP_get_loc_check : -1,
+                                var_idx, var_name);
             goto done;
         }
         /* OP_scope_put_var_init is only used to initialize a
@@ -43055,7 +43133,7 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                 vd = &fd->vars[idx];
                 /* as in the walk below */
                 if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
-                    vd->is_const &&
+                    vd->is_const && !vd->is_lexical &&
                     !(op == OP_scope_make_ref && label_done == -1 &&
                       scope_make_ref_put_pos(bc_buf, ls) >= 0)) {
                     dbuf_putc(bc, OP_throw_error);
@@ -43074,8 +43152,10 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
             if (vd->var_name == var_name) {
                 if (op == OP_scope_put_var || op == OP_scope_make_ref) {
                     /* a reference to a const that no with object can take
-                       goes on to the closure variable */
-                    if (vd->is_const &&
+                       goes on to the closure variable, and so does a write
+                       to a const, which reads it first when it may not be
+                       initialized (emit_ro_write_error) */
+                    if (vd->is_const && !vd->is_lexical &&
                         !(op == OP_scope_make_ref && label_done == -1 &&
                           scope_make_ref_put_pos(bc_buf, ls) >= 0)) {
                         dbuf_putc(bc, OP_throw_error);
@@ -43301,7 +43381,20 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
         }
         if (idx >= 0) {
         has_idx:
-            if (op == OP_scope_make_ref && s->closure_var[idx].is_const &&
+            /* a write may not change a const, nor the name of a function
+               expression from strict code (SetMutableBinding of an
+               immutable binding throws when the reference is strict),
+               whatever the mode of the function the name belongs to: an
+               arrow function or a function with "use strict" in a sloppy
+               function (func_name_closure_ro) */
+            ro = s->closure_var[idx].is_const ||
+                (s->closure_var[idx].var_kind == JS_VAR_FUNCTION_NAME &&
+                 (s->js_mode & JS_MODE_STRICT) &&
+                 func_name_closure_ro(s, idx, op,
+                                      op == OP_scope_make_ref &&
+                                      label_done == -1 &&
+                                      scope_make_ref_put_pos(bc_buf, ls) >= 0));
+            if (op == OP_scope_make_ref && ro &&
                 label_done == -1 && scope_make_ref_put_pos(bc_buf, ls) >= 0) {
                 pos_next = optimize_scope_make_ref_const(ctx, bc, bc_buf, ls, pos_next,
                                                          s->closure_var[idx].is_lexical ?
@@ -43309,11 +43402,11 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                                                          idx, var_name);
                 goto done;
             }
-            if ((op == OP_scope_put_var || op == OP_scope_make_ref) &&
-                s->closure_var[idx].is_const) {
-                dbuf_putc(bc, OP_throw_error);
-                pass_put_atom_dup(ctx, bc, var_name);
-                dbuf_putc(bc, JS_THROW_VAR_RO);
+            if ((op == OP_scope_put_var || op == OP_scope_make_ref) && ro) {
+                emit_ro_write_error(ctx, bc,
+                                    s->closure_var[idx].is_lexical ?
+                                    OP_get_var_ref_check : -1,
+                                    idx, var_name);
                 goto done;
             }
             switch (op) {
@@ -43917,7 +44010,42 @@ typedef struct CodeContext {
 #define M3(op1, op2, op3)       ((op1) | ((op2) << 8) | ((op3) << 16))
 #define M4(op1, op2, op3, op4)  ((op1) | ((op2) << 8) | ((op3) << 16) | ((op4) << 24))
 
-static BOOL code_match(CodeContext *s, int pos, ...)
+/* code_match(s, pos, op1, ...) tells whether the code at pos matches the
+   pattern: opcodes (one, or up to four in one with M2, M3 and M4) and
+   their operands, -1 for an operand it takes into s, the pattern ending
+   with -1. It skips the OP_line_num before each opcode. Most patterns do
+   not match at their first opcode: code_match_first checks that inline,
+   and only a match goes on to the function, which keeps the name code_match
+   (in brackets, so the macro is not expanded there): the generator knows
+   it by that name as a function of variable arguments with no format. */
+static BOOL (code_match)(CodeContext *s, int pos, ...);
+
+static force_inline BOOL code_match_first(const CodeContext *s, int pos, int op1)
+{
+    int op;
+
+    for (;;) {
+        if (pos >= s->bc_len)
+            return FALSE;
+        op = s->bc_buf[pos];
+        if (op != OP_line_num)
+            break;
+        pos += opcode_info[OP_line_num].size;
+    }
+    if (op == op1)
+        return TRUE;
+    if (op1 == (uint8_t)op1 || !op)
+        return FALSE;
+    return op == (uint8_t)op1 || op == (uint8_t)(op1 >> 8) ||
+           op == (uint8_t)(op1 >> 16) || op == (uint8_t)(op1 >> 24);
+}
+
+#define code_match(s, pos, op1, ...)                                    \
+    ({ int code_match_pos_ = (pos);                                     \
+       code_match_first(s, code_match_pos_, op1) &&                     \
+           (code_match)(s, code_match_pos_, op1, __VA_ARGS__); })
+
+static BOOL (code_match)(CodeContext *s, int pos, ...)
 {
     const uint8_t *tab = s->bc_buf;
     int op, len, op1, line_num, pos_next;
@@ -45270,12 +45398,12 @@ static __exception int insert_polls(JSContext *ctx, JSFunctionDef *s, DynBuf *bc
             break;
         case OP_FMT_atom_label_u8:
             target = pos + 5 + (int32_t)get_u32(buf + pos + 5);
-            dbuf_put(&out, buf + pos, 5);
+            dbuf_put_short(&out, buf + pos, 5);
             dbuf_put_u32(&out, npos[target] - ins[target] - (npos[pos] + 5));
             dbuf_putc(&out, buf[pos + 9]);
             break;
         default:
-            dbuf_put(&out, buf + pos, sz);
+            dbuf_put_short(&out, buf + pos, sz);
             break;
         }
     }
@@ -47764,7 +47892,7 @@ enum { CBV_NONE, CBV_READ, CBV_WRITE, CBV_CLOSE, CBV_REF, CBV_BAD };
 
 /* the slot the instruction at p names: *space is 0 for a local, 1 for an
    argument and 2 for a closure variable */
-static int cbv_slot(const uint8_t *p, int *space, int *idx)
+static force_inline int cbv_slot(const uint8_t *p, int *space, int *idx)
 {
     int op = p[0];
     switch (op) {
@@ -47989,7 +48117,8 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
     memset(&g, 0, sizeof(g));
     if (len < 0 || len > INT32_MAX / 8)
         goto bad;
-    /* one walk: the instructions, eval, the mapped arguments, the opcodes */
+    /* one walk: the instructions, eval, the mapped arguments, the opcodes,
+       and the closure variables of b that b writes */
     starts = js_mallocz_rt(rt, len + 1);
     if (!starts)
         goto no_mem;
@@ -47997,6 +48126,8 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
        reading of the flag before each (js_code_piece), which leaves its loop
        as it was */
 #define CBV_PIECE() do { piece_end = js_code_piece(ctx, pos, len); if (piece_end < 0) { stopped = TRUE; goto bad; } } while (0)
+    for (i = 0; i < b->closure_var_count; i++)
+        b->closure_var[i].written = 0;
     pos = 0;
     prev = -1;
  walk_starts:
@@ -48034,20 +48165,9 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
             eval = TRUE;
         else if (op == OP_special_object && buf[pos + 1] == OP_SPECIAL_OBJECT_MAPPED_ARGUMENTS)
             mapped = TRUE;
-        if (cbv_slot(buf + pos, &space, &idx) == CBV_BAD)
-            goto bad;
-    }
-    if (pos < len)
-        goto walk_starts;
-
-    /* the closure variables of b that b or a function below it writes */
-    for (i = 0; i < b->closure_var_count; i++)
-        b->closure_var[i].written = eval;
-    pos = 0;
- walk_written:
-    CBV_PIECE();
-    for (; pos < piece_end; pos += short_opcode_info(buf[pos]).size) {
         kind = cbv_slot(buf + pos, &space, &idx);
+        if (kind == CBV_BAD)
+            goto bad;
         if ((kind == CBV_WRITE || kind == CBV_REF) && space == 2) {
             if (idx >= b->closure_var_count)
                 goto bad;
@@ -48055,7 +48175,14 @@ static __exception int capture_by_value(JSContext *ctx, JSFunctionBytecode *b)
         }
     }
     if (pos < len)
-        goto walk_written;
+        goto walk_starts;
+
+    /* with eval every closure variable of b may be written, and those a
+       function below b writes are */
+    if (eval) {
+        for (i = 0; i < b->closure_var_count; i++)
+            b->closure_var[i].written = 1;
+    }
     for (i = 0; i < b->cpool_count; i++) {
         JSFunctionBytecode *c = cbv_child(b, i);
         if (!c)

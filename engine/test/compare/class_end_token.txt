@@ -1,0 +1,17 @@
+expression static 1
+expression yield 2
+expression let 3
+expression implements 4
+expression octal 8
+expression 08 8
+expression octal escape "A"
+declaration yield 5
+declaration let 6
+declaration octal 9
+in generator 7
+arrow body 8
+member after 9
+strict function SyntaxError
+strict after SyntaxError
+class body still strict SyntaxError
+heritage still strict SyntaxError
