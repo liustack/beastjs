@@ -13,7 +13,16 @@ with ++ ReferenceError
 with ||= ReferenceError
 with read ReferenceError
 with closure ReferenceError
-with in block ReferenceError
+with block, right side 1
+with block, right side throws SyntaxError
+with block, pattern 1
+with block, object pattern 1
+with block, default 1
+with block, for of 1
+with block, iterator 1
+with block, += 0
+with block, ||= 0
+with block, closure 1
 let with ReferenceError
 right side first ReferenceError1
 initialized TypeError
@@ -21,9 +30,7 @@ initialized with TypeError
 initialized closure TypeError
 for of const TypeError
 class heritage ReferenceError
-class heritage with ReferenceError
 class heritage arrow ReferenceError
-class heritage arrow with ReferenceError
 class name later TypeError
 global ReferenceError
 global with ReferenceError

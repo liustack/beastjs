@@ -42707,16 +42707,11 @@ static int optimize_scope_make_ref_const(JSContext *ctx, DynBuf *bc,
         dbuf_putc(bc, get_op);
         dbuf_put_u16(bc, idx);
         pos_next++;
-    } else if (get_op == OP_get_loc_check || get_op == OP_get_var_ref_check) {
-        /* a write with no read before it (x = v, [x] = a, for (x of a)) of
-           a const that may not be initialized: its ReferenceError comes
-           here, before the right side, as there is no room for the check
-           where the write is */
-        dbuf_putc(bc, get_op);
-        dbuf_put_u16(bc, idx);
-        dbuf_putc(bc, OP_drop);
     }
-    /* the label and the write take 6 or 7 bytes, the throw 6 */
+    /* the label and the write take 6 or 7 bytes, the throw 6: a write with
+       no read before it (x = v, [x] = a, for (x of a)) of a const that may
+       not be initialized has no room for the check of its TDZ there, and
+       throws the TypeError, after the right side as it must */
     bc_buf[pos] = OP_throw_error;
     put_u32(bc_buf + pos + 1, JS_DupAtom(ctx, var_name));
     bc_buf[pos + 5] = JS_THROW_VAR_RO;
