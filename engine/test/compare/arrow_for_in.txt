@@ -1,0 +1,33 @@
+expression SyntaxError
+expression parens params SyntaxError
+expression no params SyntaxError
+async SyntaxError
+async parens SyntaxError
+var SyntaxError
+let SyntaxError
+const SyntaxError
+nested arrow SyntaxError
+comma SyntaxError
+conditional SyntaxError
+conditional middle 2
+assignment SyntaxError
+in parentheses false
+body in parentheses true
+body in brackets [true]
+body in object true
+body in call "true"
+body in template "true"
+block body true
+block body then in SyntaxError
+function body true
+default value in true
+arrow then semicolon 2
+test clause true
+update clause true
+for in right side []
+for of right side [true]
+for in var initializer ["a"]
+for of arrow SyntaxError
+outside for true
+generator yield SyntaxError
+strict SyntaxError

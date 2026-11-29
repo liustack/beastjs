@@ -28011,6 +28011,10 @@ typedef struct JSParseState {
        must end. NULL otherwise */
     const uint8_t *dyn_params_end;
     const uint8_t *dyn_body_end;
+    /* the expression body of the arrow function parsed next may not hold
+       the in operator: the arrow function is in an expression parsed
+       without it (js_parse_arrow_function) */
+    BOOL arrow_no_in;
 #ifdef JS_SCAN_CHECK
     /* the marks of js_scan_mark, NULL until the first one */
     uint8_t *scan_marks;
@@ -37210,6 +37214,20 @@ static no_inline int js_parse_stop_fail(JSParseState *s)
 /* allowed parse_flags: PF_IN_ACCEPTED */
 static __exception int js_parse_assign_expr2(JSParseState *s, int parse_flags);
 
+/* an arrow function in an expression parsed with parse_flags: its
+   expression body takes the in operator as the expression does
+   (ExpressionBody[In]), so in the head of a for statement "x => 0 in o"
+   ends before the in */
+static __exception int js_parse_arrow_function(JSParseState *s,
+                                               JSFunctionKindEnum func_kind,
+                                               const uint8_t *ptr,
+                                               int parse_flags)
+{
+    s->arrow_no_in = !(parse_flags & PF_IN_ACCEPTED);
+    return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW, func_kind,
+                                  JS_ATOM_NULL, ptr);
+}
+
 static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
 {
     int opcode, op, scope, skip_bits, tok1 = 0;
@@ -37358,9 +37376,8 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
                                                   SKIP_ARROW_HEAD)) == TOK_ERROR) {
         return -1;
     } else if (s->token.val == '(' && tok1 == TOK_ARROW) {
-        return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
-                                      JS_FUNC_NORMAL, JS_ATOM_NULL,
-                                      s->token.ptr);
+        return js_parse_arrow_function(s, JS_FUNC_NORMAL, s->token.ptr,
+                                       parse_flags);
     } else if (token_is_pseudo_keyword(s, JS_ATOM_async)) {
         const uint8_t *source_ptr;
         int tok;
@@ -37372,9 +37389,8 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
             goto next;
         /* async => 1: an arrow function whose parameter is named async */
         if (tok == TOK_ARROW)
-            return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
-                                          JS_FUNC_NORMAL, JS_ATOM_NULL,
-                                          s->token.ptr);
+            return js_parse_arrow_function(s, JS_FUNC_NORMAL, s->token.ptr,
+                                           parse_flags);
 
         source_ptr = s->token.ptr;
         js_parse_get_pos(s, &pos);
@@ -37389,9 +37405,8 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
         if (tok1 == TOK_ARROW ||
             (s->token.val == TOK_IDENT && !s->token.u.ident.is_reserved &&
              peek_token(s, TRUE) == TOK_ARROW)) {
-            return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
-                                          JS_FUNC_ASYNC, JS_ATOM_NULL,
-                                          source_ptr);
+            return js_parse_arrow_function(s, JS_FUNC_ASYNC, source_ptr,
+                                           parse_flags);
         } else {
             /* undo the token parsing */
             if (js_parse_seek_token(s, &pos))
@@ -37399,9 +37414,8 @@ static __exception int js_parse_assign_expr21(JSParseState *s, int parse_flags)
         }
     } else if (s->token.val == TOK_IDENT &&
                peek_token(s, TRUE) == TOK_ARROW) {
-        return js_parse_function_decl(s, JS_PARSE_FUNC_ARROW,
-                                      JS_FUNC_NORMAL, JS_ATOM_NULL,
-                                      s->token.ptr);
+        return js_parse_arrow_function(s, JS_FUNC_NORMAL, s->token.ptr,
+                                       parse_flags);
     } else if ((s->token.val == '{' || s->token.val == '[') &&
                (tok1 = js_parse_skip_parens_token(s, &skip_bits, SKIP_ASSIGN_TARGET)) == TOK_ERROR) {
         return -1;
@@ -49408,6 +49422,12 @@ static __exception int js_parse_function_decl21(JSParseState *s,
        the code of its source */
     BOOL is_dyn = (s->dyn_params_end && func_type == JS_PARSE_FUNC_EXPR &&
                    fd->parent == NULL);
+    /* an arrow function whose expression body may not hold the in operator
+       (js_parse_arrow_function): taken before the parameters, whose
+       default values may hold arrow functions of their own */
+    BOOL body_no_in = (func_type == JS_PARSE_FUNC_ARROW && s->arrow_no_in);
+
+    s->arrow_no_in = FALSE;
 
     is_expr = (func_type != JS_PARSE_FUNC_STATEMENT &&
                func_type != JS_PARSE_FUNC_VAR);
@@ -49803,7 +49823,7 @@ static __exception int js_parse_function_decl21(JSParseState *s,
             if (js_parse_function_check_names(s, fd, func_name))
                 goto fail;
 
-            if (js_parse_assign_expr(s))
+            if (js_parse_assign_expr2(s, body_no_in ? 0 : PF_IN_ACCEPTED))
                 goto fail;
 
             if (func_kind != JS_FUNC_NORMAL)
