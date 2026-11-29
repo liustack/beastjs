@@ -42877,6 +42877,31 @@ static void emit_ro_write_error(JSContext *ctx, DynBuf *bc, int check_op,
     dbuf_putc(bc, JS_THROW_VAR_RO);
 }
 
+/* Whether strict code s may not write the name of a sloppy function
+   expression it reaches through its closure variable idx: when the function
+   the name belongs to is known and has no var object, which a var of its
+   direct eval could put in front of the name, and when the write is not
+   that of a reference past a with statement, which reads first (f ||= v
+   does not write a function), and which the code made for the reference
+   does not stop. The name stays as it was in the other cases. */
+static BOOL func_name_closure_ro(JSFunctionDef *s, int idx, int op,
+                                 BOOL ref_rewritten)
+{
+    JSClosureVar *cv;
+
+    if (op == OP_scope_make_ref && !ref_rewritten)
+        return FALSE;
+    for (;;) {
+        cv = &s->closure_var[idx];
+        s = s->parent;
+        if (!s || cv->closure_type != JS_CLOSURE_REF)
+            break;
+        idx = cv->var_idx;
+    }
+    return s && cv->closure_type == JS_CLOSURE_LOCAL &&
+        s->var_object_idx < 0 && s->arg_var_object_idx < 0;
+}
+
 /* return the position of the next opcode or -1 if error */
 static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                              JSAtom var_name, int scope_level, int op,
@@ -43397,10 +43422,14 @@ static __exception int resolve_scope_var(JSContext *ctx, JSFunctionDef *s,
                immutable binding throws when the reference is strict),
                whatever the mode of the function the name belongs to: an
                arrow function or a function with "use strict" in a sloppy
-               function, or the code of a strict direct eval */
+               function (func_name_closure_ro) */
             ro = s->closure_var[idx].is_const ||
                 (s->closure_var[idx].var_kind == JS_VAR_FUNCTION_NAME &&
-                 (s->js_mode & JS_MODE_STRICT));
+                 (s->js_mode & JS_MODE_STRICT) &&
+                 func_name_closure_ro(s, idx, op,
+                                      op == OP_scope_make_ref &&
+                                      label_done == -1 &&
+                                      scope_make_ref_put_pos(bc_buf, ls) >= 0));
             if (op == OP_scope_make_ref && ro &&
                 label_done == -1 && scope_make_ref_put_pos(bc_buf, ls) >= 0) {
                 pos_next = optimize_scope_make_ref_const(ctx, bc, bc_buf, ls, pos_next,

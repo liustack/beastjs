@@ -500,6 +500,7 @@ var goasmKeep = []any{
 	free_zero_refcount,
 	from_base64,
 	fulfill_or_reject_promise,
+	func_name_closure_ro,
 	fuse_code,
 	gather_available_ancestors,
 	gc_decref_child,

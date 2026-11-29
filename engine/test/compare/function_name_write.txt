@@ -12,11 +12,11 @@ strict arrow ||= true
 strict arrow pattern TypeError
 strict arrow for of TypeError
 class method TypeError
-strict eval in sloppy TypeError
-strict function in eval TypeError
-with and strict arrow TypeError
+with and strict arrow ||= function
+with and strict arrow ??= function
+with and strict function ||= function
+with holding f ||= 1
 with holding f 1
-eval in sloppy, strict arrow TypeError
 eval in strict TypeError
 eval in strict, arrow TypeError
 eval in strict, function TypeError
