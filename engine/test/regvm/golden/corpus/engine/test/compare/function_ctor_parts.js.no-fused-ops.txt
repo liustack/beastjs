@@ -1,0 +1,85 @@
+result F comment SyntaxError
+result G comment SyntaxError
+result A comment SyntaxError
+result AG comment SyntaxError
+result F line comment SyntaxError
+result G line comment SyntaxError
+result A line comment SyntaxError
+result AG line comment SyntaxError
+result F template SyntaxError
+result G template SyntaxError
+result A template SyntaxError
+result AG template SyntaxError
+result F close early SyntaxError
+result G close early SyntaxError
+result A close early SyntaxError
+result AG close early SyntaxError
+result F function in default SyntaxError
+result G function in default SyntaxError
+result A function in default SyntaxError
+result AG function in default SyntaxError
+result F body closes SyntaxError
+result G body closes SyntaxError
+result A body closes SyntaxError
+result AG body closes SyntaxError
+result F body closes and calls SyntaxError
+result G body closes and calls SyntaxError
+result A body closes and calls SyntaxError
+result AG body closes and calls SyntaxError
+result F body comment out SyntaxError
+result G body comment out SyntaxError
+result A body comment out SyntaxError
+result AG body comment out SyntaxError
+result F params comment to body SyntaxError
+result G params comment to body SyntaxError
+result A params comment to body SyntaxError
+result AG params comment to body SyntaxError
+result F params string SyntaxError
+result G params string SyntaxError
+result A params string SyntaxError
+result AG params string SyntaxError
+result F params paren SyntaxError
+result G params paren SyntaxError
+result A params paren SyntaxError
+result AG params paren SyntaxError
+result F params regexp SyntaxError
+result G params regexp SyntaxError
+result A params regexp SyntaxError
+result AG params regexp SyntaxError
+result F comment in params 3
+result F line comment last param 3
+result F trailing comma 4
+result F params across arguments 2
+result F paren in string ")"
+result F brace in body string "}"
+result F template in default "x1"
+result F function in default 5
+result F arrow in default 6
+result F pattern 6
+result F rest 3
+result F body line comment 7
+result F body html comment 8
+result F body html close comment 9
+result F no arguments 
+result F empty body 
+result F strict body 
+result F strict non simple SyntaxError
+result F non string 10
+result F toString "function anonymous(a,b\n) {\nreturn a\n}"
+result F latin1 name 10
+result F astral name 11
+result F astral in string 2
+result F lone surrogate 1
+result F lone surrogate then comment SyntaxError
+result F astral then comment SyntaxError
+result F astral body 3
+result F many params 299
+result F constructor 12
+result F in eval SyntaxError
+result G valid 13
+result G yield in params SyntaxError
+result A await in params SyntaxError
+result AG valid "function"
+mem-end obj=214 atom=591 shape=135 prop=992 jsfunc=2 cfunc=134 array=15 fast_array=15 elements=127 binary=0
+mem-gc obj=214 atom=591 shape=135 prop=992 jsfunc=2 cfunc=134 array=15 fast_array=15 elements=127 binary=0
+--- status exit 0

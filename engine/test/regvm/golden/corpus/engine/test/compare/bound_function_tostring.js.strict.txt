@@ -1,0 +1,28 @@
+result named "function () { [native code] }"
+result anonymous "function () { [native code] }"
+result arrow "function () { [native code] }"
+result async "function () { [native code] }"
+result generator "function () { [native code] }"
+result async generator "function () { [native code] }"
+result class "function () { [native code] }"
+result method "function () { [native code] }"
+result bound twice "function () { [native code] }"
+result bound native "function () { [native code] }"
+result bound with arguments "function () { [native code] }"
+result name defined "function () { [native code] }"
+result name with space "function () { [native code] }"
+result name deleted "function () { [native code] }"
+result name getter ["function () { [native code] }",0]
+result bound proxy "function () { [native code] }"
+result proxy of bound "function () { [native code] }"
+result name still bound "bound unbound"
+result toString method "function () { [native code] }"
+result String "function () { [native code] }"
+result native "function max() { [native code] }"
+result native getter "function get size() { [native code] }"
+result native symbol "function [Symbol.toPrimitive]() { [native code] }"
+result native constructor "function Array() { [native code] }"
+result source function "function s(a) { return a }"
+mem-end obj=204 atom=599 shape=135 prop=1026 jsfunc=4 cfunc=134 array=2 fast_array=2 elements=25 binary=0
+mem-gc obj=202 atom=598 shape=133 prop=1022 jsfunc=3 cfunc=134 array=2 fast_array=2 elements=25 binary=0
+--- status exit 0
