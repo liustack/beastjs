@@ -49497,6 +49497,10 @@ static __exception int js_parse_function_decl21(JSParseState *s,
         *pfd = fd;
     s->cur_func = fd;
     fd->func_name = func_name;
+    /* the function of the Function constructor is named anonymous, but its
+       code has no binding of that name (CreateDynamicFunction) */
+    if (is_dyn)
+        fd->is_func_expr = FALSE;
     /* XXX: test !fd->is_generator is always false */
     fd->has_prototype = (func_type == JS_PARSE_FUNC_STATEMENT ||
                          func_type == JS_PARSE_FUNC_VAR ||

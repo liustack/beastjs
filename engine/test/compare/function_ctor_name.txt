@@ -1,0 +1,24 @@
+body "undefined"
+inner function "undefined"
+inner arrow "undefined"
+inner eval "undefined"
+body eval "undefined"
+eval reads "undefined"
+strict body "undefined"
+generator "undefined"
+async "undefined"
+async generator "undefined"
+global anonymous 5
+global anonymous with eval 6
+parameter 7
+var 8
+function declaration 9
+sloppy write "number"
+strict write ReferenceError
+strict inner write ReferenceError
+name "anonymous"
+callee name "anonymous"
+toString "function anonymous(a\n) {\nreturn a\n}"
+constructor "undefined"
+in eval "undefined"
+named function expression "function"
