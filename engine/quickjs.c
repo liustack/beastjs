@@ -54750,29 +54750,40 @@ static JSValue js_function_proto(JSContext *ctx, JSValueConst this_val,
     return JS_UNDEFINED;
 }
 
-/* the offset in the UTF-8 of js_string_to_cstring_json (with cesu8 FALSE)
-   of the character at index n of its string: a pair of surrogates is a
-   sequence of 4 bytes, any other character one of 1 to 3. The index is not
-   that of the second character of a pair */
-static size_t utf8_offset_of_index(const uint8_t *p, size_t len, int n)
+/* *poffset: the offset in the UTF-8 of js_string_to_cstring_json (with
+   cesu8 FALSE) of the character at index n of its string: a pair of
+   surrogates is a sequence of 4 bytes, any other character one of 1 to 3.
+   The index is not that of the second character of a pair. The scan reads
+   the interrupt flag after each JS_ROPE_STEP bytes, as the conversion before
+   it does: -1 when it was stopped. */
+static int utf8_offset_of_index(JSContext *ctx, size_t *poffset, const uint8_t *p, size_t len, int n)
 {
-    size_t i = 0;
+    size_t i = 0, i_start;
 
-    while (n > 0) {
-        if (p[i] < 0x80) {
-            i += 1;
-        } else if (p[i] < 0xe0) {
-            i += 2;
-        } else if (p[i] < 0xf0) {
-            i += 3;
-        } else {
-            i += 4;
+    for (;;) {
+        i_start = i;
+        while (n > 0 && i - i_start < JS_ROPE_STEP) {
+            if (p[i] < 0x80) {
+                i += 1;
+            } else if (p[i] < 0xe0) {
+                i += 2;
+            } else if (p[i] < 0xf0) {
+                i += 3;
+            } else {
+                i += 4;
+                n--;
+            }
             n--;
         }
-        n--;
+        JS_WORK(i - i_start);
+        if (n <= 0)
+            break;
+        if (js_poll_interrupts(ctx))
+            return -1;
     }
     assert(n == 0 && i <= len);
-    return i;
+    *poffset = i;
+    return 0;
 }
 
 /* The source is the text of a function expression, compiled with the ends
@@ -54787,7 +54798,7 @@ static JSValue js_function_constructor(JSContext *ctx, JSValueConst new_target,
     JSValue s, proto, obj = JS_UNDEFINED;
     StringBuffer b_s, *b = &b_s;
     const char *str;
-    size_t len;
+    size_t len, offset;
 
     string_buffer_init(ctx, b, 0);
     string_buffer_putc8(b, '(');
@@ -54833,10 +54844,12 @@ static JSValue js_function_constructor(JSContext *ctx, JSValueConst new_target,
     JS_FreeValue(ctx, s);
     if (!str)
         goto fail1;
+    if (utf8_offset_of_index(ctx, &offset, (const uint8_t *)str, len, params_end)) {
+        JS_FreeCString(ctx, str);
+        goto fail1;
+    }
     obj = js_eval_internal2(ctx, ctx->global_obj, str, len, "<input>",
-                            JS_EVAL_TYPE_INDIRECT, -1,
-                            utf8_offset_of_index((const uint8_t *)str, len,
-                                                 params_end));
+                            JS_EVAL_TYPE_INDIRECT, -1, offset);
     JS_FreeCString(ctx, str);
     if (JS_IsException(obj))
         goto fail1;
