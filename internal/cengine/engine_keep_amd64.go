@@ -357,6 +357,8 @@ var goasmKeep = []any{
 	acos,
 	acosh,
 	add_arg,
+	add_arguments_var,
+	add_closure_var,
 	add_eval_this_vars,
 	add_export_entry,
 	add_fast_array_element,
