@@ -1,0 +1,27 @@
+result body "undefined"
+result inner function "undefined"
+result inner arrow "undefined"
+result inner eval "undefined"
+result body eval "undefined"
+result eval reads "undefined"
+result strict body "undefined"
+result generator "undefined"
+result async "undefined"
+result async generator "undefined"
+result global anonymous 5
+result global anonymous with eval 6
+result parameter 7
+result var 8
+result function declaration 9
+result sloppy write "number"
+result strict write ReferenceError
+result strict inner write ReferenceError
+result name "anonymous"
+result callee name "anonymous"
+result toString "function anonymous(a\n) {\nreturn a\n}"
+result constructor "undefined"
+result in eval "undefined"
+result named function expression "function"
+mem-end obj=196 atom=555 shape=131 prop=975 jsfunc=2 cfunc=130 array=2 fast_array=2 elements=24 binary=0
+mem-gc obj=196 atom=555 shape=131 prop=975 jsfunc=2 cfunc=130 array=2 fast_array=2 elements=24 binary=0
+--- status exit 0

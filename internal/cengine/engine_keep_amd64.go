@@ -799,6 +799,7 @@ var goasmKeep = []any{
 	js_error_isError,
 	js_error_toString,
 	js_escape_text,
+	js_eval_internal2,
 	js_execute_async_module,
 	js_execute_sync_module,
 	js_fail_async_modules,

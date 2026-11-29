@@ -836,6 +836,7 @@ func js_error_constructor(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uin
 func js_error_isError(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr)
 func js_error_toString(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr)
 func js_escape_text(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr)
+func js_eval_internal2(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr, a6 uintptr, a7 uintptr, a8 uintptr, a9 uintptr)
 func js_execute_async_module(a0 uintptr, a1 uintptr, a2 uintptr)
 func js_execute_sync_module(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)
 func js_fail_async_modules(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr)

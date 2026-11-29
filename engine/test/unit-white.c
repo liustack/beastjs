@@ -1939,6 +1939,8 @@ static void test_poll_work_gaps(void)
         /* BigInts: a product of 10001 limbs by 5001, the same divided, 200,000 binary digits, and a decimal number of 20,000 digits */
         "var ba = 2n ** 320000n - 1n, bb = 2n ** 160000n + 1n, yb = 2n ** 200000n - 1n, sb2 = '0b' + '1'.repeat(200000)\n"
         "var xw = 10n ** 20000n, sd = '9'.repeat(20000)\n"
+        /* the parameters of Function: a comment of 200,000 characters */
+        "var fp = String('/*' + 'a'.repeat(200000) + '*/')\n"
         "var s0 = new Set(), c0; 0";
     static const struct {
         const char *call;
@@ -2087,6 +2089,8 @@ static void test_poll_work_gaps(void)
         { "BigInt(sb2), 0", ROPE_STEP, 200004 + 200002 + 200000 },
         { "String(xw).length", BIG_STEP, ANY },
         { "BigInt(sd), 0", BIG_STEP, ANY },
+        /* Function: its source as UTF-8 ("(function anonymous(", the parameters, "\n) {\n\n})"), then the scan of it up to the end of the parameters (utf8_offset_of_index) */
+        { "Function(fp, ''), 0", ROPE_STEP, 200032 + 200025 },
     };
     VM v = vm_new();
     size_t i;
@@ -13314,6 +13318,54 @@ static void test_array_grow_stops(void)
     vm_free(&v);
 }
 
+/* Function finds where its parameters end in the UTF-8 of its source
+   (utf8_offset_of_index in quickjs.c), a scan of the source up to there that
+   reads the interrupt flag after each JS_ROPE_STEP bytes (test_poll_work_gaps
+   sees the work between two readings). Parameters of a comment of a million
+   characters, of 1 byte and of 3, are stopped at each reading of the flag of
+   the call in turn, those of the scan among them: each stop ends with the
+   error interrupted and the context goes on, and the VM, freed at the end,
+   shows under AddressSanitizer that no stop leaks. */
+static void test_function_params_stops(void)
+{
+    static const char setup[] =
+        "var fa = String('/*' + 'a'.repeat(1 << 20) + '*/')\n"
+        "var fw = String('/*' + '\\u4e2d'.repeat(1 << 20) + '*/'); 0\n";
+    static const char *const calls[] = { "Function(fa, 'return 1')()", "Function(fw, 'return 1')()" };
+    VM v = vm_new();
+    volatile int *flag = JS_GetInterruptFlag(v.rt);
+    int failed = failures;
+    long reads, k;
+    size_t i;
+    JSValue r;
+    char *t;
+
+    CHECK(eval_ok(v.ctx, setup), "the setup threw");
+    for (i = 0; i < countof(calls) && failures == failed; i++) {
+        host_poll_reads = 0;
+        CHECK(eval_is(v.ctx, calls[i], "1"), "%s", calls[i]);
+        reads = host_poll_reads;
+        CHECK(reads >= 64, "%s read the flag %ld times, want at least 64", calls[i], reads);
+        for (k = 1; k <= reads && failures == failed; k++) {
+            host_poll_stop_after(k);
+            r = JS_Eval(v.ctx, calls[i], strlen(calls[i]), "<stops>", JS_EVAL_TYPE_GLOBAL);
+            host_poll_stop_after(0);
+            *flag = 0;
+            CHECK(JS_IsException(r), "%s: the stop at reading %ld of %ld did not stop the call", calls[i], k, reads);
+            if (JS_IsException(r)) {
+                t = exception_text(v.ctx);
+                CHECK(t && strcmp(t, "InternalError: interrupted") == 0, "%s: the stop at reading %ld of %ld: %s",
+                      calls[i], k, reads, t ? t : "no exception");
+                free(t);
+            } else {
+                JS_FreeValue(v.ctx, r);
+            }
+        }
+        CHECK(eval_is(v.ctx, "[1, 2, 3].map(x => x * 2).join()", "2,4,6"), "the context after %s", calls[i]);
+    }
+    vm_free(&v);
+}
+
 /* Each allocation of the evaluation of module u.js failing in turn, which
    imports t.js, which has a top-level await it runs or not
    (globalThis.runAwait), and each allocation of the jobs that go on with it
@@ -13971,6 +14023,7 @@ int main(int argc, char **argv)
     test_poll_ret();
     test_poll_checked_read();
     test_array_grow_stops();
+    test_function_params_stops();
     test_object_lit_read();
     test_tail_c_calls();
     test_code_match_lines();

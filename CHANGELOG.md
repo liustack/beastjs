@@ -4,6 +4,14 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+## [v0.33.7] - 2026-11-30
+
+### Fixed
+
+- `Function` throws a SyntaxError for parameters or a body that are not whole on their own, such as `Function("/*", "*/) {")` or a body that closes the function early, and the code it makes no longer sees its own name `anonymous`, as in Node.
+- `super[key]` looks the property up on the prototype the home object has after the key is evaluated, as in Node.
+- `for (x => 0 in o;;)` is a SyntaxError, as in Node, and a bound function prints as `function () { [native code] }`.
+
 ## [v0.33.6] - 2026-11-29
 
 ### Changed
@@ -1012,7 +1020,8 @@ The first release of the fork, from modernc.org/quickjs v0.25.0 and libquickjs v
 - A VM that runs out of memory inside `JSON.parse`, or anything else that converts a string with non-ASCII characters to UTF-8, no longer leaks that string.
 - `VM.Call` and `VM.CallValue` report the exception thrown while evaluating the function expression instead of `cannot call a non-function`.
 
-[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.6...main
+[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.7...main
+[v0.33.7]: https://github.com/liustack/beastjs/compare/v0.33.6...v0.33.7
 [v0.33.6]: https://github.com/liustack/beastjs/compare/v0.33.5...v0.33.6
 [v0.33.5]: https://github.com/liustack/beastjs/compare/v0.33.4...v0.33.5
 [v0.33.4]: https://github.com/liustack/beastjs/compare/v0.33.3...v0.33.4

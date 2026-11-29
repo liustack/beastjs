@@ -35,6 +35,10 @@ static const char *compile_scripts[] = {
        function expression is written, and the name beside a var of a
        direct eval, with the parameter async and let in a pattern. */
     "(function f() { const c = 1; eval('var f = 2'); with ({}) { c; } try { x += 1 } catch (e) {} try { (() => { 'use strict'; x = 1 })() } catch (e) {} const x = 0; function h([let = 1]) { h() = let; } return [f, (async => async)(3), (function g() { 'use strict'; eval(''); try { (() => { g = 1 })() } catch (e) { return e.name } })()] })().join()",
+    /* super[key] with the prototype read after the key, arrow functions in
+       the head of a for statement, and the Function constructor, whose
+       compile at run time checks where the parameters and the body end. */
+    "class A { m() { return 1 } } class B extends A { f(k) { for (var g = x => 0, i = 0; i < 1; i++) ; return super[k()]() + super['m']() + g() } } (function () { for (var h = async x => 0 in {}) ; return new B().f(() => 'm') })() + Function('a /* c */', 'return a')(1) + typeof Function('return typeof anonymous')()",
     /* Scopes in scopes, which grow the function's scope array: made by
        nested_scopes, as the Go test made it. */
     NULL,

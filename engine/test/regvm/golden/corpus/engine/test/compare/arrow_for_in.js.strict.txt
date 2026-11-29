@@ -1,0 +1,36 @@
+result expression SyntaxError
+result expression parens params SyntaxError
+result expression no params SyntaxError
+result async SyntaxError
+result async parens SyntaxError
+result var SyntaxError
+result let SyntaxError
+result const SyntaxError
+result nested arrow SyntaxError
+result comma SyntaxError
+result conditional SyntaxError
+result conditional middle 2
+result assignment SyntaxError
+result in parentheses false
+result body in parentheses true
+result body in brackets [true]
+result body in object true
+result body in call "true"
+result body in template "true"
+result block body true
+result block body then in SyntaxError
+result function body true
+result default value in true
+result arrow then semicolon 2
+result test clause true
+result update clause true
+result for in right side []
+result for of right side [true]
+result for in var initializer ["a"]
+result for of arrow SyntaxError
+result outside for true
+result generator yield SyntaxError
+result strict SyntaxError
+mem-end obj=193 atom=551 shape=125 prop=959 jsfunc=2 cfunc=127 array=2 fast_array=2 elements=33 binary=0
+mem-gc obj=193 atom=551 shape=125 prop=959 jsfunc=2 cfunc=127 array=2 fast_array=2 elements=33 binary=0
+--- status exit 0

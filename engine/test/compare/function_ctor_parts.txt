@@ -1,0 +1,82 @@
+F comment SyntaxError
+G comment SyntaxError
+A comment SyntaxError
+AG comment SyntaxError
+F line comment SyntaxError
+G line comment SyntaxError
+A line comment SyntaxError
+AG line comment SyntaxError
+F template SyntaxError
+G template SyntaxError
+A template SyntaxError
+AG template SyntaxError
+F close early SyntaxError
+G close early SyntaxError
+A close early SyntaxError
+AG close early SyntaxError
+F function in default SyntaxError
+G function in default SyntaxError
+A function in default SyntaxError
+AG function in default SyntaxError
+F body closes SyntaxError
+G body closes SyntaxError
+A body closes SyntaxError
+AG body closes SyntaxError
+F body closes and calls SyntaxError
+G body closes and calls SyntaxError
+A body closes and calls SyntaxError
+AG body closes and calls SyntaxError
+F body comment out SyntaxError
+G body comment out SyntaxError
+A body comment out SyntaxError
+AG body comment out SyntaxError
+F params comment to body SyntaxError
+G params comment to body SyntaxError
+A params comment to body SyntaxError
+AG params comment to body SyntaxError
+F params string SyntaxError
+G params string SyntaxError
+A params string SyntaxError
+AG params string SyntaxError
+F params paren SyntaxError
+G params paren SyntaxError
+A params paren SyntaxError
+AG params paren SyntaxError
+F params regexp SyntaxError
+G params regexp SyntaxError
+A params regexp SyntaxError
+AG params regexp SyntaxError
+F comment in params 3
+F line comment last param 3
+F trailing comma 4
+F params across arguments 2
+F paren in string ")"
+F brace in body string "}"
+F template in default "x1"
+F function in default 5
+F arrow in default 6
+F pattern 6
+F rest 3
+F body line comment 7
+F body html comment 8
+F body html close comment 9
+F no arguments 
+F empty body 
+F strict body 
+F strict non simple SyntaxError
+F non string 10
+F toString "function anonymous(a,b\n) {\nreturn a\n}"
+F latin1 name 10
+F astral name 11
+F astral in string 2
+F lone surrogate 1
+F lone surrogate then comment SyntaxError
+F astral then comment SyntaxError
+F astral body 3
+F many params 299
+F constructor 12
+F in eval SyntaxError
+G valid 13
+G yield in params SyntaxError
+A await in params SyntaxError
+AG valid "function"
