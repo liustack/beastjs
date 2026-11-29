@@ -207,7 +207,7 @@ JS_AtomToString
 # Num Counters:
 1
 # Counter Values:
-1033444
+1033436
 
 JS_AtomToValue
 # Func Hash:
@@ -710,8 +710,8 @@ JS_FreeAtom
 # Num Counters:
 2
 # Counter Values:
-1596842
-618195
+1595944
+617568
 
 JS_FreeAtomRT
 # Func Hash:
@@ -2681,7 +2681,7 @@ __JS_FreeValue
 # Num Counters:
 1
 # Counter Values:
-3493394
+3493372
 
 __JS_FreeValueRT
 # Func Hash:
@@ -2689,9 +2689,9 @@ __JS_FreeValueRT
 # Num Counters:
 15
 # Counter Values:
-6269922
-6269922
-1321383
+6269900
+6269900
+1321361
 5855
 4913949
 9841
@@ -3318,9 +3318,9 @@ cutils.c:exchange_func
 # Counter Values:
 1036
 0
-880
+958
 0
-156
+78
 34
 0
 0
@@ -3339,8 +3339,8 @@ cutils.c:exchange_int128s
 # Num Counters:
 2
 # Counter Values:
-462
-616
+480
+640
 
 cutils.c:exchange_int16s
 # Func Hash:
@@ -3366,8 +3366,8 @@ cutils.c:exchange_int64s
 # Num Counters:
 2
 # Counter Values:
-1331
-737
+1313
+689
 
 cutils.c:exchange_one_byte
 # Func Hash:
@@ -3451,8 +3451,8 @@ cutils.c:memcpy_no_ub
 # Num Counters:
 2
 # Counter Values:
-10396
-10396
+5232
+5232
 
 dbuf_claim
 # Func Hash:
@@ -3502,7 +3502,7 @@ dbuf_put
 # Num Counters:
 3
 # Counter Values:
-10406
+5242
 524
 10
 
@@ -3530,7 +3530,7 @@ dtoa.c:clz32
 # Num Counters:
 1
 # Counter Values:
-131513
+131257
 
 dtoa.c:clz64
 # Func Hash:
@@ -3546,7 +3546,7 @@ dtoa.c:ctz32
 # Num Counters:
 1
 # Counter Values:
-99202
+98958
 
 dtoa.c:dtoa_format10
 # Func Hash:
@@ -3574,7 +3574,7 @@ dtoa.c:dtoa_free
 # Num Counters:
 1
 # Counter Values:
-132288
+132044
 
 dtoa.c:dtoa_malloc
 # Func Hash:
@@ -3582,7 +3582,7 @@ dtoa.c:dtoa_malloc
 # Num Counters:
 1
 # Counter Values:
-132288
+132044
 
 dtoa.c:dtoa_round_to_odd
 # Func Hash:
@@ -3627,33 +3627,33 @@ dtoa.c:js_atod1
 # Num Counters:
 155
 # Counter Values:
-66116
+65872
 0
 0
 0
 0
 0
-5969
+5907
 0
 0
-5969
-5969
-0
-0
-0
-0
-0
-0
-0
-5969
-5969
+5907
+5907
 0
 0
 0
 0
 0
-5969
-5969
+0
+0
+5907
+5907
+0
+0
+0
+0
+0
+5907
+5907
 0
 0
 0
@@ -3673,42 +3673,22 @@ dtoa.c:js_atod1
 0
 0
 0
-5969
+5907
 0
-24585
+24567
 0
 0
 3032
-72091
+71782
 0
 0
 0
 0
 0
-170
-170
-170
-170
-0
-0
-0
-0
-0
-0
-0
-0
-0
-66116
-212132
-0
-0
-0
-0
-0
-5191
-5191
-5191
-5191
+154
+154
+154
+154
 0
 0
 0
@@ -3718,23 +3698,43 @@ dtoa.c:js_atod1
 0
 0
 0
-66116
-146016
-3064
-60096
-5799
-54956
+65872
+211557
+0
+0
+0
+0
+0
+5181
+5181
+5181
+5181
+0
+0
+0
+0
+0
+0
+0
+0
+0
+65872
+145685
+3061
+59898
+5753
+54784
 0
 3032
 0
-6014
-6014
-6014
-29507
-23493
-29507
-23493
-23493
+6006
+6006
+6006
+29473
+23467
+29473
+23467
+23467
 0
 0
 0
@@ -3742,30 +3742,30 @@ dtoa.c:js_atod1
 0
 0
 0
-6014
-6014
+6006
+6006
 0
-6
+3
 0
-7522
-0
-0
+7510
 0
 0
 0
 0
 0
 0
-6014
-1508
-0
-6
-0
-6014
 0
 0
+6006
+1504
 0
-5799
+3
+0
+6006
+0
+0
+0
+5753
 3032
 3032
 0
@@ -3778,8 +3778,8 @@ dtoa.c:js_atod1
 0
 0
 0
-66116
-66116
+65872
+65872
 0
 0
 
@@ -3808,8 +3808,8 @@ dtoa.c:max_int
 # Num Counters:
 2
 # Counter Values:
-65552
-52262
+65523
+52233
 
 dtoa.c:min_int
 # Func Hash:
@@ -3817,8 +3817,8 @@ dtoa.c:min_int
 # Num Counters:
 2
 # Counter Values:
-75491
-60246
+75452
+60208
 
 dtoa.c:mp_add_ui
 # Func Hash:
@@ -3826,9 +3826,9 @@ dtoa.c:mp_add_ui
 # Num Counters:
 3
 # Counter Values:
-11867
-17521
-5654
+11863
+17513
+5650
 
 dtoa.c:mp_div1
 # Func Hash:
@@ -3845,9 +3845,9 @@ dtoa.c:mp_div1norm
 # Num Counters:
 3
 # Counter Values:
-6694
-6580
-20482
+6665
+6551
+20395
 
 dtoa.c:mp_mul1
 # Func Hash:
@@ -3855,8 +3855,8 @@ dtoa.c:mp_mul1
 # Num Counters:
 2
 # Counter Values:
-31377
-49807
+31368
+49798
 
 dtoa.c:mp_shl
 # Func Hash:
@@ -3864,12 +3864,12 @@ dtoa.c:mp_shl
 # Num Counters:
 6
 # Counter Values:
-78670
+78443
 0
 0
-78670
-78670
-102336
+78443
+78443
+102049
 
 dtoa.c:mp_shr
 # Func Hash:
@@ -3877,12 +3877,12 @@ dtoa.c:mp_shr
 # Num Counters:
 6
 # Counter Values:
-28102
+28073
 0
 0
-28102
-28102
-42743
+28073
+28073
+42670
 
 dtoa.c:mpb_cmp
 # Func Hash:
@@ -3903,7 +3903,7 @@ dtoa.c:mpb_floor_log2
 # Num Counters:
 2
 # Counter Values:
-69010
+68783
 0
 
 dtoa.c:mpb_get_bit
@@ -3912,7 +3912,7 @@ dtoa.c:mpb_get_bit
 # Num Counters:
 2
 # Counter Values:
-31379
+31350
 0
 
 dtoa.c:mpb_get_u64
@@ -3921,7 +3921,7 @@ dtoa.c:mpb_get_u64
 # Num Counters:
 2
 # Counter Values:
-69871
+69673
 0
 
 dtoa.c:mpb_mul1_base
@@ -3930,10 +3930,10 @@ dtoa.c:mpb_mul1_base
 # Num Counters:
 6
 # Counter Values:
-63160
-60317
-60317
-60317
+62959
+60119
+60119
+60119
 0
 0
 
@@ -3943,10 +3943,10 @@ dtoa.c:mpb_renorm
 # Num Counters:
 4
 # Counter Values:
-131794
-77295
-109645
-77295
+131535
+77085
+109369
+77085
 
 dtoa.c:mpb_set_u64
 # Func Hash:
@@ -3963,29 +3963,29 @@ dtoa.c:mpb_shr_round
 # Num Counters:
 24
 # Counter Values:
-104728
+104501
 0
-73349
-72090
-59717
-63782
-62346
-31379
+73151
+71892
+59526
+63591
+62126
+31350
 0
 2999
-8814
+8785
 19566
-13379
+13375
 7110
-4566
+4562
 1710
-4566
-10380
+4562
+10376
 0
-25145
-31778
-28102
-11867
+25131
+31750
+28073
+11863
 0
 
 dtoa.c:mul_log2_radix
@@ -4004,15 +4004,15 @@ dtoa.c:mul_pow
 # Num Counters:
 9
 # Counter Values:
-92403
-83406
-77112
-28534
-28534
-5715
-5476
-6694
-6694
+92205
+83208
+76943
+28528
+28528
+5714
+5447
+6665
+6665
 
 dtoa.c:mul_pow_round
 # Func Hash:
@@ -4028,7 +4028,7 @@ dtoa.c:mul_pow_round_to_d
 # Num Counters:
 1
 # Counter Values:
-60502
+60304
 
 dtoa.c:output_digits
 # Func Hash:
@@ -4050,16 +4050,16 @@ dtoa.c:pow_ui
 # Num Counters:
 12
 # Counter Values:
-95185
+94981
 0
-48082
-37192
-37192
-37192
-29427
+47944
+37126
+37126
+37126
+29366
 9911
 0
-19516
+19455
 35695
 19630
 
@@ -4069,12 +4069,12 @@ dtoa.c:pow_ui_inv
 # Num Counters:
 6
 # Counter Values:
-6694
-6476
-6476
-6476
-6476
-6476
+6665
+6447
+6447
+6447
+6447
+6447
 
 dtoa.c:round_to_d
 # Func Hash:
@@ -4082,9 +4082,9 @@ dtoa.c:round_to_d
 # Num Counters:
 6
 # Counter Values:
-63534
+63336
 0
-290
+268
 0
 0
 0
@@ -4095,16 +4095,16 @@ dtoa.c:to_digit
 # Num Counters:
 10
 # Counter Values:
-225668
-150830
-162555
-150830
+225073
+150487
+162204
+150487
 0
-11725
+11717
 0
-8722
-11516
-8722
+8714
+11508
+8714
 
 dtoa.c:u32toa_len
 # Func Hash:
@@ -4131,7 +4131,7 @@ dtoa.c:udiv1norm
 # Num Counters:
 1
 # Counter Values:
-20482
+20395
 
 dtoa.c:udiv1norm_init
 # Func Hash:
@@ -4147,7 +4147,7 @@ dtoa.c:uint64_as_float64
 # Num Counters:
 1
 # Counter Values:
-66116
+65872
 
 exp
 # Func Hash:
@@ -4330,7 +4330,7 @@ heap.c:heap_block_cost
 # Num Counters:
 1
 # Counter Values:
-86108
+86506
 
 heap.c:heap_copy
 # Func Hash:
@@ -4338,8 +4338,8 @@ heap.c:heap_copy
 # Num Counters:
 7
 # Counter Values:
-21879
-21879
+22020
+22020
 0
 0
 0
@@ -4372,7 +4372,7 @@ heap.c:heap_dedicated_of
 # Num Counters:
 4
 # Counter Values:
-72800
+73176
 0
 0
 0
@@ -4407,13 +4407,13 @@ heap.c:heap_grow_block
 # Num Counters:
 18
 # Counter Values:
-7
+8
 0
 0
 0
 0
 0
-7
+8
 0
 0
 0
@@ -4422,7 +4422,7 @@ heap.c:heap_grow_block
 0
 0
 0
-28
+51
 0
 0
 
@@ -4454,9 +4454,9 @@ heap.c:heap_over
 # Num Counters:
 3
 # Counter Values:
-64102
-64102
-64102
+64478
+64478
+64478
 
 heap.c:heap_over_held
 # Func Hash:
@@ -4491,7 +4491,7 @@ heap.c:heap_round_unit
 # Num Counters:
 1
 # Counter Values:
-14
+16
 
 heap.c:heap_set_limit
 # Func Hash:
@@ -4507,8 +4507,8 @@ heap.c:heap_take
 # Num Counters:
 2
 # Counter Values:
-60584
-60577
+60924
+60916
 
 heap.c:heap_untake
 # Func Hash:
@@ -4525,11 +4525,11 @@ heap_alloc
 # Num Counters:
 8
 # Counter Values:
-38705
+38904
 0
-38705
-38705
-38705
+38904
+38904
+38904
 0
 0
 0
@@ -4562,12 +4562,12 @@ heap_free
 # Num Counters:
 7
 # Counter Values:
-47403
+47602
 0
 0
 0
-47403
-47403
+47602
+47602
 0
 
 heap_realloc
@@ -4576,7 +4576,7 @@ heap_realloc
 # Num Counters:
 25
 # Counter Values:
-25397
+25574
 0
 0
 0
@@ -4594,12 +4594,12 @@ heap_realloc
 0
 0
 0
-3518
-1903
-1442
+3554
+1939
+1431
 0
 0
-21879
+22020
 0
 
 heap_release_next_chunk
@@ -4652,7 +4652,7 @@ heap_usable_size
 # Num Counters:
 1
 # Counter Values:
-136531
+136513
 
 heap_would_pass
 # Func Hash:
@@ -4721,7 +4721,7 @@ js_atod
 # Num Counters:
 2
 # Counter Values:
-66116
+65872
 0
 
 js_dtoa
@@ -4835,7 +4835,7 @@ js_free
 # Num Counters:
 1
 # Counter Values:
-535179
+535151
 
 js_free_rt
 # Func Hash:
@@ -4843,7 +4843,7 @@ js_free_rt
 # Num Counters:
 1
 # Counter Values:
-11308154
+11307916
 
 js_malloc
 # Func Hash:
@@ -4851,7 +4851,7 @@ js_malloc
 # Num Counters:
 2
 # Counter Values:
-8456826
+8456812
 0
 
 js_malloc_rt
@@ -4860,7 +4860,7 @@ js_malloc_rt
 # Num Counters:
 2
 # Counter Values:
-9898593
+9898353
 0
 
 js_malloc_usable_size
@@ -4877,7 +4877,7 @@ js_malloc_usable_size_rt
 # Num Counters:
 1
 # Counter Values:
-1497365
+1497533
 
 js_mallocz
 # Func Hash:
@@ -4914,12 +4914,12 @@ js_realloc2
 # Num Counters:
 6
 # Counter Values:
-95496
+95664
 0
 0
 0
-95496
-87376
+95664
+87710
 
 js_realloc_rt
 # Func Hash:
@@ -4927,7 +4927,7 @@ js_realloc_rt
 # Num Counters:
 2
 # Counter Values:
-1963555
+1963659
 0
 
 js_strdup
@@ -8916,21 +8916,21 @@ memchr
 # Num Counters:
 16
 # Counter Values:
-299081
-621722
-639355
-621722
-640131
-639355
-268524
-298184
-268524
+299064
+621709
+639342
+621709
+640104
+639342
+268521
+298181
+268521
 460640
 622426
 460640
-893521
-1089078
-893521
+893517
+1089074
+893517
 195557
 
 memcmp
@@ -8939,12 +8939,12 @@ memcmp
 # Num Counters:
 7
 # Counter Values:
-444892
-551159
+444182
+551088
 3408
-1305679
-1388724
-1305679
+1304062
+1387107
+1304062
 83045
 
 memcpy
@@ -8953,15 +8953,15 @@ memcpy
 # Num Counters:
 11
 # Counter Values:
-8126609
-6161955
+8121444
+6156603
 3109852
-1011351
-2039075
+1008140
+2036934
 1058408
-447180
+447172
 197436
-1671663
+1673072
 0
 0
 
@@ -8992,14 +8992,14 @@ memset
 # Num Counters:
 8
 # Counter Values:
-109112
+109113
 67
 31
 32
 35
 6432
-37593
-149919
+37591
+158110
 
 modf
 # Func Hash:
@@ -9522,8 +9522,8 @@ quickjs.c:JS_CompactBigInt
 # Num Counters:
 2
 # Counter Values:
-16765
-4659
+16751
+4645
 
 quickjs.c:JS_ConcatString
 # Func Hash:
@@ -9837,8 +9837,8 @@ quickjs.c:JS_DupValue
 # Num Counters:
 2
 # Counter Values:
-105262672
-74485633
+105262664
+74485625
 
 quickjs.c:JS_DupValueRT
 # Func Hash:
@@ -9925,9 +9925,9 @@ quickjs.c:JS_FreeAtomStruct
 # Num Counters:
 14
 # Counter Values:
-26798
-26782
-24803
+26610
+26594
+24615
 2092
 0
 0
@@ -9946,9 +9946,9 @@ quickjs.c:JS_FreeValue
 # Num Counters:
 3
 # Counter Values:
-116900286
-68866441
-3493150
+116899998
+68866411
+3493128
 
 quickjs.c:JS_FreeValueRT
 # Func Hash:
@@ -10370,7 +10370,7 @@ quickjs.c:JS_IsException
 # Num Counters:
 1
 # Counter Values:
-20547503
+20546974
 
 quickjs.c:JS_IsHTMLDDA
 # Func Hash:
@@ -10431,7 +10431,7 @@ quickjs.c:JS_IsUndefined
 # Num Counters:
 1
 # Counter Values:
-3332933
+3330771
 
 quickjs.c:JS_IsUninitialized
 # Func Hash:
@@ -10572,7 +10572,7 @@ quickjs.c:JS_NewAtomStr
 # Num Counters:
 3
 # Counter Values:
-44023
+43835
 6997
 6997
 
@@ -10664,11 +10664,11 @@ quickjs.c:JS_NewFloat64
 # Num Counters:
 5
 # Counter Values:
-117227
-93628
-116830
-93628
-75905
+116983
+93390
+116586
+93390
+75696
 
 quickjs.c:JS_NewInt32
 # Func Hash:
@@ -14464,8 +14464,8 @@ quickjs.c:JS_VALUE_IS_NAN
 # Num Counters:
 2
 # Counter Values:
-765
-693
+507
+470
 
 quickjs.c:JS_WriteArray
 # Func Hash:
@@ -14743,7 +14743,7 @@ quickjs.c:__JS_AtomIsConst
 # Num Counters:
 1
 # Counter Values:
-3237101
+3235493
 
 quickjs.c:__JS_AtomIsTaggedInt
 # Func Hash:
@@ -14751,7 +14751,7 @@ quickjs.c:__JS_AtomIsTaggedInt
 # Num Counters:
 1
 # Counter Values:
-7759899
+7689313
 
 quickjs.c:__JS_AtomToUInt32
 # Func Hash:
@@ -14759,7 +14759,7 @@ quickjs.c:__JS_AtomToUInt32
 # Num Counters:
 1
 # Counter Values:
-938338
+938133
 
 quickjs.c:__JS_AtomToValue
 # Func Hash:
@@ -14767,16 +14767,16 @@ quickjs.c:__JS_AtomToValue
 # Num Counters:
 10
 # Counter Values:
-1101034
+1101026
 2255
 0
 0
-1098766
+1098758
 0
 0
 0
 0
-1098766
+1098758
 
 quickjs.c:__JS_EvalInternal
 # Func Hash:
@@ -14829,8 +14829,8 @@ quickjs.c:__JS_FreeAtom
 # Num Counters:
 2
 # Counter Values:
-1032535
-1013569
+1031908
+1013130
 
 quickjs.c:__JS_NewAtom
 # Func Hash:
@@ -14838,13 +14838,13 @@ quickjs.c:__JS_NewAtom
 # Num Counters:
 38
 # Counter Values:
-37267
-37253
+37079
+37065
 184
 139
 0
 0
-36248
+36183
 35608
 35608
 35608
@@ -14861,17 +14861,17 @@ quickjs.c:__JS_NewAtom
 0
 710
 1
-1475
-1475
+1287
+1287
 0
 0
 0
-1321
-1460
-1321
-1461
-1460
-1461
+1133
+1272
+1133
+1273
+1272
+1273
 2
 0
 35608
@@ -14892,7 +14892,7 @@ quickjs.c:__JS_NewFloat64
 # Num Counters:
 1
 # Counter Values:
-695474
+695439
 
 quickjs.c:__JS_NewShortBigInt
 # Func Hash:
@@ -14900,7 +14900,7 @@ quickjs.c:__JS_NewShortBigInt
 # Num Counters:
 1
 # Counter Values:
-43292
+43278
 
 quickjs.c:__JS_ThrowSyntaxErrorAtom
 # Func Hash:
@@ -14950,9 +14950,9 @@ quickjs.c:__js_free
 # Num Counters:
 3
 # Counter Values:
-12140935
-250304
-10715307
+12140690
+250305
+10714784
 
 quickjs.c:__js_free_block
 # Func Hash:
@@ -14960,11 +14960,11 @@ quickjs.c:__js_free_block
 # Num Counters:
 5
 # Counter Values:
-1658447
-28395
+1658650
+28605
 0
-95001
-19008
+94684
+18997
 
 quickjs.c:__js_malloc
 # Func Hash:
@@ -14972,15 +14972,15 @@ quickjs.c:__js_malloc
 # Num Counters:
 9
 # Counter Values:
-11745246
-10200804
-55137
-1544442
-1489305
+11745000
+10200520
+55182
+1544480
+1489298
 22
-14970
+14959
 0
-92588
+92264
 
 quickjs.c:__js_malloc_usable_size
 # Func Hash:
@@ -14988,9 +14988,9 @@ quickjs.c:__js_malloc_usable_size
 # Num Counters:
 4
 # Counter Values:
-1497365
+1497533
 0
-40033
+40202
 0
 
 quickjs.c:__js_poll_interrupts
@@ -15007,7 +15007,7 @@ quickjs.c:__js_rc
 # Num Counters:
 1
 # Counter Values:
-156050962
+156050924
 
 quickjs.c:__js_realloc
 # Func Hash:
@@ -15015,16 +15015,16 @@ quickjs.c:__js_realloc
 # Num Counters:
 10
 # Counter Values:
-1963555
-1026511
+1963659
+1026512
 12639
-25397
+25574
 0
 0
 0
-78866
+78799
 0
-820142
+820135
 
 quickjs.c:__list_add
 # Func Hash:
@@ -15032,7 +15032,7 @@ quickjs.c:__list_add
 # Num Counters:
 1
 # Counter Values:
-11051122
+11050783
 
 quickjs.c:add_arg
 # Func Hash:
@@ -15137,10 +15137,14 @@ quickjs.c:add_eval_this_vars
 
 quickjs.c:add_eval_variables
 # Func Hash:
-304813093541188303
+1126247042808582652
 # Num Counters:
-70
+74
 # Counter Values:
+0
+0
+0
+0
 0
 0
 0
@@ -15534,7 +15538,7 @@ quickjs.c:atom_get_free
 # Num Counters:
 1
 # Counter Values:
-1475
+1287
 
 quickjs.c:atom_is_free
 # Func Hash:
@@ -15550,7 +15554,7 @@ quickjs.c:atom_set_free
 # Num Counters:
 1
 # Counter Values:
-27508
+27320
 
 quickjs.c:b64_encode
 # Func Hash:
@@ -16028,15 +16032,16 @@ quickjs.c:can_opt_put_ref_value
 
 quickjs.c:capture_by_value
 # Func Hash:
-272911214814219103
+851653937714856012
 # Num Counters:
-342
+338
 # Counter Values:
 33
 0
 33
 33
 0
+83
 33
 0
 0
@@ -16073,18 +16078,13 @@ quickjs.c:capture_by_value
 4
 3
 0
-0
-83
-33
-0
-0
-2608
-1541
 8
 328
 8
 2280
 2280
+0
+0
 0
 0
 96
@@ -16496,7 +16496,7 @@ quickjs.c:cbv_slot
 # Num Counters:
 84
 # Counter Values:
-5480
+2872
 0
 0
 0
@@ -16508,71 +16508,71 @@ quickjs.c:cbv_slot
 0
 0
 0
-116
-10
-4
-113
-12
-348
-18
-135
-107
 67
-75
-12
-16
-4
+5
 2
-198
-174
-150
-250
+58
 6
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-20
-4
+195
+12
+69
+55
+35
+39
+6
+8
 2
+1
+99
+93
+78
+128
+3
+0
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
 0
 10
+2
+1
+0
+0
+0
+0
+5
+0
+1
+0
+0
+0
+1
+86
+0
+0
+0
+1
+0
+1
+0
+0
+0
 0
 2
 0
 0
 0
-2
-169
 0
-0
-0
-2
-0
-2
-0
-0
-0
-0
-4
-0
-0
-0
-0
-3446
-3446
-1555
+1801
+1801
+824
 0
 0
 0
@@ -16829,7 +16829,7 @@ quickjs.c:clz32
 # Num Counters:
 1
 # Counter Values:
-400671
+400657
 
 quickjs.c:clz64
 # Func Hash:
@@ -16859,24 +16859,24 @@ quickjs.c:code_match
 # Num Counters:
 41
 # Counter Values:
-4659
-5444
+647
+1432
 350
-8206
+1599
 0
 0
-3112
-4556
-2308
-2248
-2248
-1958
-1958
-1958
-1958
-1958
-2019
-1958
+517
+544
+254
+290
+290
+0
+0
+0
+0
+0
+61
+0
 785
 0
 0
@@ -16899,7 +16899,28 @@ quickjs.c:code_match
 0
 0
 288
+647
+
+quickjs.c:code_match_first
+# Func Hash:
+652365291563818675
+# Num Counters:
+14
+# Counter Values:
 4659
+7524
+0
+4659
+364
+2054
+2241
+2241
+1958
+1958
+1958
+1958
+2019
+1958
 
 quickjs.c:compact_properties
 # Func Hash:
@@ -17248,7 +17269,7 @@ quickjs.c:dbuf_error
 # Num Counters:
 1
 # Counter Values:
-19690
+16845
 
 quickjs.c:dbuf_put_leb128
 # Func Hash:
@@ -17259,6 +17280,20 @@ quickjs.c:dbuf_put_leb128
 1845
 1881
 36
+
+quickjs.c:dbuf_put_short
+# Func Hash:
+469536679927610406
+# Num Counters:
+7
+# Counter Values:
+5164
+0
+5164
+5164
+3169
+427
+1568
 
 quickjs.c:dbuf_put_sleb128
 # Func Hash:
@@ -17620,6 +17655,15 @@ quickjs.c:emit_return
 0
 7
 
+quickjs.c:emit_ro_write_error
+# Func Hash:
+2745489
+# Num Counters:
+2
+# Counter Values:
+0
+0
+
 quickjs.c:emit_source_pos
 # Func Hash:
 11180573841
@@ -17792,8 +17836,8 @@ quickjs.c:find_hashed_shape_keys
 # Counter Values:
 63820
 438744
-70617
-6900
+75572
+11855
 63717
 63717
 63717
@@ -17811,7 +17855,7 @@ quickjs.c:find_hashed_shape_prop
 15
 # Counter Values:
 1175285
-1167728
+1171991
 1076062
 1076062
 1076062
@@ -17824,7 +17868,7 @@ quickjs.c:find_hashed_shape_prop
 1076062
 1076062
 1072109
-91666
+95929
 
 quickjs.c:find_hashed_shape_proto
 # Func Hash:
@@ -17833,7 +17877,7 @@ quickjs.c:find_hashed_shape_proto
 7
 # Counter Values:
 1715570
-2453416
+2829523
 1704894
 1704894
 1704894
@@ -18200,18 +18244,18 @@ quickjs.c:free_token
 # Num Counters:
 12
 # Counter Values:
-186747
-186747
-24030
-44508
-4
-28
-6536
+183901
+183901
+23772
+44451
+2
+16
+5810
 0
-111641
-540
-111348
-540
+109850
+368
+109636
+368
 
 quickjs.c:free_var_ref
 # Func Hash:
@@ -18348,9 +18392,9 @@ quickjs.c:fulfill_or_reject_promise
 
 quickjs.c:func_has_ancestor_kind
 # Func Hash:
-463072730360976742
+413230826278668818
 # Num Counters:
-12
+15
 # Counter Values:
 302
 0
@@ -18364,6 +18408,19 @@ quickjs.c:func_has_ancestor_kind
 2
 2
 2
+0
+0
+0
+
+quickjs.c:func_name_after_eval
+# Func Hash:
+6354846
+# Num Counters:
+3
+# Counter Values:
+0
+0
+0
 
 quickjs.c:fuse_code
 # Func Hash:
@@ -18748,7 +18805,7 @@ quickjs.c:get_arena_block
 # Num Counters:
 1
 # Counter Values:
-2079695
+2079490
 
 quickjs.c:get_block_size_index
 # Func Hash:
@@ -18756,11 +18813,11 @@ quickjs.c:get_block_size_index
 # Num Counters:
 5
 # Counter Values:
-1489305
-2884
+1489298
+2883
 1240848
 176453
-69120
+69114
 
 quickjs.c:get_closure_var
 # Func Hash:
@@ -18901,7 +18958,7 @@ quickjs.c:get_hi_surrogate
 # Num Counters:
 1
 # Counter Values:
-2
+1
 
 quickjs.c:get_i32
 # Func Hash:
@@ -18943,17 +19000,17 @@ quickjs.c:get_line_col
 # Num Counters:
 14
 # Counter Values:
-1777
-1760
+2148
+2099
 0
-8304
-6800
-5540
-15656
-1351
-14298
-14
-7
+4756
+3256
+2650
+10326
+692
+9632
+4
+2
 0
 0
 0
@@ -18971,14 +19028,14 @@ quickjs.c:get_line_col_cached
 0
 1654
 0
-100
+350
 0
-614
-1462
-1040
+879
+1197
+775
 1654
 0
-1086
+1380
 0
 0
 0
@@ -18997,7 +19054,7 @@ quickjs.c:get_lo_surrogate
 # Num Counters:
 1
 # Counter Values:
-2
+1
 
 quickjs.c:get_loc_or_ref
 # Func Hash:
@@ -19010,9 +19067,9 @@ quickjs.c:get_loc_or_ref
 
 quickjs.c:get_lvalue
 # Func Hash:
-567183939273783760
+134990874436275675
 # Num Counters:
-56
+60
 # Counter Values:
 305
 305
@@ -19029,6 +19086,10 @@ quickjs.c:get_lvalue
 8
 0
 16
+0
+0
+0
+0
 0
 0
 0
@@ -19170,7 +19231,7 @@ quickjs.c:get_shape_prop
 # Num Counters:
 1
 # Counter Values:
-58401449
+58392326
 
 quickjs.c:get_shape_size
 # Func Hash:
@@ -19208,7 +19269,7 @@ quickjs.c:get_u16
 # Num Counters:
 1
 # Counter Values:
-53718775
+53719539
 
 quickjs.c:get_u32
 # Func Hash:
@@ -19216,7 +19277,7 @@ quickjs.c:get_u32
 # Num Counters:
 1
 # Counter Values:
-100501582
+100505325
 
 quickjs.c:get_u64
 # Func Hash:
@@ -19276,7 +19337,7 @@ quickjs.c:get_zero_size_block
 # Num Counters:
 1
 # Counter Values:
-148937
+149538
 
 quickjs.c:global_var_index_find
 # Func Hash:
@@ -19485,7 +19546,7 @@ quickjs.c:has_lf_in_range
 # Num Counters:
 2
 # Counter Values:
-20
+3
 0
 
 quickjs.c:has_with_scope
@@ -19509,7 +19570,7 @@ quickjs.c:hash_string
 # Num Counters:
 2
 # Counter Values:
-668894
+668706
 96
 
 quickjs.c:hash_string16
@@ -19527,8 +19588,8 @@ quickjs.c:hash_string8
 # Num Counters:
 2
 # Counter Values:
-698254
-7994972
+698066
+7994546
 
 quickjs.c:hash_string_poll
 # Func Hash:
@@ -19914,9 +19975,9 @@ quickjs.c:is_digit
 # Num Counters:
 3
 # Counter Values:
-618344
-569241
-88511
+618010
+568978
+88499
 
 quickjs.c:is_fused_op
 # Func Hash:
@@ -19988,8 +20049,8 @@ quickjs.c:is_num
 # Num Counters:
 3
 # Counter Values:
-723168
-719480
+674700
+671008
 40663
 
 quickjs.c:is_num_string
@@ -19998,10 +20059,10 @@ quickjs.c:is_num_string
 # Num Counters:
 10
 # Counter Values:
-796498
-214945
-796271
-581553
+725937
+192852
+725710
+533085
 22169
 496
 1
@@ -20436,7 +20497,7 @@ quickjs.c:js_alloc_string
 # Num Counters:
 2
 # Counter Values:
-1370956
+1370730
 0
 
 quickjs.c:js_alloc_string_rt
@@ -20445,7 +20506,7 @@ quickjs.c:js_alloc_string_rt
 # Num Counters:
 2
 # Counter Values:
-1371197
+1370971
 0
 
 quickjs.c:js_allocate_fast_array
@@ -22156,7 +22217,7 @@ quickjs.c:js_atof
 # Num Counters:
 2
 # Counter Values:
-106368
+106110
 0
 
 quickjs.c:js_atof1
@@ -22165,17 +22226,17 @@ quickjs.c:js_atof1
 # Num Counters:
 144
 # Counter Values:
-106368
-765
+106110
+507
 0
 0
 0
 0
-4088
+4025
 3000
 3000
-1088
-1088
+1025
+1025
 0
 0
 0
@@ -22183,46 +22244,21 @@ quickjs.c:js_atof1
 0
 0
 0
-1088
-1088
+1025
+1025
 0
 0
 0
 0
 0
-1088
-1088
+1025
+1025
 0
 0
 0
 0
 0
-179
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-4088
-102280
-0
-99803
-0
-99803
-99803
-0
-100259
-63554
-106368
+148
 0
 0
 0
@@ -22236,16 +22272,21 @@ quickjs.c:js_atof1
 0
 0
 0
-100891
-100892
-100891
-3227
-3227
+0
+4025
+102085
+0
+99608
+0
+99608
+99608
+0
+100001
+63163
+106110
 0
 0
 0
-39322
-3227
 0
 0
 0
@@ -22254,15 +22295,35 @@ quickjs.c:js_atof1
 0
 0
 0
-6014
-39804
-33790
-33790
 0
-6
-6014
-1508
-6014
+0
+100633
+100634
+100633
+3201
+3201
+0
+0
+0
+39274
+3201
+0
+0
+0
+0
+0
+0
+0
+0
+6006
+39546
+33540
+33540
+0
+3
+6006
+1504
+6006
 0
 0
 0
@@ -22275,37 +22336,37 @@ quickjs.c:js_atof1
 0
 0
 0
-119645
-119645
+119157
+119157
 0
 0
 0
 0
 0
 0
-30
-765
-30
-43681
-42851
+16
+507
+16
+43423
+42607
 0
 0
 0
-6242
+6208
 0
 0
 0
 0
 0
-830
+816
 0
-830
-830
+816
+816
 0
 0
-106368
+106110
 0
-100260
+100002
 62687
 0
 0
@@ -22988,24 +23049,24 @@ quickjs.c:js_bigint_from_string
 # Num Counters:
 27
 # Counter Values:
-830
+816
 0
-3
-0
-0
+2
 0
 0
-829
 0
-829
-1657
-2539
-1655
-829
 0
-826
-828
-826
+815
+0
+815
+1629
+2470
+1628
+815
+0
+813
+814
+813
 0
 0
 1
@@ -23086,7 +23147,7 @@ quickjs.c:js_bigint_new
 # Num Counters:
 3
 # Counter Values:
-26423
+26409
 0
 0
 
@@ -23138,7 +23199,7 @@ quickjs.c:js_bigint_normalize
 # Num Counters:
 1
 # Counter Values:
-13828
+13814
 
 quickjs.c:js_bigint_normalize1
 # Func Hash:
@@ -23146,7 +23207,7 @@ quickjs.c:js_bigint_normalize1
 # Num Counters:
 11
 # Counter Values:
-16766
+16752
 0
 0
 15936
@@ -23174,7 +23235,7 @@ quickjs.c:js_bigint_poll
 # Num Counters:
 3
 # Counter Values:
-830
+816
 0
 0
 
@@ -24186,10 +24247,10 @@ quickjs.c:js_code_piece
 # Num Counters:
 5
 # Counter Values:
-702
+669
 306
 0
-396
+363
 0
 
 quickjs.c:js_compare_bigint
@@ -24337,7 +24398,7 @@ quickjs.c:js_concat_string_in_place
 398
 2000
 359190
-196954
+196901
 
 quickjs.c:js_copy_data
 # Func Hash:
@@ -25264,9 +25325,9 @@ quickjs.c:js_define_own_property_ordinary
 
 quickjs.c:js_define_var
 # Func Hash:
-769350434493550656
+1088719919761820496
 # Num Counters:
-20
+22
 # Counter Values:
 145
 0
@@ -25277,6 +25338,8 @@ quickjs.c:js_define_var
 0
 145
 145
+0
+0
 0
 0
 0
@@ -25588,9 +25651,9 @@ quickjs.c:js_emit_buf_end
 0
 145596
 145596
-140103
+140111
 144342
-140103
+140111
 145596
 144342
 
@@ -25601,7 +25664,7 @@ quickjs.c:js_emit_buf_take
 2
 # Counter Values:
 145596
-5493
+5485
 
 quickjs.c:js_emit_c8
 # Func Hash:
@@ -26357,9 +26420,9 @@ quickjs.c:js_emit_w8
 4
 # Counter Values:
 1800216
-1780505
+1780316
 1800128
-1780505
+1780316
 
 quickjs.c:js_emit_wstr
 # Func Hash:
@@ -26379,7 +26442,7 @@ quickjs.c:js_end_tag
 # Counter Values:
 139579
 0
-151591
+155408
 0
 139579
 
@@ -26705,18 +26768,18 @@ quickjs.c:js_find_atom8
 # Num Counters:
 12
 # Counter Values:
-32066
-37615
-31504
-31504
-31504
-31504
-31504
-31504
-31504
-31504
-31504
-22787
+31168
+36798
+30794
+30794
+30794
+30794
+30794
+30794
+30794
+30794
+30794
+22348
 
 quickjs.c:js_find_index_atom
 # Func Hash:
@@ -27271,7 +27334,7 @@ quickjs.c:js_free_string_rt
 # Num Counters:
 3
 # Counter Values:
-1328495
+1328473
 64518
 7766
 
@@ -27309,9 +27372,9 @@ quickjs.c:js_front_drain
 # Counter Values:
 128
 4096
-473094
+473087
 7296
-10029
+9962
 
 quickjs.c:js_front_give
 # Func Hash:
@@ -27319,8 +27382,8 @@ quickjs.c:js_front_give
 # Num Counters:
 3
 # Counter Values:
-11890631
-59775
+11890385
+59820
 1156958
 
 quickjs.c:js_front_take
@@ -27329,11 +27392,11 @@ quickjs.c:js_front_take
 # Num Counters:
 5
 # Counter Values:
-11745246
-55137
-11745246
-11690109
-1489305
+11745000
+55182
+11745000
+11689818
+1489298
 
 quickjs.c:js_function_apply
 # Func Hash:
@@ -28102,7 +28165,7 @@ quickjs.c:js_heap_alloc
 # Num Counters:
 5
 # Counter Values:
-38705
+38904
 0
 0
 0
@@ -28124,7 +28187,7 @@ quickjs.c:js_heap_realloc
 # Num Counters:
 7
 # Counter Values:
-25397
+25574
 0
 0
 0
@@ -29097,7 +29160,7 @@ quickjs.c:js_large_class
 # Num Counters:
 1
 # Counter Values:
-75678
+75933
 
 quickjs.c:js_large_give
 # Func Hash:
@@ -29105,18 +29168,18 @@ quickjs.c:js_large_give
 # Num Counters:
 12
 # Counter Values:
-59775
+59820
 4686
-55089
-55089
-59775
-55089
-2640
-54756
-52449
-11040
-41409
-41409
+55134
+55134
+59820
+55134
+2618
+54801
+52516
+11339
+41177
+41177
 
 quickjs.c:js_large_next
 # Func Hash:
@@ -29124,7 +29187,7 @@ quickjs.c:js_large_next
 # Num Counters:
 1
 # Counter Values:
-41409
+41177
 
 quickjs.c:js_large_set_next
 # Func Hash:
@@ -29132,7 +29195,7 @@ quickjs.c:js_large_set_next
 # Num Counters:
 1
 # Counter Values:
-41409
+41177
 
 quickjs.c:js_large_take
 # Func Hash:
@@ -29140,8 +29203,8 @@ quickjs.c:js_large_take
 # Num Counters:
 2
 # Counter Values:
-53529
-22149
+53574
+22359
 
 quickjs.c:js_limb_clz
 # Func Hash:
@@ -29251,14 +29314,14 @@ quickjs.c:js_malloc_large
 # Num Counters:
 9
 # Counter Values:
-55115
+55160
 0
-53529
-53529
-53529
-55115
-53529
-31380
+53574
+53574
+53574
+55160
+53574
+31215
 0
 
 quickjs.c:js_malloc_moving
@@ -29285,10 +29348,10 @@ quickjs.c:js_malloc_new_arena
 # Num Counters:
 4
 # Counter Values:
-14970
+14959
 0
 0
-575420
+575233
 
 quickjs.c:js_map_clear
 # Func Hash:
@@ -29920,7 +29983,7 @@ quickjs.c:js_new_ident_atom
 # Num Counters:
 2
 # Counter Values:
-261
+73
 0
 
 quickjs.c:js_new_long_string_atom
@@ -30068,7 +30131,7 @@ quickjs.c:js_new_string8_len
 # Num Counters:
 3
 # Counter Values:
-515169
+514981
 9908
 0
 
@@ -30078,7 +30141,7 @@ quickjs.c:js_new_string_atom
 # Num Counters:
 5
 # Counter Values:
-37026
+36838
 0
 0
 0
@@ -31119,11 +31182,11 @@ quickjs.c:js_own_key_kind
 # Num Counters:
 12
 # Counter Values:
-709431
+638853
 7170
-3577
+3372
 0
-698684
+628311
 0
 0
 0
@@ -31141,9 +31204,9 @@ quickjs.c:js_own_key_kinds
 379899
 55
 376133
-348456
-212751
-27677
+357579
+142173
+18554
 
 quickjs.c:js_own_key_pair
 # Func Hash:
@@ -31279,9 +31342,9 @@ quickjs.c:js_paren_find
 # Counter Values:
 151
 2
-201
-118
-31
+164
+1
+148
 
 quickjs.c:js_paren_has_lf
 # Func Hash:
@@ -31289,14 +31352,14 @@ quickjs.c:js_paren_has_lf
 # Num Counters:
 9
 # Counter Values:
-367
-367
-367
-363
-529
+113
+113
+113
+109
+199
 0
 4
-363
+109
 0
 
 quickjs.c:js_paren_hash
@@ -31305,7 +31368,7 @@ quickjs.c:js_paren_hash
 # Num Counters:
 1
 # Counter Values:
-516
+262
 
 quickjs.c:js_paren_put
 # Func Hash:
@@ -31313,9 +31376,9 @@ quickjs.c:js_paren_put
 # Num Counters:
 18
 # Counter Values:
-367
-365
-104
+113
+111
+13
 0
 0
 2
@@ -31416,9 +31479,9 @@ quickjs.c:js_parse_assign_expr2
 
 quickjs.c:js_parse_assign_expr21
 # Func Hash:
-73259925944602950
+559444224345978393
 # Num Counters:
-100
+104
 # Counter Values:
 1005
 0
@@ -31471,6 +31534,7 @@ quickjs.c:js_parse_assign_expr21
 0
 0
 0
+0
 590
 0
 0
@@ -31486,7 +31550,10 @@ quickjs.c:js_parse_assign_expr21
 0
 1004
 590
+41
 0
+0
+41
 107
 962
 962
@@ -32582,7 +32649,7 @@ quickjs.c:js_parse_get_pos
 # Num Counters:
 1
 # Counter Values:
-152
+193
 
 quickjs.c:js_parse_import
 # Func Hash:
@@ -33054,30 +33121,44 @@ quickjs.c:js_parse_regexp
 # Num Counters:
 52
 # Counter Values:
-28
+16
 0
 0
-356
-0
-0
-0
+215
 0
 0
 0
-356
-356
-28
-28
-20
-20
-58
-0
-0
-58
-58
 0
 0
 0
+215
+215
+16
+16
+12
+12
+37
+0
+0
+37
+37
+0
+0
+0
+0
+0
+0
+0
+0
+8
+0
+0
+0
+8
+8
+0
+0
+36
 0
 0
 0
@@ -33087,24 +33168,10 @@ quickjs.c:js_parse_regexp
 0
 0
 0
+0
+0
 16
 16
-0
-0
-62
-0
-0
-0
-0
-0
-28
-0
-0
-0
-0
-0
-28
-28
 0
 
 quickjs.c:js_parse_seek_token
@@ -33134,19 +33201,19 @@ quickjs.c:js_parse_skip_mode_dep
 # Num Counters:
 14
 # Counter Values:
-1165
+342
 0
 46
 46
 0
-371
+113
 0
-120
+57
 0
-60
+3
 0
-688
-662
+180
+162
 0
 
 quickjs.c:js_parse_skip_parens_error
@@ -33160,9 +33227,9 @@ quickjs.c:js_parse_skip_parens_error
 
 quickjs.c:js_parse_skip_parens_token
 # Func Hash:
-702982537325263597
+246589683967763820
 # Num Counters:
-407
+427
 # Counter Values:
 151
 2
@@ -33177,19 +33244,218 @@ quickjs.c:js_parse_skip_parens_token
 151
 151
 151
-118
-118
-118
-118
+1
+1
+1
+1
 0
 0
 0
+0
+0
+29
+29
+0
+30
+30
+0
+8
+0
+0
+61
+1069
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+428
+1069
+641
+641
+702
+641
+367
+61
+3
+2
+3
+3
+3
+3
+3
+3
+3
+3
+3
+3
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+2
+2
+2
+0
+0
+0
+0
+0
+16
+16
+16
+10
+10
+1043
+1043
+0
+0
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+6
+0
+0
+0
+0
+0
+0
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+8
+2
+2
+2
+6
+6
+6
+6
+6
+6
+2
+2
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+2
+2
+0
+0
+0
+2
+2
+6
+1049
+124
+61
+61
+0
+0
+0
+23
+8
+0
+0
+0
+0
+0
+0
+98
+9
+6
+98
+0
+61
+0
+61
+61
+61
+61
 9
 0
 0
 0
-8
-3873
 0
 0
 0
@@ -33198,312 +33464,66 @@ quickjs.c:js_parse_skip_parens_token
 0
 0
 0
-6
-6
+113
+37
 0
 0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-1799
-3873
-2074
-2074
-2212
-2074
-1661
-138
-3
-2
-3
-3
-3
-3
-3
-3
-5
-3
-5
-5
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-27
-0
-29
-2
-2
-0
-0
-0
-0
-0
-158
-158
-158
-20
-20
-3695
-3695
-0
-0
-7
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-6
-0
-0
-0
-0
-0
-0
-7
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-13
-7
-7
-7
-6
-6
-6
-6
-6
-6
-7
-7
-7
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-7
-7
-0
-0
-0
-7
-7
-6
-3701
-306
-77
-61
-27
-0
-8
-69
-71
-27
-0
-0
-0
-0
-36
-306
-69
-72
-306
 0
 61
-0
-77
-61
-104
-77
-69
-0
-0
-1
-0
-1
-1
-64
-1
-1
-0
-0
-446
-202
-0
-27
-16
-61
-69
-71
-1
-2
-1
-0
-323
-16
-207
-0
-162
-5
-24
-16
-16
+9
+6
 0
 0
 0
-16
 0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+116
+116
+0
+0
+26
 2
 0
-171
 0
 0
 0
 0
 0
-18
-18
-14
 0
 0
-56
 2
-58
-158
-0
-39
-0
-371
+2
 60
 0
 0
-4
 0
+0
+0
+2
+2
+2
+0
+0
+55
 1
-6
-0
-0
-11
-5
-0
-0
-0
-53
-1
-2
-0
-0
-0
-0
-1
-5
-0
-114
-0
-27
-0
-0
-0
-8
-0
-0
-1183
-836
-688
-688
-688
-688
-690
-688
-698
-690
-688
-0
-0
-148
-0
-138
-8
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
+56
+16
 0
 2
-2
-2
-2
-2
+0
+113
+3
 0
 0
 0
@@ -33518,56 +33538,123 @@ quickjs.c:js_parse_skip_parens_token
 0
 0
 0
-3873
-447
 0
 0
 0
-54
 0
 0
 0
-202
-0
-0
-3873
-3873
 0
 0
 0
-446
-446
-446
-446
-202
-27
-69
 61
-8
-79
-367
+0
+17
+0
+0
+0
+0
+0
+0
+307
+236
+173
+173
+173
+173
+175
+173
+175
+175
+173
+0
+0
+63
+0
+61
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+2
+2
+2
+2
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+1069
+107
+107
+107
+111
+107
+191
+111
+41
+154
+0
+0
+0
+0
+0
+0
+0
+63
+0
+0
+1028
+1028
+0
+0
+0
+113
+113
+113
+113
 0
 0
 0
 0
 0
 4
-367
-367
-367
+113
+113
+113
 0
-367
+113
 0
-33
+109
 0
-33
+109
 0
 0
-20
+3
 0
 151
 0
 122
+0
 0
 0
 0
@@ -33835,17 +33922,84 @@ quickjs.c:js_parse_statement_or_decl1
 361
 0
 
+quickjs.c:js_parse_stop_decide
+# Func Hash:
+742620207592151744
+# Num Counters:
+11
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+quickjs.c:js_parse_stop_fail
+# Func Hash:
+292492970918237834
+# Num Counters:
+10
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+quickjs.c:js_parse_stop_lookahead
+# Func Hash:
+11044443224
+# Num Counters:
+3
+# Counter Values:
+0
+0
+0
+
+quickjs.c:js_parse_stop_mine
+# Func Hash:
+6349727
+# Num Counters:
+5
+# Counter Values:
+1004
+905
+41
+1003
+905
+
+quickjs.c:js_parse_stop_push
+# Func Hash:
+80358293488056219
+# Num Counters:
+5
+# Counter Values:
+41
+0
+1
+0
+0
+
 quickjs.c:js_parse_string
 # Func Hash:
 169648175526620725
 # Num Counters:
 69
 # Counter Values:
-125
+68
 0
-867
-0
-0
+498
 0
 0
 0
@@ -33855,24 +34009,21 @@ quickjs.c:js_parse_string
 0
 0
 0
-124
+0
+0
+67
 1
 1
 1
 1
 1
-4
-4
+2
+2
 0
 0
 0
 0
-4
-0
-0
-0
-0
-0
+2
 0
 0
 0
@@ -33901,12 +34052,27 @@ quickjs.c:js_parse_string
 0
 0
 0
-40
 0
 0
 0
 0
 0
+25
+0
+0
+0
+0
+0
+0
+0
+0
+
+quickjs.c:js_parse_syntax_error_pending
+# Func Hash:
+6350815
+# Num Counters:
+3
+# Counter Values:
 0
 0
 0
@@ -33958,17 +34124,17 @@ quickjs.c:js_parse_template_part
 # Num Counters:
 22
 # Counter Values:
-4
-0
-4
-0
-0
-0
+2
 0
 2
-2
-2
-2
+0
+0
+0
+0
+1
+1
+1
+1
 0
 0
 0
@@ -34117,7 +34283,7 @@ quickjs.c:js_poll_interrupts
 # Num Counters:
 2
 # Counter Values:
-5028886
+5028853
 0
 
 quickjs.c:js_post_inc_slow
@@ -35344,7 +35510,7 @@ quickjs.c:js_rc
 # Num Counters:
 1
 # Counter Values:
-72225732
+72222250
 
 quickjs.c:js_realloc_array
 # Func Hash:
@@ -35379,7 +35545,7 @@ quickjs.c:js_realloc_stop
 0
 0
 1040980
-214485
+214513
 
 quickjs.c:js_rebalancee_string_rope
 # Func Hash:
@@ -36695,7 +36861,7 @@ quickjs.c:js_same_value_zero
 # Num Counters:
 1
 # Counter Values:
-115162
+114413
 
 quickjs.c:js_scan_end_open
 # Func Hash:
@@ -36703,7 +36869,7 @@ quickjs.c:js_scan_end_open
 # Num Counters:
 2
 # Counter Values:
-932
+255
 0
 
 quickjs.c:js_scan_goes_on
@@ -36712,22 +36878,22 @@ quickjs.c:js_scan_goes_on
 # Num Counters:
 16
 # Counter Values:
-1661
-1518
-1491
-1491
-1491
-1491
+367
+308
+308
+308
+308
+308
 0
-56
-2
+55
+1
+0
 0
 0
 0
 3
-82
-82
-82
+3
+3
 
 quickjs.c:js_scan_grow
 # Func Hash:
@@ -36746,9 +36912,65 @@ quickjs.c:js_scan_is_name
 # Num Counters:
 4
 # Counter Values:
-1183
-347
-240
+364
+102
+65
+0
+
+quickjs.c:js_scan_is_operator
+# Func Hash:
+541909637276933186
+# Num Counters:
+19
+# Counter Values:
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+2
+0
+0
+
+quickjs.c:js_scan_let_reserved
+# Func Hash:
+249913407352508526
+# Num Counters:
+8
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+
+quickjs.c:js_scan_level_class
+# Func Hash:
+133711699084242594
+# Num Counters:
+8
+# Counter Values:
+113
+0
+37
+0
+9
+61
+6
 0
 
 quickjs.c:js_scan_level_init
@@ -36757,7 +36979,119 @@ quickjs.c:js_scan_level_init
 # Num Counters:
 1
 # Counter Values:
-480
+304
+
+quickjs.c:js_scan_stop_next
+# Func Hash:
+752599272498217012
+# Num Counters:
+105
+# Counter Values:
+107
+0
+29
+12
+17
+17
+17
+17
+0
+11
+0
+2
+0
+0
+0
+0
+0
+0
+8
+0
+4
+2
+0
+2
+2
+2
+2
+2
+2
+2
+0
+0
+0
+0
+0
+0
+0
+22
+0
+0
+4
+12
+14
+14
+14
+14
+14
+14
+0
+8
+2
+0
+2
+0
+0
+0
+0
+0
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+9
+18
+25
+0
+0
+0
+2
+0
+23
+15
+9
+8
+0
+0
+0
+0
+0
+0
+2
+0
+2
+2
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
 
 quickjs.c:js_scratch_drain
 # Func Hash:
@@ -37128,8 +37462,8 @@ quickjs.c:js_shape_hash_unlink
 3
 # Counter Values:
 141719
-926
-730
+935
+756
 
 quickjs.c:js_shape_keep
 # Func Hash:
@@ -37344,7 +37678,7 @@ quickjs.c:js_short_eq_budget
 # Num Counters:
 9
 # Counter Values:
-7765
+7750
 1751
 1751
 1751
@@ -37467,26 +37801,26 @@ quickjs.c:js_strict_eq2
 # Num Counters:
 36
 # Counter Values:
-346921
-346921
+346172
+346172
 0
 0
 11
 0
-133788
+134010
 0
-115224
+115446
 18564
 18564
 18564
 0
 0
-168049
-1317
-15846
+167065
+1301
+15843
 8667
 5638
-19822
+19838
 8458
 8386
 31149
@@ -37641,9 +37975,9 @@ quickjs.c:js_string_atom_or_key
 # Num Counters:
 3
 # Counter Values:
-1332606
-1268088
-1268088
+1332584
+1268066
+1268066
 
 quickjs.c:js_string_charAt
 # Func Hash:
@@ -37808,7 +38142,7 @@ quickjs.c:js_string_eq_polls
 # Num Counters:
 12
 # Counter Values:
-152343
+152328
 18564
 131776
 18564
@@ -37818,8 +38152,8 @@ quickjs.c:js_string_eq_polls
 220
 220
 220
-133559
-133559
+133544
+133544
 
 quickjs.c:js_string_find
 # Func Hash:
@@ -40210,7 +40544,7 @@ quickjs.c:js_weakref_is_live
 # Num Counters:
 2
 # Counter Values:
-110629
+108467
 0
 
 quickjs.c:js_weakref_is_target
@@ -41155,12 +41489,12 @@ quickjs.c:line_col_fill
 # Num Counters:
 6
 # Counter Values:
-100
-123
+350
+494
 0
 3
 0
-0
+199
 
 quickjs.c:link_var_scopes
 # Func Hash:
@@ -41188,7 +41522,7 @@ quickjs.c:list_add
 # Num Counters:
 1
 # Counter Values:
-4542127
+4541788
 
 quickjs.c:list_add_tail
 # Func Hash:
@@ -41204,7 +41538,7 @@ quickjs.c:list_del
 # Num Counters:
 1
 # Counter Values:
-10780573
+10780227
 
 quickjs.c:list_empty
 # Func Hash:
@@ -41220,7 +41554,7 @@ quickjs.c:lre_is_id_continue_byte
 # Num Counters:
 1
 # Counter Values:
-30545
+26752
 
 quickjs.c:lre_is_id_start_byte
 # Func Hash:
@@ -41262,8 +41596,8 @@ quickjs.c:lre_js_is_ident_next
 # Num Counters:
 5
 # Counter Values:
-830
-830
+546
+546
 0
 0
 0
@@ -41301,13 +41635,13 @@ quickjs.c:map_delete_record
 0
 6121
 4621
-9706
+9796
 0
 0
-9706
+9796
 0
 0
-2430
+2415
 0
 6121
 
@@ -41331,7 +41665,7 @@ quickjs.c:map_delete_weakrefs
 3025
 23672
 341
-451
+456
 0
 341
 341
@@ -41346,11 +41680,11 @@ quickjs.c:map_find_record
 0
 0
 10876
-16488
-13
-16488
-3485
-13
+16765
+11
+16765
+3090
+11
 0
 
 quickjs.c:map_find_record_long
@@ -41380,12 +41714,12 @@ quickjs.c:map_find_record_quiet
 565998
 0
 66898
-88981
+87863
 58065
-88981
+87863
 58065
-88981
-80172
+87863
+78405
 0
 974784
 0
@@ -41406,9 +41740,9 @@ quickjs.c:map_find_record_short
 15
 # Counter Values:
 10876
-7265
+7448
 0
-7265
+7448
 0
 0
 6029
@@ -41521,7 +41855,7 @@ quickjs.c:map_key_eq
 # Num Counters:
 4
 # Counter Values:
-2430
+2415
 0
 0
 0
@@ -41634,8 +41968,8 @@ quickjs.c:max_int
 # Num Counters:
 2
 # Counter Values:
-483971
-173527
+484132
+173515
 
 quickjs.c:max_int64
 # Func Hash:
@@ -41681,8 +42015,8 @@ quickjs.c:min_int
 # Num Counters:
 2
 # Counter Values:
-752663
-466079
+752970
+466386
 
 quickjs.c:min_int64
 # Func Hash:
@@ -41769,8 +42103,8 @@ quickjs.c:mp_mul1
 # Num Counters:
 2
 # Counter Values:
-2
-2
+1
+1
 
 quickjs.c:mp_mul_basecase
 # Func Hash:
@@ -41911,33 +42245,33 @@ quickjs.c:next_token1
 # Num Counters:
 236
 # Counter Values:
-8204
+5359
 0
-8204
+5359
 0
-16349
-8204
+10222
+5359
 2
 2
-2
+1
 0
-9
-114
-0
-0
-645
-645
+5
+61
 0
 0
-0
-0
-0
-7437
+392
+392
 0
 0
 0
 0
-99
+0
+4408
+0
+0
+0
+0
+83
 0
 0
 0
@@ -41981,51 +42315,51 @@ quickjs.c:next_token1
 0
 0
 0
-158
-57
-48
-96
-10
-198
-44
-6
-390
-68
-92
-137
-46
-72
-32
-39
-0
-150
-235
-138
+106
+31
+27
+49
+7
+128
+22
+3
+285
 56
-278
-52
-58
-28
+74
+84
+25
+42
+22
+20
 0
-10
-21
+126
+133
+79
+31
+210
+26
+31
+15
+0
 6
-16
+12
+3
+9
 0
 6
 0
 0
 6
 0
-10
+9
+0
+2
+7
+5
+3
+0
 0
 4
-13
-10
-6
-0
-0
-6
 0
 8
 0
@@ -42035,11 +42369,9 @@ quickjs.c:next_token1
 0
 0
 0
-2610
+1712
 0
-2610
-0
-0
+1712
 0
 0
 0
@@ -42050,94 +42382,93 @@ quickjs.c:next_token1
 0
 0
 0
-329
+0
+0
+187
 4
 4
 4
 0
-325
+183
 0
-247
+184
 0
 0
 0
-180
-107
-73
-50
-21
-19
+106
+70
+48
+35
+12
+15
+14
+16
+7
+507
+0
+0
+507
+507
+41
+0
+0
+0
+22
+0
+290
+65
+111
 28
-27
-13
-765
+1
+3
 0
 0
-765
-765
-78
-0
-0
-0
-44
-0
-453
-122
-112
-50
-2
-4
-0
-0
-4
-0
-0
-0
-126
-0
-6
-0
-0
-0
+3
 0
 0
 0
 120
 0
-26
+3
+0
+0
+0
+0
+0
+0
+117
+0
+14
 2
-4
 2
+1
 0
 0
-376
-21
-17
+256
+12
+10
 2
-6
+5
 4
 4
-23
+14
 0
 0
 0
-4
 2
-24
+1
+14
 0
-8
+4
 0
-34
-0
-0
-0
+18
 0
 0
 0
-3093
 0
 0
 0
+2040
 0
 0
 0
@@ -42145,7 +42476,10 @@ quickjs.c:next_token1
 0
 0
 0
-4373
+0
+0
+0
+2837
 0
 
 quickjs.c:num_keys_cmp
@@ -42177,10 +42511,13 @@ quickjs.c:optimize_scope_make_ref
 
 quickjs.c:optimize_scope_make_ref_const
 # Func Hash:
-46130382091352
+206790231722005186
 # Num Counters:
-3
+6
 # Counter Values:
+0
+0
+0
 0
 0
 0
@@ -42241,20 +42578,20 @@ quickjs.c:parse_ident_ascii
 # Num Counters:
 14
 # Counter Values:
-2610
+1712
 0
-9871
-2610
-9871
-7261
-0
-0
-2610
-2610
+6362
+1712
+6362
+4650
 0
 0
+1712
+1712
 0
-261
+0
+0
+73
 
 quickjs.c:parse_last_chunk_option
 # Func Hash:
@@ -42585,7 +42922,7 @@ quickjs.c:put_u16
 # Num Counters:
 1
 # Counter Values:
-6021
+6875
 
 quickjs.c:put_u32
 # Func Hash:
@@ -42593,7 +42930,7 @@ quickjs.c:put_u32
 # Num Counters:
 1
 # Counter Values:
-788146
+794484
 
 quickjs.c:put_u64
 # Func Hash:
@@ -42691,9 +43028,9 @@ quickjs.c:resize_shape_hash
 
 quickjs.c:resolve_labels
 # Func Hash:
-576895748814252278
+288134800554963888
 # Num Counters:
-323
+399
 # Counter Values:
 33
 24
@@ -42749,6 +43086,8 @@ quickjs.c:resolve_labels
 97
 2
 2
+2
+2
 6
 25
 0
@@ -42773,6 +43112,8 @@ quickjs.c:resolve_labels
 92
 98
 0
+58
+58
 58
 0
 0
@@ -42820,11 +43161,17 @@ quickjs.c:resolve_labels
 66
 66
 21
+21
+21
 0
 6
 6
 0
 0
+0
+0
+2
+2
 2
 2
 0
@@ -42834,6 +43181,8 @@ quickjs.c:resolve_labels
 0
 0
 0
+0
+0
 337
 337
 0
@@ -42847,10 +43196,22 @@ quickjs.c:resolve_labels
 0
 0
 0
+0
+0
+0
+0
+0
+0
+0
+0
 16
 16
 0
 16
+0
+0
+0
+0
 0
 0
 0
@@ -42865,6 +43226,8 @@ quickjs.c:resolve_labels
 58
 58
 1
+1
+1
 0
 7
 1
@@ -42874,6 +43237,12 @@ quickjs.c:resolve_labels
 1
 1
 1
+0
+0
+0
+0
+0
+0
 2
 2
 0
@@ -42885,6 +43254,18 @@ quickjs.c:resolve_labels
 0
 0
 0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+8
+8
 8
 8
 8
@@ -42892,9 +43273,15 @@ quickjs.c:resolve_labels
 98
 98
 76
+76
+76
 0
 74
+74
+74
 0
+11
+36
 11
 11
 598
@@ -42903,15 +43290,25 @@ quickjs.c:resolve_labels
 57
 541
 541
+57
+57
+0
+0
 57
 55
 57
 2
 0
+7
+0
 0
 0
 5
+124
 5
+5
+1
+130
 1
 1
 13
@@ -42922,6 +43319,8 @@ quickjs.c:resolve_labels
 0
 3
 176
+9
+26
 9
 7
 1
@@ -42935,6 +43334,16 @@ quickjs.c:resolve_labels
 0
 0
 0
+0
+0
+0
+0
+0
+0
+0
+0
+5
+5
 5
 5
 5
@@ -42950,7 +43359,11 @@ quickjs.c:resolve_labels
 0
 0
 0
+0
+0
 5
+0
+0
 0
 0
 0
@@ -43098,9 +43511,9 @@ quickjs.c:resolve_scope_private_field1
 
 quickjs.c:resolve_scope_var
 # Func Hash:
-172357419164863671
+919641902341922734
 # Num Counters:
-253
+289
 # Counter Values:
 1000
 1000
@@ -43143,9 +43556,16 @@ quickjs.c:resolve_scope_var
 0
 0
 0
+0
+0
 1000
 1000
 1000
+0
+0
+0
+901
+0
 4
 99
 4
@@ -43157,11 +43577,14 @@ quickjs.c:resolve_scope_var
 4
 0
 0
+0
+0
 55
 0
 91
 55
 0
+1000
 909
 0
 279
@@ -43170,6 +43593,7 @@ quickjs.c:resolve_scope_var
 279
 630
 630
+0
 0
 0
 0
@@ -43215,7 +43639,17 @@ quickjs.c:resolve_scope_var
 0
 0
 0
+0
+0
+0
+55
+0
+0
 64
+0
+0
+0
+0
 0
 0
 0
@@ -43249,6 +43683,11 @@ quickjs.c:resolve_scope_var
 64
 64
 2
+2
+0
+0
+0
+0
 0
 0
 0
@@ -43264,6 +43703,12 @@ quickjs.c:resolve_scope_var
 0
 0
 62
+0
+0
+0
+0
+0
+0
 0
 0
 0
@@ -43318,6 +43763,9 @@ quickjs.c:resolve_scope_var
 0
 2
 2
+2
+0
+0
 0
 0
 0
@@ -43331,6 +43779,7 @@ quickjs.c:resolve_scope_var
 0
 2
 2
+0
 2
 0
 0
@@ -43358,9 +43807,9 @@ quickjs.c:resolve_scope_var
 
 quickjs.c:resolve_variables
 # Func Hash:
-250812537226204856
+986025910055833450
 # Num Counters:
-124
+138
 # Counter Values:
 33
 0
@@ -43413,6 +43862,8 @@ quickjs.c:resolve_variables
 0
 0
 0
+0
+0
 212
 0
 0
@@ -43421,6 +43872,12 @@ quickjs.c:resolve_variables
 0
 0
 0
+0
+0
+0
+0
+16
+16
 16
 16
 16
@@ -43468,10 +43925,16 @@ quickjs.c:resolve_variables
 104
 104
 4
+4
+4
 0
 0
 4
 4
+0
+0
+0
+0
 0
 0
 0
@@ -44621,7 +45084,7 @@ quickjs.c:rv_concat8
 111109
 112055
 111109
-140148
+140095
 0
 
 quickjs.c:rv_convert
@@ -46476,9 +46939,9 @@ quickjs.c:rv_k
 8
 # Counter Values:
 759
-375
+374
 372
-373
+372
 372
 0
 387
@@ -50133,12 +50596,12 @@ quickjs.c:string_buffer_end
 # Num Counters:
 6
 # Counter Values:
-241654
+241571
 0
-30836
-37548
+30828
+37483
 0
-208311
+208243
 
 quickjs.c:string_buffer_fill
 # Func Hash:
@@ -50178,7 +50641,7 @@ quickjs.c:string_buffer_init
 # Num Counters:
 1
 # Counter Values:
-211283
+211192
 
 quickjs.c:string_buffer_init2
 # Func Hash:
@@ -50186,7 +50649,7 @@ quickjs.c:string_buffer_init2
 # Num Counters:
 2
 # Counter Values:
-270206
+270115
 0
 
 quickjs.c:string_buffer_putc
@@ -50195,12 +50658,12 @@ quickjs.c:string_buffer_putc
 # Num Counters:
 6
 # Counter Values:
-445646
-444963
-42087
-42087
+445191
+444535
+42059
+42059
 0
-402728
+402335
 
 quickjs.c:string_buffer_putc16
 # Func Hash:
@@ -50208,9 +50671,9 @@ quickjs.c:string_buffer_putc16
 # Num Counters:
 4
 # Counter Values:
-241866
-241183
-2
+241831
+241175
+1
 241033
 
 quickjs.c:string_buffer_putc16_slow
@@ -50219,11 +50682,11 @@ quickjs.c:string_buffer_putc16_slow
 # Num Counters:
 6
 # Counter Values:
-831
-683
+797
+656
 0
-106
-577
+111
+545
 0
 
 quickjs.c:string_buffer_putc8
@@ -50232,8 +50695,8 @@ quickjs.c:string_buffer_putc8
 # Num Counters:
 4
 # Counter Values:
-519731
-28142
+519710
+28174
 0
 73920
 
@@ -50243,8 +50706,8 @@ quickjs.c:string_buffer_putc_slow
 # Num Counters:
 3
 # Counter Values:
-831
-2
+797
+1
 0
 
 quickjs.c:string_buffer_puts8
@@ -50261,12 +50724,12 @@ quickjs.c:string_buffer_realloc
 # Num Counters:
 8
 # Counter Values:
-91842
+92017
 0
 0
 0
 250
-89094
+89269
 250
 0
 
@@ -50276,8 +50739,8 @@ quickjs.c:string_buffer_realloc2
 # Num Counters:
 8
 # Counter Values:
-94924
-94924
+95092
+95092
 0
 0
 0
@@ -50299,17 +50762,17 @@ quickjs.c:string_buffer_widen
 # Num Counters:
 14
 # Counter Values:
-3332
+3325
 0
 0
-3082
+3075
 0
 0
 0
 0
 0
-1633
-402660
+1630
+402652
 0
 0
 0
@@ -50323,10 +50786,10 @@ quickjs.c:string_buffer_write16
 67046
 363
 24351803
-2808
+2832
 0
 2934
-14482
+14454
 2934
 0
 54398
@@ -50359,8 +50822,8 @@ quickjs.c:string_buffer_write8
 # Num Counters:
 7
 # Counter Values:
-960587
-56843
+960776
+56989
 0
 363504
 0
@@ -50396,7 +50859,7 @@ quickjs.c:string_get
 # Num Counters:
 2
 # Counter Values:
-2155537
+2106881
 17115
 
 quickjs.c:string_get_digits
@@ -50765,9 +51228,9 @@ quickjs.c:tag_is_string
 # Num Counters:
 3
 # Counter Values:
-416455
-233914
-233672
+416677
+234136
+233894
 
 quickjs.c:tdz_checks
 # Func Hash:
@@ -50933,16 +51396,16 @@ quickjs.c:to_digit
 # Num Counters:
 10
 # Counter Values:
-218014
-103505
-175868
-103505
+217222
+103024
+175285
+103024
 0
-72050
+71999
 0
-42390
-42390
-42390
+42368
+42368
+42368
 
 quickjs.c:tofp16
 # Func Hash:
@@ -50962,10 +51425,10 @@ quickjs.c:token_is_ident
 # Num Counters:
 4
 # Counter Values:
-352
-14
+204
 12
 8
+4
 
 quickjs.c:token_is_pseudo_keyword
 # Func Hash:
@@ -50973,10 +51436,10 @@ quickjs.c:token_is_pseudo_keyword
 # Num Counters:
 5
 # Counter Values:
-2709
+2531
 4
 4
-1732
+1749
 4
 
 quickjs.c:typed_array_init
@@ -51072,11 +51535,11 @@ quickjs.c:update_token_ident
 # Num Counters:
 13
 # Counter Values:
-2621
-549
-2072
-2072
-2072
+1723
+377
+1346
+1346
+1346
 0
 0
 0
@@ -51729,10 +52192,10 @@ strlen
 5
 # Counter Values:
 66528
-251761
+251759
 2190
 967
-44466
+44468
 
 strrchr
 # Func Hash:
@@ -51748,9 +52211,9 @@ strstart
 # Num Counters:
 4
 # Counter Values:
-124388
-124388
-124388
+124175
+124175
+124175
 0
 
 tan
@@ -51787,12 +52250,12 @@ tlsf.c:adjust_request_size
 # Num Counters:
 6
 # Counter Values:
-85988
-85988
-85988
-85988
-85988
-85988
+86506
+86506
+86506
+86506
+86506
+86506
 
 tlsf.c:align_down
 # Func Hash:
@@ -51800,11 +52263,11 @@ tlsf.c:align_down
 # Num Counters:
 5
 # Counter Values:
-8
+9
 0
 0
-8
-8
+9
+9
 
 tlsf.c:align_ptr
 # Func Hash:
@@ -51812,11 +52275,11 @@ tlsf.c:align_ptr
 # Num Counters:
 5
 # Counter Values:
-180302
+183885
 0
 0
-180302
-180302
+183885
+183885
 
 tlsf.c:align_up
 # Func Hash:
@@ -51824,11 +52287,11 @@ tlsf.c:align_up
 # Num Counters:
 5
 # Counter Values:
-85988
+86506
 0
 0
-85988
-85988
+86506
+86506
 
 tlsf.c:block_absorb
 # Func Hash:
@@ -51836,11 +52299,11 @@ tlsf.c:block_absorb
 # Num Counters:
 5
 # Counter Values:
-67382
+69071
 0
 0
-67382
-67382
+69071
+69071
 
 tlsf.c:block_can_split
 # Func Hash:
@@ -51848,7 +52311,7 @@ tlsf.c:block_can_split
 # Num Counters:
 1
 # Counter Values:
-64102
+64478
 
 tlsf.c:block_from_ptr
 # Func Hash:
@@ -51856,7 +52319,7 @@ tlsf.c:block_from_ptr
 # Num Counters:
 1
 # Counter Values:
-368112
+369363
 
 tlsf.c:block_insert
 # Func Hash:
@@ -51864,7 +52327,7 @@ tlsf.c:block_insert
 # Num Counters:
 1
 # Counter Values:
-124796
+126758
 
 tlsf.c:block_is_free
 # Func Hash:
@@ -51872,7 +52335,7 @@ tlsf.c:block_is_free
 # Num Counters:
 1
 # Counter Values:
-271280
+273038
 
 tlsf.c:block_is_last
 # Func Hash:
@@ -51880,7 +52343,7 @@ tlsf.c:block_is_last
 # Num Counters:
 1
 # Counter Values:
-527233
+536456
 
 tlsf.c:block_is_prev_free
 # Func Hash:
@@ -51888,7 +52351,7 @@ tlsf.c:block_is_prev_free
 # Num Counters:
 1
 # Counter Values:
-83566
+84262
 
 tlsf.c:block_link_next
 # Func Hash:
@@ -51896,7 +52359,7 @@ tlsf.c:block_link_next
 # Num Counters:
 1
 # Counter Values:
-244436
+249752
 
 tlsf.c:block_locate_free
 # Func Hash:
@@ -51904,10 +52367,10 @@ tlsf.c:block_locate_free
 # Num Counters:
 6
 # Counter Values:
-60591
-60591
-60591
-60584
+60932
+60932
+60932
+60924
 0
 0
 
@@ -51917,7 +52380,7 @@ tlsf.c:block_mark_as_free
 # Num Counters:
 1
 # Counter Values:
-124788
+126749
 
 tlsf.c:block_mark_as_used
 # Func Hash:
@@ -51925,7 +52388,7 @@ tlsf.c:block_mark_as_used
 # Num Counters:
 1
 # Counter Values:
-62487
+62863
 
 tlsf.c:block_merge_next
 # Func Hash:
@@ -51933,16 +52396,16 @@ tlsf.c:block_merge_next
 # Num Counters:
 10
 # Counter Values:
-74433
+74765
 0
 0
-74433
-74433
-53098
+74765
+74765
+54431
 0
 0
-53098
-53098
+54431
+54431
 
 tlsf.c:block_merge_prev
 # Func Hash:
@@ -51950,16 +52413,16 @@ tlsf.c:block_merge_prev
 # Num Counters:
 10
 # Counter Values:
-69282
-14284
+69622
+14640
 0
 0
-14284
-14284
+14640
+14640
 0
 0
-14284
-14284
+14640
+14640
 
 tlsf.c:block_next
 # Func Hash:
@@ -51967,7 +52430,7 @@ tlsf.c:block_next
 # Num Counters:
 3
 # Counter Values:
-406753
+412954
 0
 0
 
@@ -51977,12 +52440,12 @@ tlsf.c:block_prepare_used
 # Num Counters:
 6
 # Counter Values:
-60591
-60584
+60932
+60924
 0
 0
-60584
-60584
+60924
+60924
 
 tlsf.c:block_prev
 # Func Hash:
@@ -51990,11 +52453,11 @@ tlsf.c:block_prev
 # Num Counters:
 5
 # Counter Values:
-14284
+14640
 0
 0
-14284
-14284
+14640
+14640
 
 tlsf.c:block_remove
 # Func Hash:
@@ -52002,7 +52465,7 @@ tlsf.c:block_remove
 # Num Counters:
 1
 # Counter Values:
-67382
+69071
 
 tlsf.c:block_set_free
 # Func Hash:
@@ -52010,7 +52473,7 @@ tlsf.c:block_set_free
 # Num Counters:
 1
 # Counter Values:
-124796
+126758
 
 tlsf.c:block_set_prev_free
 # Func Hash:
@@ -52018,7 +52481,7 @@ tlsf.c:block_set_prev_free
 # Num Counters:
 1
 # Counter Values:
-177054
+180681
 
 tlsf.c:block_set_prev_used
 # Func Hash:
@@ -52026,7 +52489,7 @@ tlsf.c:block_set_prev_used
 # Num Counters:
 1
 # Counter Values:
-65743
+66076
 
 tlsf.c:block_set_size
 # Func Hash:
@@ -52034,7 +52497,7 @@ tlsf.c:block_set_size
 # Num Counters:
 1
 # Counter Values:
-111028
+114272
 
 tlsf.c:block_set_used
 # Func Hash:
@@ -52042,7 +52505,7 @@ tlsf.c:block_set_used
 # Num Counters:
 1
 # Counter Values:
-62495
+62872
 
 tlsf.c:block_size
 # Func Hash:
@@ -52050,7 +52513,7 @@ tlsf.c:block_size
 # Num Counters:
 1
 # Counter Values:
-1808977
+1836408
 
 tlsf.c:block_split
 # Func Hash:
@@ -52058,17 +52521,17 @@ tlsf.c:block_split
 # Num Counters:
 11
 # Counter Values:
-55506
+57127
 0
 0
-55506
-55506
+57127
+57127
 0
 0
 0
 0
-55506
-55506
+57127
+57127
 
 tlsf.c:block_to_ptr
 # Func Hash:
@@ -52076,7 +52539,7 @@ tlsf.c:block_to_ptr
 # Num Counters:
 1
 # Counter Values:
-883447
+898775
 
 tlsf.c:block_trim_free
 # Func Hash:
@@ -52084,12 +52547,12 @@ tlsf.c:block_trim_free
 # Num Counters:
 6
 # Counter Values:
-60584
+60924
 0
 0
-60584
-60584
-52258
+60924
+60924
+53923
 
 tlsf.c:block_trim_used
 # Func Hash:
@@ -52097,12 +52560,12 @@ tlsf.c:block_trim_used
 # Num Counters:
 6
 # Counter Values:
-3518
+3554
 0
 0
-3518
-3518
-3248
+3554
+3554
+3204
 
 tlsf.c:control_construct
 # Func Hash:
@@ -52120,19 +52583,19 @@ tlsf.c:insert_free_block
 # Num Counters:
 13
 # Counter Values:
-124796
+126758
 0
 0
-124796
-124796
+126758
+126758
 0
 0
-124796
-124796
+126758
+126758
 0
 0
-124796
-124796
+126758
+126758
 
 tlsf.c:integrity_walker
 # Func Hash:
@@ -52164,8 +52627,8 @@ tlsf.c:mapping_insert
 # Num Counters:
 2
 # Counter Values:
-252769
-57718
+256761
+60777
 
 tlsf.c:mapping_search
 # Func Hash:
@@ -52173,8 +52636,8 @@ tlsf.c:mapping_search
 # Num Counters:
 2
 # Counter Values:
-60591
-60591
+60932
+60932
 
 tlsf.c:offset_to_block
 # Func Hash:
@@ -52182,7 +52645,7 @@ tlsf.c:offset_to_block
 # Num Counters:
 1
 # Counter Values:
-462267
+470090
 
 tlsf.c:remove_free_block
 # Func Hash:
@@ -52190,18 +52653,18 @@ tlsf.c:remove_free_block
 # Num Counters:
 12
 # Counter Values:
-127966
+129995
 0
 0
-127966
-127966
+129995
+129995
 0
 0
-127966
-127966
-104094
-52270
-15579
+129995
+129995
+105606
+51315
+15369
 
 tlsf.c:search_suitable_block
 # Func Hash:
@@ -52209,13 +52672,13 @@ tlsf.c:search_suitable_block
 # Num Counters:
 7
 # Counter Values:
-60591
-21611
-7
+60932
+22337
+8
 0
 0
-60584
-60584
+60924
+60924
 
 tlsf.c:tlsf_ffs
 # Func Hash:
@@ -52223,7 +52686,7 @@ tlsf.c:tlsf_ffs
 # Num Counters:
 1
 # Counter Values:
-82188
+83253
 
 tlsf.c:tlsf_fls
 # Func Hash:
@@ -52231,8 +52694,8 @@ tlsf.c:tlsf_fls
 # Num Counters:
 2
 # Counter Values:
-255642
-255642
+256916
+256916
 
 tlsf.c:tlsf_fls_sizet
 # Func Hash:
@@ -52240,7 +52703,7 @@ tlsf.c:tlsf_fls_sizet
 # Num Counters:
 2
 # Counter Values:
-255642
+256916
 0
 
 tlsf_add_pool
@@ -52249,13 +52712,13 @@ tlsf_add_pool
 # Num Counters:
 7
 # Counter Values:
-8
+9
 0
-8
-8
+9
+9
 0
-8
-8
+9
+9
 
 tlsf_align_size
 # Func Hash:
@@ -52271,7 +52734,7 @@ tlsf_alloc_overhead
 # Num Counters:
 1
 # Counter Values:
-86108
+86506
 
 tlsf_block_size
 # Func Hash:
@@ -52279,8 +52742,8 @@ tlsf_block_size
 # Num Counters:
 2
 # Counter Values:
-273433
-273433
+274167
+274167
 
 tlsf_block_size_max
 # Func Hash:
@@ -52428,12 +52891,12 @@ tlsf_free
 # Num Counters:
 6
 # Counter Values:
-69282
-69282
+69622
+69622
 0
 0
-69282
-69282
+69622
+69622
 
 tlsf_free_inside
 # Func Hash:
@@ -52458,7 +52921,7 @@ tlsf_malloc
 # Num Counters:
 1
 # Counter Values:
-60591
+60932
 
 tlsf_next_free
 # Func Hash:
@@ -52489,7 +52952,7 @@ tlsf_pool_overhead
 # Num Counters:
 1
 # Counter Values:
-16
+18
 
 tlsf_realloc
 # Func Hash:
@@ -52513,21 +52976,21 @@ tlsf_realloc_inplace
 # Num Counters:
 15
 # Counter Values:
-25397
+25574
 0
-25397
-25397
-25397
-25397
+25574
+25574
+25574
+25574
 0
 0
-25397
-25397
-21879
-23782
-16944
-1903
-1903
+25574
+25574
+22020
+23959
+17751
+1939
+1939
 
 tlsf_remove_pool
 # Func Hash:
@@ -52619,24 +53082,24 @@ unicode_from_utf8
 # Num Counters:
 72
 # Counter Values:
-19925
-765
-19160
+19644
+507
+19137
 0
 0
 44
-22
+16
 0
-7
-0
-0
+6
 0
 0
 0
 0
 0
 0
-12
+0
+0
+6
 0
 0
 0
@@ -52657,20 +53120,20 @@ unicode_from_utf8
 0
 0
 44
-619
+618
 2068
 6160
-3704
+3700
 2772
-1415
-1807
+1412
+1806
 0
 0
 0
 0
 0
 484
-2
+1
 0
 0
 0
@@ -52686,10 +53149,10 @@ unicode_from_utf8
 0
 0
 0
-38237
+38203
 0
-38237
-38237
+38203
+38203
 0
 
 unicode_general_category

@@ -2490,7 +2490,7 @@ TEXT ·cr_sort_and_remove_overlap(SB), $184-16
 	WORD $0xd1000529
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x5400392d
+	WORD $0x5400398d
 	WORD $0x910005ad
 	WORD $0x17ffffee
 	WORD $0xd10021ce
@@ -2905,7 +2905,7 @@ TEXT ·cr_sort_and_remove_overlap(SB), $184-16
 	WORD $0x17fffe6d
 	WORD $0x924009a8
 	WORD $0xf1001d1f
-	WORD $0x540005c0
+	WORD $0x54000480
 	MOVD $·engine_rodata+124192(SB), R9
 	WORD $0xf8687928
 	WORD $0xf9004be8
@@ -2940,6 +2940,8 @@ TEXT ·cr_sort_and_remove_overlap(SB), $184-16
 	WORD $0xb940abeb
 	WORD $0xf940c108
 	WORD $0x17fffdd0
+	MOVD $·exchange_bytes(SB), R8
+	WORD $0x17ffffde
 	WORD $0xf9405ff4
 	WORD $0xa90933ed
 	WORD $0xf90047ee
@@ -2949,9 +2951,7 @@ TEXT ·cr_sort_and_remove_overlap(SB), $184-16
 	WORD $0xf94057eb
 	WORD $0xa949d7ec
 	WORD $0xf9405ff4
-	WORD $0x17fffe2f
-	MOVD $·exchange_bytes(SB), R8
-	WORD $0x17ffffd4
+	WORD $0x17fffe2c
 	WORD $0xf9405ff4
 	WORD $0xf90047ee
 	WORD $0xf90007f4
