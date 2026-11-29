@@ -28005,6 +28005,12 @@ typedef struct JSParseState {
     /* the allocator refused the room for paren_cache: the parse goes on
        without it */
     BOOL paren_cache_off;
+    /* the source made by the Function constructor (js_function_constructor):
+       the ")" it puts after the parameters it was given and the "}" it puts
+       after the body, where the parameters and the body of the function
+       must end. NULL otherwise */
+    const uint8_t *dyn_params_end;
+    const uint8_t *dyn_body_end;
 #ifdef JS_SCAN_CHECK
     /* the marks of js_scan_mark, NULL until the first one */
     uint8_t *scan_marks;
@@ -49379,6 +49385,10 @@ static __exception int js_parse_function_decl21(JSParseState *s,
     int func_idx, lexical_func_idx = -1;
     BOOL has_opt_arg;
     BOOL create_func_var = FALSE;
+    /* the function of the Function constructor: the only one directly in
+       the code of its source */
+    BOOL is_dyn = (s->dyn_params_end && func_type == JS_PARSE_FUNC_EXPR &&
+                   fd->parent == NULL);
 
     is_expr = (func_type != JS_PARSE_FUNC_STATEMENT &&
                func_type != JS_PARSE_FUNC_VAR);
@@ -49694,6 +49704,16 @@ static __exception int js_parse_function_decl21(JSParseState *s,
             if (js_parse_expect(s, ','))
                 goto fail;
         }
+        /* the parameters given to the Function constructor are parameters
+           on their own (CreateDynamicFunction): a comment, a template or a
+           parenthesis in them may not take in the ")" after them */
+        if (is_dyn) {
+            if (s->token.ptr != s->dyn_params_end) {
+                js_parse_error(s, "invalid parameters of Function");
+                goto fail;
+            }
+            s->dyn_params_end = NULL;
+        }
         if ((func_type == JS_PARSE_FUNC_GETTER && fd->arg_count != 0) ||
             (func_type == JS_PARSE_FUNC_SETTER && fd->arg_count != 1)) {
         fail_accessor:
@@ -49796,6 +49816,11 @@ static __exception int js_parse_function_decl21(JSParseState *s,
     while (s->token.val != '}') {
         if (js_parse_source_element(s))
             goto fail;
+    }
+    /* and so is the body: it may not end the function early */
+    if (is_dyn && s->token.ptr != s->dyn_body_end) {
+        js_parse_error(s, "invalid body of Function");
+        goto fail;
     }
     if (!fd->strip_source) {
         /* save the function source code */
@@ -50098,9 +50123,12 @@ static void js_compile_end(JSRuntime *rt, BOOL was)
 }
 
 /* 'input' must be zero terminated i.e. input[input_len] = '\0'. */
-static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
+/* params_end is 0, or for the source of the Function constructor the offset
+   of the ")" after the parameters (see dyn_params_end) */
+static JSValue js_eval_internal2(JSContext *ctx, JSValueConst this_obj,
                                  const char *input, size_t input_len,
-                                 const char *filename, int flags, int scope_idx)
+                                 const char *filename, int flags, int scope_idx,
+                                 size_t params_end)
 {
     JSParseState s1, *s = &s1;
     int err, js_mode, eval_type;
@@ -50113,6 +50141,11 @@ static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
     BOOL was_compiling = ctx->rt->compiling;
 
     js_parse_init(ctx, s, input, input_len, filename);
+    if (params_end) {
+        /* the source ends with "\n})" */
+        s->dyn_params_end = s->buf_start + params_end;
+        s->dyn_body_end = s->buf_end - 2;
+    }
     if (skip_shebang(&s->buf_ptr, s->buf_end, &ctx->rt->interrupt_flag)) {
         JS_ThrowInterrupted(ctx);
         return JS_EXCEPTION;
@@ -50233,6 +50266,14 @@ static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
        path that did not compile, or ended it already, it changes nothing */
     js_compile_end(ctx->rt, was_compiling);
     return JS_EXCEPTION;
+}
+
+static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
+                                 const char *input, size_t input_len,
+                                 const char *filename, int flags, int scope_idx)
+{
+    return js_eval_internal2(ctx, this_obj, input, input_len, filename,
+                             flags, scope_idx, 0);
 }
 
 /* the indirection is needed to make 'eval' optional */
@@ -54666,14 +54707,44 @@ static JSValue js_function_proto(JSContext *ctx, JSValueConst this_val,
     return JS_UNDEFINED;
 }
 
-/* XXX: add a specific eval mode so that Function("}), ({") is rejected */
+/* the offset in the UTF-8 of js_string_to_cstring_json (with cesu8 FALSE)
+   of the character at index n of its string: a pair of surrogates is a
+   sequence of 4 bytes, any other character one of 1 to 3. The index is not
+   that of the second character of a pair */
+static size_t utf8_offset_of_index(const uint8_t *p, size_t len, int n)
+{
+    size_t i = 0;
+
+    while (n > 0) {
+        if (p[i] < 0x80) {
+            i += 1;
+        } else if (p[i] < 0xe0) {
+            i += 2;
+        } else if (p[i] < 0xf0) {
+            i += 3;
+        } else {
+            i += 4;
+            n--;
+        }
+        n--;
+    }
+    assert(n == 0 && i <= len);
+    return i;
+}
+
+/* The source is the text of a function expression, compiled with the ends
+   of the parameters and of the body marked (dyn_params_end), so that each
+   is checked to be whole on its own, as CreateDynamicFunction parses them
+   apart */
 static JSValue js_function_constructor(JSContext *ctx, JSValueConst new_target,
                                        int argc, JSValueConst *argv, int magic)
 {
     JSFunctionKindEnum func_kind = magic;
-    int i, n, ret;
+    int i, n, ret, params_end;
     JSValue s, proto, obj = JS_UNDEFINED;
     StringBuffer b_s, *b = &b_s;
+    const char *str;
+    size_t len;
 
     string_buffer_init(ctx, b, 0);
     string_buffer_putc8(b, '(');
@@ -54696,6 +54767,8 @@ static JSValue js_function_constructor(JSContext *ctx, JSValueConst new_target,
         if (string_buffer_concat_value(b, argv[i]))
             goto fail;
     }
+    /* the index of the ")" */
+    params_end = b->len + 1;
     string_buffer_puts8(b, "\n) {\n");
     if (n >= 0) {
         if (string_buffer_concat_value(b, argv[n]))
@@ -54706,8 +54779,22 @@ static JSValue js_function_constructor(JSContext *ctx, JSValueConst new_target,
     if (JS_IsException(s))
         goto fail1;
 
-    obj = JS_EvalObject(ctx, ctx->global_obj, s, JS_EVAL_TYPE_INDIRECT, -1);
+    if (unlikely(!ctx->eval_internal)) {
+        JS_FreeValue(ctx, s);
+        JS_ThrowTypeError(ctx, "eval is not supported");
+        goto fail1;
+    }
+    /* a source of millions of characters is converted to UTF-8 with the
+       interrupt flag read every JS_ROPE_STEP of them */
+    str = js_string_to_cstring_poll(ctx, &len, s, FALSE);
     JS_FreeValue(ctx, s);
+    if (!str)
+        goto fail1;
+    obj = js_eval_internal2(ctx, ctx->global_obj, str, len, "<input>",
+                            JS_EVAL_TYPE_INDIRECT, -1,
+                            utf8_offset_of_index((const uint8_t *)str, len,
+                                                 params_end));
+    JS_FreeCString(ctx, str);
     if (JS_IsException(obj))
         goto fail1;
     if (!JS_IsUndefined(new_target)) {
