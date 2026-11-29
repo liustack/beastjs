@@ -4,6 +4,12 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Fixed
+
+- `Function` throws a SyntaxError for parameters or a body that are not whole on their own, such as `Function("/*", "*/) {")` or a body that closes the function early, and the code it makes no longer sees its own name `anonymous`, as in Node.
+- `super[key]` looks the property up on the prototype the home object has after the key is evaluated, as in Node.
+- `for (x => 0 in o;;)` is a SyntaxError, as in Node, and a bound function prints as `function () { [native code] }`.
+
 ## [v0.33.6] - 2026-11-29
 
 ### Changed

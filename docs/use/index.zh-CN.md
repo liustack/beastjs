@@ -2,7 +2,7 @@
 title: 使用 beastjs
 audience: user
 order: 1
-translatedFrom: 9c0b31d3b14b
+translatedFrom: d54ecd3290a3
 ---
 
 # 使用 beastjs
@@ -26,5 +26,6 @@ QuickJS 只在宽松代码里和标准不一致的地方（`with`、宽松的直
 - `(function f() { var f = 6; eval(""); return f })()` 返回函数本身，Node 返回 6。
 - 在 `with` 块里声明的 `const`，在声明之前被写时抛 TypeError，Node 抛 ReferenceError。
 - 严格代码写宽松函数表达式自己的名字，隔着 `with`，或那个函数调了宽松的直接 `eval` 时，不抛错，Node 抛 TypeError。
+- 宽松代码里，类的计算键和 `extends` 表达式按宽松代码运行：写入失败时不报错，写未声明的名字会建出全局变量，Node 会抛 TypeError 或 ReferenceError。
 
 `new Function` 和间接 `eval` 生成的代码，除非开头写了 `"use strict"`，都是宽松的，哪怕是模块生成的也一样。EJS、lodash 的 `_.template` 这类模板引擎生成的就是带 `with` 的这种代码，它们的行为和在 QuickJS 里一样。
