@@ -4,6 +4,17 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Changed
+
+- Compiling is faster: lines and columns are counted from a mark every 32 bytes of the source, the analysis of closures walks the code once, and the passes check a pattern and copy an instruction inline, so tifa's shop and mui bundles compile as modules in about 5% and 6% less time, with the same bytecode. While a source compiles, its marks take a quarter of its size, up from a sixteenth, so a compile that just fit under a memory limit may now run out of memory.
+
+### Fixed
+
+- Several programs Node compiles now compile: a class followed on the next line by `static`, `yield`, `let` or `010` outside strict code, a parameter named `let` in a pattern of a function with default values, `async => async`, and `eval() = 1` or `f(...a) = 1` outside strict code, which throw a ReferenceError when they run.
+- `static x = await` in a class inside an async function is a SyntaxError, as in Node, where it read a variable named `await`.
+- A write to a const before its declaration throws a ReferenceError, as in Node, where it threw a TypeError.
+- Strict code inside a sloppy named function expression throws a TypeError when it writes the name of the function, as in Node.
+
 ## [v0.33.5] - 2026-11-29
 
 ### Changed
