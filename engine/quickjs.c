@@ -55156,9 +55156,13 @@ static JSValue js_function_toString(JSContext *ctx, JSValueConst this_val,
            it is a string held as a value, with no getter called, and none
            otherwise. The name a built-in was made with is not kept. A
            revoked Proxy has no name to read, and a live one must not run
-           its get trap */
+           its get trap. A bound function has no name either: the one it
+           gets, "bound f", is not a PropertyName, so the text would not
+           have the syntax of a NativeFunction (V8 writes no name
+           either) */
         name = JS_UNDEFINED;
-        if (p->class_id != JS_CLASS_PROXY) {
+        if (p->class_id != JS_CLASS_PROXY &&
+            p->class_id != JS_CLASS_BOUND_FUNCTION) {
             JSProperty *pr;
             JSShapeProperty *prs = find_own_property(&pr, p, JS_ATOM_name);
 

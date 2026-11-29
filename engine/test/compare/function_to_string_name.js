@@ -7,8 +7,9 @@
 // when that is a string held as a value, and no name otherwise, so a getter
 // put there is not called and cannot throw. The file is what the engine
 // prints. Node 24 prints the same but for the lines marked "Node:", where it
-// gives the name the built-in was made with, which the engine does not keep,
-// and for a bound function, which it never names.
+// gives the name the built-in was made with, which the engine does not keep.
+// Neither names a bound function: "bound f" is not a name a function can be
+// declared with.
 const out = []
 function run(name, f) {
   let r
@@ -39,7 +40,6 @@ run('value', () => { Object.defineProperty(Math.min, 'name', { value: 'other' })
 run('deleted', () => { delete Math.sqrt.name; return str(Math.sqrt) })
 // Node: function cbrt() { [native code] }
 run('not a string', () => { Object.defineProperty(Math.cbrt, 'name', { value: 42 }); return str(Math.cbrt) })
-// Node: function () { [native code] }
 run('bound', () => str(function f() { }.bind(null)))
 run('bound with a getter that throws', () => {
   const b = function f() { }.bind(null)
