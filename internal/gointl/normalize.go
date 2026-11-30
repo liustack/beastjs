@@ -59,8 +59,9 @@ type Normalizer struct {
 	tables *normdata.Tables
 }
 
-// NewNormalizer builds one from the data built into the package.
-func NewNormalizer() (*Normalizer, error) { return NewNormalizerFrom(Embedded) }
+// NewNormalizer builds one from the data built into the package, read from
+// the norm pack alone (normSource).
+func NewNormalizer() (*Normalizer, error) { return NewNormalizerFrom(normSource{}) }
 
 // NewNormalizerFrom builds one from a source of the caller's own.
 func NewNormalizerFrom(src Source) (*Normalizer, error) {

@@ -295,6 +295,54 @@ func TestQJSTZPack(t *testing.T) {
 	}
 }
 
+// The norm pack holds the normalization tables and nothing else, and no
+// other pack holds them.
+func TestQJSNormPack(t *testing.T) {
+	built := qjsPackData()
+	packs, err := qjsOpenPacks(built)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := false
+	for i, p := range packs {
+		for _, name := range p.Names() {
+			if (name == "normalization.bin") != (built[i].name == "norm") {
+				t.Errorf("%s is in %s.bin", name, built[i].name)
+			}
+			seen = seen || built[i].name == "norm"
+		}
+	}
+	if !seen {
+		t.Error("there is no norm pack")
+	}
+}
+
+// NewNormalizer reads the tables from the norm pack alone, the same bytes as
+// Embedded serves, inflated once, and the norm source serves nothing else.
+func TestQJSNormSource(t *testing.T) {
+	got, err := normSource{}.Open(MarkerNormalization, DataLocale{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := Embedded.Open(MarkerNormalization, DataLocale{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) == 0 || len(got) != len(want) || &got[0] != &want[0] {
+		t.Error("the norm source serves other bytes than Embedded")
+	}
+	if _, err := (normSource{}).Open(MarkerAvailable, DataLocale{}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("the norm source serves %s: %v", MarkerAvailable, err)
+	}
+	n, err := NewNormalizer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := n.Normalize("é", NFC); got != "é" {
+		t.Errorf("NFC of e and an acute accent: %q", got)
+	}
+}
+
 // EmbeddedTemporalSource serves what Temporal reads and nothing else, and the
 // bytes it serves are Embedded's: one copy, inflated once.
 func TestQJSEmbeddedTemporal(t *testing.T) {
