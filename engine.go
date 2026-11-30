@@ -19,6 +19,7 @@ package beastjs // import "github.com/liustack/beastjs"
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"time"
 	"unsafe"
 
@@ -258,14 +259,22 @@ func (m *VM) tmpString(s string, nul bool) (p, sp uintptr, heap bool) {
 	return p, sp, heap
 }
 
+// vmSeed is where Math.random of a new VM starts: random for each VM, never
+// 0. It was the clock in microseconds, and VMs made in one tick of a clock
+// shared their sequence: on the windows runners two readings 3 to 8 ms apart
+// are often the same.
+func vmSeed() uint64 {
+	for {
+		if s := rand.Uint64(); s != 0 {
+			return s
+		}
+	}
+}
+
 // newEngineVM makes the runtime and the context of a new VM, and gives it
 // its id: the id of its host, which the engine passes to the callbacks.
 func newEngineVM() (*VM, error) {
-	seed := uint64(time.Now().UnixMicro())
-	if seed == 0 {
-		seed = 1
-	}
-	cv, err := cengine.New(cengine.Options{Seed: seed})
+	cv, err := cengine.New(cengine.Options{Seed: vmSeed()})
 	if err != nil {
 		return nil, err
 	}
