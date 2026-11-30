@@ -2,6 +2,19 @@
 
 What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.com/liustack/tifajs` at v0.32.0, `github.com/liustack/slowjs` from v0.28.0 to v0.29.11 and from v0.31.0 to v0.31.12, `github.com/liustack/quickjs` up to v0.27.3 and from v0.30.0 to v0.30.7) that programs using it can see. Each release is tagged on `main`: a patch version, or the next minor version when it removes or changes a public API. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [Fork changes](docs/internals/changes/README.md) has the details of each change, and [Performance](docs/internals/performance.md) how each speedup was measured. Times are for a server render of a page of tifa's example shop, on linux/amd64 (AMD EPYC) unless an entry says otherwise. Entries before v0.32.0 say the name the module had then: `github.com/liustack/slowjs` or `github.com/liustack/quickjs`.
 
+## [Unreleased]
+
+### Changed
+
+- `url.Register` defines `URL` and `URLSearchParams` without making them: the classes are made the first time a script touches either, and a VM that never does saves about 0.7 ms. A first touch that runs out of memory or stack, or that a timeout or `Interrupt` ends, fails as any call does, and the next one makes them.
+- `url.Register`, `intl.Register` and `temporal.Register` load their scripts from bytecode compiled and checked once per process, so `intl.Register` costs 137 µs and `temporal.Register` 101 µs, from 312 µs and 208 µs, and the first use of `Intl` half of what it did.
+- A program that imports package `url` and not `intl` or `temporal` links only the normalization tables of the Intl data, 8.5 MB where it was 15.8 MB on linux/amd64.
+
+### Fixed
+
+- `intl.Register` and `temporal.Register` take the built-ins they use from the global object, so a page whose `let` or `class` took one of their names before, such as `String`, no longer makes them fail.
+- A VM that loads the same `SharedBytecode` more than once holds it once, where each load added a hold, and a bit of Go memory, until the VM closed.
+
 ## [v0.33.9] - 2026-12-01
 
 ### Added
