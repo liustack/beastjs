@@ -147,7 +147,10 @@ func TestRegExpCacheStops(t *testing.T) {
 			{"late interrupt", func(m *VM) func() { return interruptAfter(m, 100*time.Millisecond) }},
 		} {
 			t.Run(c.name, func(t *testing.T) {
-				m := newTestVM(t)
+				// One compile of the pattern of 13.2M characters takes more
+				// than the default limit of 128 MiB: on a fast machine a
+				// late request found the script out of memory.
+				m := newUnlimitedVM(t)
 				if _, err := m.Eval(`var p = '(a|b|c)+d'.repeat(200), q = []; for (let i = 0; i < 32; i++) { let s = 'x'.repeat(1 << 15); for (let j = 0; j < 5; j++) s += i >> j & 1 ? 'b\u00f9' : 'a\u0200'; q.push(s) } q = q.join('|'); 0`, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
