@@ -90,6 +90,9 @@ jobs:
       GOARCH: ${{ matrix.goarch }}
     steps:
       - uses: actions/checkout@v7
+      # Temporary files and Go caches off C: (see the action).
+      - uses: ./.github/actions/windows-disk
+        if: runner.os == 'Windows'
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod

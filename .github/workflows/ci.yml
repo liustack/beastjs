@@ -76,6 +76,9 @@ jobs:
         if: runner.os == 'Windows'
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
+      # Temporary files and Go caches off C: (see the action).
+      - uses: ./.github/actions/windows-disk
+        if: runner.os == 'Windows'
       - name: Show the machine
         run: (lscpu | grep "Model name") || sysctl -n machdep.cpu.brand_string || echo "$PROCESSOR_IDENTIFIER"
       - uses: actions/setup-go@v7
