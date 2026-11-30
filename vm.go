@@ -71,7 +71,9 @@ type vmState struct {
 	onClose []func()
 }
 
-// NewVM returns a new VM.
+// NewVM returns a new VM. It may take [DefaultMemoryLimit] of memory, and a
+// call into it may run for [DefaultEvalTimeout]: [VM.SetMemoryLimit] and
+// [VM.SetEvalTimeout] change either, or take it off.
 func NewVM() (*VM, error) {
 	m, err := newEngineVM()
 	if err != nil {
@@ -81,6 +83,8 @@ func NewVM() (*VM, error) {
 		m.Close()
 		return nil, err
 	}
+	m.SetMemoryLimit(DefaultMemoryLimit)
+	m.timeout = DefaultEvalTimeout
 	m.keep.Max = keepMax
 	m.keep.Allow = m.mayKeep
 	m.keep.Hold = m.h.Hold
@@ -142,7 +146,7 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 // monotonic clock, so setting the system clock changes nothing. d of 0 or
 // less is no timeout, and so is one longer than the clock can count, about
 // 292 years. A call that runs out of time ends with an *Error whose
-// Interrupted is set.
+// Interrupted is set. A new VM has [DefaultEvalTimeout].
 //
 // The timeout holds for every method that runs javascript: the Eval methods,
 // Compile, the Call methods, ExecutePendingJobs, Value.Then, the property
@@ -162,7 +166,8 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 // SetMemoryLimit sets the most memory m may take, in bytes, as
 // [VM.MemorySize] counts it. A limit below 128 KiB is taken as 128 KiB, 0
 // too: it is not "no limit". ^uintptr(0) is no limit. A call that would pass
-// the limit ends with an *Error whose OutOfMemory is set.
+// the limit ends with an *Error whose OutOfMemory is set. A new VM has
+// [DefaultMemoryLimit].
 //
 // A limit that is too small is not kept to, as m needs memory to make the
 // error itself. How small that is is not promised.

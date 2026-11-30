@@ -16,13 +16,15 @@ import (
 	"github.com/liustack/beastjs"
 )
 
-// newVM returns a VM with URL and URLSearchParams.
+// newVM returns a VM with URL and URLSearchParams. It has no memory limit,
+// as the tests of long inputs need, and a test of a limit sets its own.
 func newVM(t testing.TB) *beastjs.VM {
 	t.Helper()
 	vm, err := beastjs.NewVM()
 	if err != nil {
 		t.Fatal(err)
 	}
+	vm.SetMemoryLimit(^uintptr(0))
 	t.Cleanup(func() { vm.Close() })
 	if err := Register(vm); err != nil {
 		t.Fatal(err)

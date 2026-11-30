@@ -410,6 +410,12 @@ func v8Library(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// No limits, as compare/engines sets none: the suite runs longer than the
+	// default eval timeout.
+	vm.SetMemoryLimit(^uintptr(0))
+	if err := vm.SetEvalTimeout(0); err != nil {
+		t.Fatal(err)
+	}
 	defer vm.Close()
 	for _, f := range []string{"base.js", "richards.js", "deltablue.js", "crypto.js", "raytrace.js", "earley-boyer.js", "regexp.js", "splay.js", "navier-stokes.js"} {
 		src, err := os.ReadFile(filepath.Join(v8Dir, f))

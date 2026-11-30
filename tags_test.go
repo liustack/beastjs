@@ -189,7 +189,7 @@ func TestTagsStop(t *testing.T) {
 		{"end tag", `var s = 'a'.repeat(1 << 25), o = { toString() { return s } }`, `for (;;) et(o)`, stopPolls},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := newTestVM(t)
+			m := newUnlimitedVM(t)
 			if err := m.RegisterStartTag("st"); err != nil {
 				t.Fatal(err)
 			}

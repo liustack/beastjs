@@ -4,6 +4,10 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Changed
+
+- A new VM has a memory limit of 128 MiB and an eval timeout of 10 seconds (`DefaultMemoryLimit`, `DefaultEvalTimeout`), so a program that sets neither still stops a script that allocates or loops without end. `SetMemoryLimit(^uintptr(0))` and `SetEvalTimeout(0)` take them off.
+
 ## [v0.33.7] - 2026-11-30
 
 ### Fixed

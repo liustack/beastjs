@@ -42,6 +42,7 @@ package beastjs // import "github.com/liustack/beastjs"
 import (
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 // Both kinds of JSON a Go program reads from javascript go through
@@ -118,6 +119,15 @@ const (
 // evalTypeMask is the bits of the flags that say what kind of code an eval
 // runs.
 const evalTypeMask = 3
+
+// DefaultMemoryLimit is the memory limit of a new VM, in bytes, and
+// DefaultEvalTimeout its eval timeout (see [VM.SetMemoryLimit] and
+// [VM.SetEvalTimeout]): a script that allocates or runs without end stops
+// there, whatever it catches.
+const (
+	DefaultMemoryLimit = 128 << 20
+	DefaultEvalTimeout = 10 * time.Second
+)
 
 // DefaultShapeCache is how many shapes a new VM keeps (see
 // [VM.SetShapeCache]).

@@ -21,13 +21,17 @@ func TestMain(m *testing.M) {
 }
 
 // newVM is a VM with Intl, closed when the test ends. Without opts its
-// default time zone is UTC.
+// default time zone is UTC. It has no memory limit and no eval timeout, as
+// the tests of long inputs need on a slow or busy machine, and a test of a
+// limit sets its own.
 func newVM(tb testing.TB, opts ...Option) *beastjs.VM {
 	tb.Helper()
 	vm, err := beastjs.NewVM()
 	if err != nil {
 		tb.Fatal(err)
 	}
+	vm.SetMemoryLimit(^uintptr(0))
+	vm.SetEvalTimeout(0)
 
 	tb.Cleanup(func() { vm.Close() })
 	if len(opts) == 0 {

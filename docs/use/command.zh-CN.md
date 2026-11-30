@@ -6,7 +6,7 @@ read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包
   - 想知道 beastjs 为什么没有定时器、模块、REPL 或 Node API
-translatedFrom: db77c8412c5c
+translatedFrom: 5a882a992932
 ---
 
 # beastjs 命令
@@ -96,7 +96,7 @@ Go 自身崩溃也以 2 结束，并打印 `panic:` 或 `fatal error:` 和各个
 
 ## 上限
 
-超时或内存上限一到，不管脚本做什么，运行都会结束：之后不会再运行任何 `catch`、`finally` 或 promise 处理函数，和 Go API 的每次调用一样（[uncatchable.md](../internals/changes/uncatchable.md)）。
+超时或内存上限一到，不管脚本做什么，运行都会结束：之后不会再运行任何 `catch`、`finally` 或 promise 处理函数，和 Go API 的每次调用一样（[uncatchable.md](../internals/changes/uncatchable.md)）。这两个上限由命令自己设，不用 Go API 新建 VM 时的每次调用 10 秒和 128 MiB，那组默认值适合服务端渲染，不适合人手动跑的脚本。
 
 - **超时**管的是整次运行，脚本加上它的任务，而不是分别计算。默认一分钟，是给运行脚本并等着它的人用的：卡住的脚本会在人还在等的时候结束，并给出一条写明这个选项的消息。tifa 的页面几毫秒就渲染完，tifa 在 3 秒后结束一次渲染，所以一分钟足够跑比页面重得多的脚本。要跑更久，设 `--timeout 0` 或更长的时间。
 - **内存上限**算的是 VM 占用的内存：它的对象、字符串和引擎自己的结构。默认 1 GiB，在机器耗尽内存、开始用交换区之前，让无休止分配内存的脚本以一个错误停下。tifa 给每个 VM 128 MiB，所以 1 GiB 能容下的脚本，是页面最大允许大小的八倍。需要更多内存的运行，设 `--memory-limit 0` 或更大的值。低于 128 KiB 的上限按 128 KiB 算。

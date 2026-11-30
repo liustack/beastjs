@@ -117,7 +117,7 @@ const compileStopPolls = 16
 // script that frees what it made for longer than KillPolls polls
 // (wantKillWhileFreeing), so the end of the compile cleared the mark.
 func TestStoppedCompileFreeNotKilled(t *testing.T) {
-	m := newTestVM(t)
+	m := newUnlimitedVM(t)
 	if _, err := m.Eval(`var a = 0, f, g, s = '(function(){' + 'a=a+1;'.repeat(1400000) + '})'; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestStoppedCompileFreeNotKilled(t *testing.T) {
 // attributes of each after the code, and those polls do not count toward the
 // kill either. The module the first call made whole stays in the VM.
 func TestStoppedModuleFreeNotKilled(t *testing.T) {
-	m := newTestVM(t)
+	m := newUnlimitedVM(t)
 	src := importsModule(8000)
 	wantStopsNotKilled(t, m, src, src, EvalModule)
 	wantKillWhileFreeing(t, m, "after the stopped compiles of the module")
@@ -151,7 +151,7 @@ func TestStoppedModuleFreeNotKilled(t *testing.T) {
 // (js_freeing_start in engine/quickjs.c): the call ends interrupted after
 // at most compileStopPolls counted, and the VM goes on.
 func TestStoppedResolveFreeNotKilled(t *testing.T) {
-	m := newTestVM(t)
+	m := newUnlimitedVM(t)
 	h := m.h
 	for i := 0; i < 2000; i++ {
 		if _, err := m.EvalFile(fmt.Sprintf("m%d", i), "export var x;", EvalModule); err != nil {

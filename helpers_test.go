@@ -143,6 +143,15 @@ func wantTimeoutWorks(t *testing.T, m *VM) {
 	}
 }
 
+// newUnlimitedVM is newTestVM with no memory limit, for a test that makes
+// more than DefaultMemoryLimit lets a VM take.
+func newUnlimitedVM(t *testing.T) *VM {
+	t.Helper()
+	m := newTestVM(t)
+	m.SetMemoryLimit(^uintptr(0))
+	return m
+}
+
 // mustHost registers fn as a host function or fails the test.
 func mustHost(t *testing.T, m *VM, name string, fn HostFunc) {
 	t.Helper()

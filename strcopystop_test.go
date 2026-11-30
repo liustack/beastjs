@@ -58,6 +58,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				m.SetMemoryLimit(^uintptr(0))
 				if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
 					m.Close()
 					t.Fatal(err)
@@ -131,6 +132,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		m.SetMemoryLimit(^uintptr(0))
 		if _, err := m.Eval(exporter, EvalModule); err != nil {
 			m.Close()
 			t.Fatal(err)

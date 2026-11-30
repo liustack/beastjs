@@ -49,7 +49,7 @@ func TestNumberConversionStops(t *testing.T) {
 		{"eval of a legacy octal", n + `, s = flat('0', '7'.repeat(n))`, `(0, eval)(s)`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := newTestVM(t)
+			m := newUnlimitedVM(t)
 			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}

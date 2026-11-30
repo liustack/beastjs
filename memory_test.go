@@ -23,8 +23,8 @@ func TestMemoryUsage(t *testing.T) {
 	if got := uintptr(before.MallocSize); got != m.MemorySize() {
 		t.Errorf("MallocSize %d, MemorySize %d", got, m.MemorySize())
 	}
-	if before.MallocLimit != -1 {
-		t.Errorf("MallocLimit %d with no limit, want -1", before.MallocLimit)
+	if before.MallocLimit != DefaultMemoryLimit {
+		t.Errorf("MallocLimit %d of a new VM, want %d", before.MallocLimit, DefaultMemoryLimit)
 	}
 
 	if _, err := m.Eval(`globalThis.kept = []
@@ -58,6 +58,10 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 	m.SetMemoryLimit(64 << 20)
 	if got := m.MemoryUsage().MallocLimit; got != 64<<20 {
 		t.Errorf("MallocLimit %d, want %d", got, 64<<20)
+	}
+	m.SetMemoryLimit(^uintptr(0))
+	if got := m.MemoryUsage().MallocLimit; got != -1 {
+		t.Errorf("MallocLimit %d with no limit, want -1", got)
 	}
 }
 

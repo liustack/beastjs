@@ -109,6 +109,11 @@ func run(label, name, js string, n int, secs float64, gap time.Duration) error {
 		if err != nil {
 			return err
 		}
+		// Interrupt ends the script, not a limit of the VM.
+		m.SetMemoryLimit(^uintptr(0))
+		if err := m.SetEvalTimeout(0); err != nil {
+			return err
+		}
 		vms[i] = m
 		wg.Add(1)
 		go func() {

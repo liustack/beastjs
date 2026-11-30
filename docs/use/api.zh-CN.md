@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 3569f5235144
+translatedFrom: f5a2530b22a7
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -38,6 +38,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 内存和 GC
 
+- **`DefaultMemoryLimit` 和 `DefaultEvalTimeout`**（Unreleased）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`SetMemoryLimit` 和 `SetEvalTimeout` 可以改这两个值，`SetMemoryLimit(^uintptr(0))` 和 `SetEvalTimeout(0)` 去掉它们。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
 - **`VM.RunGC()`、`VM.MemorySize()` 和 `VM.GCThreshold()`**（v0.26.17）：马上跑一次 GC，读取 VM 占用的内存和它下一次 GC 的阈值，这样程序可以在两次调用 JavaScript 之间回收内存，并为下一次调用设好阈值。[详情](../internals/changes/go-api.md#rungc-memorysize-and-gcthreshold)
 - **`VM.MemoryUsage()` 和 `VM.ReleaseMemory(keep)`**（v0.26.17）：按对象、字符串、函数和数组查看 VM 持有什么，并把它留着的空闲内存还给系统。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
 - **`VM.MemoryFree()`**（v0.31.4）：`MemorySize` 中没有被在用的块占着的那部分：一次回收清掉垃圾后，在存放留下对象的内存区（arena）里留下的空洞，以及 VM 留着复用的已释放块。`RunGC` 之后，`MemorySize() - MemoryFree()` 就是留下的对象占的内存，只要留下的还是同样的对象，它就不变，而 `MemorySize` 会随空洞上下波动，所以池可以用它判断一个 VM 是否在变大。`MemoryUsage` 里它叫 `FreeSize`，`MemoryUsage` 还统计跑过的函数的寄存器代码（`RegisterCodeCount`、`RegisterCodeSize`）。[vm.go](../../vm.go)

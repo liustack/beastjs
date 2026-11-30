@@ -111,6 +111,7 @@ func shadowRun(t *testing.T, r recursion, limit uintptr) (reached int, used uint
 		t.Fatal(err)
 	}
 	defer m.Close()
+	m.SetMemoryLimit(^uintptr(0))
 	m.SetMaxStackSize(limit)
 	js := `var reached = 0; ` + r.js + `;
 		var caught = ''; try { ` + r.start + ` } catch (e) { caught = e.constructor.name + ': ' + e.message }

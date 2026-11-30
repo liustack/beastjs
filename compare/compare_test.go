@@ -76,6 +76,11 @@ func BenchmarkLIUSTACK(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
+			// No limits, as the other engines here have none.
+			vm.SetMemoryLimit(^uintptr(0))
+			if err := vm.SetEvalTimeout(0); err != nil {
+				b.Fatal(err)
+			}
 
 			defer vm.Close()
 

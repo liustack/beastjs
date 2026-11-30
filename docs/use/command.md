@@ -95,7 +95,7 @@ A crash of Go itself also ends with 2, and prints `panic:` or `fatal error:` and
 
 ## The limits
 
-A timeout or the memory limit ends the run whatever the script does: no `catch`, `finally` or promise handler runs after it, as with every call of the Go API ([uncatchable.md](../internals/changes/uncatchable.md)).
+A timeout or the memory limit ends the run whatever the script does: no `catch`, `finally` or promise handler runs after it, as with every call of the Go API ([uncatchable.md](../internals/changes/uncatchable.md)). The command sets both itself, in place of the 10 seconds a call and 128 MiB a VM of the Go API starts with, which suit a server render more than a script a person runs.
 
 - **The timeout** covers the whole run, the script and its jobs, not each. Its default of one minute is for a person who runs a script and waits for it: a script that hangs ends while they still wait, with a message that names the flag. A tifa page renders in milliseconds and tifa ends a render after 3 seconds, so a minute leaves room for a script far heavier than a page. A longer run sets `--timeout 0` or a longer time.
 - **The memory limit** counts what the VM takes: its objects, strings and the engine's own structures. Its default of 1 GiB stops a script that allocates without end at an error, before the machine runs out of memory and swaps. tifa gives each VM 128 MiB, so 1 GiB leaves room for a script eight times larger than a page may be. A run that needs more sets `--memory-limit 0` or a larger size. A limit below 128 KiB counts as 128 KiB.
