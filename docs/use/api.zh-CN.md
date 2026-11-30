@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: f22db32f95a6
+translatedFrom: 9a687489595e
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -23,7 +23,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`Args.StringLen(i)`**（v0.30.3）：字符串参数的长度，按 JavaScript 的算法以 UTF-16 码元计，读的时候既不转换也不拼接字符串，所以 Builtin 可以在读任何内容之前，就拒绝对它来说太长的字符串。不管字符串多长，它花的时间都一样，也不分配内存。[详情](../internals/changes/go-api.md#argsstringlen-reads-the-length-of-a-string-in-place)
 - **`VM.NewArray(vals...)`**（v0.26.17）：用 Go 里的值创建一个数组，创建方式和数组字面量一样，所以页面放在 `Array.prototype` 上的 setter 永远不会运行。[详情](../internals/changes/go-api.md#newarray)
 - **`GetAsyncContext` 和 `SetAsyncContext`**（v0.28.5）：两个 Builtin，读取和设置 promise 任务随身带着的一个对象。`then` 或 `await` 运行时，带的是它注册时设置的那个对象，所以基于它们写的 `AsyncLocalStorage` 在 `await` 之后也能找到自己的 store，和 Node 一样。从不设置这个对象的 VM，运行 promise 和以前一样。[详情](../internals/changes/go-api.md#the-async-context-of-promise-jobs)
-- **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（未发布）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，VM 关闭时 `ctx` 被取消。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。等待由 `ctx` 限制。`Interrupt` 两者都能结束：JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
+- **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，VM 关闭时 `ctx` 被取消。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。等待由 `ctx` 限制。`Interrupt` 两者都能结束：JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
 
 ## 错误
 
@@ -54,7 +54,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 - **`VM.SetStrip(s)`** 和 `type Strip`（v0.26.17）：`StripSource` 编译函数时不带源码，所以它们的 `toString` 显示 `[native code]`，`StripDebug` 去掉行号和列号。[详情](../internals/changes/go-api.md#setstrip)
 - **`VM.EvalFile(name, javascript, flags)`**（v0.31.0）：把 `name` 当作脚本文件名的 `EvalValue`，所以它的栈帧和语法错误写的是 `repro.js:1:31`，而其他 eval 的都写 `<eval>`。名字会被整理成一行合法的 UTF-8，最多 1,024 字节，整理后会变的模块名会报错。[详情](../internals/changes/go-api.md#evalfile-gives-a-script-a-file-name)
-- **`//# sourceURL=NAME` 注释**（未发布）：从源码编译的代码，不管是 `Eval`、`EvalFile`、`eval`，还是 `new Function` 以及异步函数和生成器的构造函数编译的，都把 `NAME` 当作它在栈帧里的文件名，注释之后才发现的语法错误也用这个名字，和 V8 一样。所以 Vite 的 ModuleRunner 用 `new AsyncFunction` 跑的模块，栈里显示的是它的路径，不再是 `<input>`。在显示出来的名字上，注释比 `EvalFile` 给的名字优先，模块也一样，但只在显示上：`import.meta` 和 `import()` 解析相对路径用的仍是模块名或 `EvalFile` 给的名字，和 V8 一样。和 V8 一样，最后一条这样的注释算数，旧写法 `//@` 也能用，行号还是引擎编译的那份源码的行号：`new Function` 的函数体从第 3 行开始。`NAME` 的整理方式和 `EvalFile` 整理名字的一样。[quickjs.c](../../engine/quickjs.c)（`js_parse_source_url`）
+- **`//# sourceURL=NAME` 注释**（v0.33.9）：从源码编译的代码，不管是 `Eval`、`EvalFile`、`eval`，还是 `new Function` 以及异步函数和生成器的构造函数编译的，都把 `NAME` 当作它在栈帧里的文件名，注释之后才发现的语法错误也用这个名字，和 V8 一样。所以 Vite 的 ModuleRunner 用 `new AsyncFunction` 跑的模块，栈里显示的是它的路径，不再是 `<input>`。在显示出来的名字上，注释比 `EvalFile` 给的名字优先，模块也一样，但只在显示上：`import.meta` 和 `import()` 解析相对路径用的仍是模块名或 `EvalFile` 给的名字，和 V8 一样。和 V8 一样，最后一条这样的注释算数，旧写法 `//@` 也能用，行号还是引擎编译的那份源码的行号：`new Function` 的函数体从第 3 行开始。`NAME` 的整理方式和 `EvalFile` 整理名字的一样。[quickjs.c](../../engine/quickjs.c)（`js_parse_source_url`）
 - **`VM.SetClock(now)` 和 `VM.Now()`**（v0.28.2）：设置和读取 VM 的当前时间，Date、Intl 和 Temporal 都从这里读。传 nil 恢复成真实的时钟。[详情](../internals/changes/time-and-intl.md#one-wall-clock-per-vm)
 - **包 `temporal`**（v0.27.0）：`temporal.Register(vm)` 加上 `Temporal`，包括 V8 提供的每个类型和方法，由 go-intl 在 Go 里计算，内置 ICU 的 tz 2026e 时区，所以从不读主机的 zoneinfo。`Temporal.Now` 读 VM 的时钟，`temporal.Clock` 只对 `Temporal.Now` 替换这个时钟。它让二进制变大多少，见链接的文档。[详情](../internals/changes/temporal.md)
 - **包 `url`**（v0.30.3）：`url.Register(vm)` 加上 `URL` 和 `URLSearchParams`，完整实现标准，在 Go 里解析。core-js 发现原生的 URL 通过了它的检查，就什么也不装，所以带着 core-js 的打包文件不用改。它接受的字符串最多 65,536 个 UTF-16 码元，所以一次 Go 调用只要几毫秒：超过这个长度，输入就不算 URL，查询字符串里的名字或值会是 `RangeError`。URL 是 VM 里的对象，受 VM 的内存上限约束，eval 超时和 `Interrupt` 会在下一次调用或检查时结束脚本。和 Node 24（ada）不一样的地方，这里按标准来：它检查域名的 Bidi 规则，ASCII 的 `xn--` 标签保持原样，带 `#` 的输入遇到路径不透明（opaque path）的 base 时解析失败，没有 host 的 URL 在 `host` 设为空值时得到空的 host。[详情](../internals/changes/url.md#url-and-urlsearchparams-on-a-go-parser)
