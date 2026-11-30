@@ -326,7 +326,7 @@ The first run of `js-fuzz.sh` seeds the corpus with the scripts of `engine/test`
 The engine itself has no shared state, but the registries of Go functions, the lazy setup of error stacks and intl's shared locale data are shared by every VM of the process. Run these with `-race` after touching them:
 
 ```sh
-go test -race -run 'TestInterrupt|TestConcurrent|TestErrorStackConcurrent|TestVMHandOff|TestGoFunctionWaitsForGoroutine|TestCloseDuringOnClose|TestCompileAndClose' .  # TestConcurrent* and TestVMHandOff: the check of one VM on two goroutines
+go test -race -run 'TestInterrupt|TestConcurrent|TestErrorStackConcurrent|TestVMHandOff|TestGoFunctionWaitsForGoroutine|TestCloseDuringOnClose|TestCompileAndClose|TestAsync|TestAwait' .  # TestConcurrent* and TestVMHandOff: the check of one VM on two goroutines. TestAsync* and TestAwait*: async Go functions on goroutines of their own
 go test -race -run TestErrorStackFirstUseRace .       # on its own, so no other test made a stack first
 go test -race -run 'TestConcurrentVMs|TestRegistryConcurrent|TestRegistryGoIntlConcurrent' ./intl
 go test -race -run QJS ./internal/gointl               # the packs go-intl's loaders add to Embedded

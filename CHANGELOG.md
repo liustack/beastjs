@@ -4,6 +4,10 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Added
+
+- `VM.RegisterAsyncFunc` runs a blocking Go function on a goroutine of its own and gives JavaScript a promise, and `VM.Await` runs the jobs and settles those promises on the goroutine that uses the VM until a promise settles, with no event loop in the VM.
+
 ### Fixed
 
 - Each new VM starts `Math.random` at a random place. The seed was the clock in microseconds, so VMs made in one tick of a coarse clock, as on windows, gave the same sequence.

@@ -80,6 +80,13 @@ type vmState struct {
 	shared []*SharedBytecode
 	// readingRejections is set while UnhandledRejections reads.
 	readingRejections bool
+	// asyncCalls counts the calls of async Go functions in flight, from
+	// their start to Await applying their results, asyncBytes what they
+	// are charged toward the memory limit, and asyncHead links those that
+	// started and are not applied (async.go).
+	asyncCalls int
+	asyncBytes int64
+	asyncHead  *asyncCall
 
 	// registered are the names RegisterFunc and RegisterHostFunc took, as
 	// javascript sees them, with the handle of each function.
@@ -115,7 +122,7 @@ func NewVM() (*VM, error) {
 	m.jsSetLocaleArgs(localeArgsRefuse)
 	m.keep.Max = keepMax
 	m.keep.Allow = m.mayKeep
-	m.keep.Hold = m.h.Hold
+	m.keep.Hold = m.holdHost()
 	m.h.SetPressure(m.goPressure)
 	return m, nil
 }
@@ -309,6 +316,8 @@ func (m *VM) SetStrip(s Strip) {
 var errCloseInCall = errors.New("beastjs: Close while the VM runs a call")
 
 // Close frees m and all it holds, then runs the functions of [VM.OnClose].
+// It cancels the context of the calls of async Go functions in flight
+// ([VM.RegisterAsyncFunc]) and drops what they return.
 //
 // Close of a closed VM does nothing and returns nil, so a deferred Close
 // after an explicit one is fine. When the OS refuses to take some memory
@@ -358,6 +367,11 @@ func (m *VM) Close() (err error) {
 	m.closing = true
 	defer func() { m.closing = false }()
 	m.forgetFuncs()
+	if s := m.intr.async.Load(); s != nil {
+		// The calls in flight see their context canceled, and what they
+		// return is dropped.
+		s.close()
+	}
 
 	// closeEngine clears vmState: what the steps after it need is taken now.
 	id, onClose, shared := m.id, m.onClose, m.shared

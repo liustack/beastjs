@@ -130,9 +130,11 @@ type goFunc struct {
 	min, max int
 	// wantThis gives the first parameter the this of the call. host is set
 	// for RegisterHostFunc. refs is set when a result can hold a Value, so
-	// that a call takes the snapshot of its results.
-	wantThis, host, refs bool
-	nout                 int
+	// that a call takes the snapshot of its results. async is set for
+	// RegisterAsyncFunc: the first parameter is the context.Context of the
+	// call, not an argument, and in has the parameters after it.
+	wantThis, host, refs, async bool
+	nout                        int
 }
 
 // register makes the Go function f a global function of m named name, a
@@ -280,16 +282,50 @@ func nilable(t reflect.Type) bool {
 	return false
 }
 
+// argCount checks that a call of info passes n arguments, and else throws
+// the TypeError and is false with it.
+func (info *goFunc) argCount(m *VM, n int) (jsValue, bool) {
+	if n < info.min {
+		return m.throwType("not enough arguments in call to " + info.name), false
+	}
+	if info.max >= 0 && n > info.max {
+		return m.throwType("too many arguments in call to " + info.name), false
+	}
+	return undefined, true
+}
+
+// goArg converts x, argument i of a call of info counting this, to the type
+// of its parameter, which is not Value. It is false, with the TypeError
+// thrown, when it does not convert.
+func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, bool) {
+	t := info.paramType(i)
+	g, err := m.value(x, false)
+	if err != nil {
+		m.throwType(fmt.Sprintf("calling %s: argument conversion error: %v", info.name, err))
+		return reflect.Value{}, false
+	}
+	if g == nil {
+		if !nilable(t) {
+			m.throwType(fmt.Sprintf("calling %s: cannot assign null to %v", info.name, t))
+			return reflect.Value{}, false
+		}
+		return reflect.Zero(t), true
+	}
+	a := reflect.ValueOf(g)
+	if !a.Type().AssignableTo(t) {
+		m.throwType(fmt.Sprintf("calling %s: cannot assign %v to %v", info.name, a.Type(), t))
+		return reflect.Value{}, false
+	}
+	return a, true
+}
+
 // callGoFunc calls the Go function of info with the argc arguments at argv,
 // in the memory of the engine, and this, and returns its result or the
 // exception it threw.
 func (m *VM) callGoFunc(info *goFunc, this jsValue, argc int32, argv uintptr) jsValue {
 	n := int(argc)
-	if n < info.min {
-		return m.throwType("not enough arguments in call to " + info.name)
-	}
-	if info.max >= 0 && n > info.max {
-		return m.throwType("too many arguments in call to " + info.name)
+	if exc, ok := info.argCount(m, n); !ok {
+		return exc
 	}
 	k := n
 	if info.wantThis {
@@ -310,27 +346,15 @@ func (m *VM) callGoFunc(info *goFunc, this jsValue, argc int32, argv uintptr) js
 		} else {
 			x = valueAt(argv + uintptr(i)*sizeofJsValue)
 		}
-		t := info.paramType(i)
-		if t == rvt {
+		if info.paramType(i) == rvt {
 			d := dupValue(x)
 			held = append(held, d)
 			args[i] = reflect.ValueOf(Value{vm: m, v: d})
 			continue
 		}
-		g, err := m.value(x, false)
-		if err != nil {
-			return m.throwType(fmt.Sprintf("calling %s: argument conversion error: %v", info.name, err))
-		}
-		if g == nil {
-			if !nilable(t) {
-				return m.throwType(fmt.Sprintf("calling %s: cannot assign null to %v", info.name, t))
-			}
-			args[i] = reflect.Zero(t)
-			continue
-		}
-		a := reflect.ValueOf(g)
-		if !a.Type().AssignableTo(t) {
-			return m.throwType(fmt.Sprintf("calling %s: cannot assign %v to %v", info.name, a.Type(), t))
+		a, ok := m.goArg(info, i, x)
+		if !ok {
+			return exception
 		}
 		args[i] = a
 	}

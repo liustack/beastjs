@@ -210,6 +210,7 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | A new VM has a memory limit of 128 MiB and an eval timeout of 10 seconds (`DefaultMemoryLimit`, `DefaultEvalTimeout`) | v0.33.8 | `NewVM` in [vm.go](../../../vm.go) |
 | A second `url.Register`, `intl.Register` or `temporal.Register` on the same VM changes nothing and returns nil, where it was an error. One that asks for another time zone than the first one set, or for a clock, or that follows one that failed, is an error. What each keeps of a VM is in Go, where a script cannot change it, and not on the global object | v0.33.8 | `Register` in [intl/intl.go](../../../intl/intl.go), [url/url.go](../../../url/url.go) and [temporal/temporal.go](../../../temporal/temporal.go), `vmhook.Begin` in [vmhook.go](../../../vmhook.go) |
 | Each new VM seeds `Math.random` from `math/rand/v2`, where the seed was the clock in microseconds, which VMs made in one tick shared | Unreleased | `vmSeed` in [engine.go](../../../engine.go) |
+| `VM.RegisterAsyncFunc` and `VM.Await`: a Go function that runs on a goroutine of its own and gives javascript a promise, which Await settles on the goroutine that uses the VM. The eval timeout counts the time javascript runs inside Await, not the wait | Unreleased | [async.go](../../../async.go) |
 
 ## Limits that hold
 

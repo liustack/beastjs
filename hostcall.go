@@ -185,7 +185,11 @@ func (m *VM) callGo(saved uintptr, handle int32, this jsValue, argc int32, argv 
 	below := m.enterGo()
 	returned := false
 	defer func() { m.called(saved, below, info.name, &r, returned, recover()) }()
-	r = m.callGoFunc(info, this, argc, argv)
+	if info.async {
+		r = m.callAsync(info, argc, argv)
+	} else {
+		r = m.callGoFunc(info, this, argc, argv)
+	}
 	returned = true
 	return r
 }
