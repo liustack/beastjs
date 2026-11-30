@@ -15,7 +15,7 @@ TEXT ·resolve_labels(SB), $248-24
 	WORD $0xf9400aa9
 	WORD $0xa95baacb
 	WORD $0xa90ba3f5
-	WORD $0xb942d2c8
+	WORD $0xb942d6c8
 	WORD $0xf900269f
 	WORD $0xb900529f
 	WORD $0xb9004288
@@ -56,7 +56,7 @@ TEXT ·resolve_labels(SB), $248-24
 	WORD $0xf9406ff6
 	WORD $0xf9015ac0
 	WORD $0xb4003b00
-	WORD $0xb942d2c8
+	WORD $0xb942d6c8
 	WORD $0xf9407ff4
 	WORD $0xf9405ff5
 	WORD $0xb902c6df

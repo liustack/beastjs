@@ -4,6 +4,14 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Added
+
+- Code compiled from source, by `Eval`, `EvalFile`, `eval` or `new Function` and its async and generator forms, takes its file name in stack frames and syntax errors from a `//# sourceURL=NAME` comment, as in V8, so the modules Vite's ModuleRunner runs show their paths where they showed `<input>`. NAME is cleaned as `EvalFile` cleans a name and wins over it in what is shown, while `import.meta` and the base of `import()` keep the name of the module or of `EvalFile`.
+
+### Changed
+
+- Bytecode version 16, which keeps the name of a sourceURL comment: bytecode written by `Compile` of an earlier release no longer loads. Compile again.
+
 ### Fixed
 
 - Each new VM starts `Math.random` at a random place. The seed was the clock in microseconds, so VMs made in one tick of a coarse clock, as on windows, gave the same sequence.

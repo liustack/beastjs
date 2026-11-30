@@ -40,6 +40,8 @@ func TestParseStops(t *testing.T) {
 		{"block comment of wide characters", n + `, s = flat('/*', 'é'.repeat(n >> 1), '*/1')`, `(0, eval)(s)`},
 		{"line comment", n + `, s = flat('//', 'a'.repeat(n))`, `(0, eval)(s)`},
 		{"HTML comment", n + `, s = flat('-->', 'a'.repeat(n))`, `(0, eval)(s)`},
+		{"sourceURL name", n + `, s = flat('//# sourceURL=', 'a'.repeat(n))`, `(0, eval)(s)`},
+		{"spaces of a sourceURL comment", n + `, s = flat('//# sourceURL=', ' '.repeat(n >> 1), 'a', ' '.repeat(n >> 1))`, `(0, eval)(s)`},
 		{"identifier", n + `, s = 'a'.repeat(n)`, `(0, eval)(s)`},
 		{"identifier of wide characters", n + `, s = 'é'.repeat(n >> 1)`, `(0, eval)(s)`},
 		{"private name", n + `, s = flat('class A { #', 'a'.repeat(n), ' }')`, `(0, eval)(s)`},

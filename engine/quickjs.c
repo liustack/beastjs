@@ -1098,13 +1098,25 @@ typedef struct JSFunctionBytecode {
 #endif
     struct {
         /* debug info, move to separate structure to save memory? */
+        /* the name import.meta and import() go by (JS_GetScriptOrModuleName) */
         JSAtom filename;
         int source_len; 
         int pc2line_len;
+        /* the name of a sourceURL comment, which its stack frames show in
+           place of filename (js_debug_file_name), or JS_ATOM_NULL */
+        JSAtom source_url;
         uint8_t *pc2line_buf;
         char *source;
     } debug;
 } JSFunctionBytecode;
+
+/* the file name the stack frames of b show, of b with debug information:
+   that of its sourceURL comment, else the one its compile was given */
+static inline JSAtom js_debug_file_name(const JSFunctionBytecode *b)
+{
+    return b->debug.source_url != JS_ATOM_NULL ? b->debug.source_url :
+        b->debug.filename;
+}
 
 /* the keys of the object literal lit of b */
 static inline JSAtom *js_object_lit_atoms(const JSFunctionBytecode *b,
@@ -13130,7 +13142,7 @@ static BOOL js_backtrace_put_frame(JSContext *ctx, DynBuf *dbuf,
 
         if (b->has_debug) {
             line_num1 = find_line_num(ctx, b, f->pc, &col_num1);
-            str = JS_AtomToCString(ctx, b->debug.filename);
+            str = JS_AtomToCString(ctx, js_debug_file_name(b));
             if (!str)
                 return FALSE;
             dbuf_printf(dbuf, " (%s", str);
@@ -23425,7 +23437,7 @@ static JSValue js_function_proto_fileName(JSContext *ctx,
 {
     JSFunctionBytecode *b = JS_GetFunctionBytecode(this_val);
     if (b && b->has_debug) {
-        return JS_AtomToString(ctx, b->debug.filename);
+        return JS_AtomToString(ctx, js_debug_file_name(b));
     }
     return JS_UNDEFINED;
 }
@@ -27978,6 +27990,10 @@ typedef struct JSFunctionDef {
     BOOL strip_debug : 1; /* strip all debug info (implies strip_source = TRUE) */
     BOOL strip_source : 1; /* strip only source code */
     JSAtom filename;
+    /* the name of the sourceURL comment of the parse, JS_ATOM_NULL with
+       none: set in the function of the top level when the parse ends, and
+       given to each function as it is made (js_create_function) */
+    JSAtom source_url;
     uint32_t source_pos; /* pointer in the eval() source */
     GetLineColCache *get_line_col_cache; /* XXX: could remove to save memory */
     DynBuf pc2line;
@@ -28050,6 +28066,13 @@ typedef struct JSParseState {
        the in operator: the arrow function is in an expression parsed
        without it (js_parse_arrow_function) */
     BOOL arrow_no_in;
+    /* where the name of the last sourceURL comment the tokens went over
+       starts in the source, NULL when there is none or it took the name
+       back (js_parse_source_url): the name shown for the code and its
+       syntax errors in place of filename. A rewind of the tokens puts back
+       the one of its place (JSParsePos), so a comment read ahead names
+       nothing before it. */
+    const uint8_t *source_url;
 #ifdef JS_SCAN_CHECK
     /* the marks of js_scan_mark, NULL until the first one */
     uint8_t *scan_marks;
@@ -28302,6 +28325,27 @@ static __exception int get_line_col_cached(JSContext *ctx, GetLineColCache *s, i
     return s->line_num;
 }
 
+static char *js_parse_source_url_name(JSParseState *s);
+
+/* the place of the error thrown, line_num and col_num from 0, put in it,
+   and its file name: that of the last sourceURL comment the tokens went
+   over, as in V8, else the one the compile was given. When there is no
+   memory for the name, the error is running out of memory. */
+static void js_parse_backtrace(JSParseState *s, int line_num, int col_num)
+{
+    JSContext *ctx = s->ctx;
+    char *url = NULL;
+
+    if (s->source_url) {
+        url = js_parse_source_url_name(s);
+        if (!url)
+            return;
+    }
+    build_backtrace(ctx, ctx->rt->current_exception, url ? url : s->filename,
+                    line_num + 1, col_num + 1, 0);
+    js_free(ctx, url);
+}
+
 /* 'ptr' is the position of the error in the source */
 static int __attribute__((format(printf, 3, 0)))
 js_parse_error_v(JSParseState *s, const uint8_t *ptr, const char *fmt, va_list ap)
@@ -28317,8 +28361,7 @@ js_parse_error_v(JSParseState *s, const uint8_t *ptr, const char *fmt, va_list a
     if (line_num < 0)
         return -1;
     JS_ThrowError2(ctx, JS_SYNTAX_ERROR, fmt, ap, FALSE);
-    build_backtrace(ctx, ctx->rt->current_exception, s->filename,
-                    line_num + 1, col_num + 1, 0);
+    js_parse_backtrace(s, line_num, col_num);
     return -1;
 }
 
@@ -28987,6 +29030,223 @@ static JSAtom parse_ident(JSParseState *s, const uint8_t **pp,
     return atom;
 }
 
+/* the most bytes of a file name a sourceURL comment gives, as maxEvalName of
+   eval.go */
+#define JS_FILE_NAME_MAX 1024
+
+/* the character of valid UTF-8 at p, of at most end - p bytes, with its
+   length in *plen, or -1 and 1 for a byte that starts none (a surrogate, a
+   long form, past U+10FFFF, or cut by end), as utf8.DecodeRune of Go */
+static int utf8_decode_strict(const uint8_t *p, const uint8_t *end, int *plen)
+{
+    int c = p[0], n, i;
+    uint8_t lo = 0x80, hi = 0xbf;
+
+    if (c < 0x80) {
+        *plen = 1;
+        return c;
+    }
+    if (c < 0xc2 || c > 0xf4)
+        goto bad;
+    if (c < 0xe0) {
+        n = 2;
+        c &= 0x1f;
+    } else if (c < 0xf0) {
+        n = 3;
+        if (c == 0xe0)
+            lo = 0xa0;
+        else if (c == 0xed)
+            hi = 0x9f;
+        c &= 0x0f;
+    } else {
+        n = 4;
+        if (c == 0xf0)
+            lo = 0x90;
+        else if (c == 0xf4)
+            hi = 0x8f;
+        c &= 0x07;
+    }
+    if (end - p < n || p[1] < lo || p[1] > hi)
+        goto bad;
+    for(i = 1; i < n; i++) {
+        if (i > 1 && (p[i] < 0x80 || p[i] > 0xbf))
+            goto bad;
+        c = (c << 6) | (p[i] & 0x3f);
+    }
+    *plen = n;
+    return c;
+ bad:
+    *plen = 1;
+    return -1;
+}
+
+/* buf, of JS_FILE_NAME_MAX + 1 bytes, takes the name from p to end, cleaned
+   as cleanEvalName of eval.go cleans the name of EvalFile, so that a stack
+   keeps one line for each frame and a script cannot write lines of its own
+   into it: each control character (U+0000 to U+001F, U+007F, U+0080 to
+   U+009F), U+2028, U+2029 and byte that starts no valid character becomes
+   U+FFFD, and the name is cut before the first character that would take it
+   past JS_FILE_NAME_MAX bytes. It reads at most JS_FILE_NAME_MAX + 4 bytes of
+   the name, as each makes one byte of buf at least. */
+static void js_clean_file_name(char *buf, const uint8_t *p, const uint8_t *end)
+{
+    uint8_t tmp[UTF8_CHAR_LEN_MAX];
+    size_t n = 0;
+    int c, len, l;
+
+    while (p < end) {
+        c = utf8_decode_strict(p, end, &len);
+        if (c < 0x20 || c == 0x7f || (c >= 0x80 && c < 0xa0) ||
+            c == CP_LS || c == CP_PS)
+            c = 0xfffd;
+        l = unicode_to_utf8(tmp, c);
+        if (n + l > JS_FILE_NAME_MAX)
+            break;
+        memcpy(buf + n, tmp, l);
+        n += l;
+        p += len;
+    }
+    buf[n] = '\0';
+}
+
+/* the character at p, before the end of the source, and in *pp the byte
+   after it: -1 for a byte that starts no character, as the loops of a
+   comment take it, which is no space */
+static inline int js_comment_char(const uint8_t *p, const uint8_t **pp)
+{
+    int c;
+
+    if (*p < 0x80) {
+        *pp = p + 1;
+        return *p;
+    }
+    c = unicode_from_utf8(p, UTF8_CHAR_LEN_MAX, pp);
+    if (c < 0)
+        *pp = p + 1;
+    return c;
+}
+
+/* a WhiteSpace of ECMAScript, which a LineTerminator is not */
+static inline BOOL js_is_white_space(int c)
+{
+    return lre_is_space(c) && c != '\n' && c != '\r' && c != CP_LS &&
+        c != CP_PS;
+}
+
+/* A comment "//# sourceURL=NAME" or "//@ sourceURL=NAME" gives the code it
+   is in the name NAME in its stack frames and syntax errors, as V8 does
+   (Scanner::TryToParseMagicComment, Parser::SetDebugMagicCommentFields)
+   and JSC much the same: one WhiteSpace after the "#" or "@", "sourceURL=",
+   WhiteSpace, NAME up to the next WhiteSpace or LineTerminator, then nothing
+   but WhiteSpace up to the end of the line. Such a comment with no NAME, or
+   with more after it, takes back the name of the one before, and the last
+   comment the tokens went over counts, so a syntax error before it keeps
+   the name before. "sourceURL" with no "=" changes nothing. Only the tokens
+   of the parse see a comment: one inside a string, a template or a regexp,
+   a block comment, an HTML-like comment of Annex B and a line comment of
+   another form give no name. The lines and columns of the code stay those
+   of the source, and so does the name import.meta and import() go by
+   (js_create_function). p is at the "#" or "@" and the result past what
+   was read, inside the line, whose rest the loop of the line comment
+   skips: the line is read once. A name of millions of characters, or as
+   many spaces around it, reads the interrupt flag as that loop does, and
+   next_token1 reads it for the bytes before them. s->source_url is left at
+   the start of NAME, or NULL. NULL when stopped. */
+static no_inline const uint8_t *js_parse_source_url(JSParseState *s,
+                                                    const uint8_t *p)
+{
+    static const char key[] = "sourceURL=";
+    const uint8_t *buf_end = s->buf_end, *p1, *start;
+    BOOL named;
+    int c, i;
+
+    p++;
+    if (p >= buf_end || !js_is_white_space(js_comment_char(p, &p1)))
+        return p;
+    p = p1;
+    /* the 0 byte at the end of the source differs from every byte of the
+       key, so the compare stops there */
+    for(i = 0; i < (int)sizeof(key) - 1; i++) {
+        if (p[i] != (uint8_t)key[i])
+            return p;
+    }
+    p += sizeof(key) - 1;
+    /* the WhiteSpace before the name */
+    while (p < buf_end) {
+        c = js_comment_char(p, &p1);
+        if (!js_is_white_space(c))
+            break;
+        if (js_poll_cross(p, p1) && js_poll_interrupts(s->ctx))
+            return NULL;
+        p = p1;
+    }
+    /* the name: a byte that starts no character is part of it */
+    start = p;
+    while (p < buf_end) {
+        c = js_comment_char(p, &p1);
+        if (lre_is_space(c))
+            break;
+        if (js_poll_cross(p, p1) && js_poll_interrupts(s->ctx))
+            return NULL;
+        p = p1;
+    }
+    named = (p != start);
+    /* nothing but WhiteSpace up to the end of the line */
+    while (p < buf_end) {
+        c = js_comment_char(p, &p1);
+        if (!js_is_white_space(c)) {
+            if (c != '\n' && c != '\r' && c != CP_LS && c != CP_PS) {
+                /* more after the name: no name */
+                named = FALSE;
+            }
+            break;
+        }
+        if (js_poll_cross(p, p1) && js_poll_interrupts(s->ctx))
+            return NULL;
+        p = p1;
+    }
+    s->source_url = named ? start : NULL;
+    return p;
+}
+
+/* the name of the last sourceURL comment the tokens went over, cleaned
+   (js_clean_file_name), in a buffer of the heap. Only its first
+   JS_FILE_NAME_MAX + 4 bytes can count, so they are all that is read
+   again. NULL when there is no memory. */
+static char *js_parse_source_url_name(JSParseState *s)
+{
+    const uint8_t *p = s->source_url, *end, *p1;
+    char *buf;
+
+    end = (size_t)(s->buf_end - p) > JS_FILE_NAME_MAX + 4 ?
+        p + JS_FILE_NAME_MAX + 4 : s->buf_end;
+    /* the end js_parse_source_url found, when it is before end */
+    for(p1 = p; p < end; p = p1) {
+        if (lre_is_space(js_comment_char(p, &p1)))
+            break;
+    }
+    buf = js_malloc(s->ctx, JS_FILE_NAME_MAX + 1);
+    if (!buf)
+        return NULL;
+    js_clean_file_name(buf, s->source_url, p);
+    return buf;
+}
+
+/* the name of the code a parse made, shown in its stack frames: that of the
+   last sourceURL comment, JS_ATOM_NULL with an exception when there is no
+   memory for it */
+static JSAtom js_parse_source_url_atom(JSParseState *s)
+{
+    char *buf;
+    JSAtom name;
+
+    buf = js_parse_source_url_name(s);
+    if (!buf)
+        return JS_ATOM_NULL;
+    name = JS_NewAtom(s->ctx, buf);
+    js_free(s->ctx, buf);
+    return name;
+}
 
 static no_inline __exception int next_token1(JSParseState *s)
 {
@@ -29079,10 +29339,22 @@ static no_inline __exception int next_token1(JSParseState *s)
                 if (js_poll_cross(p0, p) && js_poll_interrupts(s->ctx))
                     goto fail;
             }
+            /* the bytes of the comment the loop read no flag for, the two
+               that open and the two that close each of a run of short ones:
+               a reading where the comment crosses a multiple of
+               JS_ROPE_STEP, as the spaces between two tokens have (the step
+               is from s->token.ptr, the start of the comment) */
+            if (js_poll_cross(s->token.ptr, p) && js_poll_interrupts(s->ctx))
+                goto fail;
             goto redo;
         } else if (p[1] == '/') {
             /* line comment */
             p += 2;
+            if (unlikely(*p == '#' || *p == '@')) {
+                p = js_parse_source_url(s, p);
+                if (!p)
+                    goto fail;
+            }
         skip_line_comment:
             for(;;) {
                 const uint8_t *p0 = p;
@@ -29104,6 +29376,10 @@ static no_inline __exception int next_token1(JSParseState *s)
                 if (js_poll_cross(p0, p) && js_poll_interrupts(s->ctx))
                     goto fail;
             }
+            /* as for a block comment: the two bytes that open it and what
+               js_parse_source_url read */
+            if (js_poll_cross(s->token.ptr, p) && js_poll_interrupts(s->ctx))
+                goto fail;
             goto redo;
         } else if (p[1] == '=') {
             p += 2;
@@ -31964,12 +32240,15 @@ static int __exception js_parse_property_name(JSParseState *s,
 typedef struct JSParsePos {
     BOOL got_lf;
     const uint8_t *ptr;
+    /* the sourceURL comment the tokens had gone over there */
+    const uint8_t *source_url;
 } JSParsePos;
 
 static int js_parse_get_pos(JSParseState *s, JSParsePos *sp)
 {
     sp->ptr = s->token.ptr;
     sp->got_lf = s->got_lf;
+    sp->source_url = s->source_url;
     return 0;
 }
 
@@ -31977,6 +32256,7 @@ static __exception int js_parse_seek_token(JSParseState *s, const JSParsePos *sp
 {
     s->buf_ptr = sp->ptr;
     s->got_lf = sp->got_lf;
+    s->source_url = sp->source_url;
     return next_token(s);
 }
 
@@ -35878,8 +36158,7 @@ static __exception int js_parse_postfix_expr1(JSParseState *s, int parse_flags)
                 line_num = get_line_col(s->ctx, &col_num, s->buf_start, s->token.ptr - s->buf_start);
                 if (line_num < 0)
                     return -1;
-                build_backtrace(s->ctx, s->ctx->rt->current_exception,
-                                s->filename, line_num + 1, col_num + 1, 0);
+                js_parse_backtrace(s, line_num, col_num);
                 return -1;
             }
             ret = emit_push_const(s, str, 0);
@@ -37169,6 +37448,7 @@ static int js_parse_stop_decide(JSParseState *s)
     JSFunctionDef *fd = s->cur_func;
     JSToken token = s->token;
     const uint8_t *buf_ptr = s->buf_ptr, *last_ptr = s->last_ptr;
+    const uint8_t *source_url = s->source_url;
     BOOL got_lf = s->got_lf, found = FALSE;
     JSValue exc;
     uint32_t i, last = pc->stop_count - 1;
@@ -37198,6 +37478,7 @@ static int js_parse_stop_decide(JSParseState *s)
     s->token = token;
     s->buf_ptr = buf_ptr;
     s->last_ptr = last_ptr;
+    s->source_url = source_url;
     s->got_lf = got_lf;
     s->cur_func = fd;
     return ret;
@@ -42028,6 +42309,7 @@ static void js_free_function_def1(JSContext *ctx, JSFunctionDef *fd)
         js_free(ctx, fd->scopes);
 
     JS_FreeAtom(ctx, fd->filename);
+    JS_FreeAtom(ctx, fd->source_url);
     dbuf_free(&fd->pc2line);
 
     js_free(ctx, fd->source);
@@ -42461,9 +42743,9 @@ static __maybe_unused void js_dump_function_bytecode(JSContext *ctx, JSFunctionB
     char atom_buf[ATOM_GET_STR_BUF_SIZE];
     const char *str;
 
-    if (b->has_debug && b->debug.filename != JS_ATOM_NULL) {
+    if (b->has_debug && js_debug_file_name(b) != JS_ATOM_NULL) {
         int line_num, col_num;
-        str = JS_AtomGetStr(ctx, atom_buf, sizeof(atom_buf), b->debug.filename);
+        str = JS_AtomGetStr(ctx, atom_buf, sizeof(atom_buf), js_debug_file_name(b));
         line_num = find_line_num(ctx, b, -1, &col_num);
         printf("%s:%d:%d: ", str, line_num, col_num);
     }
@@ -48932,6 +49214,9 @@ static JSValue js_create_function1(JSContext *ctx, JSFunctionDef *fd)
 
         fd1 = list_entry(el, JSFunctionDef, link);
         cpool_idx = fd1->parent_cpool_idx;
+        /* the name of the sourceURL comment of the parse, from the
+           function of the top level down */
+        fd1->source_url = JS_DupAtom(ctx, fd->source_url);
         func_obj = js_create_function(ctx, fd1);
         if (JS_IsException(func_obj))
             goto fail;
@@ -49078,6 +49363,7 @@ static JSValue js_create_function1(JSContext *ctx, JSFunctionDef *fd)
 
     if (fd->strip_debug) {
         JS_FreeAtom(ctx, fd->filename);
+        JS_FreeAtom(ctx, fd->source_url);
         dbuf_free(&fd->pc2line);    // probably useless
     } else {
         /* XXX: source and pc2line info should be packed at the end of the
@@ -49085,6 +49371,7 @@ static JSValue js_create_function1(JSContext *ctx, JSFunctionDef *fd)
          */
         b->has_debug = 1;
         b->debug.filename = fd->filename;
+        b->debug.source_url = fd->source_url;
 
         //DynBuf pc2line;
         //compute_pc2line_info(fd, &pc2line);
@@ -49240,6 +49527,7 @@ static void free_function_bytecode(JSRuntime *rt, JSFunctionBytecode *b)
         rt->rv_oom_b = NULL;
     if (b->has_debug) {
         JS_FreeAtomRT(rt, b->debug.filename);
+        JS_FreeAtomRT(rt, b->debug.source_url);
         if (!b->shared_debug) {
             js_free_rt(rt, b->debug.pc2line_buf);
             js_free_rt(rt, b->debug.source);
@@ -50302,6 +50590,13 @@ static JSValue js_eval_internal2(JSContext *ctx, JSValueConst this_obj,
     js_scan_check_free(s);
 #endif
     js_parse_free_paren_cache(s);
+    /* the name of the last sourceURL comment, which js_create_function
+       gives each function as the name its stack frames show */
+    if (!err && s->source_url) {
+        fd->source_url = js_parse_source_url_atom(s);
+        if (fd->source_url == JS_ATOM_NULL)
+            err = -1;
+    }
     if (err) {
     fail:
         free_token(s, &s->token);
@@ -50562,7 +50857,7 @@ typedef enum BCTagEnum {
     BC_TAG_OBJECT_REFERENCE,
 } BCTagEnum;
 
-#define BC_VERSION 15
+#define BC_VERSION 16
 
 typedef struct BCWriterState {
     JSContext *ctx;
@@ -50974,6 +51269,7 @@ static int JS_WriteFunctionTag(BCWriterState *s, JSValueConst obj)
 
     if (b->has_debug) {
         bc_put_atom(s, b->debug.filename);
+        bc_put_atom(s, b->debug.source_url);
         bc_put_leb128(s, b->debug.pc2line_len);
         dbuf_put(&s->dbuf, b->debug.pc2line_buf, b->debug.pc2line_len);
         if (b->debug.source) {
@@ -52152,6 +52448,8 @@ static JSValue JS_ReadFunctionTag(BCReaderState *s, BOOL cpool_entry)
 #ifdef DUMP_READ_OBJECT
         bc_read_trace(s, "filename: "); print_atom(s->ctx, b->debug.filename); printf("\n");
 #endif
+        if (bc_get_atom(s, &b->debug.source_url))
+            goto fail;
         if (bc_get_leb128_int(s, &b->debug.pc2line_len))
             goto fail;
         if (b->debug.pc2line_len) {
