@@ -1,0 +1,420 @@
+== bare new
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== bare described
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== bare typeof
+URL undefined
+URLSearchParams undefined
+Intl undefined
+Temporal undefined
+undefined undefined undefined
+== bare after typeof
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== bare used
+- - - 1234.5 -1 undefined
+== bare after use
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== url new
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== url described
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== url typeof
+URL function
+URLSearchParams function
+Intl undefined
+Temporal undefined
+function undefined undefined
+== url after typeof
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== url used
+http://x.test/a?b=1 - - 1234.5 -1 undefined
+== url after use
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl none
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== intl new
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Intl Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl accessor -C get "get" 0 set "set" 1
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== intl described
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Intl Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl accessor -C get "get" 0 set "set" 1
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== intl typeof
+URL undefined
+URLSearchParams undefined
+Intl object
+Temporal undefined
+undefined object undefined
+== intl after typeof
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Intl Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl data W-C object
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== intl used
+- 1.234,5 - 1,234.5 -1 undefined
+== intl after use
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Intl Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl data W-C object
+globalThis.Temporal none
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant none
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== temporal new
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Temporal Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal accessor -C get "get" 0 set "set" 1
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== temporal described
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Temporal Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal accessor -C get "get" 0 set "set" 1
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== temporal typeof
+URL undefined
+URLSearchParams undefined
+Intl undefined
+Temporal object
+undefined undefined object
+== temporal after typeof
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Temporal Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal data W-C object
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== temporal used
+- - 2026-12-01 1234.5 -1 function
+== temporal after use
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry Temporal Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL none
+globalThis.URLSearchParams none
+globalThis.Intl none
+globalThis.Temporal data W-C object
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== tifa new
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Intl Temporal __tifa_random_bytes__ __tifa_murmur2__ __tifa_escape __tifa_copy_props __tifa_start_tag __tifa_end_tag __tifa_async_context__ Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl accessor -C get "get" 0 set "set" 1
+globalThis.Temporal accessor -C get "get" 0 set "set" 1
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== tifa described
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Intl Temporal __tifa_random_bytes__ __tifa_murmur2__ __tifa_escape __tifa_copy_props __tifa_start_tag __tifa_end_tag __tifa_async_context__ Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl accessor -C get "get" 0 set "set" 1
+globalThis.Temporal accessor -C get "get" 0 set "set" 1
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== tifa typeof
+URL function
+URLSearchParams function
+Intl object
+Temporal object
+function object object
+== tifa after typeof
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Intl Temporal __tifa_random_bytes__ __tifa_murmur2__ __tifa_escape __tifa_copy_props __tifa_start_tag __tifa_end_tag __tifa_async_context__ Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl data W-C object
+globalThis.Temporal data W-C object
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
+== tifa used
+http://x.test/a?b=1 1.234,5 2026-12-01 1,234.5 -1 function
+== tifa after use
+globalThis keys Error EvalError RangeError ReferenceError SyntaxError TypeError URIError InternalError AggregateError Array Object Function Iterator parseInt parseFloat isNaN isFinite decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape Infinity NaN undefined eval Number Boolean String Math Reflect Symbol globalThis BigInt Date RegExp JSON Proxy Map Set WeakMap WeakSet ArrayBuffer SharedArrayBuffer Uint8ClampedArray Int8Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array BigInt64Array BigUint64Array Float16Array Float32Array Float64Array DataView Atomics Promise WeakRef FinalizationRegistry URL URLSearchParams Intl Temporal __tifa_random_bytes__ __tifa_murmur2__ __tifa_escape __tifa_copy_props __tifa_start_tag __tifa_end_tag __tifa_async_context__ Symbol(Symbol.toStringTag)
+Date.prototype keys valueOf toString toUTCString toGMTString toISOString toDateString toTimeString toLocaleString toLocaleDateString toLocaleTimeString getTimezoneOffset getTime getYear getFullYear getUTCFullYear getMonth getUTCMonth getDate getUTCDate getHours getUTCHours getMinutes getUTCMinutes getSeconds getUTCSeconds getMilliseconds getUTCMilliseconds getDay getUTCDay setTime setMilliseconds setUTCMilliseconds setSeconds setUTCSeconds setMinutes setUTCMinutes setHours setUTCHours setDate setUTCDate setMonth setUTCMonth setYear setFullYear setUTCFullYear toJSON constructor toTemporalInstant Symbol(Symbol.toPrimitive)
+Number.prototype keys toExponential toFixed toPrecision toString toLocaleString valueOf constructor
+BigInt.prototype keys toString toLocaleString valueOf constructor Symbol(Symbol.toStringTag)
+String.prototype keys length at charCodeAt charAt concat codePointAt isWellFormed toWellFormed indexOf lastIndexOf includes endsWith startsWith match matchAll search split substring substr slice repeat replace replaceAll padEnd padStart trim trimEnd trimRight trimStart trimLeft toString valueOf toLowerCase toUpperCase toLocaleLowerCase toLocaleUpperCase anchor big blink bold fixed fontcolor fontsize italics link small strike sub sup constructor normalize localeCompare Symbol(Symbol.iterator)
+globalThis.URL data W-C function "URL" 1
+globalThis.URLSearchParams data W-C function "URLSearchParams" 0
+globalThis.Intl data W-C object
+globalThis.Temporal data W-C object
+Date.prototype.toLocaleString data W-C function "toLocaleString" 0
+Date.prototype.toLocaleDateString data W-C function "toLocaleDateString" 0
+Date.prototype.toLocaleTimeString data W-C function "toLocaleTimeString" 0
+Date.prototype.toTemporalInstant data W-C function "toTemporalInstant" 0
+Number.prototype.toLocaleString data W-C function "toLocaleString" 0
+BigInt.prototype.toLocaleString data W-C function "toLocaleString" 0
+String.prototype.localeCompare data W-C function "localeCompare" 1
+String.prototype.toLocaleUpperCase data W-C function "toLocaleUpperCase" 0
+String.prototype.toLocaleLowerCase data W-C function "toLocaleLowerCase" 0
