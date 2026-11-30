@@ -14,27 +14,24 @@
 // URLSearchParams holds its list in a private field, as a flat array of names
 // and values.
 //
-// It evaluates to a function of the five Builtins (see bridge.go) that
-// installs both classes on the global object. Register calls it before any
-// code of the page runs, so what it takes here is what the page cannot
-// change: it uses only what it captured, object and array literals, null
-// prototype arrays for what it appends to, and index loops: not the iterators
-// of an array, spread, destructuring, template literals (QuickJS makes them
-// calls of String.prototype.concat) or a method a page can replace.
+// It evaluates to a function of the built-ins stub.js took and the five
+// Builtins (see bridge.go), which makes both classes and returns them, in
+// an array with no prototype. stub.js takes the built-ins before any code of
+// the page runs, so what it uses here is what the page cannot change: it
+// uses only what stub.js took, object and array literals, null prototype
+// arrays for what it appends to, and index loops: not the iterators of an
+// array, spread, destructuring of what a page reaches, template literals
+// (QuickJS makes them calls of String.prototype.concat) or a method a page
+// can replace.
 
-(function (rawParse, rawSet, rawFormDecode, rawFormEncode, rawCanParse) {
+(function (P, rawParse, rawSet, rawFormDecode, rawFormEncode, rawCanParse) {
 	'use strict';
 
-	const g = globalThis;
-	const {apply, ownKeys} = Reflect;
-	const {defineProperty, getOwnPropertyDescriptor, setPrototypeOf} = Object;
-	const {String, TypeError, RangeError, Symbol} = g;
+	const {apply, ownKeys, defineProperty, getOwnPropertyDescriptor, setPrototypeOf} = P;
+	const {String, TypeError, RangeError, Symbol} = P;
 	const {iterator, toStringTag} = Symbol;
-	const toWellFormed = String.prototype.toWellFormed;
-	const indexOf = String.prototype.indexOf, slice = String.prototype.slice;
+	const {toWellFormed, indexOf, slice, arrayPrototype, iteratorPrototype} = P;
 	const plusArgs = ['+'], percentArgs = ['%'], equalsArgs = ['='];
-	const arrayPrototype = Array.prototype;
-	const iteratorPrototype = Object.getPrototypeOf(Object.getPrototypeOf([][iterator]()));
 	const noArgs = [];
 
 	// The positions in the array that parse and set answer.
@@ -735,6 +732,5 @@
 	defineProperty(URLSearchParamsIterator.prototype, 'next', {__proto__: null, enumerable: true});
 	defineProperty(URLSearchParamsIterator.prototype, toStringTag, {__proto__: null, value: 'URLSearchParams Iterator', writable: false, enumerable: false, configurable: true});
 
-	defineProperty(g, 'URL', {__proto__: null, value: URL, writable: true, enumerable: false, configurable: true});
-	defineProperty(g, 'URLSearchParams', {__proto__: null, value: URLSearchParams, writable: true, enumerable: false, configurable: true});
+	return setPrototypeOf([URL, URLSearchParams], null);
 })

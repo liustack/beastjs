@@ -16,7 +16,9 @@ import (
 // globalThis.forge: url.js calls it with the arguments it would hand to set,
 // and set gets what it returns. No script of a page can do this (see
 // TestStateIsUnreachable). It is how the tests hand set parts that are not
-// those of a URL, as only a fault of url.js could.
+// those of a URL, as only a fault of url.js could. stub.js loads url.js
+// through a function of the test in place of the load Builtin, and puts
+// both classes in place at once.
 func newForgingVM(t *testing.T) *beastjs.VM {
 	t.Helper()
 	vm, err := beastjs.NewVM()
@@ -24,15 +26,20 @@ func newForgingVM(t *testing.T) *beastjs.VM {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { vm.Close() })
-	code, err := script.Bytecode()
+	code, err := stubScript.Bytecode()
 	if err != nil {
 		t.Fatal(err)
 	}
-	install, err := vm.EvalSharedBytecodeValue(code)
+	stubFn, err := vm.EvalSharedBytecodeValue(code)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer install.Free()
+	defer stubFn.Free()
+	shimFn, err := script.Load(vm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shimFn.Free()
 	wrap, err := vm.EvalValue(`(set) => {
 		globalThis.forge = (args) => args;
 		return function () { return set(...globalThis.forge([...arguments])); };
@@ -43,7 +50,8 @@ func newForgingVM(t *testing.T) *beastjs.VM {
 	defer wrap.Free()
 	states.Store(vm, &vmState{})
 	vm.OnClose(func() { states.Delete(vm) })
-	args := make([]any, 0, len(bridge))
+	args := make([]any, 0, 1+len(bridge))
+	args = append(args, shimFn)
 	for i, b := range bridge {
 		v, err := vm.NewBuiltinFunction(b)
 		if err != nil {
@@ -58,10 +66,43 @@ func newForgingVM(t *testing.T) *beastjs.VM {
 		}
 		args = append(args, v)
 	}
-	if _, err := install.Call(beastjs.UndefinedValue, args...); err != nil {
+	bind, err := vm.EvalValue(`(...l) => () => l`, beastjs.EvalGlobal)
+	if err != nil {
 		t.Fatal(err)
 	}
+	defer bind.Free()
+	load, err := bind.CallValue(beastjs.UndefinedValue, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer load.Free()
+	global := vm.GlobalObject()
+	defer global.Free()
+	fns, err := stubFn.CallValue(global, load)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fns.Free()
+	install, err := fns.GetPropertyValue(mustAtom(t, vm, "2"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer install.Free()
+	for i := range globals {
+		if _, err := install.Call(beastjs.UndefinedValue, i); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return vm
+}
+
+func mustAtom(t *testing.T, vm *beastjs.VM, s string) beastjs.Atom {
+	t.Helper()
+	a, err := vm.NewAtom(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
 }
 
 // TestForgedRecord checks that set refuses, with a TypeError, parts that are

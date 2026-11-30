@@ -6,6 +6,7 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"errors"
 	"unsafe"
 
 	"github.com/liustack/beastjs/internal/hostmem"
@@ -38,6 +39,35 @@ func init() {
 		m.registrations[pkg] = fresh
 		return nil
 	}
+	vmhook.DefineLazy = func(vm any, obj any, name string, make any) (bool, error) {
+		return vm.(*VM).defineLazy(obj.(Value), name, make.(Value))
+	}
+}
+
+// defineLazy is vmhook.DefineLazy.
+func (m *VM) defineLazy(obj Value, name string, make Value) (bool, error) {
+	defer m.unclaim(m.hold())
+	if err := m.usable(); err != nil {
+		return false, err
+	}
+	if obj.vm != m || make.vm != m {
+		return false, errors.New("beastjs: a value of another VM")
+	}
+	atom, err := m.jsNewAtom(name)
+	if err != nil {
+		return false, err
+	}
+	if atom == atomNull {
+		return false, m.errFromException()
+	}
+	defer m.jsFreeAtom(atom)
+	switch m.jsDefineLazyProperty(obj.v, atom, make.v, propWritable|propConfigurable) {
+	case 1:
+		return true, nil
+	case 0:
+		return false, nil
+	}
+	return false, m.errFromException()
 }
 
 // hookVM is the VM a function of vmhook was given, which has to be running a

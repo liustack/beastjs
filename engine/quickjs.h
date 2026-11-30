@@ -1075,6 +1075,24 @@ __js_must_check int JS_DefinePropertyValueStr(JSContext *ctx, JSValueConst this_
 int JS_DefinePropertyGetSet(JSContext *ctx, JSValueConst this_obj,
                             JSAtom prop, JSValue getter, JSValue setter,
                             int flags);
+/* defines prop on obj as a data property with the flags JS_PROP_C_W_E of
+   flags whose value is made at its first use, as the engine makes the
+   methods of its built-in objects: the first access of any kind, a read, a
+   write, a define, a descriptor, or the read or write of a variable that
+   names a property of the global object, calls func with no argument and
+   this undefined and puts what it returns in place, and the access goes on
+   as for a data property of that value. A script that only names it as a
+   variable, or declares it with var, does not make it, and a function
+   declared of its name replaces it unmade. Listing the keys of obj, asking
+   whether it has prop or whether it is frozen does not make it, and a
+   delete before removes it unmade. When func throws or is stopped, the
+   access fails and the property stays as it was, to be made at the next
+   one. An access of the property while func runs throws a ReferenceError.
+   Until it is made the property holds func. Return TRUE when it defined
+   prop, FALSE, defining nothing, when obj is not an ordinary extensible
+   object or already has prop, and -1 with no memory. */
+int JS_DefineLazyProperty(JSContext *ctx, JSValueConst obj, JSAtom prop,
+                          JSValueConst func, int flags);
 /* An ordinary object (class Object) has no opaque pointer: its block ends
    before it. JS_SetOpaque aborts on one, and the getters answer NULL. */
 void JS_SetOpaque(JSValue obj, void *opaque);

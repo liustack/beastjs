@@ -6,7 +6,7 @@
  */
 /*
  * Tests of the API the C tree changes, on real runtimes: JS_DumpMemoryUsage,
- * JS_NewClassID, the seed of Math.random, Atomics, abort, JS_SetOpaque of an ordinary object, and snprintf given a format it does not do.
+ * JS_NewClassID, the seed of Math.random, Atomics, abort, JS_SetOpaque of an ordinary object, snprintf given a format it does not do, and JS_DefineLazyProperty.
  * api-test.sh builds and runs it.
  */
 #include <stdio.h>
@@ -669,6 +669,197 @@ static void test_clock_vm(void)
     host_free_runtime(rt2);
 }
 
+/* the value of code, which must not throw, as a string, freed by the caller */
+static char *eval_string(JSContext *ctx, const char *code)
+{
+    JSValue v = JS_Eval(ctx, code, strlen(code), "<api-test>", JS_EVAL_TYPE_GLOBAL);
+    const char *s;
+    char *r;
+
+    if (JS_IsException(v)) {
+        js_std_dump_error(ctx);
+        exit(2);
+    }
+    s = JS_ToCString(ctx, v);
+    r = strdup(s ? s : "(null)");
+    JS_FreeCString(ctx, s);
+    JS_FreeValue(ctx, v);
+    return r;
+}
+
+#define CHECK_EVAL(ctx, code, want) do { \
+        char *got_ = eval_string(ctx, code); \
+        CHECK(!strcmp(got_, want), "%s: %s, want %s", code, got_, want); \
+        free(got_); \
+    } while (0)
+
+/* JS_DefineLazyProperty of name on obj, the function made by the source
+   func, and what it returned */
+static int define_lazy(JSContext *ctx, JSValueConst obj, const char *name,
+                       const char *func, int flags)
+{
+    JSValue f = JS_Eval(ctx, func, strlen(func), "<api-test>", JS_EVAL_TYPE_GLOBAL);
+    JSAtom atom = JS_NewAtom(ctx, name);
+    int ret;
+
+    if (JS_IsException(f)) {
+        js_std_dump_error(ctx);
+        exit(2);
+    }
+    ret = JS_DefineLazyProperty(ctx, obj, atom, f, flags);
+    JS_FreeAtom(ctx, atom);
+    JS_FreeValue(ctx, f);
+    return ret;
+}
+
+/* A property of JS_DefineLazyProperty is made by its function at the first
+   access of any kind, once, and is then a data property of what it gave;
+   one deleted first is never made; a script that only names it does not
+   make it; a function that throws leaves it to the next access; one that
+   deletes the property, or deletes and defines it, has its value
+   dropped; one that reads the property, or defines it unmade, throws. A
+   context freed with unmade properties leaks nothing (LeakSanitizer in asan
+   mode). */
+static void test_lazy(void)
+{
+    JSRuntime *rt = host_new_runtime();
+    JSContext *ctx = new_context(rt);
+    JSValue g = JS_GetGlobalObject(ctx), o;
+    const int wc = JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE;
+    char name[16];
+    int i;
+
+    eval_ok(ctx, "var made = {}; function count(k) { made[k] = (made[k] || 0) + 1; }");
+    /* one for each way of the first access */
+    static const char *const firsts[] = {
+        "typeof L0",
+        "globalThis.L1 === globalThis.L1",
+        "Object.getOwnPropertyDescriptor(globalThis, 'L2').value",
+        "L3 = 5",
+        "Object.defineProperty(globalThis, 'L4', {enumerable: true})",
+        "(function () { return function () { return L5; }; })()()",
+        "'L6' in globalThis",
+        "globalThis.hasOwnProperty('L7') && Object.keys(globalThis).length",
+    };
+    for (i = 0; i < 8; i++) {
+        char func[96];
+        snprintf(name, sizeof(name), "L%d", i);
+        snprintf(func, sizeof(func), "(function () { count('%s'); return {made: '%s'}; })", name, name);
+        CHECK(define_lazy(ctx, g, name, func, wc) == 1, "%s not defined", name);
+    }
+    CHECK_EVAL(ctx, "JSON.stringify(made)", "{}");
+    CHECK_EVAL(ctx, "Object.getOwnPropertyNames(globalThis).filter(k => /^L\\d$/.test(k)).join()", "L0,L1,L2,L3,L4,L5,L6,L7");
+    CHECK_EVAL(ctx, "JSON.stringify(made)", "{}");
+    for (i = 0; i < 8; i++)
+        eval_ok(ctx, firsts[i]);
+    /* in, hasOwnProperty and the keys make nothing */
+    CHECK_EVAL(ctx, "JSON.stringify(made)", "{\"L0\":1,\"L1\":1,\"L2\":1,\"L3\":1,\"L4\":1,\"L5\":1}");
+    CHECK_EVAL(ctx, "[L0.made, L1.made, L2.made, L3, L4.made, L5.made, L6.made].join() + ' ' + typeof L7", "L0,L1,L2,5,L4,L5,L6 object");
+    CHECK_EVAL(ctx, "['L0', 'L3', 'L4', 'L7'].map(k => { const d = Object.getOwnPropertyDescriptor(globalThis, k); return k + ('value' in d) + d.writable + d.enumerable + d.configurable; }).join()",
+               "L0truetruefalsetrue,L3truetruefalsetrue,L4truetruetruetrue,L7truetruefalsetrue");
+    CHECK_EVAL(ctx, "JSON.stringify(made)", "{\"L0\":1,\"L1\":1,\"L2\":1,\"L3\":1,\"L4\":1,\"L5\":1,\"L6\":1,\"L7\":1}");
+
+    /* deleted unmade, then a variable of the same name */
+    CHECK(define_lazy(ctx, g, "D", "(function () { count('D'); return 1; })", wc) == 1, "D not defined");
+    CHECK_EVAL(ctx, "delete globalThis.D", "true");
+    CHECK_EVAL(ctx, "typeof D + ' ' + ('D' in globalThis) + ' ' + made.D", "undefined false undefined");
+    /* a closure that took a global variable before: it reads what is made */
+    eval_ok(ctx, "var early = function () { return typeof U; };");
+    CHECK(define_lazy(ctx, g, "U", "(function () { count('U'); return 1; })", wc) == 1, "U not defined over a variable a closure took");
+    CHECK_EVAL(ctx, "early() + ' ' + U + ' ' + made.U", "number 1 1");
+    /* a script that names a property, in a function or in a declaration, does
+       not make it: the first read or write does, also the read of a function
+       linked before, which then reads the variable made */
+    CHECK(define_lazy(ctx, g, "K", "(function () { count('K'); return 'k'; })", wc) == 1, "K not defined");
+    CHECK_EVAL(ctx, "function kf() { return K; } typeof made.K", "undefined");
+    CHECK_EVAL(ctx, "globalThis.K + ' ' + kf() + ' ' + made.K", "k k 1");
+    CHECK_EVAL(ctx, "K = 2; kf() + ' ' + globalThis.K", "2 2");
+    CHECK(define_lazy(ctx, g, "K2", "(function () { count('K2'); return 'k2'; })", wc) == 1, "K2 not defined");
+    CHECK_EVAL(ctx, "function kf2() { return K2; } typeof made.K2", "undefined");
+    CHECK_EVAL(ctx, "kf2() + ' ' + globalThis.K2 + ' ' + made.K2", "k2 k2 1");
+    CHECK_EVAL(ctx, "globalThis.K2 = 3; kf2()", "3");
+    CHECK(define_lazy(ctx, g, "V", "(function () { count('V'); return 'v'; })", wc) == 1, "V not defined");
+    CHECK_EVAL(ctx, "var V; typeof made.V", "undefined");
+    CHECK_EVAL(ctx, "V + ' ' + made.V", "v 1");
+    /* a function declared over it replaces it unmade */
+    CHECK(define_lazy(ctx, g, "F", "(function () { count('F'); return 'f'; })", wc) == 1, "F not defined");
+    CHECK_EVAL(ctx, "function F() { return 'decl'; } F() + ' ' + made.F + ' ' + Object.getOwnPropertyDescriptor(globalThis, 'F').enumerable", "decl undefined true");
+    /* an existing property, a frozen object, an array, not a function */
+    CHECK(define_lazy(ctx, g, "L0", "(function () { return 1; })", wc) == 0, "L0 defined twice");
+    o = JS_Eval(ctx, "Object.freeze({})", 17, "<api-test>", JS_EVAL_TYPE_GLOBAL);
+    CHECK(define_lazy(ctx, o, "x", "(function () { return 1; })", wc) == 0, "defined on a frozen object");
+    JS_FreeValue(ctx, o);
+    o = JS_Eval(ctx, "[]", 2, "<api-test>", JS_EVAL_TYPE_GLOBAL);
+    CHECK(define_lazy(ctx, o, "x", "(function () { return 1; })", wc) == 0, "defined on an array");
+    JS_FreeValue(ctx, o);
+    CHECK(define_lazy(ctx, g, "N", "({})", wc) == 0, "defined with an object that is no function");
+
+    /* a function that throws, then works */
+    CHECK(define_lazy(ctx, g, "T", "(function () { count('T'); if (made.T < 3) throw new Error('not yet ' + made.T); return 'done'; })", wc) == 1, "T not defined");
+    CHECK_EVAL(ctx, "try { globalThis.T } catch (e) { e.message }", "not yet 1");
+    /* a script that names it runs, and its first read throws in it */
+    CHECK_EVAL(ctx, "try { T } catch (e) { e.message }", "not yet 2");
+    CHECK_EVAL(ctx, "T + ' ' + T + ' ' + made.T", "done done 3");
+    /* a function that deletes its own property, and one that defines it */
+    CHECK(define_lazy(ctx, g, "S", "(function () { count('S'); delete globalThis.S; return 'dropped'; })", wc) == 1, "S not defined");
+    CHECK_EVAL(ctx, "typeof globalThis.S + ' ' + ('S' in globalThis) + ' ' + made.S", "undefined false 1");
+    CHECK(define_lazy(ctx, g, "R", "(function () { count('R'); delete globalThis.R; Object.defineProperty(globalThis, 'R', {value: 'own', configurable: true}); return 'dropped'; })", wc) == 1, "R not defined");
+    CHECK_EVAL(ctx, "R + ' ' + R + ' ' + made.R", "own own 1");
+    /* a function that adds properties to the object first, which moves its
+       properties in memory */
+    CHECK(define_lazy(ctx, g, "M", "(function () { for (let i = 0; i < 300; i++) globalThis['m' + i] = i; return 'moved'; })", wc) == 1, "M not defined");
+    CHECK_EVAL(ctx, "M + ' ' + m299 + ' ' + Object.getOwnPropertyDescriptor(globalThis, 'M').writable", "moved 299 true");
+
+    /* on an ordinary object, made by a read through the prototype chain */
+    o = JS_Eval(ctx, "globalThis.box = {}", 19, "<api-test>", JS_EVAL_TYPE_GLOBAL);
+    CHECK(define_lazy(ctx, o, "p", "(function () { count('p'); return [1, 2]; })", JS_PROP_CONFIGURABLE) == 1, "box.p not defined");
+    JS_FreeValue(ctx, o);
+    CHECK_EVAL(ctx, "Object.create(box).p.length + ' ' + made.p + ' ' + Object.isFrozen(Object.freeze(box)) + ' ' + box.p.length", "2 1 true 2");
+
+    /* a function that reads or defines its own property throws, and
+       leaves it to the next access */
+    o = JS_Eval(ctx, "globalThis.box2 = {}", 20, "<api-test>", JS_EVAL_TYPE_GLOBAL);
+    CHECK(define_lazy(ctx, o, "q", "(function () { count('q'); return made.q === 1 ? box2.q : 7; })", wc) == 1, "box2.q not defined");
+    CHECK(define_lazy(ctx, o, "dq", "(function () { count('dq'); if (made.dq === 1) Object.defineProperty(box2, 'dq', {value: 'in'}); return 'out'; })", wc) == 1, "box2.dq not defined");
+    CHECK(define_lazy(ctx, g, "G", "(function () { count('G'); return made.G === 1 ? G : 'g'; })", wc) == 1, "G not defined");
+    JS_FreeValue(ctx, o);
+    CHECK_EVAL(ctx, "try { box2.q } catch (e) { e.name + ': ' + e.message }", "ReferenceError: q is not initialized");
+    CHECK_EVAL(ctx, "box2.q + ' ' + made.q", "7 2");
+    CHECK_EVAL(ctx, "try { box2.dq } catch (e) { e.name + ': ' + e.message }", "ReferenceError: dq is not initialized");
+    CHECK_EVAL(ctx, "box2.dq + ' ' + made.dq", "out 2");
+    CHECK_EVAL(ctx, "try { G } catch (e) { e.name + ': ' + e.message }", "ReferenceError: G is not initialized");
+    CHECK_EVAL(ctx, "G + ' ' + made.G", "g 2");
+
+    /* a function that takes the object with the property out of the
+       prototypes of the object read or written: the lookup goes on from that
+       object, and the one that had the property, which nothing else holds,
+       is freed (AddressSanitizer in asan mode) */
+    for (i = 0; i < 2; i++) {
+        const char *recv = i == 0 ? "rd" : "wr";
+        char func[160];
+        JSValue proto = JS_NewObject(ctx), r;
+        snprintf(func, sizeof(func), "(function () { count('%s'); Object.setPrototypeOf(%s, {x: 'new'}); return 'old'; })", recv, recv);
+        CHECK(define_lazy(ctx, proto, "x", func, wc) == 1, "%s.x not defined", recv);
+        r = JS_NewObjectProto(ctx, proto);
+        JS_FreeValue(ctx, proto);
+        JS_SetPropertyStr(ctx, g, recv, r);
+    }
+    CHECK_EVAL(ctx, "rd.x + ' ' + made.rd", "new 1");
+    CHECK_EVAL(ctx, "wr.x = 5; wr.x + ' ' + Object.getPrototypeOf(wr).x + ' ' + made.wr", "5 new 1");
+
+    /* unmade properties whose functions hold a cycle through the global
+       object, freed with the context */
+    for (i = 0; i < 4; i++) {
+        snprintf(name, sizeof(name), "C%d", i);
+        CHECK(define_lazy(ctx, g, name, "(function () { const self = globalThis; return function () { return self; }; })", wc) == 1, "%s not defined", name);
+    }
+    JS_RunGC(rt);
+    CHECK_EVAL(ctx, "typeof C3", "function");
+    JS_FreeValue(ctx, g);
+    JS_FreeContext(ctx);
+    host_free_runtime(rt);
+}
+
 int main(int argc, char **argv)
 {
     JSRuntime *rt;
@@ -685,6 +876,7 @@ int main(int argc, char **argv)
     test_class_ids();
     test_realloc_limit();
     test_dedicated();
+    test_lazy();
     rt = host_new_runtime();
     ctx = new_context(rt);
     test_atomics(ctx);

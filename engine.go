@@ -792,6 +792,20 @@ func (m *VM) jsDefinePropertyValueUint32(obj jsValue, i uint32, v jsValue, flags
 	return r
 }
 
+// jsDefineLazyProperty is JS_DefineLazyProperty: prop of obj, made by
+// calling f at its first use. 1 when it defined prop, 0 when it did not, -1
+// with an exception.
+func (m *VM) jsDefineLazyProperty(obj jsValue, prop uint32, f jsValue, flags int32) (r int32) {
+	if m.entered == 0 {
+		m.outer(func() { r = m.jsDefineLazyProperty(obj, prop, f, flags) })
+		return r
+	}
+	m.toEngine()
+	r = int32(cengine.JS_DefineLazyProperty(m.sp, m.ctx, obj.u, obj.tag, uintptr(prop), f.u, f.tag, uintptr(flags)))
+	m.inEngine--
+	return r
+}
+
 // jsNewAtom is JS_NewAtomLen of s. It returns atomNull and an error when
 // there is no memory to pass s.
 func (m *VM) jsNewAtom(s string) (r uint32, err error) {
