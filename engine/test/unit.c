@@ -5362,8 +5362,9 @@ static void test_long_utf8_decode(void)
 }
 
 /* Parsing a script or a JSON text of a million spaces, newlines, comment
-   characters or identifier characters reads the interrupt flag every 65536
-   bytes of them, and so does the look at the token after the current one
+   characters (the name and the spaces of a sourceURL comment too) or
+   identifier characters reads the interrupt flag every 65536 bytes of them,
+   and so does the look at the token after the current one
    (simple_next_token). Each call reads it at least 12 times, and stopped in
    the middle it throws "interrupted" and leaves the context good. The calls
    catch the SyntaxError or ReferenceError of the parse that is not stopped. */
@@ -5378,11 +5379,14 @@ static void test_parse_polls(void)
         "var as = flat('async', ' '.repeat(n), 'function f() {}'), ac = flat('async /*', 'a'.repeat(n), '*/ function f() {}')\n"
         "var st = flat('\"', 'a\\u00e9'.repeat(n >> 1), '\"'), tp = flat('`', 'a'.repeat(n), '`'), rx = flat('/', 'a'.repeat(n), '/')\n"
         "var pn = flat('class A { #', 'a'.repeat(n), ' }'), fs = flat('(function () { /*', 'a'.repeat(n), '*/ })')\n"
+        "var su = flat('//# sourceURL=', 'a'.repeat(n)), sw = flat('//# sourceURL=', '\\u00e9'.repeat(n))\n"
+        "var sb = flat('//# sourceURL=', ' '.repeat(n), 'a'), sa = flat('//# sourceURL=a', ' '.repeat(n), 'b')\n"
         "var se = flat('a'.repeat(n), ' +'), jw = flat('t', 'r'.repeat(n)), id4 = 'b'.repeat(n << 2); 0\n";
     static const char *const cases[] = {
         "run(ev, sp)", "run(ev, nl)", "run(ev, ws)", "run(ev, bc)", "run(ev, lc)", "run(ev, id)",
         "run(ev, as)", "run(ev, ac)", "run(ev, st)", "run(ev, tp)", "run(ev, rx)", "run(ev, pn)",
         "String(ev(fs))", "run(ev, se)", "run(JSON.parse, jw)",
+        "run(ev, su)", "run(ev, sw)", "run(ev, sb)", "run(ev, sa)",
     };
     JSRuntime *rt = host_new_runtime();
     JSContext *ctx = JS_NewContext(rt);
@@ -5408,6 +5412,44 @@ static void test_parse_polls(void)
         }
         host_poll_stop_after(0);
         CHECK(eval_is(ctx, "[1, 2, 3].map(x => x * 2).join()", "2,4,6"), "the context after %s", call);
+    }
+    /* the conversion of the source to UTF-8 reads the flag too, so the
+       scan of the name and the spaces of a sourceURL comment is seen
+       against a line comment of a few bytes less: it reads the flag as many
+       times, give or take one where the source lies in memory */
+    {
+        static const char *const urls[] = { "run(ev, su)", "run(ev, sb)", "run(ev, sa)" };
+        long lc = eval_reads(ctx, "run(ev, lc)"), r;
+
+        for(i = 0; i < countof(urls); i++) {
+            r = eval_reads(ctx, urls[i]);
+            CHECK(r + 1 >= lc, "%s: %ld readings of the flag, %ld for a line comment as long", urls[i], r, lc);
+        }
+    }
+    /* a run of short comments, which one call of next_token1 skips, reads
+       the flag as often as spaces as long, wherever the multiples of
+       JS_ROPE_STEP fall in its comments: at each of the 32 places of the
+       source in memory against them, for comments of 4, 16 and 32 bytes,
+       which meet each multiple at the same place of a comment */
+    {
+        static const char *const kinds[] = {
+            "'//# sourceURL=x\\n'", "'//@ sourceURL=a\\n'", "'//# sourceURL=x yyyyyyyyyyyyyyy\\n'",
+            "'//aaaaaaaaaaaaa\\n'", "'/*aaaaaaaaaaaa*/'", "'/**/'",
+        };
+        long sp = eval_reads(ctx, "run(ev, sp)"), r;
+        char call[256];
+        int off;
+
+        for(i = 0; i < countof(kinds); i++) {
+            for(off = 0; off < 32; off++) {
+                snprintf(call, sizeof(call), "var cs = flat(' '.repeat(%d), %s.repeat(n / %s.length), '1'); 0",
+                         off, kinds[i], kinds[i]);
+                CHECK(eval(ctx, call), "%s: the script threw", call);
+                r = eval_reads(ctx, "run(ev, cs)");
+                CHECK(r + 1 >= sp, "%s: %ld readings of the flag, %ld for spaces as long", call, r, sp);
+            }
+        }
+        CHECK(eval(ctx, "cs = undefined; 0"), "the script threw");
     }
     /* the buffer of an identifier of 4 MiB is copied in steps that read the
        flag each time it grows past a MiB: each of the first 96 readings,

@@ -6,7 +6,7 @@ read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包
   - 想知道 beastjs 为什么没有定时器、模块、REPL 或 Node API
-translatedFrom: 5a882a992932
+translatedFrom: cf280de6391c
 ---
 
 # beastjs 命令
@@ -72,7 +72,7 @@ VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样�
 
 每次调用都会立刻写出它的那一行，并且写 stderr 的一行之前，会先把 stdout 写出去，所以终端或管道在脚本打印这些行的时候就能看到它们，顺序也不变。单独的代理项（lone surrogate）打印成 U+FFFD。
 
-未捕获的异常会把它的文本和调用栈打印到 stderr，最多 50 帧。调用栈里的文件名就是命令行上给出的路径，整理成一行，最多 1,024 字节，`-e` 的代码写作 `<eval>`。
+未捕获的异常会把它的文本和调用栈打印到 stderr，最多 50 帧。调用栈里的文件名就是命令行上给出的路径，整理成一行，最多 1,024 字节，`-e` 的代码写作 `<eval>`。脚本里有 `//# sourceURL=NAME` 注释的话，和 V8 一样用 NAME。
 
 ## 展示问题
 

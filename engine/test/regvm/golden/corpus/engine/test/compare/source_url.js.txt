@@ -1,0 +1,31 @@
+result eval: at <eval> (ev.js:1:16)
+result indirect eval: at <eval> (evi.js:1:16)
+result eval, none: at <eval> (<input>:1:16)
+result Function: at anonymous (fn.js:3:16)
+result Function, none: at anonymous (<input>:3:16)
+result GeneratorFunction: at anonymous (gen.js:3:16)
+result in the parameters: at anonymous (params.js:4:16)
+result old form: at <eval> (old.js:1:16)
+result first line: at <eval> (top.js:2:16)
+result after code: at <eval> (same.js:1:16)
+result last wins: at <eval> (b.js:2:16)
+result spaces: at <eval> (sp.js:1:16)
+result no space: at <eval> (<input>:1:16)
+result two spaces: at <eval> (<input>:1:16)
+result block comment: at <eval> (<input>:1:16)
+result in a string: at <eval> (<input>:1:42)
+result empty takes it back: at <eval> (<input>:2:16)
+result more after it takes it back: at <eval> (<input>:2:16)
+result no = keeps it: at <eval> (a.js:2:16)
+result sourceMappingURL keeps it: at <eval> (a.js:2:16)
+result control characters: at <eval> (a�b�c�d:1:16)
+result lone surrogate: at <eval> (a���b:1:16)
+result long name, length of the frame: 1041
+result syntax error after it: at syn.js:2:9
+result syntax error before it: at <input>:1:9
+result syntax error in Function: at synfn.js:4:9
+result fileName: f.js
+result AsyncFunction: at anonymous (/src/app.tsx:4:16)
+mem-end obj=198 atom=556 shape=125 prop=972 jsfunc=3 cfunc=132 array=2 fast_array=2 elements=28 binary=0
+mem-gc obj=198 atom=556 shape=125 prop=972 jsfunc=3 cfunc=132 array=2 fast_array=2 elements=28 binary=0
+--- status exit 0

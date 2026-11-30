@@ -1,0 +1,28 @@
+eval: at <eval> (ev.js:1:16)
+indirect eval: at <eval> (evi.js:1:16)
+eval, none: at <eval> (<input>:1:16)
+Function: at anonymous (fn.js:3:16)
+Function, none: at anonymous (<input>:3:16)
+GeneratorFunction: at anonymous (gen.js:3:16)
+in the parameters: at anonymous (params.js:4:16)
+old form: at <eval> (old.js:1:16)
+first line: at <eval> (top.js:2:16)
+after code: at <eval> (same.js:1:16)
+last wins: at <eval> (b.js:2:16)
+spaces: at <eval> (sp.js:1:16)
+no space: at <eval> (<input>:1:16)
+two spaces: at <eval> (<input>:1:16)
+block comment: at <eval> (<input>:1:16)
+in a string: at <eval> (<input>:1:42)
+empty takes it back: at <eval> (<input>:2:16)
+more after it takes it back: at <eval> (<input>:2:16)
+no = keeps it: at <eval> (a.js:2:16)
+sourceMappingURL keeps it: at <eval> (a.js:2:16)
+control characters: at <eval> (a�b�c�d:1:16)
+lone surrogate: at <eval> (a���b:1:16)
+long name, length of the frame: 1041
+syntax error after it: at syn.js:2:9
+syntax error before it: at <input>:1:9
+syntax error in Function: at synfn.js:4:9
+fileName: f.js
+AsyncFunction: at anonymous (/src/app.tsx:4:16)

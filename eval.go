@@ -62,7 +62,11 @@ func (m *VM) EvalValue(javascript string, flags int) (r Value, err error) {
 // methods show <eval>, and a module has name as its module name. No file is
 // read. name is cleaned first: to valid UTF-8 of one line, with no control
 // character, U+2028 or U+2029 (each becomes U+FFFD), of at most 1,024 bytes
-// (cut where a character starts). An empty name is <eval>.
+// (cut where a character starts). An empty name is <eval>. A comment
+// "//# sourceURL=NAME" in the script names its frames, and its syntax errors
+// after the comment, NAME in place of name, as in V8, NAME cleaned the same
+// way, and so does one in the code of eval and new Function. Only the name
+// shown changes: import.meta and the base of import() go by name.
 //
 // The name of a module is what tells it apart, so a module name the cleaning
 // would change is an error, and nothing runs. Two modules of the same name
