@@ -138,6 +138,13 @@ type goFunc struct {
 // register makes the Go function f a global function of m named name, a
 // host function when host is set.
 func (m *VM) register(name string, f any, wantThis, host bool) error {
+	return m.registerFunc(name, f, func() (*goFunc, int32, error) { return newGoFunc(name, f, wantThis, host) })
+}
+
+// registerFunc makes the Go function f a global function of m named name.
+// info makes the goFunc of f and the length of its function once name is
+// known to be free.
+func (m *VM) registerFunc(name string, f any, info func() (*goFunc, int32, error)) error {
 	if name == "" {
 		return errors.New("func name cannot be empty")
 	}
@@ -152,9 +159,31 @@ func (m *VM) register(name string, f any, wantThis, host bool) error {
 	if fv.Kind() != reflect.Func || fv.IsNil() {
 		return fmt.Errorf("%s is not a function", name)
 	}
+	fi, length, err := info()
+	if err != nil {
+		return err
+	}
+	id, err := m.keepFunc(fi)
+	if err != nil {
+		return err
+	}
+	if err := m.defineGoFunc(jsName, id, length); err != nil {
+		return fmt.Errorf("cannot register func %s: %w", name, err)
+	}
+	if m.registered == nil {
+		m.registered = map[string]int32{}
+	}
+	m.registered[jsName] = id
+	return nil
+}
+
+// newGoFunc returns the goFunc of f, a function, for RegisterFunc and
+// RegisterHostFunc, and the length of its function.
+func newGoFunc(name string, f any, wantThis, host bool) (*goFunc, int32, error) {
+	fv := reflect.ValueOf(f)
 	ft := fv.Type()
 	if wantThis && ft.NumIn() == 0 {
-		return errors.New("'wantThis' is true but 'f' has zero parameters")
+		return nil, 0, errors.New("'wantThis' is true but 'f' has zero parameters")
 	}
 
 	info := &goFunc{name: name, fn: fv, wantThis: wantThis, host: host, nout: ft.NumOut()}
@@ -182,19 +211,7 @@ func (m *VM) register(name string, f any, wantThis, host bool) error {
 			info.refs = true
 		}
 	}
-
-	id, err := m.keepFunc(info)
-	if err != nil {
-		return err
-	}
-	if err := m.defineGoFunc(jsName, id, int32(max(n-1, 0))); err != nil {
-		return fmt.Errorf("cannot register func %s: %w", name, err)
-	}
-	if m.registered == nil {
-		m.registered = map[string]int32{}
-	}
-	m.registered[jsName] = id
-	return nil
+	return info, int32(max(n-1, 0)), nil
 }
 
 // defineGoFunc defines the global function name, of length length, that
