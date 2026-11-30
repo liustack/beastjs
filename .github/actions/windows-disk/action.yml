@@ -1,0 +1,34 @@
+# Copyright (c) 2026 The liustack/beastjs Authors.
+# SPDX-License-Identifier: MIT
+# Use of this source code is governed by the MIT license in LICENSE at the
+# root of this repository.
+
+# The system disk C: of the Windows runners is slow for the many small files
+# a build writes. This puts what a job writes most, its temporary files and
+# the Go caches, on D: when the runner has one (windows-2025). Use it after
+# actions/checkout and before actions/setup-go, so that setup-go restores its
+# cache there. The checkout stays where the runner puts it.
+#
+# The Arm runner (windows-11-arm) has only C:, and the work stays there. A
+# Dev Drive (a ReFS disk in a file on C:) did not pay for itself there: it
+# takes about 25 s to make, and the tests ran about as fast on it as on C:.
+# A Dev Drive mounted on a folder also breaks filepath.EvalSymlinks under it.
+name: Windows work disk
+description: "Puts TEMP, TMP, GOTMPDIR, GOCACHE and GOMODCACHE on D: when the runner has one."
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        $d = Get-Volume -DriveLetter D -ErrorAction SilentlyContinue
+        if (-not ($d -and $d.DriveType -eq 'Fixed')) {
+          Write-Output "No D:, the work stays on C:"
+          exit 0
+        }
+        $dirs = @{ TEMP = 'tmp'; TMP = 'tmp'; GOTMPDIR = 'gotmp'; GOCACHE = 'go-build'; GOMODCACHE = 'gomod' }
+        foreach ($name in $dirs.Keys) {
+          $dir = Join-Path 'D:\work' $dirs[$name]
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          "$name=$dir" >> $env:GITHUB_ENV
+          Write-Output "$name=$dir"
+        }
