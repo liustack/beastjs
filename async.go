@@ -16,7 +16,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/big"
 	"reflect"
 	"sync"
 	"time"
@@ -263,12 +262,12 @@ func (m *VM) startAsync(c *asyncCall, argc int32, argv uintptr) jsValue {
 	// The first is the context.
 	args := make([]reflect.Value, 1+n)
 	for i := range n {
-		a, ok := m.goArg(info, i, valueAt(argv+uintptr(i)*sizeofJsValue))
+		a, d, ok := m.goArg(info, i, valueAt(argv+uintptr(i)*sizeofJsValue))
 		if !ok {
 			return exception
 		}
 		args[1+i] = a
-		if !m.charge(c, argBytes(info.paramType(i), a)) {
+		if !m.charge(c, int64(info.paramType(i).Size())+d) {
 			return exception
 		}
 	}
@@ -289,33 +288,11 @@ func (m *VM) startAsync(c *asyncCall, argc int32, argv uintptr) jsValue {
 	return promise
 }
 
-// argBytes is what an argument a of a parameter of type t holds in Go while
-// its call is in flight: its size as a value of t, the element of a variadic
-// slice included, and the bytes of a string, JSON or BigInt. The other values
-// an argument converts to hold nothing more.
-func argBytes(t reflect.Type, a reflect.Value) int64 {
-	n := int64(t.Size())
-	switch x := a.Interface().(type) {
-	case string:
-		n += int64(len(x))
-	case *Object:
-		if x != nil {
-			n += int64(len(x.json))
-		}
-	case *big.Int:
-		if x != nil {
-			n += int64(len(x.Bits())) * 8
-		}
-	}
-	return n
-}
-
 // charge counts n bytes more for c, a call that is starting, toward the
 // memory limit (asyncBytes). It is false, with out of memory pending, when
 // they do not fit in the room left.
 func (m *VM) charge(c *asyncCall, n int64) bool {
-	if room := m.goRoom(); room >= 0 && n > room {
-		m.goOutOfMemory()
+	if !m.roomFor(n) {
 		return false
 	}
 	c.bytes += n

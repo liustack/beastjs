@@ -11,6 +11,7 @@ package beastjs // import "github.com/liustack/beastjs"
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"reflect"
 	"strings"
 )
@@ -64,7 +65,11 @@ import (
 //
 // A long string argument or result, and a result of many elements or
 // properties, stops converting at Interrupt, the eval timeout or an
-// uncatchable error of the call, which then ends with that error.
+// uncatchable error of the call, which then ends with that error. The bytes
+// of the strings, JSON and BigInts of the arguments count toward the memory
+// limit of the VM as they convert: when those converted so far do not fit in
+// the room left, the script ends as out of memory before the next one
+// converts. One argument alone needs no room.
 //
 // The function becomes the property name of the global object, writable and
 // configurable, not enumerable. It replaces a configurable property, one a
@@ -295,29 +300,65 @@ func (info *goFunc) argCount(m *VM, n int) (jsValue, bool) {
 }
 
 // goArg converts x, argument i of a call of info counting this, to the type
-// of its parameter, which is not Value. It is false, with the TypeError
-// thrown, when it does not convert.
-func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, bool) {
+// of its parameter, which is not Value, and returns with it the bytes it
+// holds in Go beyond its size as a value (argData). It is false, with the
+// TypeError thrown, when it does not convert.
+func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, int64, bool) {
 	t := info.paramType(i)
 	g, err := m.value(x, false)
 	if err != nil {
 		m.throwType(fmt.Sprintf("calling %s: argument conversion error: %v", info.name, err))
-		return reflect.Value{}, false
+		return reflect.Value{}, 0, false
 	}
 	if g == nil {
 		if !nilable(t) {
 			m.throwType(fmt.Sprintf("calling %s: cannot assign null to %v", info.name, t))
-			return reflect.Value{}, false
+			return reflect.Value{}, 0, false
 		}
-		return reflect.Zero(t), true
+		return reflect.Zero(t), 0, true
 	}
 	a := reflect.ValueOf(g)
 	if !a.Type().AssignableTo(t) {
 		m.throwType(fmt.Sprintf("calling %s: cannot assign %v to %v", info.name, a.Type(), t))
-		return reflect.Value{}, false
+		return reflect.Value{}, 0, false
 	}
-	return a, true
+	return a, argData(g), true
 }
+
+// argData is the bytes g, an argument converted, holds in Go beyond its size
+// as a value: those of a string, of the JSON of an *Object and of a BigInt.
+// The other values an argument converts to hold nothing more.
+func argData(g any) int64 {
+	switch x := g.(type) {
+	case string:
+		return int64(len(x))
+	case *Object:
+		if x != nil {
+			return int64(len(x.json))
+		}
+	case *big.Int:
+		if x != nil {
+			return int64(len(x.Bits())) * 8
+		}
+	}
+	return 0
+}
+
+// roomFor is false, with out of memory pending, when n bytes that Go holds
+// for m do not fit in the room its memory limit leaves.
+func (m *VM) roomFor(n int64) bool {
+	if room := m.goRoom(); room >= 0 && n > room {
+		m.goOutOfMemory()
+		return false
+	}
+	return true
+}
+
+// argFloor is the bytes the arguments of a call of a Go function may hold in
+// Go before the room of the VM is looked at, as the next one converts. A
+// look is a call into the engine (JS_GetMemorySize), which a call with
+// short arguments then never makes.
+const argFloor = 64 << 10
 
 // callGoFunc calls the Go function of info with the argc arguments at argv,
 // in the memory of the engine, and this, and returns its result or the
@@ -337,6 +378,11 @@ func (m *VM) callGoFunc(info *goFunc, this jsValue, argc int32, argv uintptr) js
 	var buf [4]jsValue
 	held := buf[:0]
 	defer func() { m.freeAll(held) }()
+	// The bytes of the arguments converted so far, which must fit in the
+	// room left before the next one converts, once past argFloor. The first
+	// needs no room: it is read where the engine keeps it, as
+	// TestHostFuncArgumentOutOfMemory wants.
+	var data int64
 	for i := range k {
 		x := this
 		if info.wantThis {
@@ -352,11 +398,15 @@ func (m *VM) callGoFunc(info *goFunc, this jsValue, argc int32, argv uintptr) js
 			args[i] = reflect.ValueOf(Value{vm: m, v: d})
 			continue
 		}
-		a, ok := m.goArg(info, i, x)
+		if data > argFloor && !m.roomFor(data) {
+			return exception
+		}
+		a, d, ok := m.goArg(info, i, x)
 		if !ok {
 			return exception
 		}
 		args[i] = a
+		data += d
 	}
 
 	out := info.fn.Call(args)
