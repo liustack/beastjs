@@ -84,6 +84,7 @@ import (
 // or one that is to look like a built-in, is better as a [Builtin], which
 // converts nothing and uses no reflection, and costs far less.
 func (m *VM) RegisterFunc(name string, f any, wantThis bool) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -103,6 +104,7 @@ func (m *VM) RegisterFunc(name string, f any, wantThis bool) error {
 // Each call converts every argument by reflection: a function called often
 // is better as a [Builtin].
 func (m *VM) RegisterHostFunc(name string, fn HostFunc) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}

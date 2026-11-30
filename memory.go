@@ -56,6 +56,7 @@ type MemoryUsage struct {
 // As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]),
 // and a call after Close panics.
 func (m *VM) MemoryUsage() MemoryUsage {
+	defer m.unclaim(m.hold())
 	return m.memoryUsage()
 }
 
@@ -69,6 +70,7 @@ func (m *VM) MemoryUsage() MemoryUsage {
 // javascript called. As with SetGCThreshold, no other goroutine may use m
 // meanwhile (see [VM]).
 func (m *VM) ReleaseMemory(keep uintptr) (uintptr, error) {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return 0, err
 	}

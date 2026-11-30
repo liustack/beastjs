@@ -5,7 +5,7 @@ read_when:
   - 核对哪些 API 或行为和 modernc.org/quickjs v0.25.0 不同
 audience: user
 order: 5
-translatedFrom: 7243b82afe79
+translatedFrom: 039c983a9c5a
 ---
 
 # 从 modernc.org/quickjs 迁移
@@ -29,6 +29,7 @@ translatedFrom: 7243b82afe79
 - **上限到了就结束调用。** 中断、eval 超时和内存耗尽都不能再被脚本捕获，不管是靠 `catch`、promise、迭代器还是 Go 函数（[详情](../internals/changes/uncatchable.md)）。
 - **错误给出的信息更多。** `*Error` 多了 `Uncatchable`、`OutOfMemory` 和 `Interrupted`。无法转换的字符串会返回错误，不再返回 `""`。在 Go 里创建的 `*Error`，它的 `Error()` 返回 `Name: Message`，不再是空字符串（[详情](../internals/changes/go-api.md#error-of-an-error-made-in-go)）。
 - **字符串。** 从 JavaScript 拿到的 Go 字符串总是合法的 UTF-8，从 Go 传入的非法 UTF-8 每个字节会变成一个 U+FFFD（[详情](../internals/changes/go-api.md#valid-utf-8-for-lone-surrogates)）。
+- **两个 goroutine 同时用一个 VM 会 panic。** 另一个 goroutine 正在 VM 里跑调用时，新开始的调用会 panic，panic 的话说明原因，正在跑的调用照常继续。JavaScript 在等一个 Go 函数返回时，另一个 goroutine 的调用不一定能发现，这时会发生什么没有定义。`modernc.org/quickjs` 把这件事留给程序自己管。
 - **panic。** 引擎自身发生 panic，或者 Go 函数调用了 `runtime.Goexit`，这个 VM 之后只能用来 `Close`（[详情](../internals/changes/uncatchable.md#a-panic-in-a-go-function)）。
 - **无限递归**会抛出 `RangeError`，不再让整个进程崩溃（[详情](../internals/changes/errors-and-stacks.md#endless-recursion-throws-rangeerror)）。
 - **换了引擎。** 引擎是编译成 Go 汇编的 C 代码，以前是翻译成 Go 的 QuickJS。脚本给出的结果一样，递归按调用次数限制（默认 5000，最多 10000），JSON 最多嵌套 2000 层（[详情](../internals/changes/c-engine.md)）。

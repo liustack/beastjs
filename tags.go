@@ -88,6 +88,7 @@ func (m *VM) RegisterEndTag(name string) error {
 }
 
 func (m *VM) registerTagFunc(name string, make func(string) (jsValue, error)) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}

@@ -206,6 +206,7 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | `RegisterFunc` with a nil function returns the error `NAME is not a function` | v0.31.9 | [register.go](../../../register.go) |
 | A nil `*big.Int` argument is `null` | v0.31.9 | [convert.go](../../../convert.go) |
 | An argument converted through JSON that runs out of memory or is stopped fails the call with that error | v0.31.9 | [convert.go](../../../convert.go) |
+| A call that starts while another goroutine runs one in the VM panics, and changes nothing. One made while javascript waits in a Go function is not always caught, and what happens then is undefined | Unreleased | `claim` in [entry.go](../../../entry.go), `takeBack` in [hostcall.go](../../../hostcall.go) |
 | A new VM has a memory limit of 128 MiB and an eval timeout of 10 seconds (`DefaultMemoryLimit`, `DefaultEvalTimeout`) | Unreleased | `NewVM` in [vm.go](../../../vm.go) |
 
 ## Limits that hold

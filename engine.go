@@ -323,9 +323,10 @@ func (m *VM) closeEngine() (err error) {
 	}()
 	func() {
 		defer vms.Delete(m.id)
-		if !m.h.Broken() && m.entered == 0 {
-			// The async context may hold what the context holds.
-			m.jsSetAsyncContext(undefined)
+		if !m.h.Broken() && m.overlap.Load() == nil && m.entered == 0 {
+			// The async context may hold what the context holds. Close
+			// holds m (claim).
+			m.outer(func() { m.jsSetAsyncContext(undefined) })
 		}
 	}()
 	_, err = cvm.Close()

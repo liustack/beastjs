@@ -105,7 +105,7 @@ func main() {
 }
 ```
 
-A VM is not safe for several goroutines at once: give each goroutine its own, or keep a pool. Intl and Temporal use embedded tz 2026e, so they need no host zoneinfo.
+A VM runs one call at a time: give each goroutine its own, or keep a pool. A call from a second goroutine while one runs panics with a message that says so. Intl and Temporal use embedded tz 2026e, so they need no host zoneinfo.
 
 Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as built-ins, control of the GC and the memory of a VM, a clock per VM, `Temporal`, and parts of React's server renderer written in C. [docs/use/api.md](docs/use/api.md) lists them, and [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs) documents each.
 

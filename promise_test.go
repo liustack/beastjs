@@ -14,7 +14,13 @@ func newTestVM(t *testing.T) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { m.Close() })
+	t.Cleanup(func() {
+		// Every call the test made gave the VM back (claim in entry.go).
+		if s := m.use.Load(); s != useIdle {
+			t.Errorf("the VM is in state %d after the test, want idle", s)
+		}
+		m.Close()
+	})
 	return m
 }
 

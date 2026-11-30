@@ -1069,6 +1069,7 @@ func maxRune(a, b rune) rune {
 // with [Args.Latin1] returns what it made of it this way, as one copy. It
 // ends at the limits of the call as NewString does.
 func (m *VM) NewStringLatin1(b []byte) (Value, error) {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}
@@ -1097,6 +1098,7 @@ func (m *VM) NewStringLatin1(b []byte) (Value, error) {
 // [Args.UTF16] returns what it made of it this way, as one copy. It ends at
 // the limits of the call as NewString does.
 func (m *VM) NewStringUTF16(u []uint16) (Value, error) {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}

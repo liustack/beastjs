@@ -98,11 +98,13 @@ func (m *VM) EvalThis(obj Value, javascript string, flags int) (r any, err error
 	if m.foreign(obj) {
 		return nil, errForeignValue
 	}
-	defer obj.Free()
 	if err = m.enter(); err != nil {
+		obj.Free()
 		return nil, err
 	}
 	defer m.leave(&err)
+	// Freed inside the call, before leave gives m back.
+	defer m.jsFreeValue(obj.jsValue())
 	v, err := m.jsEvalThis(obj.jsValue(), javascript, int32(flags))
 	if err != nil {
 		return nil, err
@@ -116,11 +118,13 @@ func (m *VM) EvalThisValue(obj Value, javascript string, flags int) (r Value, er
 	if m.foreign(obj) {
 		return r, errForeignValue
 	}
-	defer obj.Free()
 	if err = m.enter(); err != nil {
+		obj.Free()
 		return r, err
 	}
 	defer m.leave(&err)
+	// Freed inside the call, before leave gives m back.
+	defer m.jsFreeValue(obj.jsValue())
 	v, err := m.jsEvalThis(obj.jsValue(), javascript, int32(flags))
 	if err != nil {
 		return r, err
@@ -262,8 +266,14 @@ func (m *VM) await(v jsValue) (jsValue, error) {
 // bytecode, which [VM.EvalBytecode] or [VM.EvalBytecodeValue] runs. The
 // format of the bytecode belongs to the release of QuickJS the engine is.
 // Compiling is inside the eval timeout.
-func (m *VM) Compile(javascript string, flags int) ([]byte, error) {
-	v, err := m.eval(javascript, flags|evalFlagCompileOnly)
+func (m *VM) Compile(javascript string, flags int) (b []byte, err error) {
+	// m stays entered until the bytecode is written and the function freed:
+	// the call of eval is one inside it.
+	if err = m.enter(); err != nil {
+		return nil, err
+	}
+	defer m.leave(&err)
+	v, err := m.eval(javascript, flags|evalFlagCompileOnly, true)
 	if err != nil {
 		return nil, err
 	}
@@ -275,9 +285,10 @@ func (m *VM) Compile(javascript string, flags int) ([]byte, error) {
 }
 
 // eval evaluates javascript as the eval methods do, in a call of its own, and
-// returns its value, the exception marker when it threw.
-func (m *VM) eval(javascript string, flags int) (r jsValue, err error) {
-	if err = m.enter(); err != nil {
+// returns its value, the exception marker when it threw. inner is set when
+// the code of the package calls it inside a call (enterFor).
+func (m *VM) eval(javascript string, flags int, inner bool) (r jsValue, err error) {
+	if err = m.enterFor(inner); err != nil {
 		return exception, err
 	}
 	defer m.leave(&err)
@@ -341,6 +352,7 @@ func (m *VM) ExecutePendingJobs() (n int, err error) {
 
 // GlobalObject returns the global object of m, which the caller frees.
 func (m *VM) GlobalObject() (r Value) {
+	defer m.unclaim(m.hold())
 	return Value{vm: m, v: m.jsGetGlobalObject()}
 }
 

@@ -17,10 +17,14 @@ import (
 // concurrent calls. Close releases it. It does not affect performance.now(),
 // eval timeouts, Atomics.wait or the random seed.
 func (m *VM) SetClock(now func() time.Time) {
+	defer m.unclaim(m.hold())
 	m.setClock(now)
 }
 
 // Now reads the VM's wall clock with time.Time precision. Date and Intl use
 // whole milliseconds, while Temporal preserves nanoseconds.
 // Like the VM, Now is not safe for concurrent use.
-func (m *VM) Now() time.Time { return m.now() }
+func (m *VM) Now() time.Time {
+	defer m.unclaim(m.hold())
+	return m.now()
+}
