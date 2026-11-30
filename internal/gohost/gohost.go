@@ -458,6 +458,24 @@ func (v *VM) enter(script bool, timeout time.Duration) {
 	v.depth++
 }
 
+// Waited moves the deadline of the outermost entry on by d, the time the
+// call waited in Go for something outside the VM, such as an Await of package
+// beastjs for a Go function on another goroutine: the eval timeout counts
+// the time the call runs, not the time it waits. A stop asked already stays.
+func (v *VM) Waited(d time.Duration) {
+	if v.depth == 0 {
+		panic("gohost: Waited outside an entry")
+	}
+	if v.deadline == 0 || d <= 0 {
+		return
+	}
+	if v.deadline > math.MaxInt64-int64(d) {
+		v.deadline = 0
+		return
+	}
+	v.deadline += int64(d)
+}
+
 // Leave ends the entry Enter began.
 func (v *VM) Leave() {
 	if v.depth == 0 {

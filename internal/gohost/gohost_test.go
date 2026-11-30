@@ -715,6 +715,49 @@ func TestPollStallNoKill(t *testing.T) {
 	v.Leave()
 }
 
+// TestWaited: the time a call waited moves its deadline on, so that a poll
+// after it finds the time it ran, and an Interrupt asked holds.
+func TestWaited(t *testing.T) {
+	v := newVM(t, small)
+	base, _ := v.Stack()
+	testFlag[0] = 0
+	v.SetInterruptFlag(uintptr(unsafe.Pointer(&testFlag[0])))
+	v.SetKillGrace(-1)
+	v.EnterScript(50 * time.Millisecond)
+	time.Sleep(60 * time.Millisecond)
+	v.Waited(60 * time.Millisecond)
+	Poll(base + 64)
+	if v.Interrupted() || testFlag[0] != 0 {
+		t.Fatal("the wait counted toward the deadline")
+	}
+	time.Sleep(60 * time.Millisecond)
+	Poll(base + 64)
+	if !v.Interrupted() {
+		t.Fatal("not interrupted past the deadline moved on")
+	}
+	v.Waited(time.Hour)
+	Poll(base + 64)
+	if !v.Interrupted() || testFlag[0] != 1 {
+		t.Fatal("a wait after the stop undid it")
+	}
+	v.Leave()
+
+	// No deadline stays none, and one moved past what the clock counts is
+	// none.
+	testFlag[0] = 0
+	v.EnterScript(0)
+	v.Waited(time.Hour)
+	v.Leave()
+	v.EnterScript(time.Hour)
+	v.Waited(math.MaxInt64)
+	time.Sleep(2 * time.Millisecond)
+	Poll(base + 64)
+	if v.Interrupted() || testFlag[0] != 0 {
+		t.Fatal("interrupted after a wait past what the clock counts")
+	}
+	v.Leave()
+}
+
 // TestPollDeadline: the outermost EnterScript with a timeout sets a deadline,
 // and the first poll past it interrupts as Interrupt at the deadline would
 // have: the flag is set, and the grace counts from the deadline. Inner

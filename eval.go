@@ -8,6 +8,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // Evaluating source and bytecode, compiling, and the queue of jobs.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"unicode/utf8"
@@ -203,7 +204,7 @@ func (m *VM) evalBytecode(obj jsValue) (jsValue, error) {
 		v = m.settled(m.jsEvalFunction(obj))
 		if !isException(v) {
 			var err error
-			if v, err = m.await(v); err != nil {
+			if v, err = m.await(v, nil); err != nil {
 				return exception, err
 			}
 			// A module that failed or still waits keeps its top level.
@@ -227,8 +228,17 @@ var errAwaitPending = errors.New("beastjs: the module's top-level await is still
 // fulfilled. An uncatchable error ends it at once, and the jobs after it stay
 // queued. It does not use js_std_await of qjs, which read state a VM never
 // made when the queue ran dry, and printed the jobs that failed to stderr.
-func (m *VM) await(v jsValue) (jsValue, error) {
+//
+// With ctx, for Await, it also applies the results of async Go functions,
+// one each time the queue of jobs is empty, and waits for one while ctx
+// allows (nextResult). Without, for the top-level await of a module, it
+// waits for none.
+func (m *VM) await(v jsValue, ctx context.Context) (jsValue, error) {
 	defer m.jsFreeValue(v)
+	pending := errAwaitPending
+	if ctx != nil {
+		pending = errAwaitNever
+	}
 	var jobErr error
 	for {
 		switch m.jsPromiseState(v) {
@@ -244,10 +254,19 @@ func (m *VM) await(v jsValue) (jsValue, error) {
 			m.endJob()
 			r := m.jsExecutePendingJob()
 			if r == 0 {
-				if jobErr == nil {
-					return exception, errAwaitPending
+				if ctx != nil {
+					applied, err := m.nextResult(ctx)
+					if err != nil {
+						return exception, err
+					}
+					if applied {
+						continue
+					}
 				}
-				return exception, errors.Join(errAwaitPending, jobErr)
+				if jobErr == nil {
+					return exception, pending
+				}
+				return exception, errors.Join(pending, jobErr)
 			}
 			if r > 0 && !m.uncatchablePending() {
 				continue

@@ -6,6 +6,7 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ### Added
 
+- `VM.RegisterAsyncFunc` runs a blocking Go function on a goroutine of its own and gives JavaScript a promise, and `VM.Await` runs the jobs and settles those promises on the goroutine that uses the VM until a promise settles, with no event loop in the VM.
 - Code compiled from source, by `Eval`, `EvalFile`, `eval` or `new Function` and its async and generator forms, takes its file name in stack frames and syntax errors from a `//# sourceURL=NAME` comment, as in V8, so the modules Vite's ModuleRunner runs show their paths where they showed `<input>`. NAME is cleaned as `EvalFile` cleans a name and wins over it in what is shown, while `import.meta` and the base of `import()` keep the name of the module or of `EvalFile`.
 
 ### Changed
@@ -15,6 +16,7 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 ### Fixed
 
 - Each new VM starts `Math.random` at a random place. The seed was the clock in microseconds, so VMs made in one tick of a coarse clock, as on windows, gave the same sequence.
+- A call of a Go function of `RegisterFunc` or `RegisterHostFunc` counts the bytes of its string, JSON and BigInt arguments toward the memory limit as each converts. A call with many references to one long string copied every one into Go, past the limit. It now runs out of memory before it converts the next argument once those converted do not fit in the room left, and one argument alone still needs no room.
 
 ## [v0.33.8] - 2026-11-30
 

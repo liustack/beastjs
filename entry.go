@@ -12,13 +12,18 @@ package beastjs // import "github.com/liustack/beastjs"
 // frames leaves broken.
 
 import (
+	"sync/atomic"
+
 	"github.com/liustack/beastjs/internal/gohost"
 )
 
 // interrupter is how Interrupt reaches the host of the VM, which stays in Go
-// memory after Close.
+// memory after Close, and the async functions of the VM once one is
+// registered: what they share with the goroutines of their calls, which
+// Interrupt wakes an Await in.
 type interrupter struct {
-	h *gohost.VM
+	h     *gohost.VM
+	async atomic.Pointer[asyncState]
 }
 
 // Interrupt requests 'm' to interrupt Javascript evaluation. Interrupt
@@ -29,9 +34,14 @@ type interrupter struct {
 // Close, where it does nothing, so a watchdog need not know whether the
 // script it guards has finished. A script that keeps the engine working past
 // the grace of the host after it is killed (see [ErrKilled]): the call
-// returns an interrupted error, and the VM is good only for Close.
+// returns an interrupted error, and the VM is good only for Close. An
+// [VM.Await] that waits for an async Go function ends with the interrupted
+// error at once.
 func (m *VM) Interrupt() {
 	m.intr.h.Interrupt()
+	if s := m.intr.async.Load(); s != nil {
+		s.poke()
+	}
 }
 
 // enter marks the start of a call into javascript, leave its end. Only the

@@ -333,9 +333,13 @@ func (m *VM) closeEngine() (err error) {
 	func() {
 		defer vms.Delete(m.id)
 		if !m.h.Broken() && m.overlap.Load() == nil && m.entered == 0 {
-			// The async context may hold what the context holds. Close
+			// The async context may hold what the context holds, and the
+			// calls of async functions not applied hold their promises. Close
 			// holds m (claim).
-			m.outer(func() { m.jsSetAsyncContext(undefined) })
+			m.outer(func() {
+				m.jsSetAsyncContext(undefined)
+				m.freeAsyncCalls()
+			})
 		}
 	}()
 	_, err = cvm.Close()

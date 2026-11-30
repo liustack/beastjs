@@ -6,8 +6,10 @@
 package beastjs_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/liustack/beastjs"
@@ -235,4 +237,33 @@ func ExampleVM_Interrupt() {
 	fmt.Println(v, err, time.Since(start).Truncate(200*time.Millisecond))
 	// Output:
 	// <nil> InternalError: interrupted 1s
+}
+
+// A Go function that blocks, such as a request to a server, runs on a
+// goroutine of its own, and javascript gets a promise. Await runs the
+// javascript and waits for the function on the goroutine that uses the VM.
+func ExampleVM_RegisterAsyncFunc() {
+	m := newVM()
+	defer m.Close()
+	if err := m.RegisterAsyncFunc("lookup", func(ctx context.Context, key string) (string, error) {
+		// Here a program would ask a server, with ctx.
+		return strings.ToUpper(key), nil
+	}); err != nil {
+		panic(err)
+	}
+	p, err := m.EvalValue(`(async () => (await lookup('a')) + (await lookup('b')))()`, beastjs.EvalGlobal)
+	if err != nil {
+		panic(err)
+	}
+	defer p.Free()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	v, err := m.Await(ctx, p)
+	if err != nil {
+		panic(err)
+	}
+	defer v.Free()
+	fmt.Println(v.Any())
+	// Output:
+	// AB <nil>
 }

@@ -68,7 +68,9 @@ func (m *VM) goRoom() int64 {
 	if m.memoryLimit == 0 {
 		return -1
 	}
-	if n := m.jsGetMemorySize(); n < m.memoryLimit {
+	// What the calls of async functions in flight hold is not given back
+	// on pressure, as the block m keeps is.
+	if n := m.jsGetMemorySize() + uintptr(m.asyncBytes); n < m.memoryLimit {
 		return int64(m.memoryLimit - n)
 	}
 	return 0
@@ -119,19 +121,20 @@ func (m *VM) mayKeep(size uintptr) bool {
 	if m.memoryLimit == 0 {
 		return true
 	}
-	n := m.jsGetMemorySize()
+	n := m.jsGetMemorySize() + uintptr(m.asyncBytes)
 	return n <= m.memoryLimit && size <= m.memoryLimit-n
 }
 
 // goPressure answers the engine asking, in an allocation that needs the room,
 // for the block m keeps (gohost.CallMemoryPressure): the block goes back to
 // the OS, and goPressure returns what m still holds, a block it is clearing
-// for a call included. When the OS refuses the block, m keeps it, the
+// for a call included, and what the calls of async functions in flight are
+// charged (charge in async.go), which it cannot give back. When the OS refuses the block, m keeps it, the
 // allocation fails as out of memory, and Close tries the block again.
 func (m *VM) goPressure(uintptr) uintptr {
 	// An error of the OS leaves the block kept, and Close reports it.
 	_ = m.keep.TryRelease()
-	return m.keep.Held()
+	return m.keep.Held() + uintptr(m.asyncBytes)
 }
 
 // goOutOfMemory is vmhook.OutOfMemory.

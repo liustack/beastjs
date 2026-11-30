@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -363,5 +364,33 @@ func TestResultValueTaken(t *testing.T) {
 		if grew := int(m.MemorySize()) - int(before); grew > 100<<10 {
 			t.Errorf("%s: 500 calls left %d bytes in the VM after a GC", js, grew)
 		}
+	}
+}
+
+// The arguments of a call of a Go function count toward the memory limit as
+// they convert: a call with many references to one long string runs out of
+// memory once those converted do not fit, not after it copied them all into
+// Go.
+func TestRegisterFuncArgsRoom(t *testing.T) {
+	m := newTestVM(t)
+	m.SetMemoryLimit(32 << 20)
+	if err := m.RegisterFunc("count", func(s ...string) int { return len(s) }, false); err != nil {
+		t.Fatal(err)
+	}
+	// Arguments that fit convert as before.
+	got, err := m.Eval(`count(...Array(4).fill("x".repeat(4 << 20)))`, EvalGlobal)
+	if err != nil || got != 4 {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	_, err = m.Eval(`count(...Array(100).fill("x".repeat(4 << 20)))`, EvalGlobal)
+	runtime.ReadMemStats(&after)
+	wantKind(t, err, outOfMemory)
+	if got := after.TotalAlloc - before.TotalAlloc; got > 96<<20 {
+		t.Fatalf("the call allocated %d MiB in Go before it ran out of memory", got>>20)
+	}
+	if got, err := m.Eval(`count("a", "b")`, EvalGlobal); err != nil || got != 2 {
+		t.Fatalf("after: got %v, %v", got, err)
 	}
 }
