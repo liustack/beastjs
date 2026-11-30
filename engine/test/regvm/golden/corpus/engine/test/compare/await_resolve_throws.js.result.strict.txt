@@ -8,6 +8,6 @@ result finally awaits: finally | after await in finally | rejected f1
 result catch awaits again: caught a | caught b | resolved 7
 result getter returns Promise: getter | resolved 5
 result call depth: refused at the await: some, other outcomes: none
-mem-end obj=15214 atom=620 shape=134 prop=26000 jsfunc=28 cfunc=137 array=13 fast_array=13 elements=5031 binary=0
-mem-gc obj=225 atom=620 shape=133 prop=1016 jsfunc=28 cfunc=137 array=12 fast_array=12 elements=37 binary=0
+mem-end obj=15214 atom=620 shape=134 prop=26001 jsfunc=28 cfunc=137 array=13 fast_array=13 elements=5031 binary=0
+mem-gc obj=225 atom=620 shape=133 prop=1017 jsfunc=28 cfunc=137 array=12 fast_array=12 elements=37 binary=0
 --- status exit 0

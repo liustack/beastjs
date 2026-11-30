@@ -699,6 +699,7 @@ var goasmKeep = []any{
 	js_bigint_new_si64,
 	js_bigint_not,
 	js_bigint_shl,
+	js_bigint_toLocaleString,
 	js_bigint_toString,
 	js_bigint_to_string1,
 	js_bigint_valueOf,

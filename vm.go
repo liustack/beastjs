@@ -91,6 +91,13 @@ type vmState struct {
 // NewVM returns a new VM. It may take [DefaultMemoryLimit] of memory, and a
 // call into it may run for [DefaultEvalTimeout]: [VM.SetMemoryLimit] and
 // [VM.SetEvalTimeout] change either, or take it off.
+//
+// The VM has no Intl until intl.Register (package
+// github.com/liustack/beastjs/intl) gives it one. Until then a method that
+// takes a locale and options, such as Date.prototype.toLocaleString or
+// String.prototype.localeCompare, throws a TypeError that says so when it
+// is given either, where it would ignore them and answer in a format of its
+// own. With neither it answers as before.
 func NewVM() (*VM, error) {
 	m, err := newEngineVM()
 	if err != nil {
@@ -102,6 +109,7 @@ func NewVM() (*VM, error) {
 	}
 	m.SetMemoryLimit(DefaultMemoryLimit)
 	m.timeout = DefaultEvalTimeout
+	m.jsSetLocaleArgs(localeArgsRefuse)
 	m.keep.Max = keepMax
 	m.keep.Allow = m.mayKeep
 	m.keep.Hold = m.h.Hold

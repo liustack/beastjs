@@ -1,4 +1,4 @@
 result undefined
-mem-end obj=308 atom=891 shape=171 prop=1314 jsfunc=66 cfunc=205 array=1 fast_array=1 elements=0 binary=0
-mem-gc obj=308 atom=891 shape=171 prop=1314 jsfunc=66 cfunc=205 array=1 fast_array=1 elements=0 binary=0
+mem-end obj=308 atom=891 shape=171 prop=1315 jsfunc=66 cfunc=205 array=1 fast_array=1 elements=0 binary=0
+mem-gc obj=308 atom=891 shape=171 prop=1315 jsfunc=66 cfunc=205 array=1 fast_array=1 elements=0 binary=0
 --- status exit 0

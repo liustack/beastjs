@@ -67,7 +67,8 @@ var (
 
 	// LocaleArgs gives vm the toLocaleString of arrays and typed arrays of
 	// ECMA-402: it passes its locales and options on to the toLocaleString of
-	// each element, where ECMA-262 alone passes none. Package intl calls it
-	// from Register.
+	// each element, where ECMA-262 alone passes none. The methods of the
+	// engine that take a locale, which a VM without Intl has throw for one,
+	// still do: Intl replaced them. Package intl calls it from Register.
 	LocaleArgs func(vm any)
 )

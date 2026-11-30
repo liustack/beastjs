@@ -23,6 +23,6 @@ result let declaration SyntaxError
 result const declaration SyntaxError
 result catch SyntaxError
 result for let SyntaxError
-mem-end obj=196 atom=555 shape=131 prop=968 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=25 binary=0
-mem-gc obj=196 atom=555 shape=131 prop=968 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=25 binary=0
+mem-end obj=196 atom=555 shape=131 prop=969 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=25 binary=0
+mem-gc obj=196 atom=555 shape=131 prop=969 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=25 binary=0
 --- status exit 0

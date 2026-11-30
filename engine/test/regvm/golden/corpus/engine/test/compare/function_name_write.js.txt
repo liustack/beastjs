@@ -27,6 +27,6 @@ result write in strict eval TypeError
 result arrow in strict eval TypeError
 result function in strict eval TypeError
 result sloppy eval writes no error function
-mem-end obj=201 atom=561 shape=126 prop=979 jsfunc=7 cfunc=129 array=2 fast_array=2 elements=29 binary=0
-mem-gc obj=197 atom=557 shape=124 prop=969 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=29 binary=0
+mem-end obj=201 atom=561 shape=126 prop=980 jsfunc=7 cfunc=129 array=2 fast_array=2 elements=29 binary=0
+mem-gc obj=197 atom=557 shape=124 prop=970 jsfunc=4 cfunc=129 array=2 fast_array=2 elements=29 binary=0
 --- status exit 0

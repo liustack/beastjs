@@ -24,6 +24,6 @@ result eval assign spec: [2,"undefined"]
 result eval increment 8
 result class assign ReferenceError
 result class increment 8
-mem-end obj=237 atom=559 shape=135 prop=1055 jsfunc=27 cfunc=127 array=5 fast_array=3 elements=28 binary=0
-mem-gc obj=195 atom=552 shape=123 prop=965 jsfunc=3 cfunc=127 array=2 fast_array=2 elements=26 binary=0
+mem-end obj=237 atom=559 shape=135 prop=1056 jsfunc=27 cfunc=127 array=5 fast_array=3 elements=28 binary=0
+mem-gc obj=195 atom=552 shape=123 prop=966 jsfunc=3 cfunc=127 array=2 fast_array=2 elements=26 binary=0
 --- status exit 0

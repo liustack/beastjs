@@ -32,6 +32,6 @@ result syntax errors: 14 790fb084
 result   SyntaxError: invalid number literal  at <input>:3:7 at eval (native) at <eval> (<eval>:136:17) 
 result   SyntaxError: invalid number literal  at <input>:5:7 at Function (native) at <eval> (<eval>:137:20) 
 result   SyntaxError: unexpected token in expression: ')'  at <input>:4:1 at eval (native) at <eval> (<eval>:136:17) 
-mem-end obj=428 atom=756 shape=140 prop=1662 jsfunc=237 cfunc=138 array=7 fast_array=7 elements=64 binary=0
-mem-gc obj=255 atom=739 shape=128 prop=1245 jsfunc=51 cfunc=138 array=7 fast_array=7 elements=64 binary=0
+mem-end obj=428 atom=756 shape=140 prop=1663 jsfunc=237 cfunc=138 array=7 fast_array=7 elements=64 binary=0
+mem-gc obj=255 atom=739 shape=128 prop=1246 jsfunc=51 cfunc=138 array=7 fast_array=7 elements=64 binary=0
 --- status exit 0

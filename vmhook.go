@@ -24,7 +24,7 @@ func init() {
 	vmhook.LocaleArgs = func(vm any) {
 		m := vm.(*VM)
 		defer m.unclaim(m.hold())
-		m.jsSetLocaleArgs()
+		m.jsSetLocaleArgs(localeArgsPass)
 	}
 }
 

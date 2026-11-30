@@ -27,6 +27,6 @@ result no zero count left, fr.register(old, 1);: ok
 result no zero count left, old.f = async function () {};: ok
 result no zero count left, old.g = (function* () { yield 1 })(); old.g.next();: ok
 result suspended async frame: ok
-mem-end obj=230 atom=765 shape=156 prop=1118 jsfunc=18 cfunc=148 array=2 fast_array=2 elements=29 binary=0
-mem-gc obj=230 atom=765 shape=156 prop=1118 jsfunc=18 cfunc=148 array=2 fast_array=2 elements=29 binary=0
+mem-end obj=230 atom=765 shape=156 prop=1119 jsfunc=18 cfunc=148 array=2 fast_array=2 elements=29 binary=0
+mem-gc obj=230 atom=765 shape=156 prop=1119 jsfunc=18 cfunc=148 array=2 fast_array=2 elements=29 binary=0
 --- status exit 0

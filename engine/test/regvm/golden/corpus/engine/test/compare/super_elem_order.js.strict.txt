@@ -66,6 +66,6 @@ result field null ["TypeError","k"]
 result object literal null ["TypeError","k"]
 result before super() "ReferenceError"
 result eval in method "B"
-mem-end obj=3579 atom=604 shape=475 prop=10644 jsfunc=56 cfunc=130 array=72 fast_array=70 elements=167 binary=0
-mem-gc obj=201 atom=602 shape=135 prop=982 jsfunc=50 cfunc=130 array=5 fast_array=3 elements=96 binary=0
+mem-end obj=3579 atom=604 shape=475 prop=10645 jsfunc=56 cfunc=130 array=72 fast_array=70 elements=167 binary=0
+mem-gc obj=201 atom=602 shape=135 prop=983 jsfunc=50 cfunc=130 array=5 fast_array=3 elements=96 binary=0
 --- status exit 0

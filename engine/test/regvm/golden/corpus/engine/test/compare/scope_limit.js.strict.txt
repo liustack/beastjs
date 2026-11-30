@@ -20,6 +20,6 @@ result class_extends [[65522,"ok"],[65530,"InternalError too many scopes"]]
 result class_expr [[65522,"ok"],[65530,"InternalError too many scopes"]]
 result arrow [[65522,"ok"],[65532,"InternalError too many scopes"]]
 result param_expr [[65522,"ok"],[65532,"InternalError too many scopes"]]
-mem-end obj=197 atom=586 shape=123 prop=981 jsfunc=3 cfunc=129 array=2 fast_array=2 elements=22 binary=0
-mem-gc obj=197 atom=586 shape=123 prop=981 jsfunc=3 cfunc=129 array=2 fast_array=2 elements=22 binary=0
+mem-end obj=197 atom=586 shape=123 prop=982 jsfunc=3 cfunc=129 array=2 fast_array=2 elements=22 binary=0
+mem-gc obj=197 atom=586 shape=123 prop=982 jsfunc=3 cfunc=129 array=2 fast_array=2 elements=22 binary=0
 --- status exit 0

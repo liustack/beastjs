@@ -385,16 +385,29 @@ func (m *VM) jsSetShapeCache(n int32) (r int32) {
 	return r
 }
 
-// jsSetLocaleArgs gives the realm of m the toLocaleString of arrays and typed
-// arrays of ECMA-402, which passes its locales and options on to each element
-// (JS_SetLocaleArgs).
-func (m *VM) jsSetLocaleArgs() {
+// What the methods of ECMA-402 of a realm do with a locale or options
+// (JS_LOCALE_ARGS_* of engine/quickjs.h).
+const (
+	// localeArgsDrop ignores them, as ECMA-262 alone says.
+	localeArgsDrop = 0
+	// localeArgsPass is for a realm with Intl: the toLocaleString of arrays
+	// and typed arrays passes them on to each element, and the methods of
+	// the engine that Intl replaced throw a TypeError for them.
+	localeArgsPass = 1
+	// localeArgsRefuse throws a TypeError for them, in a realm without Intl
+	// (NewVM).
+	localeArgsRefuse = 2
+)
+
+// jsSetLocaleArgs sets what the methods of ECMA-402 of the realm of m do with
+// a locale or options, mode (JS_SetLocaleArgs).
+func (m *VM) jsSetLocaleArgs(mode int) {
 	if m.entered == 0 {
-		m.outer(m.jsSetLocaleArgs)
+		m.outer(func() { m.jsSetLocaleArgs(mode) })
 		return
 	}
 	m.toEngine()
-	cengine.JS_SetLocaleArgs(m.sp, m.ctx, 1)
+	cengine.JS_SetLocaleArgs(m.sp, m.ctx, uintptr(mode))
 	m.inEngine--
 }
 

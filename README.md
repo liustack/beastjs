@@ -112,7 +112,7 @@ Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as buil
 ## What changes for you
 
 - **A limit ends the call.** A new VM stops a call after 10 seconds or at 128 MiB unless you set other limits. A script that runs past its eval timeout or its memory limit stops there, whatever it catches: no `catch`, `finally`, promise handler or Go function of the page gets to run on. `*Error` says whether it was a timeout or memory. A panic in a Go function you gave the VM comes back to your Go code, and a VM that ran out of memory still closes without a leak.
-- **The same page on every machine.** A script's local time is UTC in every VM, without setting `TZ` for the whole process. `Intl` formats in every locale Chromium has, compared with Chromium 156 on about 75,000 expressions.
+- **The same page on every machine.** A script's local time is UTC in every VM, without setting `TZ` for the whole process. `Intl` formats in every locale Chromium has, compared with Chromium 156 on about 75,000 expressions. A VM without `intl.Register` throws a `TypeError` for a locale or options, rather than ignore them and answer in its own format.
 - **Strings arrive whole.** A Go string from JavaScript is always valid UTF-8, and a Go string with invalid bytes reads in JavaScript as Go itself decodes it.
 - **Faster than C, without C.** It renders faster than C QuickJS on the same pages, even though it runs as Go assembly (see [the table above](#how-fast)). Several VMs on several cores do not wait on one lock.
 

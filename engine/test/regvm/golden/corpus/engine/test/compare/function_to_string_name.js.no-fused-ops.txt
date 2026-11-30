@@ -10,6 +10,6 @@ result not a string: "function () { [native code] }"
 result bound: "function () { [native code] }"
 result bound with a getter that throws: "function () { [native code] }"
 result proxy: "function () { [native code] }"
-mem-end obj=208 atom=602 shape=129 prop=1033 jsfunc=4 cfunc=139 array=2 fast_array=2 elements=12 binary=0
-mem-gc obj=208 atom=602 shape=129 prop=1033 jsfunc=4 cfunc=139 array=2 fast_array=2 elements=12 binary=0
+mem-end obj=208 atom=602 shape=129 prop=1034 jsfunc=4 cfunc=139 array=2 fast_array=2 elements=12 binary=0
+mem-gc obj=208 atom=602 shape=129 prop=1034 jsfunc=4 cfunc=139 array=2 fast_array=2 elements=12 binary=0
 --- status exit 0

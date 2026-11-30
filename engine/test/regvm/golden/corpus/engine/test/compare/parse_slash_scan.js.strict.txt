@@ -90,6 +90,6 @@ result assignment in a class heritage 1
 result class expression "NaN"
 result nested 300 37
 result nested 255 38
-mem-end obj=229 atom=605 shape=150 prop=1099 jsfunc=17 cfunc=137 array=2 fast_array=2 elements=92 binary=0
-mem-gc obj=208 atom=604 shape=140 prop=1055 jsfunc=6 cfunc=137 array=2 fast_array=2 elements=92 binary=0
+mem-end obj=229 atom=605 shape=150 prop=1100 jsfunc=17 cfunc=137 array=2 fast_array=2 elements=92 binary=0
+mem-gc obj=208 atom=604 shape=140 prop=1056 jsfunc=6 cfunc=137 array=2 fast_array=2 elements=92 binary=0
 --- status exit 0

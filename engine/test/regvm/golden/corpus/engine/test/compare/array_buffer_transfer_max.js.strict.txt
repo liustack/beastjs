@@ -13,6 +13,6 @@ result transferToFixedLength(1048576): 1048576 false
 result the source after a RangeError: false 1
 result detached first: throws TypeError
 result not resizable: 3
-mem-end obj=192 atom=548 shape=122 prop=953 jsfunc=1 cfunc=128 array=2 fast_array=2 elements=15 binary=0
-mem-gc obj=192 atom=548 shape=122 prop=953 jsfunc=1 cfunc=128 array=2 fast_array=2 elements=15 binary=0
+mem-end obj=192 atom=548 shape=122 prop=954 jsfunc=1 cfunc=128 array=2 fast_array=2 elements=15 binary=0
+mem-gc obj=192 atom=548 shape=122 prop=954 jsfunc=1 cfunc=128 array=2 fast_array=2 elements=15 binary=0
 --- status exit 0

@@ -31,6 +31,6 @@ result 3 map: throws TypeError
 result 3 toArray: throws TypeError
 result 3 toArray of objects: [0,1,2]
 result 3 return primitive: 7
-mem-end obj=201 atom=557 shape=129 prop=976 jsfunc=2 cfunc=135 array=2 fast_array=2 elements=33 binary=0
-mem-gc obj=201 atom=557 shape=129 prop=976 jsfunc=2 cfunc=135 array=2 fast_array=2 elements=33 binary=0
+mem-end obj=201 atom=557 shape=129 prop=977 jsfunc=2 cfunc=135 array=2 fast_array=2 elements=33 binary=0
+mem-gc obj=201 atom=557 shape=129 prop=977 jsfunc=2 cfunc=135 array=2 fast_array=2 elements=33 binary=0
 --- status exit 0

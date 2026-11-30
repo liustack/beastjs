@@ -19,8 +19,11 @@
 // Register also makes Array.prototype.toLocaleString and
 // %TypedArray%.prototype.toLocaleString pass their locales and options on to
 // the toLocaleString of each element, as ECMA-402 says, so that
-// [1234.5].toLocaleString("de") gives "1.234,5". Without Intl they pass none,
-// as ECMA-262 says.
+// [1234.5].toLocaleString("de") gives "1.234,5". On a VM without Intl all
+// these methods throw a TypeError when they are given a locale or options,
+// and with neither they answer in the engine's format (beastjs.NewVM). A
+// method of the engine that a page kept from before Register throws for a
+// locale too.
 //
 // # Locales and time zones
 //

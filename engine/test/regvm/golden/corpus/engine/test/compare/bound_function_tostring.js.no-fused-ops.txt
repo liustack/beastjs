@@ -23,6 +23,6 @@ result native getter "function get size() { [native code] }"
 result native symbol "function [Symbol.toPrimitive]() { [native code] }"
 result native constructor "function Array() { [native code] }"
 result source function "function s(a) { return a }"
-mem-end obj=204 atom=599 shape=135 prop=1026 jsfunc=4 cfunc=134 array=2 fast_array=2 elements=25 binary=0
-mem-gc obj=202 atom=598 shape=133 prop=1022 jsfunc=3 cfunc=134 array=2 fast_array=2 elements=25 binary=0
+mem-end obj=204 atom=599 shape=135 prop=1027 jsfunc=4 cfunc=134 array=2 fast_array=2 elements=25 binary=0
+mem-gc obj=202 atom=598 shape=133 prop=1023 jsfunc=3 cfunc=134 array=2 fast_array=2 elements=25 binary=0
 --- status exit 0

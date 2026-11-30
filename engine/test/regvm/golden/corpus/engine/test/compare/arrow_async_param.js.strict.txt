@@ -19,6 +19,6 @@ result return line break SyntaxError
 result escaped 13
 result call named async 42
 result module like await 15
-mem-end obj=203 atom=555 shape=132 prop=982 jsfunc=7 cfunc=132 array=2 fast_array=2 elements=21 binary=0
-mem-gc obj=200 atom=555 shape=130 prop=976 jsfunc=4 cfunc=132 array=2 fast_array=2 elements=21 binary=0
+mem-end obj=203 atom=555 shape=132 prop=983 jsfunc=7 cfunc=132 array=2 fast_array=2 elements=21 binary=0
+mem-gc obj=200 atom=555 shape=130 prop=977 jsfunc=4 cfunc=132 array=2 fast_array=2 elements=21 binary=0
 --- status exit 0

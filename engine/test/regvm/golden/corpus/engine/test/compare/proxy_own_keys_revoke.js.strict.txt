@@ -12,6 +12,6 @@ result keys: []
 result keys with a key: throws TypeError
 result for in: throws TypeError
 result revoked before: throws TypeError
-mem-end obj=295 atom=560 shape=136 prop=1119 jsfunc=23 cfunc=134 array=2 fast_array=2 elements=14 binary=0
-mem-gc obj=204 atom=558 shape=132 prop=997 jsfunc=10 cfunc=134 array=2 fast_array=2 elements=14 binary=0
+mem-end obj=295 atom=560 shape=136 prop=1120 jsfunc=23 cfunc=134 array=2 fast_array=2 elements=14 binary=0
+mem-gc obj=204 atom=558 shape=132 prop=998 jsfunc=10 cfunc=134 array=2 fast_array=2 elements=14 binary=0
 --- status exit 0

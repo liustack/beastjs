@@ -14,6 +14,6 @@ result proxy ownKeys, length -1: 0
 result proxy ownKeys, length 2: ["a","b"]
 result replace, result of length -1: [x]
 result replace, result of length 2: [xy]
-mem-end obj=204 atom=557 shape=135 prop=994 jsfunc=2 cfunc=137 array=2 fast_array=2 elements=16 binary=0
-mem-gc obj=204 atom=557 shape=135 prop=994 jsfunc=2 cfunc=137 array=2 fast_array=2 elements=16 binary=0
+mem-end obj=204 atom=557 shape=135 prop=995 jsfunc=2 cfunc=137 array=2 fast_array=2 elements=16 binary=0
+mem-gc obj=204 atom=557 shape=135 prop=995 jsfunc=2 cfunc=137 array=2 fast_array=2 elements=16 binary=0
 --- status exit 0

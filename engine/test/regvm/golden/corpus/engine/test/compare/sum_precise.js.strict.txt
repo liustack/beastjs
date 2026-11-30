@@ -114,6 +114,6 @@ result random 1000 e 0..3: 1.1862551960055709e-306
 result random 1000 e 0..3 all negative: -6.161414091657051e-305
 result random 10000 e 0..3: -3.295494262640501e-306
 result random 10000 e 0..3 all negative: -6.192425886632051e-304
-mem-end obj=205 atom=607 shape=123 prop=1030 jsfunc=6 cfunc=133 array=2 fast_array=2 elements=116 binary=0
-mem-gc obj=205 atom=607 shape=123 prop=1030 jsfunc=6 cfunc=133 array=2 fast_array=2 elements=116 binary=0
+mem-end obj=205 atom=607 shape=123 prop=1031 jsfunc=6 cfunc=133 array=2 fast_array=2 elements=116 binary=0
+mem-gc obj=205 atom=607 shape=123 prop=1031 jsfunc=6 cfunc=133 array=2 fast_array=2 elements=116 binary=0
 --- status exit 0
