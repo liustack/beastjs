@@ -195,7 +195,9 @@ func TestRegisterEscapeText(t *testing.T) {
 }
 
 // The eval timeout stops the function on long strings, in one call and in a
-// loop of calls.
+// loop of calls. The 16-bit string and what one call makes of it come near
+// DefaultMemoryLimit, which windows/arm64 ran out of before the timeout
+// stopped the loop: a test of the timeout, not of memory.
 func TestEscapeTextStops(t *testing.T) {
 	for _, c := range []struct{ name, setup, loop string }{
 		{"dirty", `var s = '<'.repeat(1 << 24)`, `for (;;) esc(s)`},
@@ -204,7 +206,7 @@ func TestEscapeTextStops(t *testing.T) {
 		{"short strings", `var s = 'a<b'.repeat(1 << 12)`, `for (;;) esc(s)`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := newTestVM(t)
+			m := newUnlimitedVM(t)
 			if err := m.RegisterEscapeText("esc"); err != nil {
 				t.Fatal(err)
 			}

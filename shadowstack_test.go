@@ -112,6 +112,9 @@ func shadowRun(t *testing.T, r recursion, limit uintptr) (reached int, used uint
 	}
 	defer m.Close()
 	m.SetMemoryLimit(^uintptr(0))
+	// A test of depth, not of time: a slow runner takes more than the
+	// default eval timeout for some kinds.
+	m.SetEvalTimeout(0)
 	m.SetMaxStackSize(limit)
 	js := `var reached = 0; ` + r.js + `;
 		var caught = ''; try { ` + r.start + ` } catch (e) { caught = e.constructor.name + ': ' + e.message }
