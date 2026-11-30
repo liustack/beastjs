@@ -4,6 +4,10 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+### Fixed
+
+- Each new VM starts `Math.random` at a random place. The seed was the clock in microseconds, so VMs made in one tick of a coarse clock, as on windows, gave the same sequence.
+
 ## [v0.33.8] - 2026-11-30
 
 ### Changed
