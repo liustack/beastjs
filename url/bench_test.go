@@ -14,7 +14,7 @@ import (
 // BenchmarkRegister is what Register adds to a new VM, once the bytecode of
 // the script is compiled.
 func BenchmarkRegister(b *testing.B) {
-	if _, err := bytecode(); err != nil {
+	if _, err := script.Bytecode(); err != nil {
 		b.Fatal(err)
 	}
 	b.Run("NewVM", func(b *testing.B) {

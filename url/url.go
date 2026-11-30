@@ -74,10 +74,10 @@ package url // import "github.com/liustack/beastjs/url"
 import (
 	_ "embed"
 	"errors"
-	"sync"
 	"sync/atomic"
 
 	"github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/internal/intlhook"
 	"github.com/liustack/beastjs/internal/vmhook"
 	"github.com/liustack/beastjs/internal/whatwgurl"
 )
@@ -85,44 +85,9 @@ import (
 //go:embed url.js
 var shim string
 
-// script is the javascript of this package compiled to bytecode once per
-// process and loaded from there into every VM: the bytecode does not depend
-// on the VM that made it, so VMs on any number of goroutines share one copy of
-// the bytes, and a VM copies them into its own memory when it loads them.
-var script struct {
-	mu   sync.Mutex
-	code []byte // nil until a compile works
-}
-
-// bytecode returns the script compiled. A compile that fails is not kept: the
-// next call tries again.
-func bytecode() ([]byte, error) {
-	script.mu.Lock()
-	defer script.mu.Unlock()
-	if script.code == nil {
-		code, err := compile(shim)
-		if err != nil {
-			return nil, err
-		}
-		script.code = code
-	}
-	return script.code, nil
-}
-
-// compile compiles src on a VM of its own, as package intl does: the VM that
-// needs the bytecode may be short of memory, stack or time, and a compile
-// there would fail for reasons that have nothing to do with src. The
-// functions are compiled without their source and debug information: they
-// stand for built-ins, whose toString shows [native code].
-func compile(src string) ([]byte, error) {
-	vm, err := beastjs.NewVM()
-	if err != nil {
-		return nil, err
-	}
-	defer vm.Close()
-	vm.SetStrip(beastjs.StripDebug)
-	return vm.Compile(src, beastjs.EvalGlobal)
-}
+// script is url.js, compiled once per process and loaded into every VM from
+// one copy (intlhook.Script).
+var script = intlhook.Script{Src: &shim}
 
 type config struct{}
 
@@ -161,7 +126,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 	for _, o := range opts {
 		o(c)
 	}
-	code, err := bytecode()
+	code, err := script.Bytecode()
 	if err != nil {
 		return err
 	}
@@ -174,7 +139,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 		}
 		return nil
 	}
-	f, err := vm.EvalBytecodeValue(code)
+	f, err := vm.EvalSharedBytecodeValue(code)
 	if err != nil {
 		return err
 	}

@@ -24,11 +24,11 @@ func newForgingVM(t *testing.T) *beastjs.VM {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { vm.Close() })
-	code, err := bytecode()
+	code, err := script.Bytecode()
 	if err != nil {
 		t.Fatal(err)
 	}
-	install, err := vm.EvalBytecodeValue(code)
+	install, err := vm.EvalSharedBytecodeValue(code)
 	if err != nil {
 		t.Fatal(err)
 	}
