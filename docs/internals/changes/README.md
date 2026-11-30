@@ -208,6 +208,7 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | An argument converted through JSON that runs out of memory or is stopped fails the call with that error | v0.31.9 | [convert.go](../../../convert.go) |
 | A call that starts while another goroutine runs one in the VM panics, and changes nothing. One made while javascript waits in a Go function is not always caught, and what happens then is undefined | Unreleased | `claim` in [entry.go](../../../entry.go), `takeBack` in [hostcall.go](../../../hostcall.go) |
 | A new VM has a memory limit of 128 MiB and an eval timeout of 10 seconds (`DefaultMemoryLimit`, `DefaultEvalTimeout`) | Unreleased | `NewVM` in [vm.go](../../../vm.go) |
+| A second `url.Register`, `intl.Register` or `temporal.Register` on the same VM changes nothing and returns nil, where it was an error. One that asks for another time zone than the first one set, or for a clock, or that follows one that failed, is an error. What each keeps of a VM is in Go, where a script cannot change it, and not on the global object | Unreleased | `Register` in [intl/intl.go](../../../intl/intl.go), [url/url.go](../../../url/url.go) and [temporal/temporal.go](../../../temporal/temporal.go), `vmhook.Begin` in [vmhook.go](../../../vmhook.go) |
 
 ## Limits that hold
 

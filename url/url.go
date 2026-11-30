@@ -73,11 +73,12 @@ package url // import "github.com/liustack/beastjs/url"
 
 import (
 	_ "embed"
-	"fmt"
-	"strconv"
+	"errors"
 	"sync"
+	"sync/atomic"
 
 	"github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/internal/vmhook"
 	"github.com/liustack/beastjs/internal/whatwgurl"
 )
 
@@ -129,9 +130,14 @@ type config struct{}
 // that Register has the shape of intl.Register and temporal.Register.
 type Option func(*config)
 
-// marker is the well known symbol the script stamps on the global object of a
-// VM it has registered, keyed by this package's import path.
-const marker = "github.com/liustack/beastjs/url"
+// registration is what Register keeps on a VM (vmhook.Begin), from before it
+// changes the VM: whether it finished. done is set at the end, and a
+// second Register reads it without holding the VM.
+type registration struct {
+	done atomic.Bool
+}
+
+const pkgPath = "github.com/liustack/beastjs/url"
 
 // Register installs URL and URLSearchParams on vm's global object. See the
 // package documentation for what they do and what they do not.
@@ -142,17 +148,11 @@ const marker = "github.com/liustack/beastjs/url"
 // changes nothing URL does. A script that replaces the global URL, or a
 // member of URL.prototype, replaces it for itself and nothing else.
 //
-// Registering a second time on the same VM is an error, as it is for
-// intl.Register. Nothing has to be released: vm.Close does it all. It costs
-// one load of the script's bytecode (compiled once per process) and the
-// making of the two classes.
+// A second Register on the same VM changes nothing and returns nil, unless
+// the first one failed: then it returns an error. Nothing has to be
+// released: vm.Close does it all. It costs one load of the script's bytecode
+// (compiled once per process) and the making of the two classes.
 func Register(vm *beastjs.VM, opts ...Option) error {
-	switch already, err := registered(vm); {
-	case err != nil:
-		return err
-	case already:
-		return fmt.Errorf("url: this VM already has URL; a VM created to replace a realm needs its own Register")
-	}
 	// The tables of the normalization that IDNA uses are built once per process,
 	// here and not in the first call of a script that needs them, which would
 	// allocate them outside what the room of its VM was checked for.
@@ -164,6 +164,15 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 	code, err := bytecode()
 	if err != nil {
 		return err
+	}
+	// Of two Registers of one VM only one finds it new (Begin). From here on
+	// a failure may leave part of URL in place.
+	r := &registration{}
+	if had, _ := vmhook.Begin(vm, pkgPath, r).(*registration); had != nil {
+		if !had.done.Load() {
+			return errors.New("url: a Register of this VM failed before, and may have left part of URL in place: use a new VM")
+		}
+		return nil
 	}
 	f, err := vm.EvalBytecodeValue(code)
 	if err != nil {
@@ -185,16 +194,9 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 		defer v.Free()
 		args = append(args, v)
 	}
-	_, err = f.Call(beastjs.UndefinedValue, args...)
-	return err
-}
-
-// registered reports whether this package has already installed URL on vm.
-func registered(vm *beastjs.VM) (bool, error) {
-	v, err := vm.Eval("globalThis[Symbol.for("+strconv.Quote(marker)+")] === true", beastjs.EvalGlobal)
-	if err != nil {
-		return false, err
+	if _, err = f.Call(beastjs.UndefinedValue, args...); err != nil {
+		return err
 	}
-	b, _ := v.(bool)
-	return b, nil
+	r.done.Store(true)
+	return nil
 }

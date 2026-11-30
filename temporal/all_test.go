@@ -128,10 +128,67 @@ func TestStandInsKeepPageCode(t *testing.T) {
 	}
 }
 
+// A second Register with no option changes nothing, one with an option is
+// an error, and Temporal works whether intl.Register came before or after,
+// once or twice. What says a VM has Temporal is kept in Go, where a script
+// can neither forge it nor take it away, and a Register that failed partway
+// leaves a VM a second one does not report as registered.
 func TestRegisterTwice(t *testing.T) {
 	vm := newVM(t)
-	if err := Register(vm); err == nil {
-		t.Fatal("second Register: no error")
+	eval(t, vm, `globalThis.Symbol = null`)
+	if err := Register(vm); err != nil {
+		t.Fatalf("second Register: %v", err)
+	}
+	if err := Register(vm, Clock(time.Now)); err == nil || !strings.Contains(err.Error(), "already has Temporal") {
+		t.Fatalf("second Register with a clock: %v, want an error", err)
+	}
+	const check = `[Temporal.PlainDate.from('2026-11-30').add({days: 1}).toString(), Temporal.PlainDate.from('2026-11-30').toLocaleString('de-DE'), (1234.5).toLocaleString('de-DE')].join(' ')`
+	const want = "2026-12-01 30.11.2026 1.234,5"
+	for _, order := range [][]string{{"temporal", "intl"}, {"intl", "temporal", "temporal", "intl"}, {"temporal", "temporal", "intl", "intl"}} {
+		vm, err := beastjs.NewVM()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer vm.Close()
+		for _, p := range order {
+			if p == "intl" {
+				err = intl.Register(vm)
+			} else {
+				err = Register(vm)
+			}
+			if err != nil {
+				t.Fatalf("%v: %s.Register: %v", order, p, err)
+			}
+		}
+		if got := eval(t, vm, check); got != want {
+			t.Errorf("%v: got %v, want %s", order, got, want)
+		}
+	}
+
+	forged, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer forged.Close()
+	eval(t, forged, `globalThis[Symbol.for('github.com/liustack/beastjs/temporal')] = true`)
+	if err := Register(forged); err != nil {
+		t.Fatal(err)
+	}
+	if got := eval(t, forged, `typeof Temporal`); got != "object" {
+		t.Errorf("Register on a VM with a forged mark: typeof Temporal is %v", got)
+	}
+
+	failed, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer failed.Close()
+	eval(t, failed, `Object.freeze(Date.prototype); 0`)
+	if err := Register(failed); err == nil {
+		t.Fatal("Register on a frozen Date.prototype: no error")
+	}
+	if err := Register(failed); err == nil || !strings.Contains(err.Error(), "failed") {
+		t.Fatalf("Register after one that failed: %v, want an error", err)
 	}
 }
 

@@ -25,10 +25,47 @@ func evalString(t testing.TB, vm *beastjs.VM, src string) string {
 	return s
 }
 
+// A second Register changes nothing and returns nil, whatever the page did
+// to the global object in between. What says a VM has URL is kept in Go,
+// where no script can forge it.
 func TestRegisterTwice(t *testing.T) {
 	vm := newVM(t)
-	if err := Register(vm); err == nil || !strings.Contains(err.Error(), "already") {
-		t.Fatalf("second Register: %v, want an error", err)
+	evalString(t, vm, `var u = new URL('https://a.test/b'); globalThis.Symbol = null; ''`)
+	if err := Register(vm); err != nil {
+		t.Fatalf("second Register: %v", err)
+	}
+	if got := evalString(t, vm, `String(u instanceof URL) + ' ' + new URL('c', u).href`); got != "true https://a.test/c" {
+		t.Errorf("after the second Register: %s", got)
+	}
+
+	forged, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer forged.Close()
+	evalString(t, forged, `globalThis[Symbol.for('github.com/liustack/beastjs/url')] = true; ''`)
+	if err := Register(forged); err != nil {
+		t.Fatal(err)
+	}
+	if got := evalString(t, forged, `typeof URL`); got != "function" {
+		t.Errorf("Register on a VM with a forged mark: typeof URL is %s", got)
+	}
+}
+
+// A Register that failed partway leaves a VM a second one does not report
+// as registered.
+func TestRegisterAfterFailure(t *testing.T) {
+	vm, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer vm.Close()
+	evalString(t, vm, `Object.freeze(globalThis); ''`)
+	if err := Register(vm); err == nil {
+		t.Fatal("Register on a frozen global object: no error")
+	}
+	if err := Register(vm); err == nil || !strings.Contains(err.Error(), "failed") {
+		t.Fatalf("Register after one that failed: %v, want an error", err)
 	}
 }
 

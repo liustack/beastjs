@@ -84,6 +84,9 @@ type vmState struct {
 	// registered are the names RegisterFunc and RegisterHostFunc took, as
 	// javascript sees them, with the handle of each function.
 	registered map[string]int32
+	// registrations are what Register of packages intl, temporal and url
+	// keeps on the VM, by import path (vmhook.Begin).
+	registrations map[string]any
 	// onClose are the functions of OnClose, in order.
 	onClose []func()
 }

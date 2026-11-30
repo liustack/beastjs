@@ -7,6 +7,7 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 ### Changed
 
 - A VM without package `intl` throws a `TypeError` that names `intl.Register` when a `toLocale*` method or `localeCompare` is given a locale or options, which it used to ignore, answering in its own format with no error. With neither they work as before, and `BigInt.prototype.toLocaleString` is a method of its own.
+- A second `url.Register`, `intl.Register` or `temporal.Register` on the same VM returns nil and changes nothing, where it was an error. One that asks for another time zone than the first one set, or for a clock, still fails, and so does one after a first that failed.
 - A new VM has a memory limit of 128 MiB and an eval timeout of 10 seconds (`DefaultMemoryLimit`, `DefaultEvalTimeout`), so a program that sets neither still stops a script that allocates or loops without end. `SetMemoryLimit(^uintptr(0))` and `SetEvalTimeout(0)` take them off.
 - A call that starts while another goroutine runs one in the same VM panics with a message that says so, before it changes anything, and the running call goes on. While JavaScript waits in a Go function, a call of another goroutine is not always caught, and what happens then is undefined, as before.
 

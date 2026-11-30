@@ -104,8 +104,4 @@
 		}
 	}.toTemporalInstant;
 	defineProperty(dateProto, 'toTemporalInstant', {__proto__: null, value: toTemporalInstant, writable: true, enumerable: false, configurable: true});
-
-	// How the host recognizes a VM it has registered, without installing
-	// anything: keyed by the import path, invisible to enumeration and JSON.
-	defineProperty(g, Symbol.for('github.com/liustack/beastjs/temporal'), {__proto__: null, value: true});
 })

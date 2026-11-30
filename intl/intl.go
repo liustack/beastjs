@@ -69,7 +69,7 @@ package intl // import "github.com/liustack/beastjs/intl"
 import (
 	_ "embed"
 	"errors"
-	"strconv"
+	"fmt"
 	"sync"
 	"sync/atomic"
 
@@ -150,7 +150,9 @@ func (s *script) eval(vm *beastjs.VM) error {
 }
 
 type config struct {
-	zone string
+	// zone is the name TimeZone gave, and zoneSet whether it was given.
+	zone    string
+	zoneSet bool
 }
 
 // An Option configures [Register].
@@ -159,30 +161,25 @@ type Option func(*config)
 // TimeZone sets the default time zone of the VM: the one a DateTimeFormat
 // without a timeZone option formats in, and the one its resolvedOptions
 // reports. name is an IANA name, such as "Europe/Prague", "UTC", or an
-// offset, such as "+05:30". Without it the default is UTC, whatever the
-// host's zone is.
+// offset, such as "+05:30". Without it, or with "", the default is UTC,
+// whatever the host's zone is.
 //
 // The local time of the engine's Date is UTC whatever the zone: getHours,
 // toString and the other methods of Date that are not toLocale* do not
 // follow it.
 func TimeZone(name string) Option {
-	return func(c *config) { c.zone = name }
+	return func(c *config) { c.zone, c.zoneSet = name, true }
 }
 
-// marker is the key, as Symbol.for(marker), of the property stub.js puts
-// on the global object of a VM it registered.
-const marker = "github.com/liustack/beastjs/intl"
-
-// registered reports whether vm has Intl from Register.
-func registered(vm *beastjs.VM) (bool, error) {
-	v, err := vm.Eval("globalThis[Symbol.for("+strconv.Quote(marker)+")] === true", beastjs.EvalGlobal)
-	if err != nil {
-		return false, err
-	}
-
-	b, _ := v.(bool)
-	return b, nil
+// registration is what Register keeps on a VM (vmhook.Begin), from before it
+// changes the VM: the default time zone, and whether it finished. done is
+// set at the end, and a second Register reads it without holding the VM.
+type registration struct {
+	zone string
+	done atomic.Bool
 }
+
+const pkgPath = "github.com/liustack/beastjs/intl"
 
 // Register gives vm Intl and the locale-aware methods of Date, Number,
 // BigInt and String (see the package documentation).
@@ -191,19 +188,14 @@ func registered(vm *beastjs.VM) (bool, error) {
 // another one included. Call it before any code of the page runs: it takes
 // the built-ins Intl works with then, so that a page that later changes
 // Array.prototype, JSON or the like does not change Intl. A second Register
-// on the same VM returns an error.
+// on the same VM changes nothing and returns nil, unless it asks for another
+// time zone than the first one set, or the first one failed: then it
+// returns an error.
 //
 // Register only puts stand-ins in place. Intl is installed the first time
 // a page uses it or one of the methods. Nothing needs to be released:
 // vm.Close frees it all.
 func Register(vm *beastjs.VM, opts ...Option) error {
-	switch done, err := registered(vm); {
-	case err != nil:
-		return err
-	case done:
-		return errors.New("intl: this VM already has Intl; a VM that replaces a realm needs a Register of its own")
-	}
-
 	c := config{}
 	for _, o := range opts {
 		o(&c)
@@ -219,6 +211,19 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 	code, err := stubScript.bytecode()
 	if err != nil {
 		return err
+	}
+
+	// Of two Registers of one VM only one finds it new (Begin). From here on
+	// a failure may leave part of Intl in place.
+	r := &registration{zone: zone}
+	if had, _ := vmhook.Begin(vm, pkgPath, r).(*registration); had != nil {
+		switch {
+		case !had.done.Load():
+			return errors.New("intl: a Register of this VM failed before, and may have left part of Intl in place: use a new VM")
+		case c.zoneSet && zone != had.zone:
+			return fmt.Errorf("intl: this VM already has Intl in time zone %s, and only the first Register sets it", had.zone)
+		}
+		return nil
 	}
 
 	f, err := vm.EvalBytecodeValue(code)
@@ -248,6 +253,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 
 	vmhook.LocaleArgs(vm)
 	rememberZone(vm, zone)
+	r.done.Store(true)
 	return nil
 }
 

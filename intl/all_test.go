@@ -298,7 +298,8 @@ func TestUTCByDefault(t *testing.T) {
 }
 
 // TestRegisterPerRealm: a VM that replaces the realm of another has no Intl
-// until it is registered itself, and only once.
+// until it is registered itself. A second Register with no option, or in the
+// same time zone, changes nothing, and one in another zone is an error.
 func TestRegisterPerRealm(t *testing.T) {
 	vm := newVM(t)
 	evalTests(t, vm, [][2]string{{"typeof Intl", "object"}})
@@ -314,10 +315,40 @@ func TestRegisterPerRealm(t *testing.T) {
 	if err := Register(next, TimeZone("UTC")); err != nil {
 		t.Fatal(err)
 	}
-	if err := Register(next, TimeZone("Asia/Tokyo")); err == nil || !strings.Contains(err.Error(), "already has Intl") {
-		t.Fatalf("second Register: %v", err)
+	for _, opts := range [][]Option{nil, {TimeZone("UTC")}, {TimeZone("Etc/UTC")}} {
+		if err := Register(next, opts...); err != nil {
+			t.Fatalf("second Register with %d options: %v", len(opts), err)
+		}
+	}
+	if err := Register(next, TimeZone("Asia/Tokyo")); err == nil || !strings.Contains(err.Error(), "already has Intl in time zone UTC") {
+		t.Fatalf("second Register in another zone: %v", err)
+	}
+	if err := Register(next, TimeZone("Nowhere/Else")); err == nil {
+		t.Fatal("second Register in a zone that does not exist: no error")
 	}
 	evalTests(t, next, registerPerRealmTests)
+}
+
+// TimeZone("") is UTC on a second Register as on the first: on a VM in another
+// zone it is an error, and on one in UTC it is not.
+func TestRegisterEmptyZoneAgain(t *testing.T) {
+	for _, first := range []string{"Asia/Tokyo", "UTC", ""} {
+		vm, err := beastjs.NewVM()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Register(vm, TimeZone(first)); err != nil {
+			t.Fatal(err)
+		}
+		err = Register(vm, TimeZone(""))
+		if tokyo := first == "Asia/Tokyo"; tokyo != (err != nil) {
+			t.Errorf("Register with TimeZone(\"\") on a VM in %q: %v", first, err)
+		}
+		if err := Register(vm); err != nil {
+			t.Errorf("Register with no option on a VM in %q: %v", first, err)
+		}
+		vm.Close()
+	}
 }
 
 // TestInstallOnUse: Register only puts stand-ins in place, and the first use
@@ -1053,4 +1084,39 @@ func TestLocalesWithIntl(t *testing.T) {
 		{`kept.call(new Date(0))`, "01/01/1970, 12:00:00 AM"},
 		{`try { kept.call(new Date(0), 'de') } catch (e) { e.name }`, "TypeError"},
 	})
+}
+
+// TestRegisterState: what says a VM has Intl is kept in Go, where a script
+// can neither forge it nor take it away, and a Register that failed partway
+// leaves a VM a second one does not report as registered.
+func TestRegisterState(t *testing.T) {
+	vm := newVM(t)
+	eval(t, vm, `globalThis.Symbol = null`)
+	if err := Register(vm); err != nil {
+		t.Fatalf("second Register after the page changed Symbol: %v", err)
+	}
+
+	forged, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer forged.Close()
+	eval(t, forged, `globalThis[Symbol.for('github.com/liustack/beastjs/intl')] = true`)
+	if err := Register(forged); err != nil {
+		t.Fatal(err)
+	}
+	evalTests(t, forged, [][2]string{{`typeof Intl`, "object"}, {`(1234.5).toLocaleString('de')`, "1.234,5"}})
+
+	failed, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer failed.Close()
+	eval(t, failed, `Object.freeze(String.prototype); 0`)
+	if err := Register(failed); err == nil {
+		t.Fatal("Register on a frozen String.prototype: no error")
+	}
+	if err := Register(failed); err == nil || !strings.Contains(err.Error(), "failed") {
+		t.Fatalf("Register after one that failed: %v, want an error", err)
+	}
 }

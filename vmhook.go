@@ -26,6 +26,18 @@ func init() {
 		defer m.unclaim(m.hold())
 		m.jsSetLocaleArgs(localeArgsPass)
 	}
+	vmhook.Begin = func(vm any, pkg string, fresh any) any {
+		m := vm.(*VM)
+		defer m.unclaim(m.hold())
+		if had, ok := m.registrations[pkg]; ok {
+			return had
+		}
+		if m.registrations == nil {
+			m.registrations = map[string]any{}
+		}
+		m.registrations[pkg] = fresh
+		return nil
+	}
 }
 
 // hookVM is the VM a function of vmhook was given, which has to be running a

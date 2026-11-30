@@ -74,13 +74,13 @@ package temporal // import "github.com/liustack/beastjs/temporal"
 import (
 	_ "embed"
 	"errors"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/liustack/beastjs"
 	"github.com/liustack/beastjs/internal/intlhook"
+	"github.com/liustack/beastjs/internal/vmhook"
 	_ "github.com/liustack/beastjs/intl" // toLocaleString
 )
 
@@ -180,16 +180,11 @@ func clockNow(vm *beastjs.VM) time.Time {
 //
 // As with intl.Register: call it on every VM that is to have Temporal,
 // before any code of the page runs, so that it takes the built-ins its code
-// uses before a page can change them. Registering a second time on the
-// same VM is an error. Nothing has to be released: vm.Close does it all.
+// uses before a page can change them. A second Register on the same VM
+// changes nothing and returns nil, unless it is given an option, which only
+// the first one can set, or the first one failed: then it returns an error.
+// Nothing has to be released: vm.Close does it all.
 func Register(vm *beastjs.VM, opts ...Option) error {
-	switch already, err := registered(vm); {
-	case err != nil:
-		return err
-	case already:
-		return errors.New("temporal: this VM already has Temporal; a VM created to replace a realm needs its own Register")
-	}
-
 	c := &config{}
 	for _, o := range opts {
 		o(c)
@@ -198,6 +193,19 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 	code, err := stubScript.bytecode()
 	if err != nil {
 		return err
+	}
+
+	// Of two Registers of one VM only one finds it new (Begin). From here on
+	// a failure may leave part of Temporal in place.
+	r := &registration{}
+	if had, _ := vmhook.Begin(vm, pkgPath, r).(*registration); had != nil {
+		switch {
+		case !had.done.Load():
+			return errors.New("temporal: a Register of this VM failed before, and may have left part of Temporal in place: use a new VM")
+		case len(opts) != 0:
+			return errors.New("temporal: this VM already has Temporal, and only the first Register sets its options")
+		}
+		return nil
 	}
 
 	f, err := vm.EvalBytecodeValue(code)
@@ -228,6 +236,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 		clocks.Store(vm, c.clock)
 		vm.OnClose(func() { clocks.Delete(vm) })
 	}
+	r.done.Store(true)
 	return nil
 }
 
@@ -287,16 +296,11 @@ var installBuiltin = beastjs.NewBuiltin("install", 2, func(a beastjs.Args) (beas
 		intlhook.DurationOptions, resolveDuration, formatDuration, a.Value(1))
 })
 
-// marker is the well known symbol stub.js stamps on the global object of a
-// VM it registers.
-const marker = "github.com/liustack/beastjs/temporal"
-
-func registered(vm *beastjs.VM) (bool, error) {
-	v, err := vm.Eval("globalThis[Symbol.for("+strconv.Quote(marker)+")] === true", beastjs.EvalGlobal)
-	if err != nil {
-		return false, err
-	}
-
-	b, _ := v.(bool)
-	return b, nil
+// registration is what Register keeps on a VM (vmhook.Begin), from before it
+// changes the VM: whether it finished. done is set at the end, and a
+// second Register reads it without holding the VM.
+type registration struct {
+	done atomic.Bool
 }
+
+const pkgPath = "github.com/liustack/beastjs/temporal"

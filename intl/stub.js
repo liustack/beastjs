@@ -149,8 +149,4 @@
 	if (typeof BigInt === 'function') {
 		standIns[standIns.length] = standIn(BigInt.prototype, 'toLocaleString', 'bigintToLocaleString');
 	}
-
-	// How the host recognizes a VM it has registered, without installing
-	// anything: keyed by the import path, invisible to enumeration and JSON.
-	defineProperty(g, Symbol.for('github.com/liustack/beastjs/intl'), {__proto__: null, value: true});
 })
