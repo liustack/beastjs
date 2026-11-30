@@ -4,6 +4,8 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ## [Unreleased]
 
+## [v0.33.8] - 2026-11-30
+
 ### Changed
 
 - A VM without package `intl` throws a `TypeError` that names `intl.Register` when a `toLocale*` method or `localeCompare` is given a locale or options, which it used to ignore, answering in its own format with no error. With neither they work as before, and `BigInt.prototype.toLocaleString` is a method of its own.
@@ -1027,7 +1029,8 @@ The first release of the fork, from modernc.org/quickjs v0.25.0 and libquickjs v
 - A VM that runs out of memory inside `JSON.parse`, or anything else that converts a string with non-ASCII characters to UTF-8, no longer leaks that string.
 - `VM.Call` and `VM.CallValue` report the exception thrown while evaluating the function expression instead of `cannot call a non-function`.
 
-[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.7...main
+[Unreleased]: https://github.com/liustack/beastjs/compare/v0.33.8...main
+[v0.33.8]: https://github.com/liustack/beastjs/compare/v0.33.7...v0.33.8
 [v0.33.7]: https://github.com/liustack/beastjs/compare/v0.33.6...v0.33.7
 [v0.33.6]: https://github.com/liustack/beastjs/compare/v0.33.5...v0.33.6
 [v0.33.5]: https://github.com/liustack/beastjs/compare/v0.33.4...v0.33.5
