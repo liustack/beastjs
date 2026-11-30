@@ -59,6 +59,8 @@ func TestLongCallsUseBlocks(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			vm.SetMemoryLimit(^uintptr(0))
+			vm.SetEvalTimeout(0)
 			if err := Register(vm, TimeZone("UTC")); err != nil {
 				t.Fatal(err)
 			}

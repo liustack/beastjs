@@ -162,6 +162,8 @@ func compile(src string, limit uintptr, timeout time.Duration) (*beastjs.SharedB
 	defer vm.Close()
 	if limit > 0 {
 		vm.SetMemoryLimit(limit)
+	} else {
+		vm.SetMemoryLimit(^uintptr(0))
 	}
 	if err := vm.SetEvalTimeout(timeout); err != nil {
 		return nil, err

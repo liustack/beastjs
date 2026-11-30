@@ -41,13 +41,14 @@ func recovering(f func()) (r any) {
 }
 
 // When the OS refuses the block kept, a SetMemoryLimit it no longer fits
-// under panics and leaves the VM as it was: with no limit, keeping the block.
-// A SetMemoryLimit again gives the limit and the block back.
+// under panics and leaves the VM as it was: with the limit it had, keeping
+// the block. A SetMemoryLimit again gives the limit and the block back.
 func TestSetMemoryLimitKeepRefused(t *testing.T) {
 	const size = 4 << 20
 	held := hostmem.Blocks()
 	m, at := keptVM(t, size)
 	defer m.Close()
+	was := m.memoryLimit
 	hostmem.SetFault(func(call string, addr, size uintptr) error {
 		if call == "unmap" && addr == at {
 			return errRefused
@@ -60,8 +61,8 @@ func TestSetMemoryLimitKeepRefused(t *testing.T) {
 	if r == nil {
 		t.Fatal("SetMemoryLimit did not panic when the OS refused the block kept")
 	}
-	if m.memoryLimit != 0 || m.keep.Size() != size {
-		t.Fatalf("after the refusal: limit %d, %d bytes kept, want no limit and %d", m.memoryLimit, m.keep.Size(), size)
+	if m.memoryLimit != was || m.keep.Size() != size {
+		t.Fatalf("after the refusal: limit %d, %d bytes kept, want %d and %d", m.memoryLimit, m.keep.Size(), was, size)
 	}
 	m.SetMemoryLimit(limit)
 	if m.memoryLimit != limit || m.keep.Size() != 0 || hostmem.Blocks() != held {

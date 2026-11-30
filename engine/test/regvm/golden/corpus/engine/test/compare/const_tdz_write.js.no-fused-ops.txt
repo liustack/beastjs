@@ -35,6 +35,6 @@ result class name later TypeError
 result global ReferenceError
 result global with ReferenceError
 result global let ReferenceError
-mem-end obj=197 atom=560 shape=129 prop=970 jsfunc=5 cfunc=127 array=2 fast_array=2 elements=37 binary=0
-mem-gc obj=195 atom=558 shape=127 prop=966 jsfunc=4 cfunc=127 array=2 fast_array=2 elements=37 binary=0
+mem-end obj=197 atom=560 shape=129 prop=971 jsfunc=5 cfunc=127 array=2 fast_array=2 elements=37 binary=0
+mem-gc obj=195 atom=558 shape=127 prop=967 jsfunc=4 cfunc=127 array=2 fast_array=2 elements=37 binary=0
 --- status exit 0

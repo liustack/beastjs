@@ -54,36 +54,85 @@ func hostCall(sp uintptr, vmID uint32, this uintptr, argc int32, argv uintptr, i
 	return r.u, r.tag
 }
 
+// goLevel is what enterGo keeps of the level below a Go function that
+// javascript calls, for called to put back.
+type goLevel struct {
+	// inEngine is the count of calls into the engine of the level below.
+	inEngine int
+	// claimAt and claimFrom are the claim of the level below (enterFor).
+	claimAt   int
+	claimFrom int32
+	// use is the state of m as javascript called the function.
+	use int32
+}
+
 // enterGo starts the level of a Go function that javascript calls: the calls
-// into the engine it makes count from 0 (inEngine). It returns the count of
-// the level below, for called to put back. A panic before it, which leaves
-// that count above 0, went up through the engine that called the Go function.
-func (m *VM) enterGo() (below int) {
-	below = m.inEngine
+// into the engine it makes count from 0 (inEngine), and it may call m again
+// (useLent). It returns what called puts back. A panic before it, which
+// leaves the count of calls above 0, went up through the engine that called
+// the Go function.
+func (m *VM) enterGo() (below goLevel) {
+	below = goLevel{inEngine: m.inEngine, claimAt: m.claimAt, claimFrom: m.claimFrom, use: m.use.Swap(useLent)}
 	m.inEngine = 0
+	m.claimAt = 0
 	m.host++
 	return below
 }
 
+// lend runs f, code of the program that the package runs inside a call, such
+// as a MarshalJSON of an argument, with m lent to it as to a Go function that
+// javascript called: f may call m on its goroutine. When f ends while another
+// goroutine runs a call in m, m is overlapped, as in called.
+func (m *VM) lend(f func()) {
+	claimAt, claimFrom := m.claimAt, m.claimFrom
+	use := m.use.Swap(useLent)
+	m.claimAt = 0
+	defer func() {
+		m.takeBack(use)
+		m.claimAt, m.claimFrom = claimAt, claimFrom
+	}()
+	f()
+}
+
+// takeBack takes m back from a Go function that javascript called, or from
+// the code lend ran, which may have lent it to another goroutine: m busy then
+// is a call of that goroutine, in the engine now. Nothing of m is safe to
+// touch, so takeBack marks m overlapped, which keeps every method but
+// Close out, and panics (claim).
+func (m *VM) takeBack(use int32) {
+	if !m.use.CompareAndSwap(useLent, use) {
+		// Marked first: from here on every method but Close refuses m
+		// (hold, refusal).
+		m.overlap.CompareAndSwap(nil, &overlapError{})
+		panic(m.overlap.Load())
+	}
+}
+
 // called ends a call of a Go function name from javascript, deferred with
-// the shadow pointer to put back once it is done with the engine, the count
-// of calls into the engine of the level below (enterGo), the result r and
-// whether the Go function returned. A panic of the Go function becomes an
-// uncatchable error (hostPanicked), and goes on where the Go code that called
-// javascript gets back. When a call into the engine that the Go function made
-// did not return, a panic or a Goexit went up through the engine's frames
-// below, whatever the panic is, and the VM is broken. Such a panic, and a
-// Goexit, go on up through the engine. The calls into the engine that called
-// does itself count at the level of the Go function, which ends with them:
-// the call of the level below that called the Go function is in progress.
-func (m *VM) called(saved uintptr, below int, name string, r *jsValue, returned bool, p any) {
+// the shadow pointer to put back once it is done with the engine, what
+// enterGo kept of the level below, the result r and whether the Go function
+// returned. A panic of the Go function becomes an uncatchable error
+// (hostPanicked), and goes on where the Go code that called javascript gets
+// back. When a call into the engine that the Go function made did not
+// return, a panic or a Goexit went up through the engine's frames below,
+// whatever the panic is, and the VM is broken. Such a panic, and a Goexit, go
+// on up through the engine. The calls into the engine that called does
+// itself count at the level of the Go function, which ends with them: the
+// call of the level below that called the Go function is in progress.
+//
+// called takes m back from the Go function first (takeBack): m busy with a
+// call then is a call of another goroutine, which leaves m good only for
+// Close.
+func (m *VM) called(saved uintptr, below goLevel, name string, r *jsValue, returned bool, p any) {
+	m.takeBack(below.use)
 	m.host--
 	if m.inEngine != 0 {
 		m.h.MarkBroken()
 	}
 	defer func() {
 		m.sp = saved
-		m.inEngine = below
+		m.inEngine = below.inEngine
+		m.claimAt, m.claimFrom = below.claimAt, below.claimFrom
 	}()
 	switch {
 	case p == nil && !returned:

@@ -54,6 +54,6 @@ result run spread = ReferenceError 1
 result run spread method = ReferenceError 1
 result run spread ++ ReferenceError 1
 result run eval for of ReferenceError 1
-mem-end obj=193 atom=556 shape=123 prop=966 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=56 binary=0
-mem-gc obj=193 atom=556 shape=123 prop=966 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=56 binary=0
+mem-end obj=193 atom=556 shape=123 prop=967 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=56 binary=0
+mem-gc obj=193 atom=556 shape=123 prop=967 jsfunc=4 cfunc=126 array=2 fast_array=2 elements=56 binary=0
 --- status exit 0

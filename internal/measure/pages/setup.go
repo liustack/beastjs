@@ -132,11 +132,13 @@ func (s Setup) NewVM(limit uintptr, timeout time.Duration) (vm *beastjs.VM, err 
 			vm = nil
 		}
 	}()
+	// limit 0 is none, which is set: a new VM has a limit of its own.
+	if limit == 0 {
+		limit = ^uintptr(0)
+	}
 	switch s.Mode {
 	case Tifa:
-		if limit > 0 {
-			vm.SetMemoryLimit(limit)
-		}
+		vm.SetMemoryLimit(limit)
 		vm.SetMaxStackSize(stackDepth)
 		if err := vm.SetEvalTimeout(timeout); err != nil {
 			return nil, err
@@ -152,8 +154,9 @@ func (s Setup) NewVM(limit uintptr, timeout time.Duration) (vm *beastjs.VM, err 
 		}
 		return vm, temporal.Register(vm)
 	case StandIn:
-		if limit > 0 {
-			vm.SetMemoryLimit(limit)
+		vm.SetMemoryLimit(limit)
+		if err := vm.SetEvalTimeout(0); err != nil {
+			return nil, err
 		}
 		for _, h := range s.Registered() {
 			if err := tifa.RegisterHook(vm, h); err != nil {

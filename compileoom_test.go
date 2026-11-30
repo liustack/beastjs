@@ -136,7 +136,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		v, err := m.eval(js, EvalGlobal|evalFlagCompileOnly)
+		v, err := m.eval(js, EvalGlobal|evalFlagCompileOnly, false)
 		if err != nil || isException(v) {
 			t.Fatal(err)
 		}

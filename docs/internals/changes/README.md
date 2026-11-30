@@ -206,6 +206,9 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | `RegisterFunc` with a nil function returns the error `NAME is not a function` | v0.31.9 | [register.go](../../../register.go) |
 | A nil `*big.Int` argument is `null` | v0.31.9 | [convert.go](../../../convert.go) |
 | An argument converted through JSON that runs out of memory or is stopped fails the call with that error | v0.31.9 | [convert.go](../../../convert.go) |
+| A call that starts while another goroutine runs one in the VM panics, and changes nothing. One made while javascript waits in a Go function is not always caught, and what happens then is undefined | v0.33.8 | `claim` in [entry.go](../../../entry.go), `takeBack` in [hostcall.go](../../../hostcall.go) |
+| A new VM has a memory limit of 128 MiB and an eval timeout of 10 seconds (`DefaultMemoryLimit`, `DefaultEvalTimeout`) | v0.33.8 | `NewVM` in [vm.go](../../../vm.go) |
+| A second `url.Register`, `intl.Register` or `temporal.Register` on the same VM changes nothing and returns nil, where it was an error. One that asks for another time zone than the first one set, or for a clock, or that follows one that failed, is an error. What each keeps of a VM is in Go, where a script cannot change it, and not on the global object | v0.33.8 | `Register` in [intl/intl.go](../../../intl/intl.go), [url/url.go](../../../url/url.go) and [temporal/temporal.go](../../../temporal/temporal.go), `vmhook.Begin` in [vmhook.go](../../../vmhook.go) |
 
 ## Limits that hold
 
@@ -319,6 +322,8 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | A collator compares two short Latin strings from a table of their characters, with no normal form, and `localeCompare` with no locales or options keeps one collator | v0.31.2 | [internal/gointl/qjs_collshort.go](../../../internal/gointl/qjs_collshort.go), `localeCompare` in [intl/intl.js](../../../intl/intl.js) |
 | `formatToParts` gives the types of parts as atoms, which intl.js makes once from the list of Go | v0.31.2 | `partTypes` in [intl/bridge.go](../../../intl/bridge.go), `parts` in [intl/intl.js](../../../intl/intl.js) |
 | In a VM with package intl registered, `Array.prototype.toLocaleString` and `%TypedArray%.prototype.toLocaleString` call the `toLocaleString` of each element with their locales and options, always two arguments, as ECMA-402 says, where QuickJS called it with none. Without Intl they pass none, as ECMA-262 says (`JS_SetLocaleArgs`) | v0.31.9 | `JS_ToLocaleStringFree` in [quickjs.c](../../../engine/quickjs.c), `vmhook.LocaleArgs` in [intl/intl.go](../../../intl/intl.go) |
+| On a VM without package intl, `toLocaleString`, `toLocaleDateString` and `toLocaleTimeString` of Date, Number, BigInt, arrays and typed arrays, `localeCompare`, `toLocaleUpperCase` and `toLocaleLowerCase` given a locale or options throw a `TypeError` that names `intl.Register`, where the engine ignored them and answered in its own format. With neither they answer as before. On a VM with it, the methods of the engine that Intl replaced, which only a reference kept from before reaches, throw too. The check is in the engine and adds no call (`JS_SetLocaleArgs`) | v0.33.8 | `js_refuse_locale_args` in [quickjs.c](../../../engine/quickjs.c), `NewVM` in [vm.go](../../../vm.go) |
+| `BigInt.prototype.toLocaleString` is a method of its own, the number in base 10, where QuickJS had none and `Object.prototype.toLocaleString` answered | v0.33.8 | `js_bigint_toLocaleString` in [quickjs.c](../../../engine/quickjs.c) |
 
 ## Temporal
 

@@ -69,6 +69,8 @@ func TestLongCallsStopAtEveryTimeout(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// The inputs are longer than the default limit lets a VM hold.
+			vm.SetMemoryLimit(^uintptr(0))
 			defer vm.Close()
 			g := vm.GlobalObject()
 			defer g.Free()

@@ -872,10 +872,14 @@ struct JSContext {
        is, for none yet */
     int64_t date_key;
     double date_fields[8];
-    /* TRUE once the host gave the realm ECMA-402 (JS_SetLocaleArgs): the
-       toLocaleString of arrays and typed arrays then passes its locales and
-       options on to each element (JS_ToLocaleStringFree) */
-    BOOL locale_args;
+    /* what the methods of ECMA-402 do with a locale or options
+       (JS_SetLocaleArgs): JS_LOCALE_ARGS_DROP, ignore them, as ECMA-262
+       alone; JS_LOCALE_ARGS_PASS once the host gave the realm ECMA-402, when
+       the toLocaleString of arrays and typed arrays passes them on to each
+       element (JS_ToLocaleStringFree), and the methods of the engine it
+       replaced throw for them; JS_LOCALE_ARGS_REFUSE, throw
+       (js_refuse_locale_args) */
+    int locale_args;
 };
 
 typedef union JSFloat64Union {
@@ -4271,9 +4275,9 @@ void JS_SetFusedOps(JSContext *ctx, int on)
     ctx->rt->no_fused_ops = !on;
 }
 
-void JS_SetLocaleArgs(JSContext *ctx, int on)
+void JS_SetLocaleArgs(JSContext *ctx, int mode)
 {
-    ctx->locale_args = on != 0;
+    ctx->locale_args = mode;
 }
 
 JSContext *JS_NewContextRaw(JSRuntime *rt)
@@ -20852,11 +20856,42 @@ static JSValue JS_ToLocaleStringFree(JSContext *ctx, JSValue val,
 
     if (JS_IsUndefined(val) || JS_IsNull(val))
         return JS_ToStringFree(ctx, val);
-    if (!ctx->locale_args)
+    if (ctx->locale_args != JS_LOCALE_ARGS_PASS)
         return JS_InvokeFree(ctx, val, JS_ATOM_toLocaleString, 0, NULL);
     args[0] = argc > 0 ? argv[0] : JS_UNDEFINED;
     args[1] = argc > 1 ? argv[1] : JS_UNDEFINED;
     return JS_InvokeFree(ctx, val, JS_ATOM_toLocaleString, 2, args);
+}
+
+/* Unless the realm ignores a locale and options (JS_LOCALE_ARGS_DROP of
+   JS_SetLocaleArgs), the method name of the engine throws a TypeError when
+   the call passed either: one of its arguments first to first + n - 1 that
+   is not undefined. The engine has no ECMA-402, and would ignore them and
+   answer in a format of its own, which a page would show as if it were the
+   one it asked for: in a realm without Intl (JS_LOCALE_ARGS_REFUSE), and in
+   one whose host put methods of its own in place (JS_LOCALE_ARGS_PASS),
+   where only a reference kept from before gets here. The toLocaleString of
+   arrays and typed arrays, which the host leaves in place, checks only with
+   JS_LOCALE_ARGS_REFUSE. Only the arguments the call passed count (argc):
+   one it left out is never read, so a prototype cannot stand in for it. No
+   frame of javascript is added, so a call nests as deep as before. */
+static int js_refuse_locale_args(JSContext *ctx, const char *name, int argc,
+                                 JSValueConst *argv, int first, int n)
+{
+    int i;
+
+    if (ctx->locale_args == JS_LOCALE_ARGS_DROP)
+        return 0;
+    for (i = first; i < first + n && i < argc; i++) {
+        if (JS_IsUndefined(argv[i]))
+            continue;
+        if (ctx->locale_args == JS_LOCALE_ARGS_REFUSE)
+            JS_ThrowTypeError(ctx, "%s: this VM has no Intl, so it cannot use a locale or options: call intl.Register (github.com/liustack/beastjs/intl) on it first", name);
+        else
+            JS_ThrowTypeError(ctx, "%s: this is the method of the engine, which Intl replaced, and it cannot use a locale or options: call the one in its place", name);
+        return -1;
+    }
+    return 0;
 }
 
 JSValue JS_ToPropertyKey(JSContext *ctx, JSValueConst val)
@@ -56930,6 +56965,9 @@ static JSValue js_array_join(JSContext *ctx, JSValueConst this_val,
     int64_t i, n, len;
     int c, wide, fast = 0;
 
+    if (toLocaleString && ctx->locale_args == JS_LOCALE_ARGS_REFUSE &&
+        js_refuse_locale_args(ctx, "Array.prototype.toLocaleString", argc, argv, 0, 2))
+        return JS_EXCEPTION;
     obj = JS_ToObject(ctx, this_val);
     if (js_get_length64(ctx, &n, obj))
         goto exception;
@@ -59546,6 +59584,9 @@ static JSValue js_number_toString(JSContext *ctx, JSValueConst this_val,
     int base, flags;
     double d;
 
+    if (magic &&
+        js_refuse_locale_args(ctx, "Number.prototype.toLocaleString", argc, argv, 0, 2))
+        return JS_EXCEPTION;
     val = js_thisNumberValue(ctx, this_val);
     if (JS_IsException(val))
         return val;
@@ -61815,15 +61856,21 @@ static __exception int test_final_sigma(JSContext *ctx, JSString *p, int sigma_p
     return !lre_is_cased(c1);
 }
 
+/* magic: 1 for lower case, 0 for upper case, plus 2 for the toLocale
+   methods, whose only argument is the locales */
 static JSValue js_string_toLowerCase(JSContext *ctx, JSValueConst this_val,
-                                     int argc, JSValueConst *argv, int to_lower)
+                                     int argc, JSValueConst *argv, int magic)
 {
     JSValue val;
     StringBuffer b_s, *b = &b_s;
     JSString *p;
-    int i, c, j, l, n;
+    int i, c, j, l, n, to_lower = magic & 1;
     uint32_t res[LRE_CC_RES_LEN_MAX];
 
+    if ((magic & 2) &&
+        js_refuse_locale_args(ctx, to_lower ? "String.prototype.toLocaleLowerCase" :
+                              "String.prototype.toLocaleUpperCase", argc, argv, 0, 1))
+        return JS_EXCEPTION;
     val = JS_ToStringCheckObject(ctx, this_val);
     if (JS_IsException(val))
         return val;
@@ -62027,6 +62074,8 @@ static JSValue js_string_localeCompare(JSContext *ctx, JSValueConst this_val,
     int cmp, a_len, b_len, ret;
     uint32_t *a_buf, *b_buf;
 
+    if (js_refuse_locale_args(ctx, "String.prototype.localeCompare", argc, argv, 1, 2))
+        return JS_EXCEPTION;
     a = JS_ToStringCheckObject(ctx, this_val);
     if (JS_IsException(a))
         return JS_EXCEPTION;
@@ -62062,6 +62111,8 @@ static JSValue js_string_localeCompare(JSContext *ctx, JSValueConst this_val,
     JSValue a, b;
     int cmp;
 
+    if (js_refuse_locale_args(ctx, "String.prototype.localeCompare", argc, argv, 1, 2))
+        return JS_EXCEPTION;
     a = JS_ToStringCheckObject(ctx, this_val);
     if (JS_IsException(a))
         return JS_EXCEPTION;
@@ -62240,8 +62291,8 @@ static const JSCFunctionListEntry js_string_proto_funcs[] = {
     JS_CFUNC_DEF("valueOf", 0, js_string_toString ),
     JS_CFUNC_MAGIC_DEF("toLowerCase", 0, js_string_toLowerCase, 1 ),
     JS_CFUNC_MAGIC_DEF("toUpperCase", 0, js_string_toLowerCase, 0 ),
-    JS_CFUNC_MAGIC_DEF("toLocaleLowerCase", 0, js_string_toLowerCase, 1 ),
-    JS_CFUNC_MAGIC_DEF("toLocaleUpperCase", 0, js_string_toLowerCase, 0 ),
+    JS_CFUNC_MAGIC_DEF("toLocaleLowerCase", 0, js_string_toLowerCase, 3 ),
+    JS_CFUNC_MAGIC_DEF("toLocaleUpperCase", 0, js_string_toLowerCase, 2 ),
     JS_CFUNC_MAGIC_DEF("[Symbol.iterator]", 0, js_create_array_iterator, JS_ITERATOR_KIND_VALUE | 4 ),
     /* ES6 Annex B 2.3.2 etc. */
     JS_CFUNC_MAGIC_DEF("anchor", 1, js_string_CreateHTML, magic_string_anchor ),
@@ -75956,6 +76007,11 @@ static JSValue get_date_string(JSContext *ctx, JSValueConst this_val,
     fmt = (magic >> 4) & 0x0F;
     part = magic & 0x0F;
 
+    if (fmt == 3 &&
+        js_refuse_locale_args(ctx, part == 1 ? "Date.prototype.toLocaleDateString" :
+                              part == 2 ? "Date.prototype.toLocaleTimeString" :
+                              "Date.prototype.toLocaleString", argc, argv, 0, 2))
+        return JS_EXCEPTION;
     res = get_date_fields(ctx, this_val, fields, fmt & 1, 0);
     if (res < 0)
         return JS_EXCEPTION;
@@ -76959,6 +77015,24 @@ static JSValue js_bigint_toString(JSContext *ctx, JSValueConst this_val,
     return JS_EXCEPTION;
 }
 
+/* BigInt.prototype.toLocaleString of ECMA-262: the number in base 10. QuickJS
+   had none, so the one of Object.prototype answered, and a locale or options
+   went unseen also where the realm refuses them (js_refuse_locale_args). */
+static JSValue js_bigint_toLocaleString(JSContext *ctx, JSValueConst this_val,
+                                        int argc, JSValueConst *argv)
+{
+    JSValue val, ret;
+
+    if (js_refuse_locale_args(ctx, "BigInt.prototype.toLocaleString", argc, argv, 0, 2))
+        return JS_EXCEPTION;
+    val = js_thisBigIntValue(ctx, this_val);
+    if (JS_IsException(val))
+        return val;
+    ret = js_bigint_to_string1(ctx, val, 10);
+    JS_FreeValue(ctx, val);
+    return ret;
+}
+
 static JSValue js_bigint_valueOf(JSContext *ctx, JSValueConst this_val,
                                  int argc, JSValueConst *argv)
 {
@@ -77061,6 +77135,7 @@ static const JSCFunctionListEntry js_bigint_funcs[] = {
 
 static const JSCFunctionListEntry js_bigint_proto_funcs[] = {
     JS_CFUNC_DEF("toString", 0, js_bigint_toString ),
+    JS_CFUNC_DEF("toLocaleString", 0, js_bigint_toLocaleString ),
     JS_CFUNC_DEF("valueOf", 0, js_bigint_valueOf ),
     JS_PROP_STRING_DEF("[Symbol.toStringTag]", "BigInt", JS_PROP_CONFIGURABLE ),
 };
@@ -79131,6 +79206,9 @@ static JSValue js_typed_array_join(JSContext *ctx, JSValueConst this_val,
     int i, len, oldlen, newlen;
     int c;
 
+    if (toLocaleString && ctx->locale_args == JS_LOCALE_ARGS_REFUSE &&
+        js_refuse_locale_args(ctx, "%TypedArray%.prototype.toLocaleString", argc, argv, 0, 2))
+        return JS_EXCEPTION;
     p = get_typed_array(ctx, this_val);
     if (!p)
         return JS_EXCEPTION;

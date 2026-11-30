@@ -94,9 +94,6 @@ func errReadingRejections(name string) error {
 }
 
 func (m *VM) TrackRejections(max int) (err error) {
-	if m.readingRejections {
-		return errReadingRejections("TrackRejections")
-	}
 	if max < 0 || max > MaxTrackedRejections {
 		return fmt.Errorf("beastjs: TrackRejections(%d): max is from 0 to %d", max, MaxTrackedRejections)
 	}
@@ -104,6 +101,9 @@ func (m *VM) TrackRejections(max int) (err error) {
 		return err
 	}
 	defer m.leave(&err)
+	if m.readingRejections {
+		return errReadingRejections("TrackRejections")
+	}
 	if !m.jsTrackRejections(uint32(max)) {
 		return outOfMemoryError()
 	}
@@ -146,13 +146,13 @@ func (m *VM) TrackRejections(max int) (err error) {
 // UnhandledRejections returns an error and takes nothing, as TrackRejections
 // does.
 func (m *VM) UnhandledRejections() (reasons []*Error, dropped int, err error) {
-	if m.readingRejections {
-		return nil, 0, errReadingRejections("UnhandledRejections")
-	}
 	if err = m.enter(); err != nil {
 		return nil, 0, err
 	}
 	defer m.leave(&err)
+	if m.readingRejections {
+		return nil, 0, errReadingRejections("UnhandledRejections")
+	}
 	m.readingRejections = true
 	defer func() { m.readingRejections = false }()
 	dropped = int(m.jsTakeDroppedRejections())

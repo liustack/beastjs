@@ -40,6 +40,7 @@ import (
 // is an error. Each call makes a function of its own, and calling it again
 // with the same name makes another one that takes the place of the first.
 func (m *VM) RegisterEscapeText(name string) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}

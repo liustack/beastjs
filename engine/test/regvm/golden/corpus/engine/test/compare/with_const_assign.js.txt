@@ -242,6 +242,6 @@ result function many 1 x = (n++, 2) here ["TypeError",1,1]
 result function many 1 x = (n++, 2) inner ["TypeError",1,1]
 result function many 1 x++ here ["TypeError",1,0]
 result function many 1 x++ inner ["TypeError",1,0]
-mem-end obj=333 atom=582 shape=130 prop=1286 jsfunc=94 cfunc=129 array=3 fast_array=3 elements=255 binary=0
-mem-gc obj=201 atom=575 shape=127 prop=978 jsfunc=6 cfunc=129 array=3 fast_array=3 elements=255 binary=0
+mem-end obj=333 atom=582 shape=130 prop=1287 jsfunc=94 cfunc=129 array=3 fast_array=3 elements=255 binary=0
+mem-gc obj=201 atom=575 shape=127 prop=979 jsfunc=6 cfunc=129 array=3 fast_array=3 elements=255 binary=0
 --- status exit 0

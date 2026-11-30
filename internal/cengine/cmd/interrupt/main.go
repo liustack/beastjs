@@ -78,6 +78,11 @@ func main() {
 			if err != nil {
 				fail(err)
 			}
+			// Interrupt ends the script, not a limit of the VM.
+			m.SetMemoryLimit(^uintptr(0))
+			if err := m.SetEvalTimeout(0); err != nil {
+				fail(err)
+			}
 			done := make(chan error, 1)
 			go func() {
 				_, err := m.Eval(sc.JS, beastjs.EvalGlobal)

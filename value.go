@@ -100,14 +100,23 @@ func (v Value) MarshalJSON() (r []byte, err error) {
 // Dup returns a new reference to v, which is freed on its own. It panics for
 // a Value of no VM, which is most often one used after its Free.
 func (v Value) Dup() Value {
-	_ = v.vm.id // the panic of a Value of no VM
-	return Value{vm: v.vm, v: dupValue(v.v)}
+	m := v.vm
+	// The count of references is in the engine's memory. hold panics for a
+	// Value of no VM, as m is nil, before it reads anything of m.
+	defer m.unclaim(m.hold())
+	return Value{vm: m, v: dupValue(v.v)}
 }
 
 // Free gives up the reference v holds, and makes v the zero Value. It does
 // nothing for UndefinedValue and the zero Value.
 func (v *Value) Free() {
-	v.vm.jsFreeValue(v.v)
+	if hasRefCount(v.v) {
+		// The count of references is in the engine's memory, and the last
+		// reference frees the value in the engine.
+		m := v.vm
+		defer m.unclaim(m.hold())
+		m.jsFreeValue(v.v)
+	}
 	*v = Value{}
 }
 
@@ -127,7 +136,7 @@ func (v Value) Any() (r any, err error) {
 }
 
 // IsUndefined reports whether v is undefined. UndefinedValue and the zero
-// Value are.
+// Value are. It reads only v, so it does not hold its VM (hold).
 func (v Value) IsUndefined() bool {
 	return tag(v.jsValue()) == tagUndefined
 }
@@ -180,6 +189,7 @@ func (v Value) CallValue(this Value, args ...any) (r Value, err error) {
 // name by, the same for the same name. Invalid UTF-8 in s is U+FFFD a byte.
 // An atom is never freed.
 func (m *VM) NewAtom(s string) (r Atom, err error) {
+	defer m.unclaim(m.hold())
 	if err = m.usable(); err != nil {
 		return atomNull, err
 	}
@@ -257,12 +267,13 @@ func (m *VM) GetProperty(this Value, prop Atom) (r any, err error) {
 }
 
 // NewInt returns the number n. Outside int32 it is a float, which loses
-// precision past 2^53.
+// precision past 2^53. A number needs nothing of m, so NewInt does not hold
+// it (hold).
 func (m *VM) NewInt(n int) Value {
 	return Value{vm: m, v: intValue(int64(n))}
 }
 
-// NewFloat64 returns the number n.
+// NewFloat64 returns the number n. It does not hold m, as NewInt.
 func (m *VM) NewFloat64(n float64) Value {
 	return Value{vm: m, v: newFloat(n)}
 }
@@ -272,6 +283,7 @@ func (m *VM) NewFloat64(n float64) Value {
 // string stops at Interrupt, the eval timeout or an uncatchable error of the
 // call, and NewString returns that error, as a loop of the engine stops.
 func (m *VM) NewString(s string) (r Value, err error) {
+	defer m.unclaim(m.hold())
 	v, err := m.newString(s)
 	if err != nil {
 		return r, err
@@ -303,6 +315,7 @@ func (m *VM) goString(v jsValue) (string, error) {
 
 // NewObjectValue returns a new empty object, which the caller frees.
 func (m *VM) NewObjectValue() (r Value, err error) {
+	defer m.unclaim(m.hold())
 	if err = m.usable(); err != nil {
 		return r, err
 	}

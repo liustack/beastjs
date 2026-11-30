@@ -88,7 +88,7 @@ func (e *Error) Is(target error) bool {
 // empty. It panics when v belongs to no VM, and on a VM a kill left good only
 // for Close.
 func ErrorFromValue(v Value) *Error {
-	return v.vm.errorFrom(v.v, nil)
+	return v.vm.errorFrom(v.v, nil, false)
 }
 
 var (
@@ -155,7 +155,7 @@ func (m *VM) takeExceptionCut(t *textCut) (err *Error, uncatchable bool) {
 	// through here.
 	defer m.jsFreeValue(e)
 	if !uncatchable {
-		err = m.errorFrom(e, t)
+		err = m.errorFrom(e, t, true)
 		// An uncatchable exception met while e was read is the error.
 		return err, err.Uncatchable
 	}
@@ -189,10 +189,11 @@ func outOfMemoryError() *Error {
 
 // errorFrom reads v into an *Error, inside a call into javascript of its own:
 // the reads run javascript, which the eval timeout bounds. It borrows v. When
-// the read meets an uncatchable exception, that is the error.
-func (m *VM) errorFrom(v jsValue, t *textCut) (e *Error) {
+// the read meets an uncatchable exception, that is the error. inner is set
+// when the code of the package calls it inside a call (enterFor).
+func (m *VM) errorFrom(v jsValue, t *textCut, inner bool) (e *Error) {
 	var err error
-	if m.enter() != nil {
+	if m.enterFor(inner) != nil {
 		panic(brokenPanic)
 	}
 	// Registered first, so that it runs after leave: leave sets err when the

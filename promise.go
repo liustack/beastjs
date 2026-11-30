@@ -58,6 +58,7 @@ func (pc *PromiseCapability) Dup() *PromiseCapability {
 // Only a function that returns pc.Promise.Dup(), and so keeps the promise,
 // frees pc.Promise too.
 func (m *VM) NewPromiseCapability() (*PromiseCapability, error) {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return nil, err
 	}
@@ -88,9 +89,10 @@ func (v Value) Then(onFulfilled, onRejected func(Value)) (_ Value, err error) {
 	if m == nil {
 		return Value{}, errThenNoVM
 	}
-	if err := m.usable(); err != nil {
+	if err = m.enter(); err != nil {
 		return Value{}, err
 	}
+	defer m.leave(&err)
 	// The handlers' functions: the call of then holds what it keeps of them.
 	funcs := [2]jsValue{undefined, undefined}
 	defer func() {
@@ -110,10 +112,6 @@ func (v Value) Then(onFulfilled, onRejected func(Value)) (_ Value, err error) {
 		}
 	}
 
-	if err = m.enter(); err != nil {
-		return Value{}, err
-	}
-	defer m.leave(&err)
 	then := m.settled(m.jsGetProperty(v.v, atomThen))
 	if isException(then) {
 		return Value{}, m.errFromException()

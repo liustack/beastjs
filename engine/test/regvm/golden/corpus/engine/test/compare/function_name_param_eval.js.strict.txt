@@ -17,6 +17,6 @@ result eval in the body writes function
 result eval in an inner function 3
 result eval in an inner function, no var function
 result strict eval var function
-mem-end obj=198 atom=553 shape=121 prop=973 jsfunc=8 cfunc=126 array=2 fast_array=2 elements=19 binary=0
-mem-gc obj=192 atom=550 shape=121 prop=957 jsfunc=2 cfunc=126 array=2 fast_array=2 elements=19 binary=0
+mem-end obj=198 atom=553 shape=121 prop=974 jsfunc=8 cfunc=126 array=2 fast_array=2 elements=19 binary=0
+mem-gc obj=192 atom=550 shape=121 prop=958 jsfunc=2 cfunc=126 array=2 fast_array=2 elements=19 binary=0
 --- status exit 0

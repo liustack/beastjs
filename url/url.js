@@ -737,8 +737,4 @@
 
 	defineProperty(g, 'URL', {__proto__: null, value: URL, writable: true, enumerable: false, configurable: true});
 	defineProperty(g, 'URLSearchParams', {__proto__: null, value: URLSearchParams, writable: true, enumerable: false, configurable: true});
-
-	// How the host recognizes a VM it has registered: keyed by the import
-	// path, invisible to enumeration and JSON.
-	defineProperty(g, Symbol.for('github.com/liustack/beastjs/url'), {__proto__: null, value: true});
 })

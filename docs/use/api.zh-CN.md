@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 3569f5235144
+translatedFrom: fa806fc2d0e8
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -32,12 +32,15 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
   - VM 被杀掉之后（`errors.Is(err, ErrKilled)`），它只能用来 `Close`。`Interrupt`、`MemorySize`、`MemoryFree` 和 `GCThreshold` 仍然能用，会返回 error 的方法返回一个能匹配 `ErrKilled` 的错误，其余的方法（包括 `MemoryUsage` 和 `RunGC`）会 panic。
 
   返回了值的调用不会在 VM 里留下还没处理的异常，哪怕之前停过。
+- **两个 goroutine 同时用一个 VM**（v0.33.8）：每个读或改 VM 的方法都先占住 VM，所以另一个 goroutine 正在 VM 里跑调用时，新开始的调用会 panic，panic 的话说明原因。它在改动任何东西之前就 panic，正在跑的调用照常继续。JavaScript 调用的 Go 函数仍然可以在自己的 goroutine 上再调用这个 VM，池也可以在两次调用之间把 VM 交给另一个 goroutine。JavaScript 在等一个 Go 函数返回时，另一个 goroutine 的调用和这个函数自己的调用分不出来，不一定能发现：这时会发生什么没有定义，和这个版本之前一样。发现了的话，这个 VM 之后除了 Close 什么方法都不接受。这项检查每次调用花两次原子操作。[vm.go](../../vm.go)
+- **没有 Intl 的 VM 收到语言环境**（v0.33.8）：在 `intl.Register` 给 VM 装上 `Intl` 之前，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 收到语言环境或选项时抛 `TypeError`，消息里写着 `intl.Register`，引擎原本会忽略它们。两样都不给时，结果和以前一样。[vm.go](../../vm.go)
 - **在 windows/arm64 机器上，发生故障时 CPU 的状态可能放不进 goroutine 栈下方的空间，这时调用 `NewVM`**（v0.31.12）：返回一个错误，写明 windows 打开了哪种扩展状态，windows 给出了大小时也写上大小，并且不创建 VM。这种情况是：扩展状态是 SME，或者是向量长于 256 位的 SVE，或者 windows 没有说明。在那里发生故障时，写入可能越过栈进到堆里。[详情](../internals/changes/c-engine.md#room-for-a-fault-on-windows)
 - **在 Go 里创建的 `*Error` 的 `Error()`**（v0.26.17）是 `Name: Message`，和 `Error.prototype.toString` 写出来的一样，以前这里是空的。从 JavaScript 拿到的错误保留引擎给的文本。[详情](../internals/changes/go-api.md#error-of-an-error-made-in-go)
 - **`VM.TrackRejections(max)` 和 `VM.UnhandledRejections()`**（v0.31.1）：留下没有处理函数就被拒绝的 promise，最多 `max` 个，在脚本和它的任务跑完之后取出来，每个拒绝原因都读成 `*Error`，其中的文本截到 8 KiB，用来报告没有处理函数接住的拒绝。不开启的话，VM 一个也不留。读取进行的时候，如果它运行的 JavaScript 调用这两个函数，两者都会返回一个错误给这段 JavaScript，并且什么也不改。[详情](../internals/changes/go-api.md#trackrejections-and-unhandledrejections)
 
 ## 内存和 GC
 
+- **`DefaultMemoryLimit` 和 `DefaultEvalTimeout`**（v0.33.8）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`SetMemoryLimit` 和 `SetEvalTimeout` 可以改这两个值，`SetMemoryLimit(^uintptr(0))` 和 `SetEvalTimeout(0)` 去掉它们。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
 - **`VM.RunGC()`、`VM.MemorySize()` 和 `VM.GCThreshold()`**（v0.26.17）：马上跑一次 GC，读取 VM 占用的内存和它下一次 GC 的阈值，这样程序可以在两次调用 JavaScript 之间回收内存，并为下一次调用设好阈值。[详情](../internals/changes/go-api.md#rungc-memorysize-and-gcthreshold)
 - **`VM.MemoryUsage()` 和 `VM.ReleaseMemory(keep)`**（v0.26.17）：按对象、字符串、函数和数组查看 VM 持有什么，并把它留着的空闲内存还给系统。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
 - **`VM.MemoryFree()`**（v0.31.4）：`MemorySize` 中没有被在用的块占着的那部分：一次回收清掉垃圾后，在存放留下对象的内存区（arena）里留下的空洞，以及 VM 留着复用的已释放块。`RunGC` 之后，`MemorySize() - MemoryFree()` 就是留下的对象占的内存，只要留下的还是同样的对象，它就不变，而 `MemorySize` 会随空洞上下波动，所以池可以用它判断一个 VM 是否在变大。`MemoryUsage` 里它叫 `FreeSize`，`MemoryUsage` 还统计跑过的函数的寄存器代码（`RegisterCodeCount`、`RegisterCodeSize`）。[vm.go](../../vm.go)
@@ -53,6 +56,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`VM.SetClock(now)` 和 `VM.Now()`**（v0.28.2）：设置和读取 VM 的当前时间，Date、Intl 和 Temporal 都从这里读。传 nil 恢复成真实的时钟。[详情](../internals/changes/time-and-intl.md#one-wall-clock-per-vm)
 - **包 `temporal`**（v0.27.0）：`temporal.Register(vm)` 加上 `Temporal`，包括 V8 提供的每个类型和方法，由 go-intl 在 Go 里计算，内置 ICU 的 tz 2026e 时区，所以从不读主机的 zoneinfo。`Temporal.Now` 读 VM 的时钟，`temporal.Clock` 只对 `Temporal.Now` 替换这个时钟。它让二进制变大多少，见链接的文档。[详情](../internals/changes/temporal.md)
 - **包 `url`**（v0.30.3）：`url.Register(vm)` 加上 `URL` 和 `URLSearchParams`，完整实现标准，在 Go 里解析。core-js 发现原生的 URL 通过了它的检查，就什么也不装，所以带着 core-js 的打包文件不用改。它接受的字符串最多 65,536 个 UTF-16 码元，所以一次 Go 调用只要几毫秒：超过这个长度，输入就不算 URL，查询字符串里的名字或值会是 `RangeError`。URL 是 VM 里的对象，受 VM 的内存上限约束，eval 超时和 `Interrupt` 会在下一次调用或检查时结束脚本。和 Node 24（ada）不一样的地方，这里按标准来：它检查域名的 Bidi 规则，ASCII 的 `xn--` 标签保持原样，带 `#` 的输入遇到路径不透明（opaque path）的 base 时解析失败，没有 host 的 URL 在 `host` 设为空值时得到空的 host。[详情](../internals/changes/url.md#url-and-urlsearchparams-on-a-go-parser)
+- **第二次调用 `url.Register`、`intl.Register` 和 `temporal.Register`**（v0.33.8）：什么也不改，返回 nil，所以程序可以给 `tifa.Register` 设置过的 VM 再注册一次。要的时区和第一次设的不一样，或者又要设时钟，返回错误。第一次失败过的话也返回错误，因为它可能已经装上了一部分：这时换一个新的 VM。
 
 ## 让 React 渲染更快
 

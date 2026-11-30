@@ -36,6 +36,13 @@ func init() {
 
 type liustackVM struct{ vm *beastjs.VM }
 
+// noLimits takes off the memory limit and the eval timeout a new VM has, as
+// the other engines have none: the harness stops a run with Interrupt.
+func noLimits(vm *beastjs.VM) {
+	vm.SetMemoryLimit(^uintptr(0))
+	vm.SetEvalTimeout(0)
+}
+
 // compileVM is the VM that compiles shared programs. Bytecode is
 // independent of the VM that made it.
 var compileVM *beastjs.VM
@@ -46,6 +53,7 @@ func compileLiustack(name, src string) (Program, error) {
 		if compileVM, err = beastjs.NewVM(); err != nil {
 			return nil, err
 		}
+		noLimits(compileVM)
 	}
 	b, err := compileVM.Compile(src, beastjs.EvalGlobal)
 	if err != nil {
@@ -59,6 +67,7 @@ func newLiustack(o Options) (VM, error) {
 	if err != nil {
 		return nil, err
 	}
+	noLimits(vm)
 	if o.MemoryLimit > 0 {
 		vm.SetMemoryLimit(uintptr(o.MemoryLimit))
 	}

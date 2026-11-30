@@ -95,7 +95,7 @@ func TestVMHookStopFalse(t *testing.T) {
 
 // vmhook.Room is what the memory limit leaves, -1 for none.
 func TestVMHookRoom(t *testing.T) {
-	m := newTestVM(t)
+	m := newUnlimitedVM(t)
 	defineBuiltins(t, m, roomBuiltin)
 	if v, err := m.Eval(`room()`, EvalGlobal); err != nil || fmt.Sprint(v) != "-1" {
 		t.Fatalf("without a limit: got %v, %v, want -1", v, err)

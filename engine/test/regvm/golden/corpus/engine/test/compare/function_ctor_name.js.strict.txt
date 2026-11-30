@@ -22,6 +22,6 @@ result toString "function anonymous(a\n) {\nreturn a\n}"
 result constructor "undefined"
 result in eval "undefined"
 result named function expression "function"
-mem-end obj=196 atom=555 shape=131 prop=975 jsfunc=2 cfunc=130 array=2 fast_array=2 elements=24 binary=0
-mem-gc obj=196 atom=555 shape=131 prop=975 jsfunc=2 cfunc=130 array=2 fast_array=2 elements=24 binary=0
+mem-end obj=196 atom=555 shape=131 prop=976 jsfunc=2 cfunc=130 array=2 fast_array=2 elements=24 binary=0
+mem-gc obj=196 atom=555 shape=131 prop=976 jsfunc=2 cfunc=130 array=2 fast_array=2 elements=24 binary=0
 --- status exit 0

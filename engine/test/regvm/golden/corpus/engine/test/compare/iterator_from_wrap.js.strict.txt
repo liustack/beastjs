@@ -15,6 +15,6 @@ result spread of a primitive result: throws TypeError
 result drop over a primitive result: throws TypeError
 result break closes with a primitive: throws TypeError
 result helper return with a primitive: throws TypeError
-mem-end obj=201 atom=553 shape=130 prop=975 jsfunc=4 cfunc=135 array=2 fast_array=2 elements=17 binary=0
-mem-gc obj=201 atom=553 shape=130 prop=975 jsfunc=4 cfunc=135 array=2 fast_array=2 elements=17 binary=0
+mem-end obj=201 atom=553 shape=130 prop=976 jsfunc=4 cfunc=135 array=2 fast_array=2 elements=17 binary=0
+mem-gc obj=201 atom=553 shape=130 prop=976 jsfunc=4 cfunc=135 array=2 fast_array=2 elements=17 binary=0
 --- status exit 0

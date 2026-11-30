@@ -67,7 +67,7 @@ func TestParseStops(t *testing.T) {
 		{"hashbang", n + `, s = flat('#!', 'a'.repeat(n), '\n1')`, `(0, eval)(s)`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := newTestVM(t)
+			m := newUnlimitedVM(t)
 			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
@@ -127,7 +127,7 @@ func TestCompileStops(t *testing.T) {
 		{"statements in a function", `var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 19) + '})()'`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := newTestVM(t)
+			m := newUnlimitedVM(t)
 			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}

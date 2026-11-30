@@ -105,6 +105,7 @@ func NewBuiltin(name string, length int, fn func(Args) (Value, error)) *Builtin 
 // it passes it to javascript, for example as an argument of [Value.Call] or
 // with [VM.SetPropertyValue], and then frees it.
 func (m *VM) NewBuiltinFunction(b *Builtin) (Value, error) {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}
@@ -118,7 +119,8 @@ func (m *VM) NewBuiltinFunction(b *Builtin) (Value, error) {
 
 // Args are the arguments of a call of a [Builtin], and the VM that called it.
 // What they return is borrowed: a Value is valid for the duration of the
-// call (see [Value.Dup] to keep one longer).
+// call (see [Value.Dup] to keep one longer). Args are for the goroutine of
+// the call, which holds the VM for it: their methods hold nothing (hold).
 type Args struct {
 	vm   *VM
 	this jsValue
@@ -342,6 +344,7 @@ const newArrayStep = 1 << 14
 // the eval timeout or an uncatchable error of the call, with that error,
 // as a loop of the engine does.
 func (m *VM) NewArray(vals ...Value) (Value, error) {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}

@@ -21,7 +21,23 @@ func init() {
 	vmhook.Chars = func(args any, i int) ([]byte, []uint16, func(), bool) { return hookArgs(args).chars(i) }
 	vmhook.LongWTF8 = func(args any, i int) (string, func(), bool) { return hookArgs(args).longWTF8(i) }
 	vmhook.Take = func(vm any, size int) (unsafe.Pointer, func(), bool) { return hookVM(vm).goTake(size) }
-	vmhook.LocaleArgs = func(vm any) { vm.(*VM).jsSetLocaleArgs() }
+	vmhook.LocaleArgs = func(vm any) {
+		m := vm.(*VM)
+		defer m.unclaim(m.hold())
+		m.jsSetLocaleArgs(localeArgsPass)
+	}
+	vmhook.Begin = func(vm any, pkg string, fresh any) any {
+		m := vm.(*VM)
+		defer m.unclaim(m.hold())
+		if had, ok := m.registrations[pkg]; ok {
+			return had
+		}
+		if m.registrations == nil {
+			m.registrations = map[string]any{}
+		}
+		m.registrations[pkg] = fresh
+		return nil
+	}
 }
 
 // hookVM is the VM a function of vmhook was given, which has to be running a

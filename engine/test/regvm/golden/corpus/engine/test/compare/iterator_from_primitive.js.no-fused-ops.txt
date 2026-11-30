@@ -14,6 +14,6 @@ result Symbol.iterator undefined, String object: object
 result Symbol.iterator gives a number: throws TypeError
 result Symbol.iterator gives an object: []
 result restored: ["a","b"]
-mem-end obj=200 atom=552 shape=129 prop=976 jsfunc=1 cfunc=134 array=2 fast_array=2 elements=16 binary=0
-mem-gc obj=200 atom=552 shape=129 prop=976 jsfunc=1 cfunc=134 array=2 fast_array=2 elements=16 binary=0
+mem-end obj=200 atom=552 shape=129 prop=977 jsfunc=1 cfunc=134 array=2 fast_array=2 elements=16 binary=0
+mem-gc obj=200 atom=552 shape=129 prop=977 jsfunc=1 cfunc=134 array=2 fast_array=2 elements=16 binary=0
 --- status exit 0

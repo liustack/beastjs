@@ -15,6 +15,6 @@ result strict function SyntaxError
 result strict after SyntaxError
 result class body still strict SyntaxError
 result heritage still strict SyntaxError
-mem-end obj=218 atom=557 shape=129 prop=1016 jsfunc=16 cfunc=127 array=2 fast_array=2 elements=17 binary=0
-mem-gc obj=194 atom=553 shape=126 prop=967 jsfunc=4 cfunc=127 array=2 fast_array=2 elements=17 binary=0
+mem-end obj=218 atom=557 shape=129 prop=1017 jsfunc=16 cfunc=127 array=2 fast_array=2 elements=17 binary=0
+mem-gc obj=194 atom=553 shape=126 prop=968 jsfunc=4 cfunc=127 array=2 fast_array=2 elements=17 binary=0
 --- status exit 0

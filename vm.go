@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sync/atomic"
 	"time"
 
 	"github.com/liustack/beastjs/internal/hostmem"
@@ -19,17 +20,28 @@ import (
 // VM is a javascript realm, with its global object, and the runtime that runs
 // it. Each VM has its own memory and its own globals.
 //
-// A VM is not safe for use by several goroutines at once: one goroutine uses
-// it at a time. [VM.Interrupt] is the exception, and may be called from any
-// goroutine at any time.
+// A VM runs one call at a time: one goroutine uses it at a time, and a pool
+// passes VMs from one goroutine to another. A call that starts while another
+// goroutine runs one in the VM panics, and leaves that call and the VM as
+// they were. A Go function that javascript called may call the VM again on
+// its goroutine. While javascript waits in such a function, a call of
+// another goroutine cannot be told from one of the function and is not always
+// caught: what happens then is undefined. [VM.Interrupt] may be called from
+// any goroutine at any time.
 type VM struct {
 	// What stays after Close. intr is set when the VM is made and never
-	// changes, so that Interrupt reads it from any goroutine. keep is the
-	// block of memory the Go functions of the VM borrow.
+	// changes, so that Interrupt reads it from any goroutine. use is who may
+	// call into the VM now (claim in entry.go), read by any goroutine. keep is
+	// the block of memory the Go functions of the VM borrow.
 	intr    *interrupter
+	use     atomic.Int32
 	closed  bool
 	closing bool
 	keep    hostmem.Keep
+	// overlap is set once a Go function that javascript called found
+	// another goroutine in the VM (takeBack), to the value every method but
+	// Close panics with from then on.
+	overlap atomic.Pointer[overlapError]
 
 	// What Close clears in one go.
 	vmState
@@ -50,6 +62,11 @@ type vmState struct {
 	// of Go functions from javascript in progress.
 	depth int
 	host  int
+	// claimAt is the count of entries (entered) of the call that claimed the
+	// VM at this level of Go functions, 0 for none, and claimFrom the state
+	// it puts back when it ends (claim in entry.go).
+	claimAt   int
+	claimFrom int32
 	// elems counts the elements and properties the conversion of results
 	// made (elemStop).
 	elems uint
@@ -67,11 +84,23 @@ type vmState struct {
 	// registered are the names RegisterFunc and RegisterHostFunc took, as
 	// javascript sees them, with the handle of each function.
 	registered map[string]int32
+	// registrations are what Register of packages intl, temporal and url
+	// keeps on the VM, by import path (vmhook.Begin).
+	registrations map[string]any
 	// onClose are the functions of OnClose, in order.
 	onClose []func()
 }
 
-// NewVM returns a new VM.
+// NewVM returns a new VM. It may take [DefaultMemoryLimit] of memory, and a
+// call into it may run for [DefaultEvalTimeout]: [VM.SetMemoryLimit] and
+// [VM.SetEvalTimeout] change either, or take it off.
+//
+// The VM has no Intl until intl.Register (package
+// github.com/liustack/beastjs/intl) gives it one. Until then a method that
+// takes a locale and options, such as Date.prototype.toLocaleString or
+// String.prototype.localeCompare, throws a TypeError that says so when it
+// is given either, where it would ignore them and answer in a format of its
+// own. With neither it answers as before.
 func NewVM() (*VM, error) {
 	m, err := newEngineVM()
 	if err != nil {
@@ -81,6 +110,9 @@ func NewVM() (*VM, error) {
 		m.Close()
 		return nil, err
 	}
+	m.SetMemoryLimit(DefaultMemoryLimit)
+	m.timeout = DefaultEvalTimeout
+	m.jsSetLocaleArgs(localeArgsRefuse)
 	m.keep.Max = keepMax
 	m.keep.Allow = m.mayKeep
 	m.keep.Hold = m.h.Hold
@@ -102,6 +134,7 @@ func NewVM() (*VM, error) {
 // it grew. An allocation that would pass the memory limit lets go of all the
 // kept shapes first.
 func (m *VM) SetShapeCache(n int) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -127,6 +160,7 @@ func (m *VM) SetShapeCache(n int) error {
 // the limit can run out of memory with the cache on where it would not
 // without it.
 func (m *VM) SetRegExpCache(n, bytes int) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -142,7 +176,7 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 // monotonic clock, so setting the system clock changes nothing. d of 0 or
 // less is no timeout, and so is one longer than the clock can count, about
 // 292 years. A call that runs out of time ends with an *Error whose
-// Interrupted is set.
+// Interrupted is set. A new VM has [DefaultEvalTimeout].
 //
 // The timeout holds for every method that runs javascript: the Eval methods,
 // Compile, the Call methods, ExecutePendingJobs, Value.Then, the property
@@ -152,6 +186,7 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 // NewObjectValue, has none. A call a Go function makes from javascript, on
 // the same VM, runs in the time left to the outer call.
 func (m *VM) SetEvalTimeout(d time.Duration) error {
+	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -162,11 +197,13 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 // SetMemoryLimit sets the most memory m may take, in bytes, as
 // [VM.MemorySize] counts it. A limit below 128 KiB is taken as 128 KiB, 0
 // too: it is not "no limit". ^uintptr(0) is no limit. A call that would pass
-// the limit ends with an *Error whose OutOfMemory is set.
+// the limit ends with an *Error whose OutOfMemory is set. A new VM has
+// [DefaultMemoryLimit].
 //
 // A limit that is too small is not kept to, as m needs memory to make the
 // error itself. How small that is is not promised.
 func (m *VM) SetMemoryLimit(limit uintptr) {
+	defer m.unclaim(m.hold())
 	limit = max(limit, 128<<10)
 	if limit != ^uintptr(0) && m.jsGetMemorySize()+m.keep.Size() > limit {
 		// The block m keeps does not fit under the new limit. Giving it back
@@ -184,6 +221,7 @@ func (m *VM) SetMemoryLimit(limit uintptr) {
 // collection by itself (see [VM.GCThreshold]). ^uintptr(0) keeps the engine
 // from running one.
 func (m *VM) SetGCThreshold(threshold uintptr) {
+	defer m.unclaim(m.hold())
 	m.jsSetGCThreshold(threshold)
 }
 
@@ -197,6 +235,7 @@ func (m *VM) SetGCThreshold(threshold uintptr) {
 // As every method of m, it is not for use by other goroutines at the same
 // time. After Close it panics. After a kill it still answers.
 func (m *VM) GCThreshold() uintptr {
+	defer m.unclaim(m.hold())
 	return m.jsGetGCThreshold()
 }
 
@@ -206,6 +245,7 @@ func (m *VM) GCThreshold() uintptr {
 // no javascript: the callbacks of a FinalizationRegistry are queued for the
 // next [VM.ExecutePendingJobs].
 func (m *VM) RunGC() {
+	defer m.unclaim(m.hold())
 	m.jsRunGC()
 }
 
@@ -218,12 +258,14 @@ func (m *VM) RunGC() {
 // so run RunGC now and then too. It treats weak references and
 // FinalizationRegistry as RunGC does, and leaves the GC threshold as it is.
 func (m *VM) RunYoungGC() {
+	defer m.unclaim(m.hold())
 	m.jsRunYoungGC()
 }
 
 // MemorySize returns the memory m takes, in bytes, as [VM.SetMemoryLimit]
 // counts it. [VM.MemoryFree] says how much of it no block in use holds.
 func (m *VM) MemorySize() uintptr {
+	defer m.unclaim(m.hold())
 	return m.jsGetMemorySize()
 }
 
@@ -236,6 +278,7 @@ func (m *VM) MemorySize() uintptr {
 // of them, and may be read at any time, from a Go function javascript called
 // and after a kill too.
 func (m *VM) MemoryFree() uintptr {
+	defer m.unclaim(m.hold())
 	return m.jsGetMemoryFree()
 }
 
@@ -243,6 +286,7 @@ func (m *VM) MemoryFree() uintptr {
 // of 5000, at most 10000. A deeper recursion throws a RangeError the script
 // can catch.
 func (m *VM) SetMaxStackSize(threshold uintptr) {
+	defer m.unclaim(m.hold())
 	m.jsSetMaxStackSize(threshold)
 }
 
@@ -257,6 +301,7 @@ func (m *VM) SetMaxStackSize(threshold uintptr) {
 // it. Compiled on a VM of its own with both, a polyfill looks like a built-in
 // function.
 func (m *VM) SetStrip(s Strip) {
+	defer m.unclaim(m.hold())
 	m.jsSetStripInfo(int32(s))
 }
 
@@ -273,14 +318,23 @@ var errCloseInCall = errors.New("beastjs: Close while the VM runs a call")
 //
 // A step of Close that panics does not keep the others from running: the
 // other functions of OnClose run too. Close then panics with the first panic.
-// Close from a function of OnClose returns nil. Close during a call into m,
+// Close from a function of OnClose returns nil, and so does a Close of
+// another goroutine while they run. Close during a call into m,
 // such as from a Go function that javascript called, returns an error and
-// changes nothing: a Close after the call closes m.
+// changes nothing: a Close after the call closes m. Close while another
+// goroutine runs a call in m panics, as such a call does.
 func (m *VM) Close() (err error) {
+	from := m.claim(false)
+	defer func() { m.unclaim(from) }()
 	if m.closing {
+		// A function of OnClose, which runs with m lent.
 		return nil
 	}
-	if m.entered != 0 {
+	if m.overlap.Load() != nil {
+		// What the two goroutines left of the counts is not to be trusted
+		// (takeBack): m is closed as it is.
+		from = useIdle
+	} else if from == useLent || m.entered != 0 {
 		return errCloseInCall
 	}
 	var first any
@@ -316,7 +370,8 @@ func (m *VM) Close() (err error) {
 		step(b.drop)
 	}
 	for _, f := range onClose {
-		step(f)
+		// m lent, as to a Go function: f may call Close, which returns nil.
+		step(func() { m.lend(f) })
 	}
 	if first != nil {
 		panic(first)
@@ -330,5 +385,6 @@ func (m *VM) Close() (err error) {
 // for each VM in a table of its own drops it here, so that the table does not
 // keep the VM alive.
 func (m *VM) OnClose(f func()) {
+	defer m.unclaim(m.hold())
 	m.onClose = append(m.onClose, f)
 }

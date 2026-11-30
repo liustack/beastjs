@@ -12,8 +12,8 @@
 // beastjs, which imports it.
 //
 // Each is for a Go function that javascript called, while it runs on the
-// goroutine of the call, and panics anywhere else, but LocaleArgs, which
-// sets the VM up.
+// goroutine of the call, and panics anywhere else, but LocaleArgs
+// and Begin, which Register calls to set the VM up.
 package vmhook // import "github.com/liustack/beastjs/internal/vmhook"
 
 import "unsafe"
@@ -67,7 +67,15 @@ var (
 
 	// LocaleArgs gives vm the toLocaleString of arrays and typed arrays of
 	// ECMA-402: it passes its locales and options on to the toLocaleString of
-	// each element, where ECMA-262 alone passes none. Package intl calls it
-	// from Register.
+	// each element, where ECMA-262 alone passes none. The methods of the
+	// engine that take a locale, which a VM without Intl has throw for one,
+	// still do: Intl replaced them. Package intl calls it from Register.
 	LocaleArgs func(vm any)
+
+	// Begin returns what Register of package pkg, its import path, keeps on
+	// vm, and when it keeps nothing yet keeps fresh and returns nil. It reads
+	// and sets it in one hold of vm, as a method of vm holds it, so that of
+	// two Registers of one VM only one finds it new. The state is kept in Go,
+	// where no script can change it, until vm closes.
+	Begin func(vm any, pkg string, fresh any) (had any)
 )

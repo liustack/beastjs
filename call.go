@@ -205,7 +205,10 @@ func (m *VM) callArg(a any) (jsValue, error) {
 		}
 		return m.bigIntValue(x)
 	}
-	b, err := json.Marshal(a)
+	// A MarshalJSON of the program may call m.
+	var b []byte
+	var err error
+	m.lend(func() { b, err = json.Marshal(a) })
 	if err != nil {
 		return exception, err
 	}
@@ -230,7 +233,7 @@ func uintValue(n uint64) jsValue {
 
 // bigIntValue is the BigInt of x, which the engine makes of its literal.
 func (m *VM) bigIntValue(x *big.Int) (jsValue, error) {
-	v, err := m.eval(x.String()+"n", EvalGlobal)
+	v, err := m.eval(x.String()+"n", EvalGlobal, true)
 	if err == nil && isException(v) {
 		err = m.errFromException()
 	}

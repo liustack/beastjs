@@ -762,7 +762,7 @@ func TestRegvmDepth(t *testing.T) {
 		t.Fatalf("no depth floors for %s", runtime.GOARCH)
 	}
 	for _, fn := range []string{"depthJS", "depthBig", "depthC", "depthBigC", "depthMap", "depthNew", "depthNewBig", "depthNewExtra", "depthNewExtraBig"} {
-		m := newTestVM(t)
+		m := newUnlimitedVM(t)
 		if strings.HasPrefix(fn, "depthNew") {
 			// the most levels, so that a frame of depthNewBig that
 			// takes more stack than now ends it before the count
@@ -805,7 +805,7 @@ const regexpNestFloor = 1999
 // nested lookaheads, negative lookaheads, lookbehinds, groups and classes, and
 // lookarounds in a repeated group on 4 million characters.
 func TestRegexpDepth(t *testing.T) {
-	m := newTestVM(t)
+	m := newUnlimitedVM(t)
 	for _, c := range []struct{ name, js string }{
 		{"lookahead", `(n) => new RegExp("(?=".repeat(n) + "a" + ")".repeat(n)).test("a")`},
 		{"negative_lookahead", `(n) => new RegExp("(?!" + "(?=".repeat(n - 1) + "b" + ")".repeat(n)).test("a")`},

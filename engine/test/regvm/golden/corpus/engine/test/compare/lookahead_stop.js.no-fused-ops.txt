@@ -187,6 +187,6 @@ result 16500 classes in the targets of a pattern -> SyntaxError
 result 3000 parentheses after a number in parameters -> SyntaxError
 result 3000 parentheses in a class field after a legacy octal number -> SyntaxError
 result 3000 parentheses in a pattern -> SyntaxError
-mem-end obj=218 atom=578 shape=159 prop=1029 jsfunc=10 cfunc=134 array=7 fast_array=7 elements=198 binary=0
-mem-gc obj=214 atom=578 shape=159 prop=1021 jsfunc=8 cfunc=134 array=7 fast_array=7 elements=198 binary=0
+mem-end obj=218 atom=578 shape=159 prop=1030 jsfunc=10 cfunc=134 array=7 fast_array=7 elements=198 binary=0
+mem-gc obj=214 atom=578 shape=159 prop=1022 jsfunc=8 cfunc=134 array=7 fast_array=7 elements=198 binary=0
 --- status exit 0

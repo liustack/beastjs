@@ -31,6 +31,6 @@ result for of arrow SyntaxError
 result outside for true
 result generator yield SyntaxError
 result strict SyntaxError
-mem-end obj=193 atom=551 shape=125 prop=959 jsfunc=2 cfunc=127 array=2 fast_array=2 elements=33 binary=0
-mem-gc obj=193 atom=551 shape=125 prop=959 jsfunc=2 cfunc=127 array=2 fast_array=2 elements=33 binary=0
+mem-end obj=193 atom=551 shape=125 prop=960 jsfunc=2 cfunc=127 array=2 fast_array=2 elements=33 binary=0
+mem-gc obj=193 atom=551 shape=125 prop=960 jsfunc=2 cfunc=127 array=2 fast_array=2 elements=33 binary=0
 --- status exit 0

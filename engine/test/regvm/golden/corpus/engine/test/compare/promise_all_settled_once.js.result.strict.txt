@@ -13,6 +13,6 @@ result any, fulfill twice: 1
 result any, reject then fulfill: 1
 result any, reject twice: 9
 result any, reject, fulfill, reject: 1
-mem-end obj=253 atom=559 shape=135 prop=1111 jsfunc=8 cfunc=136 array=3 fast_array=3 elements=18 binary=0
-mem-gc obj=208 atom=556 shape=127 prop=991 jsfunc=6 cfunc=136 array=3 fast_array=3 elements=18 binary=0
+mem-end obj=253 atom=559 shape=135 prop=1112 jsfunc=8 cfunc=136 array=3 fast_array=3 elements=18 binary=0
+mem-gc obj=208 atom=556 shape=127 prop=992 jsfunc=6 cfunc=136 array=3 fast_array=3 elements=18 binary=0
 --- status exit 0

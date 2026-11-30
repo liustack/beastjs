@@ -80,6 +80,6 @@ result G valid 13
 result G yield in params SyntaxError
 result A await in params SyntaxError
 result AG valid "function"
-mem-end obj=214 atom=591 shape=135 prop=992 jsfunc=2 cfunc=134 array=15 fast_array=15 elements=127 binary=0
-mem-gc obj=214 atom=591 shape=135 prop=992 jsfunc=2 cfunc=134 array=15 fast_array=15 elements=127 binary=0
+mem-end obj=214 atom=591 shape=135 prop=993 jsfunc=2 cfunc=134 array=15 fast_array=15 elements=127 binary=0
+mem-gc obj=214 atom=591 shape=135 prop=993 jsfunc=2 cfunc=134 array=15 fast_array=15 elements=127 binary=0
 --- status exit 0

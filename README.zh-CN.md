@@ -77,7 +77,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/liustack/beastjs"
 	"github.com/liustack/beastjs/intl"
@@ -90,10 +89,6 @@ func main() {
 	}
 	defer vm.Close()
 
-	vm.SetMemoryLimit(64 << 20) // 64 MiB for this VM
-	if err := vm.SetEvalTimeout(100 * time.Millisecond); err != nil {
-		panic(err)
-	}
 	if err := intl.Register(vm); err != nil {
 		panic(err)
 	}
@@ -101,6 +96,7 @@ func main() {
 	v, err := vm.Eval(`new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
 	fmt.Println(v, err) // 1970/1/1 08:00:00 <nil>
 
+	// 一个调用跑满 10 秒或用到 128 MiB 就结束，SetEvalTimeout 和 SetMemoryLimit 可以改
 	_, err = vm.Eval(`try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
 	var e *beastjs.Error
 	if errors.As(err, &e) && e.Interrupted {
@@ -109,14 +105,14 @@ func main() {
 }
 ```
 
-一个 VM 不能同时给多个 goroutine 用：每个 goroutine 一个，或者用池。Intl 和 Temporal 内嵌了 tz 2026e，不需要主机的 zoneinfo。
+一个 VM 同一时间只跑一个调用：每个 goroutine 一个，或者用池。一个调用还在跑时，另一个 goroutine 再调用会 panic，panic 的话会说明原因。Intl 和 Temporal 内嵌了 tz 2026e，不需要主机的 zoneinfo。
 
 除了 `Eval` 和 `Call`，API 还有：JavaScript 像调内建函数一样调用的 Go 函数、控制 VM 的 GC 和内存、每个 VM 一个时钟、`Temporal`，以及用 C 写的 React 服务端渲染器的几个部分。清单见 [docs/use/api.md](docs/use/api.md)，每个函数的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 用了以后有什么不同
 
-- **限额一到，调用就结束。** 脚本超过 eval 超时或内存上限就停在那里，不管它怎么 catch：页面里的 `catch`、`finally`、promise 回调和 Go 函数都不会再跑。`*Error` 会说明是超时还是内存。交给 VM 的 Go 函数 panic 了，panic 会回到你自己的 Go 代码，内存耗尽的 VM 也照样能关掉，不漏内存。
-- **每台机器上页面都一样。** 每个 VM 里脚本的本地时间都是 UTC，不用给整个进程设 `TZ`。`Intl` 支持 Chromium 有的所有语言，在约 75,000 个表达式上和 Chromium 156 对过结果。
+- **限额一到，调用就结束。** 新建的 VM 默认一次调用跑满 10 秒或用到 128 MiB 就停，除非你另设上限。脚本超过 eval 超时或内存上限就停在那里，不管它怎么 catch：页面里的 `catch`、`finally`、promise 回调和 Go 函数都不会再跑。`*Error` 会说明是超时还是内存。交给 VM 的 Go 函数 panic 了，panic 会回到你自己的 Go 代码，内存耗尽的 VM 也照样能关掉，不漏内存。
+- **每台机器上页面都一样。** 每个 VM 里脚本的本地时间都是 UTC，不用给整个进程设 `TZ`。`Intl` 支持 Chromium 有的所有语言，在约 75,000 个表达式上和 Chromium 156 对过结果。没有 `intl.Register` 的 VM 收到语言环境或选项时抛 `TypeError`，不会不声不响地忽略它们、按自己的格式给结果。
 - **字符串完整到达。** 从 JavaScript 拿到的 Go 字符串一定是合法的 UTF-8，带非法字节的 Go 字符串到了 JavaScript 里，读法和 Go 自己解码时一样。
 - **比 C 还快，不要 C。** 同样的页面比 C 版 QuickJS 渲染得快，虽然它跑的是 Go 汇编（见[上面的表](#有多快)）。多个 VM 在多个核上也不会等同一把锁。
 
