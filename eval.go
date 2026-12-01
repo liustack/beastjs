@@ -237,7 +237,7 @@ func (m *VM) await(v jsValue, ctx context.Context) (jsValue, error) {
 	defer m.jsFreeValue(v)
 	pending := errAwaitPending
 	if ctx != nil {
-		pending = errAwaitNever
+		pending = ErrNeverSettles
 	}
 	var jobErr error
 	for {

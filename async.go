@@ -29,8 +29,12 @@ import (
 // rejected.
 const maxAsyncCalls = 1024
 
+// ErrNeverSettles matches, with [errors.Is], the error of a [VM.Await] whose
+// promise is still pending when no job is left and no call of an async Go
+// function is in flight: nothing can settle it any more.
+var ErrNeverSettles = errors.New("beastjs: Await: the promise is pending, and no job is queued and no async Go function is running that could settle it")
+
 var (
-	errAwaitNever  = errors.New("beastjs: Await: the promise is pending, and no job is queued and no async Go function is running that could settle it")
 	errAwaitInCall = errors.New("beastjs: Await inside a call into the VM, such as from a Go function javascript called: call Await from the Go code that called the VM")
 	errAwaitNilCtx = errors.New("beastjs: Await of a nil context.Context: pass context.Background() or a context with a deadline")
 )
@@ -382,7 +386,7 @@ func (m *VM) settle(fn, v jsValue) bool {
 // When no job is left and v is still pending, Await waits for the next call
 // in flight to finish, until ctx is done: it then returns ctx.Err(), wrapped,
 // and the calls go on. When nothing is in flight either, v can never settle,
-// and Await returns an error at once. The results of calls apply one at a
+// and Await returns an error at once, which [ErrNeverSettles] matches. The results of calls apply one at a
 // time, each followed by the jobs it queued, in the order the calls finished.
 // Only Await applies them: Eval, Call and ExecutePendingJobs leave them for
 // it.
