@@ -13,7 +13,7 @@ import "testing"
 // answers what the option fallback says, the code or undefined, and nothing
 // throws but for a code that is not one.
 func TestIntlDisplayNamesWithoutNames(t *testing.T) {
-	vm := newVM(t)
+	vm := newIntlVM(t)
 	evalTests(t, vm, [][2]string{
 		{`new Intl.DisplayNames('en', {type: 'region'}).of('US')`, "US"},
 		{`String(new Intl.DisplayNames('en', {type: 'region', fallback: 'none'}).of('US'))`, "undefined"},
