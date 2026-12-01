@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"weak"
 
 	"github.com/liustack/beastjs/internal/gohost"
 	"github.com/liustack/beastjs/internal/hostmem"
@@ -460,30 +461,34 @@ func TestNewRefusedSaysWhy(t *testing.T) {
 // engine of a VM goes once the VM is collected, so that a test of this
 // build that makes VMs by the thousand does not see the heap grow with them.
 func TestTeardownCountsGoWithTheVMs(t *testing.T) {
-	counted := func() int {
+	// The VMs of other tests may be collected at any time, and these too
+	// once closed: only the counts of these VMs are looked at.
+	const n = 200
+	ps := make([]weak.Pointer[VM], 0, n)
+	for range n {
+		v := newVM(t, Options{})
+		closeVM(t, v)
+		if teardowns(v) != 1 {
+			t.Fatalf("the engine was freed %d times", teardowns(v))
+		}
+		ps = append(ps, weak.Make(v))
+	}
+	left := func() int {
 		teardownMu.Lock()
 		defer teardownMu.Unlock()
-		return len(teardownCounts)
-	}
-	before := counted()
-	const n = 200
-	func() {
-		for range n {
-			v := newVM(t, Options{})
-			closeVM(t, v)
-			if teardowns(v) != 1 {
-				t.Fatalf("the engine was freed %d times", teardowns(v))
+		k := 0
+		for _, p := range ps {
+			if _, ok := teardownCounts[p]; ok {
+				k++
 			}
 		}
-	}()
-	if got := counted(); got < before+n {
-		t.Fatalf("%d counts after %d VMs, want at least %d", got, n, before+n)
+		return k
 	}
 	// The counts go by cleanups, which run after a collection, on a
 	// goroutine of their own: the minute is a guard against a hang.
-	for deadline := time.Now().Add(time.Minute); counted() > before; {
+	for deadline := time.Now().Add(time.Minute); left() > 0; {
 		if time.Now().After(deadline) {
-			t.Fatalf("%d counts of %d VMs closed and collected remain", counted()-before, n)
+			t.Fatalf("%d counts of %d VMs closed and collected remain", left(), n)
 		}
 		runtime.GC()
 		time.Sleep(time.Millisecond)
