@@ -32,13 +32,15 @@
 // input that Go allocated and cleared in the call, with no check, was found
 // this way (docs/internals/changes/uncatchable.md).
 //
-// Under -short a sweep stops a call at three places in it, a quarter, a half
+// By default a sweep stops a call at three places in it, a quarter, a half
 // and three quarters of its time, so that it takes a few runs of the call
-// on any machine.
+// on any machine. The full sweep, at every timeout, takes minutes and judges
+// the time of the machine it runs on, so it runs only when asked (see Full).
 package stopsweep // import "github.com/liustack/beastjs/internal/stopsweep"
 
 import (
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 	"testing"
@@ -72,17 +74,24 @@ func Grace(whole time.Duration, n, piece int) time.Duration {
 	return g
 }
 
-// short are the timeouts of a sweep under -short, as parts of the time of
-// the whole call: three places in the call, which a part with no check of
-// more than a quarter of it cannot miss, whatever the speed of the machine.
+// Full reports whether the sweeps are full: every timeout from 2 ms, every
+// call and the long inputs. They are with BEASTJS_FULL_SWEEP=1 set and no
+// -short, and short otherwise, which is what CI and the checks run.
+func Full() bool {
+	return os.Getenv("BEASTJS_FULL_SWEEP") == "1" && !testing.Short()
+}
+
+// short are the timeouts of a short sweep, as parts of the time of the
+// whole call: three places in the call, which a part with no check of more
+// than a quarter of it cannot miss, whatever the speed of the machine.
 var short = []float64{0.25, 0.5, 0.75}
 
 // timeouts are the eval timeouts a sweep of a call that takes whole stops it
-// at: under -short, the parts short of whole, and otherwise every timeout
-// from 2 ms up to whole, each step times longer than the one before.
+// at: in a short sweep, the parts short of whole, and in a full one every
+// timeout from 2 ms up to whole, each step times longer than the one before.
 func timeouts(whole time.Duration) []time.Duration {
 	var r []time.Duration
-	if testing.Short() {
+	if !Full() {
 		for _, f := range short {
 			r = append(r, time.Duration(f*float64(whole)))
 		}

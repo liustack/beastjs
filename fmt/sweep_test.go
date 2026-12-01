@@ -17,7 +17,8 @@ import (
 
 // swept are long calls of fmt, each with an output or an argument of n units
 // (bytes of output or of format, or numbers of an array), which TestLongCallsStopAtEveryTimeout
-// stops at many eval timeouts, those marked short under -short too.
+// stops at many eval timeouts in a full sweep, and the short sweep, the
+// default, takes those marked short (see stopsweep).
 var swept = []struct {
 	name, call string
 	n          int
@@ -54,17 +55,17 @@ var known = map[string]string{
 }
 
 // Each long call stops within the grace of stopsweep at every eval timeout
-// from 2 ms to the time it takes whole, so that a part of it with no check
-// shows wherever it lies. Under -short, at three places in it (see
-// stopsweep).
+// from 2 ms to the time it takes whole in a full sweep, so that a part of it
+// with no check shows wherever it lies, and at three places in it in a short
+// one, the default (see stopsweep).
 func TestLongCallsStopAtEveryTimeout(t *testing.T) {
 	for _, c := range swept {
 		t.Run(c.name, func(t *testing.T) {
 			if b, ok := known[c.name]; ok {
 				t.Skip("runs whole with no check: " + b)
 			}
-			if testing.Short() && !c.short {
-				t.Skip("not under -short")
+			if !stopsweep.Full() && !c.short {
+				t.Skip("not in the short sweep")
 			}
 			vm, err := beastjs.NewVM()
 			if err != nil {

@@ -252,10 +252,10 @@ func TestIntlLongReadInterrupt(t *testing.T) {
 }
 
 // Each long call stops within the grace of stopsweep at every eval timeout
-// from 2 ms to the time it takes whole, so that a part of it with no check
-// shows wherever it lies. Under -short the sweep stops each call at a
-// quarter, a half and three quarters of its time (see stopsweep), and the
-// inputs of swept are a quarter as long. Those of longRead are not: the part
+// from 2 ms to the time it takes whole in a full sweep, so that a part of it
+// with no check shows wherever it lies. A short sweep, the default, stops
+// each call at a quarter, a half and three quarters of its time (see
+// stopsweep), and the inputs of swept are a quarter as long. Those of longRead are not: the part
 // with no check has to be longer than the fixed part of the grace to show,
 // and a read of 2 Mi units with no check, which TestIntlUncuttableRunsTimeout
 // found on the Intel Mac of CI, took 5 ms on an Apple M4.
@@ -274,7 +274,7 @@ func TestIntlLongCallsStopAtEveryTimeout(t *testing.T) {
 				t.Skip("runs whole with no check: " + b)
 			}
 			n := c.n
-			if testing.Short() {
+			if !stopsweep.Full() {
 				n = max(n/4, 1<<20)
 			}
 			vm := newIntlVM(t)

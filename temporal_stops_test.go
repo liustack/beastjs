@@ -95,8 +95,8 @@ func TestTemporalCalendarArithmeticStops(t *testing.T) {
 }
 
 // Each call of the arithmetic of a calendar stops within the grace of
-// stopsweep at every eval timeout from 2 ms to the time it takes whole, so
-// that a part of it with no check shows wherever it lies.
+// stopsweep at every eval timeout from 2 ms to the time it takes whole in a
+// full sweep, so that a part of it with no check shows wherever it lies.
 func TestTemporalCalendarArithmeticStopsAtEveryTimeout(t *testing.T) {
 	const setup = `
 		var first = Temporal.PlainDate.from({year: -271000, month: 1, day: 1, calendar: 'chinese'});
@@ -107,7 +107,7 @@ func TestTemporalCalendarArithmeticStopsAtEveryTimeout(t *testing.T) {
 		var zlast = Temporal.ZonedDateTime.from('+275000-01-01T00:00[UTC]').withCalendar('chinese');
 		0`
 	const monthsOfDays, yearsOfMonths, yearsBetween = 190_000_000 / 31, 6_700_000 / 13, 546_000
-	// Under -short the sweep stops each call at three places in it (see
+	// A short sweep, the default, stops each call at three places in it (see
 	// stopsweep), and only the calls marked short run: one of each loop, over
 	// months, over years, and between two dates.
 	for _, c := range []struct {
@@ -126,7 +126,7 @@ func TestTemporalCalendarArithmeticStopsAtEveryTimeout(t *testing.T) {
 		{`first.toPlainYearMonth().add({months: 6.7e6}).year`, yearsOfMonths, false},
 	} {
 		t.Run(c.call, func(t *testing.T) {
-			if testing.Short() && !c.short {
+			if !stopsweep.Full() && !c.short {
 				t.Skip("not one of the calls the short sweep takes")
 			}
 			vm := newTemporalVM(t)
