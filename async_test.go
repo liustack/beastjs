@@ -221,8 +221,8 @@ func TestAwaitNeverSettles(t *testing.T) {
 		`Promise.resolve().then(() => new Promise(() => {}))`,
 	} {
 		_, err := awaitJS(t, m, ctx, js)
-		if !errors.Is(err, errAwaitNever) {
-			t.Fatalf("%s: got %v, want %v", js, err, errAwaitNever)
+		if !errors.Is(err, ErrNeverSettles) {
+			t.Fatalf("%s: got %v, want %v", js, err, ErrNeverSettles)
 		}
 	}
 	if ctx.Err() != nil {

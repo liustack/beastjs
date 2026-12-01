@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 9a687489595e
+translatedFrom: e337b5f4127f
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -24,6 +24,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`VM.NewArray(vals...)`**（v0.26.17）：用 Go 里的值创建一个数组，创建方式和数组字面量一样，所以页面放在 `Array.prototype` 上的 setter 永远不会运行。[详情](../internals/changes/go-api.md#newarray)
 - **`GetAsyncContext` 和 `SetAsyncContext`**（v0.28.5）：两个 Builtin，读取和设置 promise 任务随身带着的一个对象。`then` 或 `await` 运行时，带的是它注册时设置的那个对象，所以基于它们写的 `AsyncLocalStorage` 在 `await` 之后也能找到自己的 store，和 Node 一样。从不设置这个对象的 VM，运行 promise 和以前一样。[详情](../internals/changes/go-api.md#the-async-context-of-promise-jobs)
 - **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，VM 关闭时 `ctx` 被取消。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。等待由 `ctx` 限制。`Interrupt` 两者都能结束：JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
+- **`ErrNeverSettles`**（未发布）：用 `errors.Is(err, beastjs.ErrNeverSettles)` 能认出 `Await` 的这种错误：promise 永远不会有结果，因为没有待办的任务，也没有进行中的异步 Go 函数调用。它和 promise 被拒绝、`ctx` 结束或被中断的错误都区分得开。[async.go](../../async.go)
 
 ## 错误
 
