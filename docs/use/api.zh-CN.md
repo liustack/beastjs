@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 8ffa172bb61a
+translatedFrom: 35a894c71b8e
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -24,7 +24,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`VM.NewArray(vals...)`**（v0.26.17）：用 Go 里的值创建一个数组，创建方式和数组字面量一样，所以页面放在 `Array.prototype` 上的 setter 永远不会运行。[详情](../internals/changes/go-api.md#newarray)
 - **`GetAsyncContext` 和 `SetAsyncContext`**（v0.28.5）：两个 Builtin，读取和设置 promise 任务随身带着的一个对象。`then` 或 `await` 运行时，带的是它注册时设置的那个对象，所以基于它们写的 `AsyncLocalStorage` 在 `await` 之后也能找到自己的 store，和 Node 一样。从不设置这个对象的 VM，运行 promise 和以前一样。[详情](../internals/changes/go-api.md#the-async-context-of-promise-jobs)
 - **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，VM 关闭时 `ctx` 被取消。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。等待由 `ctx` 限制。`Interrupt` 两者都能结束：JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
-- **`ErrNeverSettles`**（未发布）：用 `errors.Is(err, beastjs.ErrNeverSettles)` 能认出 `Await` 的这种错误：promise 永远不会有结果，因为没有待办的任务，也没有进行中的异步 Go 函数调用。它和 promise 被拒绝、`ctx` 结束或被中断的错误都区分得开。[async.go](../../async.go)
+- **`ErrNeverSettles`**（v0.33.10）：用 `errors.Is(err, beastjs.ErrNeverSettles)` 能认出 `Await` 的这种错误：promise 永远不会有结果，因为没有待办的任务，也没有进行中的异步 Go 函数调用。它和 promise 被拒绝、`ctx` 结束或被中断的错误都区分得开。[async.go](../../async.go)
 
 ## 错误
 
@@ -59,7 +59,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`VM.SetClock(now)` 和 `VM.Now()`**（v0.28.2）：设置和读取 VM 的当前时间，Date、Intl 和 Temporal 都从这里读。传 nil 恢复成真实的时钟。[详情](../internals/changes/time-and-intl.md#one-wall-clock-per-vm)
 - **包 `temporal`**（v0.27.0）：`temporal.Register(vm)` 加上 `Temporal`，包括 V8 提供的每个类型和方法，由 go-intl 在 Go 里计算，内置 ICU 的 tz 2026e 时区，所以从不读主机的 zoneinfo。`Temporal.Now` 读 VM 的时钟，`temporal.Clock` 只对 `Temporal.Now` 替换这个时钟。它让二进制变大多少，见链接的文档。[详情](../internals/changes/temporal.md)
 - **包 `url`**（v0.30.3）：`url.Register(vm)` 加上 `URL` 和 `URLSearchParams`，完整实现标准，在 Go 里解析。core-js 发现原生的 URL 通过了它的检查，就什么也不装，所以带着 core-js 的打包文件不用改。它接受的字符串最多 65,536 个 UTF-16 码元，所以一次 Go 调用只要几毫秒：超过这个长度，输入就不算 URL，查询字符串里的名字或值会是 `RangeError`。URL 是 VM 里的对象，受 VM 的内存上限约束，eval 超时和 `Interrupt` 会在下一次调用或检查时结束脚本。和 Node 24（ada）不一样的地方，这里按标准来：它检查域名的 Bidi 规则，ASCII 的 `xn--` 标签保持原样，带 `#` 的输入遇到路径不透明（opaque path）的 base 时解析失败，没有 host 的 URL 在 `host` 设为空值时得到空的 host。[详情](../internals/changes/url.md#url-and-urlsearchparams-on-a-go-parser)
-- **`URL` 第一次用到时才建**（Unreleased）：`url.Register` 只定义 `URL` 和 `URLSearchParams`，脚本第一次用到其中一个时，才把两个类建出来，所以从不用它们的 VM 省下约 0.7 ms。第一次碰到时内存或栈不够，或者被 eval 超时、`Interrupt` 打断，会像别的调用一样失败，下一次再建。只 import `url`、不 import `intl` 和 `temporal` 的程序在 linux/amd64 上是 8.5 MB，原来是 15.8 MB。[url/url.go](../../url/url.go)
+- **`URL` 第一次用到时才建**（v0.33.10）：`url.Register` 只定义 `URL` 和 `URLSearchParams`，脚本第一次用到其中一个时，才把两个类建出来，所以从不用它们的 VM 省下约 0.7 ms。第一次碰到时内存或栈不够，或者被 eval 超时、`Interrupt` 打断，会像别的调用一样失败，下一次再建。只 import `url`、不 import `intl` 和 `temporal` 的程序在 linux/amd64 上是 8.5 MB，原来是 15.8 MB。[url/url.go](../../url/url.go)
 - **第二次调用 `url.Register`、`intl.Register` 和 `temporal.Register`**（v0.33.8）：什么也不改，返回 nil，所以程序可以给 `tifa.Register` 设置过的 VM 再注册一次。要的时区和第一次设的不一样，或者又要设时钟，返回错误。第一次失败过的话也返回错误，因为它可能已经装上了一部分：这时换一个新的 VM。
 
 ## 让 React 渲染更快
