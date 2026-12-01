@@ -16,7 +16,11 @@
 (function (install, state) {
 	'use strict';
 
+	// The built-ins are read from the global object, which Register passes
+	// as this, not by their names, which a let or class of the page may have
+	// taken. What it defines goes on globalThis.
 	const g = globalThis;
+	const {Reflect, Object, JSON, Number, String, BigInt, Error, TypeError, RangeError, Symbol, Math, Date} = this;
 	const dateProto = Date.prototype;
 	const {apply} = Reflect;
 	const {defineProperty} = Object;

@@ -192,7 +192,9 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 	}
 	defer state.Free()
 
-	if _, err := f.Call(beastjs.UndefinedValue, install, state); err != nil {
+	global := vm.GlobalObject()
+	defer global.Free()
+	if _, err := f.Call(global, install, state); err != nil {
 		return err
 	}
 

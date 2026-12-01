@@ -126,3 +126,36 @@ func lineDiff(want, got string) string {
 	}
 	return b.String()
 }
+
+// TestRegisterAfterLetBindings checks that url, intl and temporal read the
+// built-ins their Register takes from the global object: a let of the page
+// that took their names before Register changes nothing they do.
+func TestRegisterAfterLetBindings(t *testing.T) {
+	vm, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer vm.Close()
+	if _, err := vm.Eval(`let Reflect = null, Object = null, JSON = null, String = null, Number = null, Error = null,
+		TypeError = null, RangeError = null, Symbol = null, Array = null, Function = null, Date = null, BigInt = null, Math = null; 'ok'`, beastjs.EvalGlobal); err != nil {
+		t.Fatal(err)
+	}
+	if err := url.Register(vm); err != nil {
+		t.Fatalf("url: %v", err)
+	}
+	if err := intl.Register(vm, intl.TimeZone("UTC")); err != nil {
+		t.Fatalf("intl: %v", err)
+	}
+	if err := temporal.Register(vm); err != nil {
+		t.Fatalf("temporal: %v", err)
+	}
+	const probe = `[new globalThis.URL('http://h/a').pathname, new Intl.NumberFormat('de').format(1234.5),
+		new globalThis.Date(0).toLocaleDateString('en', {timeZone: 'UTC'}), Temporal.PlainDate.from('2024-01-05').add({days: 1}).toString()].join(' ')`
+	v, err := vm.Eval(probe, beastjs.EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "/a 1.234,5 1/1/1970 2024-01-06"; v != want {
+		t.Fatalf("got %q, want %q", v, want)
+	}
+}
