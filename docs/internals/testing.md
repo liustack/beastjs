@@ -30,7 +30,7 @@ go build ./...
 gofmt -l -s . | grep -v -e '^internal/cengine/engine_'   # prints nothing
 go vet ./...
 scripts/docs-list.sh --check           # summaries, audience, order, folders, and the Chinese of user docs
-go test -count=1 -p 1 .                # about 9 minutes on a GCP t2d, most of it the tests of Intl
+go test -count=1 -p 1 .                # about 7 minutes on a GCP t2d, 3 of them the tests of Intl
 ```
 
 - `go vet` checks the generated assembly too (asmdecl), for the system it runs on. `TestEngineAsmDecl` (`internal/goasm/gen`) runs that check over `internal/cengine` for all six systems.
