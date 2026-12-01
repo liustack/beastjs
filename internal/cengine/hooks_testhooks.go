@@ -9,6 +9,7 @@ package cengine
 
 import (
 	"fmt"
+	"runtime"
 	"sync"
 	"weak"
 
@@ -42,7 +43,8 @@ func hook(name string, vm uintptr) {
 
 // The counts are by weak pointers to the VMs: the id of a VM goes to another
 // once it is closed, and a VM closed and forgotten is not kept alive by its
-// count.
+// count. The count of a VM goes when the VM is collected, so that a test that
+// makes VMs by the thousand does not see the heap grow with them.
 var (
 	teardownMu     sync.Mutex
 	teardownCounts = map[weak.Pointer[VM]]int{}
@@ -50,8 +52,19 @@ var (
 
 // engineFreed counts the times Close called into the engine to free v.
 func engineFreed(v *VM) {
+	p := weak.Make(v)
 	teardownMu.Lock()
-	teardownCounts[weak.Make(v)]++
+	if _, ok := teardownCounts[p]; !ok {
+		runtime.AddCleanup(v, forgetTeardowns, p)
+	}
+	teardownCounts[p]++
+	teardownMu.Unlock()
+}
+
+// forgetTeardowns drops the count of a VM that was collected.
+func forgetTeardowns(p weak.Pointer[VM]) {
+	teardownMu.Lock()
+	delete(teardownCounts, p)
 	teardownMu.Unlock()
 }
 
