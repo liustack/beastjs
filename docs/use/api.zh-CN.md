@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 343c5f75c13b
+translatedFrom: cf724f4023a3
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -35,7 +35,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
   返回了值的调用不会在 VM 里留下还没处理的异常，哪怕之前停过。
 - **两个 goroutine 同时用一个 VM**（v0.33.8）：每个读或改 VM 的方法都先占住 VM，所以另一个 goroutine 正在 VM 里跑调用时，新开始的调用会 panic，panic 的话说明原因。它在改动任何东西之前就 panic，正在跑的调用照常继续。JavaScript 调用的 Go 函数仍然可以在自己的 goroutine 上再调用这个 VM，池也可以在两次调用之间把 VM 交给另一个 goroutine。JavaScript 在等一个 Go 函数返回时，另一个 goroutine 的调用和这个函数自己的调用分不出来，不一定能发现：这时会发生什么没有定义，和这个版本之前一样。发现了的话，这个 VM 之后除了 Close 什么方法都不接受。这项检查每次调用花两次原子操作。[vm.go](../../vm.go)
-- **不带 Intl 的构建收到语言环境**（v0.33.8）：用标签 `beastjs_nointl`（未发布）构建时，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 收到语言环境或选项时抛 `TypeError`，消息里写着这个标签，引擎原本会忽略它们。两样都不给时，结果和以前一样。[vm.go](../../vm.go)
+- **不带 Intl 的构建收到语言环境**（v0.33.8）：用标签 `beastjs_nointl`（v0.34.0）构建时，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 收到语言环境或选项时抛 `TypeError`，消息里写着这个标签，引擎原本会忽略它们。两样都不给时，结果和以前一样。[vm.go](../../vm.go)
 - **在 windows/arm64 机器上，发生故障时 CPU 的状态可能放不进 goroutine 栈下方的空间，这时调用 `NewVM`**（v0.31.12）：返回一个错误，写明 windows 打开了哪种扩展状态，windows 给出了大小时也写上大小，并且不创建 VM。这种情况是：扩展状态是 SME，或者是向量长于 256 位的 SVE，或者 windows 没有说明。在那里发生故障时，写入可能越过栈进到堆里。[详情](../internals/changes/c-engine.md#room-for-a-fault-on-windows)
 - **在 Go 里创建的 `*Error` 的 `Error()`**（v0.26.17）是 `Name: Message`，和 `Error.prototype.toString` 写出来的一样，以前这里是空的。从 JavaScript 拿到的错误保留引擎给的文本。[详情](../internals/changes/go-api.md#error-of-an-error-made-in-go)
 - **`VM.TrackRejections(max)` 和 `VM.UnhandledRejections()`**（v0.31.1）：留下没有处理函数就被拒绝的 promise，最多 `max` 个，在脚本和它的任务跑完之后取出来，每个拒绝原因都读成 `*Error`，其中的文本截到 8 KiB，用来报告没有处理函数接住的拒绝。不开启的话，VM 一个也不留。读取进行的时候，如果它运行的 JavaScript 调用这两个函数，两者都会返回一个错误给这段 JavaScript，并且什么也不改。[详情](../internals/changes/go-api.md#trackrejections-and-unhandledrejections)
@@ -60,9 +60,9 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`Temporal`**（v0.27.0）：包括 V8 提供的每个类型和方法，由 go-intl 在 Go 里计算，内置 ICU 的 tz 2026e 时区，所以从不读主机的 zoneinfo。`Temporal.Now` 读 VM 的时钟。[详情](../internals/changes/temporal.md)
 - **`URL` 和 `URLSearchParams`**（v0.30.3）：完整实现标准，在 Go 里解析。core-js 发现原生的 URL 通过了它的检查，就什么也不装，所以带着 core-js 的打包文件不用改。它接受的字符串最多 65,536 个 UTF-16 码元，所以一次 Go 调用只要几毫秒：超过这个长度，输入就不算 URL，查询字符串里的名字或值会是 `RangeError`。URL 是 VM 里的对象，受 VM 的内存上限约束，eval 超时和 `Interrupt` 会在下一次调用或检查时结束脚本。和 Node 24（ada）不一样的地方，这里按标准来：它检查域名的 Bidi 规则，ASCII 的 `xn--` 标签保持原样，带 `#` 的输入遇到路径不透明（opaque path）的 base 时解析失败，没有 host 的 URL 在 `host` 设为空值时得到空的 host。[详情](../internals/changes/url.md#url-and-urlsearchparams-on-a-go-parser)
 - **`URL` 第一次用到时才建**（v0.33.10）：脚本第一次用到 `URL` 或 `URLSearchParams` 时，才把两个类建出来，所以从不用它们的 VM 省下约 0.7 ms。第一次碰到时内存或栈不够，或者被 eval 超时、`Interrupt` 打断，会像别的调用一样失败，下一次再建。[url.go](../../url.go)
-- **每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`**（未发布）：`NewVM` 给每个 VM 这四样，每样在脚本第一次用到时才建，`toLocaleString` 等接受语言环境的方法用 `Intl`。在 AMD EPYC 7B13 上 `NewVM` 加 `Close` 要 618 µs，不带它们的 VM 是 362 µs，v0.33.10 调三个 `Register` 的是 639 µs。包 `intl`、`temporal`、`url` 的 `Register` 什么也不做，返回 nil。`intl.TimeZone` 和 `temporal.Clock` 已删除，改用 `VM.SetTimeZone` 和 `VM.SetClock`。[vm.go](../../vm.go)
-- **`VM.SetTimeZone(name)`**（未发布）：`Intl` 和 `Temporal.Now` 的默认时区，用 IANA 名字，默认 UTC，传 `""` 也是 UTC。名字不认识时返回错误。脚本第一次用到 `Intl` 或 `Temporal` 之前可以调用任意次，以最后一次为准。用过之后时区就定了，再调用返回错误。[intl.go](../../intl.go)
-- **构建标签 `beastjs_nointl`**（未发布）：二进制里不含 `Intl` 和 `Temporal` 的代码和数据。VM 有 `URL` 和 `URLSearchParams`，没有 `Intl` 和 `Temporal`，`SetTimeZone` 返回错误。只 import 包 `beastjs` 的程序在 linux/amd64 上，带这个标签是 8.5 MB，不带是 20.3 MB。[nointl.go](../../nointl.go)
+- **每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`**（v0.34.0）：`NewVM` 给每个 VM 这四样，每样在脚本第一次用到时才建，`toLocaleString` 等接受语言环境的方法用 `Intl`。在 AMD EPYC 7B13 上 `NewVM` 加 `Close` 要 618 µs，不带它们的 VM 是 362 µs，v0.33.10 调三个 `Register` 的是 639 µs。包 `intl`、`temporal`、`url` 的 `Register` 什么也不做，返回 nil。`intl.TimeZone` 和 `temporal.Clock` 已删除，改用 `VM.SetTimeZone` 和 `VM.SetClock`。[vm.go](../../vm.go)
+- **`VM.SetTimeZone(name)`**（v0.34.0）：`Intl` 和 `Temporal.Now` 的默认时区，用 IANA 名字，默认 UTC，传 `""` 也是 UTC。名字不认识时返回错误。脚本第一次用到 `Intl` 或 `Temporal` 之前可以调用任意次，以最后一次为准。用过之后时区就定了，再调用返回错误。[intl.go](../../intl.go)
+- **构建标签 `beastjs_nointl`**（v0.34.0）：二进制里不含 `Intl` 和 `Temporal` 的代码和数据。VM 有 `URL` 和 `URLSearchParams`，没有 `Intl` 和 `Temporal`，`SetTimeZone` 返回错误。只 import 包 `beastjs` 的程序在 linux/amd64 上，带这个标签是 8.5 MB，不带是 20.3 MB。[nointl.go](../../nointl.go)
 
 ## 让 React 渲染更快
 
