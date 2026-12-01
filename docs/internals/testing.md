@@ -453,7 +453,8 @@ The engine is generated with a profile of page renders ([generator.md](changes/g
 | `testhooks` | full | `go test -tags testhooks ./internal/gohost ./internal/hostmem ./internal/idtable` |
 | `root` | full | `go test -p 1 .` |
 | `root-hooks` | full | `go test -tags testhooks -p 1 .`: the root package again with the test hooks, which turn on `memfault_test.go` (the system refusing memory during a render), `closeunmap_test.go` (a second Close after a failed release) and `closepanic_hooks_test.go` (cleanup after a panic when SharedBytecode is released). Without the tag those files are left out of the build, not skipped |
-| `race` | full | `go test -race -short -p 1` of the root package and the three above |
+| `packages` | full | `go test -short -p 2` on every package but the root one, as CI runs them: `url`, `intl`, `temporal`, `tifa`, `internal/stress` and the rest |
+| `race` | full | `go test -race -short -p 1` of the root package, `internal/gohost`, `internal/hostmem` and `internal/idtable` |
 | `host-asan`, `compare-asan`, `host-ubsan`, `compare-ubsan` | full | `engine/test/build.sh` and `compare.sh` under the sanitizers. On an Apple M4 the four take about 1.5, 31, 2.5 and 5 minutes: `compare-asan` (1846 s, test262 under AddressSanitizer) is not a short job, so plan it as a job of its own |
 | `test262` | full | `engine/test/test262.sh -m plain -T 2` |
 | `gointl` | full | `make gointl`, last as the step that needs the cache of go-intl ([below](#the-tests-of-every-language)) |
@@ -547,7 +548,7 @@ GitHub Actions (`.github/workflows/`) checks every push, and every pull request 
 | --- | --- |
 | Build, Vet | `go build ./...` and `go vet ./...` |
 | Format, docs and tracked files | the `gofmt`, `docs` and `tracked` steps of `scripts/check.sh` |
-| Test, packages other than the root | `go test -count=1 -short -p 2` on every package but the root one |
+| Test, packages other than the root | the `packages` step (`go test -count=1 -short -p 2` on every package but the root one) |
 | Test, internal packages with the test hooks | `go test -tags testhooks` on `internal/cengine`, `internal/gohost`, `internal/hostmem` and `internal/idtable` |
 | Test, root package | the `root` step (`go test -p 1 .`) |
 | Test, root package with the test hooks | the `root-hooks` step (`go test -tags testhooks -p 1 .`) |
