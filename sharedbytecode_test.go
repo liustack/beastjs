@@ -125,6 +125,46 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 	}
 }
 
+// A VM that loads the same bytecode again, after a load that worked or one
+// that failed half way, keeps one hold on it, so that the loads of one VM do
+// not grow what the VM keeps outside its memory limit. Loading it after its
+// Close still fails.
+func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
+	code := compileShared(t)
+	at := bytes.Index(code, []byte(strings.Repeat("x", 64)))
+	if at < 0 {
+		t.Fatal("no source of big in the bytecode")
+	}
+	good := newSharedBytecode(t, code)
+	short := newSharedBytecode(t, code[:at+sharedPad/2])
+	m := newTestVM(t)
+	for range 3 {
+		if _, err := m.EvalSharedBytecode(good); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.EvalSharedBytecode(short); err == nil {
+			t.Fatal("truncated bytecode loaded")
+		}
+	}
+	if len(m.shared) != 2 || good.refs != 2 || short.refs != 2 {
+		t.Fatalf("after 3 loads of each by one VM: %d held, refs %d and %d, want 2, 2 and 2", len(m.shared), good.refs, short.refs)
+	}
+	for _, b := range []*SharedBytecode{good, short} {
+		if err := b.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := m.EvalSharedBytecode(good); err == nil {
+		t.Error("EvalSharedBytecode after Close did not fail on a VM that holds the bytes")
+	}
+	if err := m.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if good.p != 0 || good.refs != 0 || short.p != 0 || short.refs != 0 {
+		t.Fatalf("after the VM closed: p %#x and %#x, refs %d and %d", good.p, short.p, good.refs, short.refs)
+	}
+}
+
 func newTestVMWith(t *testing.T, code []byte) *VM {
 	t.Helper()
 	m := newTestVM(t)
