@@ -8,6 +8,7 @@ package beastjs
 import (
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -47,6 +48,9 @@ func TestLinkedData(t *testing.T) {
 // symbols it links.
 func linkedSymbols(t *testing.T, dir, tags string) map[string]bool {
 	bin := filepath.Join(t.TempDir(), filepath.Base(dir))
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	if out, err := exec.Command("go", "build", "-tags", tags, "-o", bin, "./"+dir).CombinedOutput(); err != nil {
 		t.Fatalf("go build %s: %v\n%s", dir, err, out)
 	}
