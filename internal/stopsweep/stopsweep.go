@@ -88,12 +88,17 @@ var short = []float64{0.25, 0.5, 0.75}
 
 // timeouts are the eval timeouts a sweep of a call that takes whole stops it
 // at: in a short sweep, the parts short of whole, and in a full one every
-// timeout from 2 ms up to whole, each step times longer than the one before.
+// timeout up to whole, each step times longer than the one before. Both
+// start at first: a call shorter than the grace cannot show a part with no
+// check, and a timeout of microseconds only times how soon the OS runs the
+// thread again, which on a shared runner of CI took 5 ms.
 func timeouts(whole time.Duration) []time.Duration {
 	var r []time.Duration
 	if !Full() {
 		for _, f := range short {
-			r = append(r, time.Duration(f*float64(whole)))
+			if t := time.Duration(f * float64(whole)); t >= first {
+				r = append(r, t)
+			}
 		}
 		return r
 	}
