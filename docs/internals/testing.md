@@ -30,18 +30,18 @@ go build ./...
 gofmt -l -s . | grep -v -e '^internal/cengine/engine_'   # prints nothing
 go vet ./...
 scripts/docs-list.sh --check           # summaries, audience, order, folders, and the Chinese of user docs
-go test -count=1 -p 1 .                # about a minute
+go test -count=1 -p 1 .                # about 9 minutes on a GCP t2d, most of it the tests of Intl
 ```
 
 - `go vet` checks the generated assembly too (asmdecl), for the system it runs on. `TestEngineAsmDecl` (`internal/goasm/gen`) runs that check over `internal/cengine` for all six systems.
 - `go test .` also checks that every tracked `.md` file is valid UTF-8 (`TestDocsUTF8`), so a replacement that cuts a character in two fails there.
 - A change to the C of `engine/`, to the generator or to the flags of `scripts/gen-engine.sh` and `engine/test/flags.sh` also makes the generated engine again, in the same commit (`make gen`, `make gen ARCH=arm64`), and runs `make check-fast`. At the end of a batch it runs `make check-full` (see [Generate and check](#generate-and-check)).
-- A change to `intl/` also runs `go test ./intl` (the golden test is part of it).
+- A change to Intl, Temporal or URL (`intl*.go`, `temporal*.go`, `url*.go`, `builtin_*.go` and their `.js` files) is tested by `go test .`: the golden test of Intl, the Chromium comparison of Temporal, the web-platform-tests data of URL and the link test are part of it. It also runs `go test -tags beastjs_nointl .` (see the `nointl` step).
 - A change to `internal/gointl` also runs `go test ./internal/gointl/...` and `make gointl`.
 - A change to `compare/engines` also runs `go test ./cmd/... ./internal/... ./tifa` there. It is a module of its own, so the commands above do not reach it and CI does not run it. The tests cover the helper tools (the page tables and archive, the module-to-script tool, the notices generator) and the shell scripts of `tifa/` with stand-ins.
 - A change to `cmd/beastjs` also runs `go test ./cmd/beastjs` without `-short`, which runs a long script through the command (about a minute), and with `GOTOOLCHAIN=go1.26.6`. A change to `scripts/beastjs-release.sh` or `.github/workflows/release.yml` also runs the script into a folder of its own and looks into the archives ([releasing.md](releasing.md#the-release-job)).
-- A change to `temporal/` also runs `go test ./temporal` without `-short` (the Chromium comparison and the link test are part of it), and the Temporal lines of the focused checks and the race detector section.
-- A change to `url/` or `internal/whatwgurl` also runs `go test ./url ./internal/whatwgurl/...` (the web-platform-tests data, the limits and the tamper tests are part of it) and `go test -race` of the two. A change to the parser also runs each fuzz target for a few minutes: `go test -run '^$' -fuzz '^FuzzParse$' -fuzztime 3m ./internal/whatwgurl`, and the same for `FuzzSetters` and `FuzzLimit` there, and `FuzzRoom` in `./url`.
+- A change to Temporal also runs the Temporal lines of the focused checks and the race detector section.
+- A change to URL or `internal/whatwgurl` also runs `go test ./internal/whatwgurl/...`, and `go test -race -run TestURL .` and `go test -race ./internal/whatwgurl/...`. A change to the parser also runs each fuzz target for a few minutes: `go test -run '^$' -fuzz '^FuzzParse$' -fuzztime 3m ./internal/whatwgurl`, and the same for `FuzzSetters` and `FuzzLimit` there, and `FuzzURLRoom` in `.`.
 - A change to `fmt/printf.go` or `fmt/bound.go` also runs `FuzzPrintfAsGo` for a few minutes: `go test -run '^$' -fuzz '^FuzzPrintfAsGo$' -fuzztime 3m ./fmt`. It holds the output, made verb by verb and a part at a time, to Go's fmt byte for byte, as `TestPrintfAsGo` does for fixed formats.
 - A change to how `jsstring.go` writes 16-bit units as UTF-8 (`utf16Write`, `utf16Len`, `asciiUnits`) also runs `FuzzUTF16String` for a few minutes: `go test -run '^$' -fuzz '^FuzzUTF16String$' -fuzztime 3m .`. It holds the output, whole and in pieces, to the conversion of v0.30.6 kept in `utf16ref_test.go`, byte for byte, as `TestUTF16Boundaries` does for fixed strings.
 - A change to the engine also runs the [focused checks](#focused-checks) of what it touches, and [test262](#test262).
@@ -62,7 +62,7 @@ New behavior and bugs with a known cause: write the test first, see it fail, the
 | `make check-gen` | That the checked-in engine is what `make gen` makes now, for both architectures (part of `check-full`) |
 | `make bench ARGS="..."` | `go tool measure bench`: code-position timing and callgrind (see [Time one build against another](#time-one-build-against-another)) |
 | `make remote RUN="..."` | Another make target on another machine (see [On another machine](#on-another-machine)) |
-| `make gointl` | The checks of `internal/gointl` that `go test ./...` does not run: the pack tool's tests, which need the `gointl_walk` build tag, the build without the optional packs (`-tags beastjs_intl_nonames,beastjs_intl_nocjdict`), there and for `Intl.DisplayNames` in `intl`, that `qjsdata/` holds what go-intl's data gives with the time zones of the tz update `internal/gointl/qjstz` names (the same files and the same bytes once inflated, not the same compressed bytes: the DEFLATE encoder of the standard library differs between Go releases, and `data.sh pack -check` must pass on every Go the module supports), and the tests of every language against Node's answers that came with go-intl (`data.sh test`, see [below](#the-tests-of-every-language)). The first run clones go-intl and downloads that update and ICU's sources, and a run after it needs no network |
+| `make gointl` | The checks of `internal/gointl` that `go test ./...` does not run: the pack tool's tests, which need the `gointl_walk` build tag, the build without the optional packs (`-tags beastjs_intl_nonames,beastjs_intl_nocjdict`), there and for `Intl.DisplayNames` in the root package, that `qjsdata/` holds what go-intl's data gives with the time zones of the tz update `internal/gointl/qjstz` names (the same files and the same bytes once inflated, not the same compressed bytes: the DEFLATE encoder of the standard library differs between Go releases, and `data.sh pack -check` must pass on every Go the module supports), and the tests of every language against Node's answers that came with go-intl (`data.sh test`, see [below](#the-tests-of-every-language)). The first run clones go-intl and downloads that update and ICU's sources, and a run after it needs no network |
 | `make benchmark` | `make -C compare benchmark`: the 64 micro benchmarks of QuickJS in `compare/testdata/` (goja or fastschema/qjs fails 6 of them, so the three engines share the other 58), each run on this engine, on goja and on fastschema/qjs (QuickJS on wazero), QuickJS's own suite |
 | `make compare-engines` | `go run ./cmd/compare $(ARGS)` in `compare/engines`: the comparison with the other JavaScript engines in [benchmarks.md](../use/benchmarks.md) (tifa pages, the V8 suite and test262, among interpreters), each engine in a binary of its own |
 | `make cpu`, `make mem` | `make -C compare cpu` and `make -C compare mem`: the CPU and memory profiles of the comparison benchmarks |
@@ -126,10 +126,10 @@ go test -tags testhooks -run 'CloseUnmap|CloseSharedDrop|MapRefused|ReleaseRefus
 go test -p 2 -run 'VMClock' .                            # VM.SetClock: Date, Intl and Temporal share one clock, reset, Close and timeouts
 go test -tags testhooks ./internal/cengine ./internal/gohost ./internal/hostmem ./internal/idtable # the generated engine's host, with the test hooks
 HOSTMEM_RESIDENCY=1 go test -run StackResidency ./internal/hostmem # exact counts of shadow stack pages in memory, a snapshot the system can change
-go test -p 2 ./temporal -run 'DateTimeFormatTemporal|DurationLocaleString|Chromium' # Temporal formatting against Chromium 156
-go test -p 2 ./intl -run 'GoIntlMigration|EmbeddedZonePack|FormatStringMatchesParts' # rounding, calendars and embedded time zones
-go test -p 2 ./internal/intlhook                        # private state across GC and Close
-go test -run LinksOnlyReadData ./temporal               # the packs a program with Temporal links
+go test -run 'TestTemporal(DateTimeFormatTemporal|DurationLocaleString|Chromium)' . # Temporal formatting against Chromium 156
+go test -run 'TestIntl(GoIntlMigration|EmbeddedZonePack|FormatStringMatchesParts)' . # rounding, calendars and embedded time zones
+go test -run TestState .                                 # private state across GC and Close
+go test -run TestLinkedData .                            # the packs a program links, with and without beastjs_nointl
 go test -run QJSTZVersion ./internal/gointl              # tz.bin holds the zones of the update qjstz names
 internal/gointl/data.sh pack -check                  # shared Intl data is what the generator makes
 go test -run '^$' -bench Call .                          # the cost of each kind of call
@@ -328,13 +328,13 @@ The engine itself has no shared state, but the registries of Go functions, the l
 ```sh
 go test -race -run 'TestInterrupt|TestConcurrent|TestErrorStackConcurrent|TestVMHandOff|TestGoFunctionWaitsForGoroutine|TestCloseDuringOnClose|TestCompileAndClose|TestAsync|TestAwait' .  # TestConcurrent* and TestVMHandOff: the check of one VM on two goroutines. TestAsync* and TestAwait*: async Go functions on goroutines of their own
 go test -race -run TestErrorStackFirstUseRace .       # on its own, so no other test made a stack first
-go test -race -run 'TestConcurrentVMs|TestRegistryConcurrent|TestRegistryGoIntlConcurrent' ./intl
+go test -race -run 'TestIntl(ConcurrentVMs|RegistryConcurrent|RegistryGoIntlConcurrent)' .
 go test -race -run QJS ./internal/gointl               # the packs go-intl's loaders add to Embedded
-go test -race -run 'Concurrent|Tamper|Clock' ./temporal  # Temporal on VMs at once, pages changing built-ins, clocks per VM
+go test -race -run 'TestTemporal.*(Concurrent|Tamper|Clock)' .  # Temporal on VMs at once, pages changing built-ins, clocks per VM
 go test -race -tags testhooks ./internal/hostmem         # VMs mapping memory on many goroutines, and one VM handed between them
 ```
 
-The whole of `./intl` under `-race` takes about 25 minutes on one core of an EPYC, most of it the golden test: give it `-timeout 60m`.
+The tests of Intl under `-race` (`-run TestIntl .`) take about 25 minutes on one core of an EPYC, most of it the golden test: give it `-timeout 60m`.
 
 The race detector ignores atomic operations on memory outside Go's heap, such as the interrupt flag in C memory. `Interrupt` and `Close` meet at a mutex on Go's heap for that reason (see [architecture.md](architecture.md#the-eval-timeout-and-interrupt)).
 
@@ -453,7 +453,8 @@ The engine is generated with a profile of page renders ([generator.md](changes/g
 | `testhooks` | full | `go test -tags testhooks ./internal/gohost ./internal/hostmem ./internal/idtable` |
 | `root` | full | `go test -p 1 .` |
 | `root-hooks` | full | `go test -tags testhooks -p 1 .`: the root package again with the test hooks, which turn on `memfault_test.go` (the system refusing memory during a render), `closeunmap_test.go` (a second Close after a failed release) and `closepanic_hooks_test.go` (cleanup after a panic when SharedBytecode is released). Without the tag those files are left out of the build, not skipped |
-| `packages` | full | `go test -short -p 2` on every package but the root one, as CI runs them: `url`, `intl`, `temporal`, `tifa`, `internal/stress` and the rest |
+| `nointl` | full | with `-tags beastjs_nointl`, a build without Intl and Temporal: `go vet` of the root package, `tifa` and `cmd/beastjs`, and `go test -p 1` of the root package, `cmd/beastjs` and the packages `intl`, `temporal` and `url` |
+| `packages` | full | `go test -short -p 2` on every package but the root one, as CI runs them: `tifa`, `fmt`, `internal/stress` and the rest |
 | `race` | full | `go test -race -short -p 1` of the root package, `internal/gohost`, `internal/hostmem` and `internal/idtable` |
 | `host-asan`, `compare-asan`, `host-ubsan`, `compare-ubsan` | full | `engine/test/build.sh` and `compare.sh` under the sanitizers. On an Apple M4 the four take about 1.5, 31, 2.5 and 5 minutes: `compare-asan` (1846 s, test262 under AddressSanitizer) is not a short job, so plan it as a job of its own |
 | `test262` | full | `engine/test/test262.sh -m plain -T 2` |

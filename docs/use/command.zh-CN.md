@@ -6,7 +6,7 @@ read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包
   - 想知道 beastjs 为什么没有定时器、模块、REPL 或 Node API
-translatedFrom: cf280de6391c
+translatedFrom: a6f07891bc5b
 ---
 
 # beastjs 命令
@@ -57,9 +57,8 @@ beastjs [flags] -e code [args...]
 VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样，在设好超时之后：
 
 - 调用最多可以嵌套 10000 层，这是 tifa 的默认值，也是引擎允许的最大值。
-- `URL` 和 `URLSearchParams`（包 `url`）。
-- `Intl`，覆盖 Chromium 有的所有语言，以及用到它的 `toLocaleString` 方法和 `localeCompare`（包 `intl`）。
-- `Temporal`（包 `temporal`）。
+- `URL` 和 `URLSearchParams`、覆盖 Chromium 所有语言的 `Intl` 以及用到它的 `toLocaleString` 方法和 `localeCompare`、`Temporal`，这些每个 VM 都有。
+- 名字是 `__tifa_*` 的那些函数（包 `tifa`）。
 
 然后是 tifa 没有的：
 

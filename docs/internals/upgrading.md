@@ -67,18 +67,18 @@ The lowest Go is 1.26.6, the `go` line of `go.mod`. On Go 1.26 the things above 
 
 All Intl constructors use the go-intl packs below. Builds and tests need no network or browser.
 
-The pack generator reads `intl/testdata/chromium/icu.json.gz`. It records ICU resource inheritance, raw calendar and zone strings, non-Latin number symbols and the RBNF bundles Chromium ships. The generator applies those choices to go-intl's models and encodes one shared pool for each data set. Missing RBNF data follows ICU's style-construction failure path. It does not substitute an invented value.
+The pack generator reads `testdata/intl/chromium/icu.json.gz`. It records ICU resource inheritance, raw calendar and zone strings, non-Latin number symbols and the RBNF bundles Chromium ships. The generator applies those choices to go-intl's models and encodes one shared pool for each data set. Missing RBNF data follows ICU's style-construction failure path. It does not substitute an invented value.
 
 To update the reference browser, use a cached Chromium executable and Playwright installation. Set `CHROMIUM` and `PLAYWRIGHT` for the commands below:
 
 ```sh
-node intl/testdata/chromium/record.cjs icudtl
+node testdata/intl/chromium/record.cjs icudtl
 go run -p 2 -tags gointl_walk ./internal/gointl/internal/qjspack/gen -icudtl /path/to/icudtl.dat
 internal/gointl/data.sh chromium
 internal/gointl/data.sh pack
-node intl/testdata/chromium/record.cjs golden
-node intl/testdata/chromium/record.cjs probes migration
-go test -short -p 2 ./intl/... ./temporal/...
+node testdata/intl/chromium/record.cjs golden
+node testdata/intl/chromium/record.cjs probes migration
+go test -short -run "TestIntl|TestTemporal" .
 ```
 
 Record each other golden set with `record.cjs golden <set>`, as the recorder's header lists. Chromium 156.0.8078.4 uses ICU commit `5aa526207171ecadf31597f0980a7b7ad8872f33`.
@@ -98,7 +98,7 @@ The data is in `internal/gointl/qjsdata/`, written by `internal/gointl/internal/
 - `core.bin` (3.39 MB), everything but those below.
 - `names.bin` (1.9 MB), the display names. Build with `-tags beastjs_intl_nonames` to leave it out: `Intl.DisplayNames` then has no names, and `of` answers every code with its fallback, the code or `undefined` with `fallback: 'none'`.
 - `cjdict.bin` (2.0 MB), the Chinese and Japanese word dictionary. Build with `-tags beastjs_intl_nocjdict` to leave it out: a run of Chinese or Japanese is then one word, as in an ICU without the dictionary.
-- `tz.bin` (92 KB), what package `temporal` reads: ICU's time zones, the zone names Temporal takes, the tables of the Chinese, Korean and Umm al-Qura calendars, and `tzversion.bin`, the tz release of the zones. `Embedded` serves it with the rest, and `EmbeddedTemporalSource` serves it alone. The two share one copy: a chunk read through either is inflated once.
+- `tz.bin` (92 KB), what Temporal reads: ICU's time zones, the zone names Temporal takes, the tables of the Chinese, Korean and Umm al-Qura calendars, and `tzversion.bin`, the tz release of the zones. `Embedded` serves it with the rest, and `EmbeddedTemporalSource` serves it alone. The two share one copy: a chunk read through either is inflated once.
 - The readers' packs, each linked only into a binary that links a function reading it (`qjs_readers.go`): `dates.bin` (677 KB), what go-intl's `DateTimeFormat` reads, `zonenames.bin` (1.27 MB), the zone names, and `hostzones.bin` (6 KB), the tables of the guess at the host's zone. Package `intl` uses these packs for Date and Temporal values and ranges. It links the date and zone-name packs, but not the host-zone pack (`TestLinksOnlyReadData`). Each loader of their data calls `qjsUseDates`, `qjsUseZoneNames` or `qjsUseHostZones` first, and `TestQJSReadersUsePacks` fails when a function reads one of their data sets without that call: add it. A data set added for a new reader gets a pack of its own the same way, in `packOf` of the pack tool, a variable in `qjs_readers.go` and the calls in its loaders.
 
 The locales are those of Chromium 156. `qjsdata/chromium.json` records which locale Chromium resolves each of go-intl's available locales to, for every `Intl` constructor, and each service here has the locales Chromium resolves to themselves: `TestQJSResolveMatchesChromium` checks that every service resolves every one of those tags as Chromium does. A language's data is kept when Chromium has the bare language for a service, with the languages it inherits from, and its plural rules when Chromium has it for `PluralRules`. Chromium has some locales whose language it has no data for, such as `ha-GH` without `ha`: they format with the root's data there, and here. The pack tool prints the languages it drops and those it keeps the plural rules of only.
@@ -119,8 +119,8 @@ To move to a newer update, once ICU has published it:
 
 1. Set `TZ_VERSION` in `qjstz`, and the four checksums, from `sha256sum` of the four files under `tzdata/icunew/<version>/44`.
 2. Run `data.sh checkout`, then `data.sh pack`.
-3. Change the version in `TestQJSTZVersion`, in [temporal.md](changes/temporal.md#zone-data) and in the package doc of `temporal`, and add a case to `TestZoneData` in `temporal/all_test.go` for a zone the update changed.
-4. Run `data.sh test -p 2`, `data.sh test-chromium -p 2`, `go test ./internal/gointl/... ./temporal` and `make gointl`.
+3. Change the version in `TestQJSTZVersion`, in [temporal.md](changes/temporal.md#zone-data) and in the comment at the top of `temporal.go`, and add a case to `TestTemporalZoneData` in `temporal_all_test.go` for a zone the update changed.
+4. Run `data.sh test -p 2`, `data.sh test-chromium -p 2`, `go test ./internal/gointl/...`, `go test -run TestTemporal .` and `make gointl`.
 
 When go-intl itself moves to that update or a later one, `checkout` still writes the zones of `qjstz`. Set `qjstz` to go-intl's release then, or later, never earlier.
 
