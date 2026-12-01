@@ -12,7 +12,7 @@
 //   node qjs-chromium.cjs <file of tags, one a line>
 //
 // PLAYWRIGHT names the playwright or playwright-core package to load and
-// CHROMIUM the browser executable, as for intl/testdata/chromium/record.cjs.
+// CHROMIUM the browser executable, as for testdata/intl/chromium/record.cjs.
 // The page's locale is en-US, the default a locale nothing matches resolves
 // to.
 

@@ -7,26 +7,13 @@
 
 package engine
 
-import (
-	"github.com/liustack/beastjs"
-	"github.com/liustack/beastjs/intl"
-	"github.com/liustack/beastjs/temporal"
-	"github.com/liustack/beastjs/url"
-)
+import "github.com/liustack/beastjs"
 
 const liustackName = "liustack-beastjs"
 
 var liustackNotes = []string{
-	"Intl, Temporal and URL come from the packages intl, temporal and url of the module, registered only when a test asks for them.",
+	"Intl, Temporal and URL are those every VM of the module has.",
 }
 
-// registerGoPackages gives the VM what the Go packages next to the engine add.
-func registerGoPackages(vm *beastjs.VM) error {
-	if err := intl.Register(vm); err != nil {
-		return err
-	}
-	if err := temporal.Register(vm); err != nil {
-		return err
-	}
-	return url.Register(vm)
-}
+// registerGoPackages adds nothing: NewVM gives every VM Intl, Temporal and URL.
+func registerGoPackages(*beastjs.VM) error { return nil }

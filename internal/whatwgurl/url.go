@@ -21,7 +21,7 @@
 
 // Package whatwgurl is the URL parser of the WHATWG URL standard
 // (https://url.spec.whatwg.org/), with the setters of its API and the
-// serializer, for package url.
+// serializer, for the URL of package beastjs.
 //
 // Its state machine follows the one of github.com/nlnwa/whatwg-url (Apache-2.0,
 // see LICENSE-WHATWG-URL), which was taken in and changed: it reads the input
@@ -191,7 +191,7 @@ func (u *URL) Serialize() (string, Components) {
 	return b.String(), c
 }
 
-// Parts are a URL as package url keeps it in javascript: what the getters of
+// Parts are a URL as package beastjs keeps it in javascript: what the getters of
 // protocol, username, password, hostname, port, pathname, search and hash
 // answer, and the four bits of the record they do not show. They are the
 // record, and not its href, so a URL keeps a record that the parser would not

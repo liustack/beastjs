@@ -10,9 +10,9 @@
 //	beastjs [flags] -e code [args...]
 //
 // The script runs as a global script in one VM, then the promise jobs it
-// queued. The VM has what package tifa gives it, as tifa gives it to each VM
-// of its pool: Intl, Temporal, URL and URLSearchParams, and the functions
-// named __tifa_* of tifa.Hooks. It also has Go's fmt as fmt, and calls may
+// queued. The VM has what every VM has, Intl, Temporal, URL and
+// URLSearchParams among it, and what package tifa gives it, as tifa gives it
+// to each VM of its pool: the functions named __tifa_* of tifa.Hooks. It also has Go's fmt as fmt, and calls may
 // nest 10000 deep, as in tifa. The script also has print, console.log and
 // console.error, which write their arguments, each made a string, to stdout
 // (stderr for console.error), and scriptArgs, the arguments after the flags.
@@ -323,8 +323,8 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 }
 
 // register sets the VM up as tifa's renderer does, after the eval timeout:
-// the call depth, then what tifa.Register defines (URL, Intl, Temporal and
-// the functions named __tifa_*), then fmt, which tifa does not have.
+// the call depth, then what tifa.Register defines (the functions named
+// __tifa_*), then fmt, which tifa does not have.
 func register(vm *beastjs.VM) error {
 	vm.SetMaxStackSize(stackDepth)
 	err := tifa.Register(vm)

@@ -6955,9 +6955,9 @@ TEXT ·JS_GetPrototype(SB), $72-48
 	WORD $0x72a00069
 	WORD $0x1ac82529
 	WORD $0x360001e9
-	MOVD $·engine_rodata+56304(SB), R9
+	MOVD $·engine_rodata+56288(SB), R9
 	WORD $0xf94156aa
-	MOVD $·engine_rodata+56160(SB), R11
+	MOVD $·engine_rodata+56144(SB), R11
 	WORD $0xf8685929
 	WORD $0xf8685968
 	WORD $0xf8696941
@@ -25292,8 +25292,8 @@ TEXT ·JS_GetPrototypeFree(SB), $104-32
 	WORD $0x1ac82529
 	WORD $0x3607faa9
 	WORD $0xf94037ea
-	MOVD $·engine_rodata+56304(SB), R9
-	MOVD $·engine_rodata+56160(SB), R11
+	MOVD $·engine_rodata+56288(SB), R9
+	MOVD $·engine_rodata+56144(SB), R11
 	WORD $0xf8685929
 	WORD $0xf8685968
 	WORD $0xf941554a

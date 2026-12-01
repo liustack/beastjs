@@ -77,7 +77,7 @@ shorttest:
 gointl:
 	go test -count=1 -tags gointl_walk ./internal/gointl/internal/...
 	go test -count=1 -tags beastjs_intl_nonames,beastjs_intl_nocjdict ./internal/gointl/...
-	go test -count=1 -tags beastjs_intl_nonames,beastjs_intl_nocjdict -run WithoutNames ./intl/
+	go test -count=1 -tags beastjs_intl_nonames,beastjs_intl_nocjdict -run TestIntlDisplayNamesWithoutNames .
 	internal/gointl/data.sh checkout
 	internal/gointl/data.sh pack -check
 	internal/gointl/data.sh test -count=1 -p 2

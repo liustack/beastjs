@@ -38,12 +38,13 @@ list='
 . gointl_all all
 . gointl_walk all
 . beastjs_intl_nonames,beastjs_intl_nocjdict all
+. beastjs_nointl all
 internal/measure/pages - all
 internal/measure/pages pagesspin1 all
 internal/measure/pages pagesspin3 all
 compare - all
 compare/engines eng_liustack unix
-compare/engines eng_liustackpolyfill unix
+compare/engines eng_liustackpolyfill,beastjs_nointl unix
 compare/engines eng_moejs unix
 compare/engines eng_goquickjs unix
 '

@@ -12,8 +12,8 @@ import "github.com/liustack/beastjs"
 const liustackName = "liustack-beastjs-polyfill"
 
 var liustackNotes = []string{
-	"The bare engine: none of the packages intl, temporal and url (or any other package that adds a global) is linked or registered, so the run gets the polyfills an engine without the features gets (tifa/run.sh).",
+	"Built with the tag beastjs_nointl: the VM has no Intl and no Temporal, so the run gets the polyfills an engine without them gets (tifa/run.sh). URL is in every build.",
 }
 
-// registerGoPackages registers nothing: this build is the engine alone.
+// registerGoPackages adds nothing: this build is the engine with URL only.
 func registerGoPackages(*beastjs.VM) error { return nil }

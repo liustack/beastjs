@@ -4986,7 +4986,7 @@ TEXT ·rv_old(SB), $328-32
 	MOVD $·engine_rodata+7221(SB), R22
 	WORD $0xf94097e8
 	WORD $0xf940a7f5
-	MOVD $·engine_rodata+124834(SB), R25
+	MOVD $·engine_rodata+124818(SB), R25
 	WORD $0xaa0003f7
 	WORD $0xaa0103f8
 	WORD $0x91084114
@@ -5751,9 +5751,9 @@ TEXT ·rv_old(SB), $328-32
 	WORD $0xb94127ed
 	WORD $0xf94087ee
 	WORD $0x36062549
-	MOVD $·engine_rodata+56304(SB), R9
+	MOVD $·engine_rodata+56288(SB), R9
 	WORD $0xf94156aa
-	MOVD $·engine_rodata+56160(SB), R11
+	MOVD $·engine_rodata+56144(SB), R11
 	WORD $0xf8685929
 	WORD $0xf8685968
 	WORD $0xf8696949
@@ -6518,7 +6518,7 @@ TEXT ·rv_old(SB), $328-32
 	WORD $0x54ff5ee8
 	WORD $0x32180108
 	WORD $0xf940a7f5
-	MOVD $·engine_rodata+57885(SB), R22
+	MOVD $·engine_rodata+57869(SB), R22
 	WORD $0x7913a128
 	WORD $0xf94097e8
 	WORD $0xf9006fe9
@@ -11065,7 +11065,7 @@ TEXT ·js_backtrace_settle(SB), $136-32
 	WORD $0x54001148
 	WORD $0xa946dff5
 	WORD $0x32180108
-	MOVD $·engine_rodata+57885(SB), R22
+	MOVD $·engine_rodata+57869(SB), R22
 	WORD $0xf90047e9
 	WORD $0x7913a128
 	WORD $0x910102f4
@@ -12030,7 +12030,7 @@ TEXT ·JS_AtomIsNumericIndex1(SB), $200-24
 	WORD $0x1400017d
 	WORD $0x79402148
 	WORD $0x17fffff7
-	MOVD $·engine_rodata+56088(SB), R8
+	MOVD $·engine_rodata+56072(SB), R8
 	WORD $0x52800101
 	WORD $0xf8695900
 	WORD $0x17fffff9
@@ -12664,12 +12664,12 @@ TEXT ·js_string_to_number(SB), $168-32
 	WORD $0x7100f57f
 	WORD $0x54001828
 	WORD $0x92401d4a
-	MOVD $·engine_rodata+100792(SB), R11
+	MOVD $·engine_rodata+100776(SB), R11
 	WORD $0xf94037ec
 	WORD $0xb86a796a
 	WORD $0xb9007bff
 	WORD $0x5100054b
-	MOVD $·engine_rodata+100763(SB), R10
+	MOVD $·engine_rodata+100747(SB), R10
 	WORD $0x386b694a
 	WORD $0xf9003beb
 	WORD $0x8b0b018b
@@ -12709,7 +12709,7 @@ TEXT ·js_string_to_number(SB), $168-32
 	WORD $0xf940c108
 	WORD $0x17ffffe2
 	WORD $0xf9403beb
-	MOVD $·engine_rodata+100768(SB), R10
+	MOVD $·engine_rodata+100752(SB), R10
 	WORD $0xb86b794a
 	WORD $0xf94047eb
 	WORD $0x6b0a017f
@@ -12717,7 +12717,7 @@ TEXT ·js_string_to_number(SB), $168-32
 	WORD $0x7103fd3f
 	WORD $0x540010c8
 	WORD $0xf94047ea
-	MOVD $·engine_rodata+71472(SB), R9
+	MOVD $·engine_rodata+71456(SB), R9
 	WORD $0x386a6929
 	WORD $0x36001089
 	WORD $0xa94627ea
@@ -12743,12 +12743,12 @@ TEXT ·js_string_to_number(SB), $168-32
 	WORD $0xa90833e1
 	WORD $0x54000ea8
 	WORD $0x92401d4a
-	MOVD $·engine_rodata+100792(SB), R11
+	MOVD $·engine_rodata+100776(SB), R11
 	WORD $0xf9402fec
 	WORD $0xb86a796a
 	WORD $0xb9006bff
 	WORD $0x5100054b
-	MOVD $·engine_rodata+100763(SB), R10
+	MOVD $·engine_rodata+100747(SB), R10
 	WORD $0x386b694a
 	WORD $0xf90033eb
 	WORD $0x8b0b018b
@@ -12788,7 +12788,7 @@ TEXT ·js_string_to_number(SB), $168-32
 	WORD $0xf940c108
 	WORD $0x17ffffe2
 	WORD $0xf94033eb
-	MOVD $·engine_rodata+100768(SB), R10
+	MOVD $·engine_rodata+100752(SB), R10
 	WORD $0xb86b794a
 	WORD $0xf9403feb
 	WORD $0x6b0a017f
@@ -12796,7 +12796,7 @@ TEXT ·js_string_to_number(SB), $168-32
 	WORD $0x7103fd3f
 	WORD $0x54000748
 	WORD $0xf9403fea
-	MOVD $·engine_rodata+71472(SB), R9
+	MOVD $·engine_rodata+71456(SB), R9
 	WORD $0x386a6929
 	WORD $0x36000709
 	WORD $0xa94527ea
@@ -13167,7 +13167,7 @@ TEXT ·js_dtoa2(SB), $184-48
 	WORD $0x6a0902df
 	WORD $0x51100109
 	WORD $0x540017e0
-	MOVD $·engine_rodata+101076(SB), R8
+	MOVD $·engine_rodata+101060(SB), R8
 	WORD $0x8b364908
 	WORD $0xb89f8108
 	WORD $0x9b297d08
@@ -13176,7 +13176,7 @@ TEXT ·js_dtoa2(SB), $184-48
 	WORD $0x0b0802e8
 	WORD $0x11000d08
 	WORD $0x14000009
-	MOVD $·engine_rodata+101040(SB), R8
+	MOVD $·engine_rodata+101024(SB), R8
 	WORD $0x8b364108
 	WORD $0x385fe108
 	WORD $0x121e0709
@@ -13342,7 +13342,7 @@ TEXT ·js_dtoa2(SB), $184-48
 	WORD $0x6a0902df
 	WORD $0x51100149
 	WORD $0x54000cc0
-	MOVD $·engine_rodata+101076(SB), R10
+	MOVD $·engine_rodata+101060(SB), R10
 	WORD $0x8b36494a
 	WORD $0xb89f814a
 	WORD $0x9b297d49
@@ -21277,7 +21277,7 @@ TEXT ·js_malloc_moving(SB), $104-32
 	WORD $0xf9402ff7
 	WORD $0xf94037f5
 	WORD $0x32180108
-	MOVD $·engine_rodata+57885(SB), R22
+	MOVD $·engine_rodata+57869(SB), R22
 	WORD $0x7913a128
 	WORD $0x910042f4
 	WORD $0xa90483e9

@@ -218,7 +218,7 @@ TEXT ·js_create_iterator_helper(SB), $192-56
 	QUAD $0x0123850f03f883ff
 	QUAD $0xc48349e7894d0000
 	BYTE $0x10
-	LEAQ ·engine_rodata+41840(SB), R14
+	LEAQ ·engine_rodata+41824(SB), R14
 	QUAD $0x246c894c2424894c
 	QUAD $0x894c102474894c08
 	BYTE $0x7c
@@ -1555,7 +1555,7 @@ TEXT ·js_iterator_proto_reduce(SB), $224-48
 	QUAD $0x8d4c000000cd840f
 	BYTE $0x78
 	BYTE $0x50
-	LEAQ ·engine_rodata+41857(SB), R14
+	LEAQ ·engine_rodata+41841(SB), R14
 	QUAD $0x000000b024a48b4c
 	QUAD $0x000000d824ac8b4c
 	QUAD $0x246c894c2424894c
@@ -2025,7 +2025,7 @@ TEXT ·js_iterator_proto_set_toStringTag(SB), $160-48
 	CALL ·js_strict_eq2(SB)
 	QUAD $0x24bc8b4c5974c085
 	QUAD $0x50c7834900000090
-	LEAQ ·engine_rodata+41872(SB), R14
+	LEAQ ·engine_rodata+41856(SB), R14
 	QUAD $0x0000008824a48b4c
 	QUAD $0x0000008024ac8b4c
 	QUAD $0x4950247c8d4d10eb
@@ -2587,7 +2587,7 @@ TEXT ·js_iterator_from(SB), $160-48
 	BYTE $0x83
 	BYTE $0xc4
 	BYTE $0x10
-	LEAQ ·engine_rodata+41360(SB), R14
+	LEAQ ·engine_rodata+41344(SB), R14
 	QUAD $0x246c894c2424894c
 	QUAD $0x894c102474894c08
 	BYTE $0x7c
@@ -3391,8 +3391,8 @@ TEXT ·js_function_bind(SB), $224-48
 	BYTE $0x83
 	BYTE $0xc4
 	BYTE $0x10
-	LEAQ ·engine_rodata+41136(SB), R14
-	LEAQ ·engine_rodata+125886(SB), SI
+	LEAQ ·engine_rodata+41120(SB), R14
+	LEAQ ·engine_rodata+125870(SB), SI
 	QUAD $0xb824bc8b48c5894d
 	QUAD $0x4c2424894c000000
 	QUAD $0x2474894c08246c89
@@ -3548,8 +3548,8 @@ TEXT ·js_function_bind(SB), $224-48
 	BYTE $0x24
 	BYTE $0x10
 	CALL ·JS_AtomToString(SB)
-	LEAQ ·engine_rodata+41136(SB), R14
-	LEAQ ·engine_rodata+125886(SB), SI
+	LEAQ ·engine_rodata+41120(SB), R14
+	LEAQ ·engine_rodata+125870(SB), SI
 	QUAD $0x000000b824a48b4c
 	QUAD $0x000000d024ac8b4c
 	QUAD $0x894cd78948c78949
@@ -3986,7 +3986,7 @@ TEXT ·js_function_toString(SB), $128-48
 	BYTE $0x83
 	BYTE $0xe1
 	BYTE $0x0c
-	LEAQ ·engine_rodata+56936(SB), DX
+	LEAQ ·engine_rodata+56920(SB), DX
 	QUAD $0x48d601491134634c
 	QUAD $0x000113840f0ef883
 	QUAD $0x010a840f33f88300
@@ -4041,7 +4041,7 @@ TEXT ·js_function_toString(SB), $128-48
 	BYTE $0x83
 	BYTE $0xc0
 	BYTE $0x10
-	LEAQ ·engine_rodata+41197(SB), SI
+	LEAQ ·engine_rodata+41181(SB), SI
 	QUAD $0x4c2424894cc4894d
 	QUAD $0x2474894c08246c89
 	QUAD $0x894818247c894c10
@@ -4053,7 +4053,7 @@ TEXT ·js_function_toString(SB), $128-48
 	CALL ·JS_NewStringLen(SB)
 	BYTE $0xeb
 	BYTE $0xe1
-	LEAQ ·engine_rodata+41143(SB), R14
+	LEAQ ·engine_rodata+41127(SB), R14
 	QUAD $0xfffe5a870f3bf883
 	QUAD $0x010000ba48c189ff
 	QUAD $0xa30f480880000000
@@ -4070,7 +4070,7 @@ TEXT ·js_function_toString(SB), $128-48
 	QUAD $0x0020788028468b48
 	BYTE $0x74
 	BYTE $0x0c
-	LEAQ ·engine_rodata+41143(SB), R14
+	LEAQ ·engine_rodata+41127(SB), R14
 	QUAD $0x608d4dffffff36e9
 	BYTE $0x10
 	LEAQ ·engine_rodata+6745(SB), R14
@@ -4526,12 +4526,12 @@ TEXT ·js_object_isPrototypeOf(SB), $112-48
 	BYTE $0xff
 	BYTE $0x89
 	BYTE $0xc9
-	LEAQ ·engine_rodata+56648(SB), DX
+	LEAQ ·engine_rodata+56632(SB), DX
 	BYTE $0x48
 	BYTE $0x8b
 	BYTE $0x14
 	BYTE $0xca
-	LEAQ ·engine_rodata+56792(SB), SI
+	LEAQ ·engine_rodata+56776(SB), SI
 	QUAD $0x24748b48ce0c8b48
 	QUAD $0x000002a8b68b4860
 	QUAD $0x0e0c8b48160c8b4c
@@ -5210,12 +5210,12 @@ TEXT ·js_object___lookupGetter__(SB), $112-56
 	QUAD $0x448b4c6024748b4c
 	QUAD $0x89fffffbe7e95824
 	BYTE $0xc8
-	LEAQ ·engine_rodata+56648(SB), CX
+	LEAQ ·engine_rodata+56632(SB), CX
 	BYTE $0x48
 	BYTE $0x8b
 	BYTE $0x0c
 	BYTE $0xc1
-	LEAQ ·engine_rodata+56792(SB), DX
+	LEAQ ·engine_rodata+56776(SB), DX
 	QUAD $0x24548b48c2048b48
 	QUAD $0x000002a8928b4868
 	QUAD $0x02048b480a148b4c
@@ -5330,7 +5330,7 @@ TEXT ·js_object_create(SB), $128-48
 	BYTE $0x8d
 	BYTE $0x67
 	BYTE $0x10
-	LEAQ ·engine_rodata+40272(SB), R14
+	LEAQ ·engine_rodata+40256(SB), R14
 	QUAD $0x246c894c2424894c
 	QUAD $0x894c102474894c08
 	BYTE $0x7c
@@ -7534,7 +7534,7 @@ TEXT ·JS_AddIntrinsicDate(SB), $48-16
 	QUAD $0x0003402444c74900
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+33936(SB), AX
+	LEAQ ·engine_rodata+33920(SB), AX
 	QUAD $0x44c7414824448949
 	BYTE $0x24
 	BYTE $0x50
@@ -7542,7 +7542,7 @@ TEXT ·JS_AddIntrinsicDate(SB), $48-16
 	BYTE $0x00
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+34608(SB), AX
+	LEAQ ·engine_rodata+34592(SB), AX
 	QUAD $0x44c7415824448949
 	QUAD $0xc7410000002f6024
 	QUAD $0x4900000000682444
@@ -7644,7 +7644,7 @@ TEXT ·JS_AddIntrinsicJSON(SB), $64-16
 	BYTE $0x03
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+24512(SB), DI
+	LEAQ ·engine_rodata+24496(SB), DI
 	QUAD $0x24894c00000001be
 	QUAD $0x894c08246c894c24
 	QUAD $0x18247c894c102474
@@ -8246,7 +8246,7 @@ TEXT ·JS_NewAtomUInt32(SB), $144-24
 	BYTE $0x09
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+58397(SB), R14
+	LEAQ ·engine_rodata+58381(SB), R14
 	QUAD $0x68246c8b4ccc8949
 	QUAD $0x246c894c2424894c
 	QUAD $0x894c102474894c08
@@ -15687,7 +15687,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x00001caf0d2e0f66
 	QUAD $0x1cad0d2e0f664576
@@ -15773,7 +15773,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	QUAD $0x2e0f66c8570f6600
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), R10
+	LEAQ ·engine_rodata+125870(SB), R10
 	QUAD $0xc85f0ff2d0470f4c
 	QUAD $0x00001af40d2e0f66
 	QUAD $0x1af20d2e0f662476
@@ -15844,7 +15844,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x49
 	BYTE $0x89
 	BYTE $0x0f
-	LEAQ ·engine_rodata+125886(SB), CX
+	LEAQ ·engine_rodata+125870(SB), CX
 	QUAD $0x10478949084f8949
 	LEAQ ·engine_rodata+797(SB), R14
 	QUAD $0x0000008824a48b4c
@@ -15865,7 +15865,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x000018f20d2e0f66
 	QUAD $0x0000008024bc8b4c
@@ -15945,7 +15945,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x0000174a0d2e0f66
 	QUAD $0x0000008024bc8b4c
@@ -16033,7 +16033,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x000015860d2e0f66
 	QUAD $0x15840d2e0f661f76
@@ -16118,7 +16118,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), R10
+	LEAQ ·engine_rodata+125870(SB), R10
 	QUAD $0xc85f0ff2d0470f4c
 	QUAD $0x000013ef0d2e0f66
 	QUAD $0x13ed0d2e0f661f76
@@ -16198,7 +16198,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), R10
+	LEAQ ·engine_rodata+125870(SB), R10
 	QUAD $0xc85f0ff2d0470f4c
 	QUAD $0x0000125c0d2e0f66
 	QUAD $0x125a0d2e0f662476
@@ -16288,7 +16288,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x000010620d2e0f66
 	QUAD $0x0000008024bc8b4c
@@ -16367,7 +16367,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x00000eb40d2e0f66
 	QUAD $0x0000008024bc8b4c
@@ -16453,7 +16453,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x00000cf20d2e0f66
 	QUAD $0x0000008024bc8b4c
@@ -16597,7 +16597,7 @@ TEXT ·JS_DumpMemoryUsage(SB), $144-40
 	BYTE $0x2e
 	BYTE $0xc8
 	LEAQ ·engine_rodata+12000(SB), AX
-	LEAQ ·engine_rodata+125886(SB), DI
+	LEAQ ·engine_rodata+125870(SB), DI
 	QUAD $0xc85f0ff2f8470f48
 	QUAD $0x00000a400d2e0f66
 	QUAD $0x0000008024bc8b4c
@@ -19141,9 +19141,9 @@ TEXT ·JS_DetectModule(SB), $128-24
 	QUAD $0x0180808b48582444
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+101784(SB), R9
-	LEAQ ·engine_rodata+101746(SB), R10
-	LEAQ ·engine_rodata+101760(SB), R11
+	LEAQ ·engine_rodata+101768(SB), R9
+	LEAQ ·engine_rodata+101730(SB), R10
+	LEAQ ·engine_rodata+101744(SB), R11
 	QUAD $0x840f0af9830bb60f
 	QUAD $0x0f0df983000000c1
 	QUAD $0x78c984000000b884
@@ -19177,9 +19177,9 @@ TEXT ·JS_DetectModule(SB), $128-24
 	BYTE $0x24
 	BYTE $0x24
 	CALL ·host_poll(SB)
-	LEAQ ·engine_rodata+101760(SB), R11
-	LEAQ ·engine_rodata+101746(SB), R10
-	LEAQ ·engine_rodata+101784(SB), R9
+	LEAQ ·engine_rodata+101744(SB), R11
+	LEAQ ·engine_rodata+101730(SB), R10
+	LEAQ ·engine_rodata+101768(SB), R9
 	QUAD $0x7c8b4860246c8b4c
 	QUAD $0x485824448b487024
 	QUAD $0x8b4800000180808b
@@ -19193,9 +19193,9 @@ TEXT ·JS_DetectModule(SB), $128-24
 	QUAD $0x8b48ca014848244c
 	QUAD $0x8b48ce0148782474
 	QUAD $0x60246c8b4c70247c
-	LEAQ ·engine_rodata+101784(SB), R9
-	LEAQ ·engine_rodata+101746(SB), R10
-	LEAQ ·engine_rodata+101760(SB), R11
+	LEAQ ·engine_rodata+101768(SB), R9
+	LEAQ ·engine_rodata+101730(SB), R10
+	LEAQ ·engine_rodata+101744(SB), R11
 	QUAD $0x748b4c38245c8b48
 	QUAD $0x4440247c8b4c6824
 	QUAD $0xfffebde95424648b
@@ -21270,7 +21270,7 @@ TEXT ·JS_WriteObject2(SB), $224-64
 	BYTE $0x09
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+58397(SB), R14
+	LEAQ ·engine_rodata+58381(SB), R14
 	QUAD $0xb824ac8b4cdc8949
 	QUAD $0xd024bc8b4c000000
 	QUAD $0xd824948948000000
@@ -21388,7 +21388,7 @@ TEXT ·JS_WriteObject2(SB), $224-64
 	BYTE $0x09
 	BYTE $0x00
 	BYTE $0x00
-	LEAQ ·engine_rodata+58397(SB), R14
+	LEAQ ·engine_rodata+58381(SB), R14
 	QUAD $0x8948d58949dc8949
 	QUAD $0x8b4c000000c82494
 	QUAD $0x8948000000d024bc

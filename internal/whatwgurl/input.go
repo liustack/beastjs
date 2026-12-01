@@ -15,7 +15,7 @@ import (
 // of a query string, decoded or encoded. Its work on one string is linear in
 // the length but for the IDNA of a host, which MaxDomainUnits bounds, so the
 // longest any call works is bounded by the length, and what it makes can be
-// given back to it. package url refuses a longer string before it reads it (see
+// given back to it. The URL of package beastjs refuses a longer string before it reads it (see
 // docs/internals/changes/url.md).
 const MaxUnits = 1 << 16
 

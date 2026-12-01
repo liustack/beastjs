@@ -4568,7 +4568,7 @@ TEXT ·js_async_module_execution_fulfilled(SB), $224-64
 	BYTE $0x07
 	BYTE $0x74
 	BYTE $0x13
-	LEAQ ·engine_rodata+125944(SB), CX
+	LEAQ ·engine_rodata+125928(SB), CX
 	QUAD $0x24848948c1048b48
 	QUAD $0x9d148d4a000000c8
 	QUAD $0xdd048d4a00000000
@@ -4636,7 +4636,7 @@ TEXT ·js_async_module_execution_fulfilled(SB), $224-64
 	BYTE $0x07
 	BYTE $0x74
 	BYTE $0x13
-	LEAQ ·engine_rodata+125944(SB), CX
+	LEAQ ·engine_rodata+125928(SB), CX
 	QUAD $0x24848948c1048b48
 	QUAD $0x9d148d4a000000c0
 	QUAD $0xdd048d4a00000000
@@ -6543,7 +6543,7 @@ TEXT ·js_promise_executor(SB), $48-64
 	QUAD $0x8d4d2aebc0310000
 	BYTE $0x67
 	BYTE $0x10
-	LEAQ ·engine_rodata+27696(SB), R14
+	LEAQ ·engine_rodata+27680(SB), R14
 	QUAD $0x246c894c2424894c
 	QUAD $0x894c102474894c08
 	BYTE $0x7c
@@ -7833,12 +7833,12 @@ TEXT ·JS_GetPrototype(SB), $48-48
 	BYTE $0x44
 	BYTE $0x89
 	BYTE $0xf8
-	LEAQ ·engine_rodata+56648(SB), CX
+	LEAQ ·engine_rodata+56632(SB), CX
 	BYTE $0x48
 	BYTE $0x8b
 	BYTE $0x0c
 	BYTE $0xc1
-	LEAQ ·engine_rodata+56792(SB), DX
+	LEAQ ·engine_rodata+56776(SB), DX
 	QUAD $0xa8b58b49c2148b48
 	QUAD $0x480e048b48000002
 	QUAD $0x0372f7fa8316148b
@@ -12432,7 +12432,7 @@ TEXT ·js_array_iterator_next(SB), $144-64
 	QUAD $0x8d4d60247c8b4cff
 	BYTE $0x67
 	BYTE $0x70
-	LEAQ ·engine_rodata+50582(SB), R14
+	LEAQ ·engine_rodata+50566(SB), R14
 	QUAD $0xc76348ffffff3ee9
 	QUAD $0x850ff83948f98948
 	QUAD $0xd231c889000002d2

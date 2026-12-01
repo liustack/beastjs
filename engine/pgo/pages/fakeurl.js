@@ -4,7 +4,7 @@
 // root of this repository.
 
 // A small URL and URLSearchParams for the native test host, which has none
-// (they come from the Go package url, and tifa's bundles no longer carry
+// (they come from the Go API, and tifa's bundles no longer carry
 // core-js's). It parses an absolute URL with a scheme and a host, and resolves
 // a path against a base, which is what the pages of engine/pgo/pages ask of it.
 // It does not normalize or encode, so it is no parser for other input.

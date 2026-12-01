@@ -4,7 +4,7 @@
 // root of this repository.
 
 // A small Intl for the native test host, which has none (Intl comes from the
-// Go packages intl and temporal). The pages of engine/pgo/pages need an Intl
+// Go API). The pages of engine/pgo/pages need an Intl
 // to load. It formats numbers with toFixed, dates as ISO dates and plurals as
 // one or other, so the HTML differs from tifa's real pages in those places.
 (function () {

@@ -11809,7 +11809,7 @@ TEXT ·JS_SetPropertyInternal_block(SB), $200-24
 	WORD $0x0a080142
 	WORD $0x52800518
 	WORD $0x12800008
-	MOVD $·engine_rodata+56160(SB), R9
+	MOVD $·engine_rodata+56144(SB), R9
 	WORD $0x3100061f
 	WORD $0x54000f61
 	WORD $0xeb1301ff
@@ -12159,13 +12159,13 @@ TEXT ·JS_SetPropertyInternal_block(SB), $200-24
 	WORD $0xb9405fe2
 	WORD $0x52800518
 	WORD $0x12800008
-	MOVD $·engine_rodata+56160(SB), R9
+	MOVD $·engine_rodata+56144(SB), R9
 	WORD $0x54ffd42c
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0x294d47e1
 	WORD $0xa948b3f3
-	MOVD $·engine_rodata+56160(SB), R9
+	MOVD $·engine_rodata+56144(SB), R9
 	WORD $0xa94a37f0
 	WORD $0x12800008
 	WORD $0xb9405fe2
@@ -21222,7 +21222,7 @@ TEXT ·js_async_module_execution_fulfilled(SB), $184-16
 	WORD $0x924009e8
 	WORD $0xf1001d1f
 	WORD $0x54001780
-	MOVD $·engine_rodata+124880(SB), R9
+	MOVD $·engine_rodata+124864(SB), R9
 	WORD $0xf8687928
 	WORD $0xf90047e8
 	WORD $0xd37ef608
@@ -21926,7 +21926,7 @@ TEXT ·js_async_module_execution_fulfilled(SB), $184-16
 	WORD $0x924009e8
 	WORD $0xf1001d1f
 	WORD $0x540017e0
-	MOVD $·engine_rodata+124880(SB), R9
+	MOVD $·engine_rodata+124864(SB), R9
 	WORD $0xf8687928
 	WORD $0xf90047e8
 	WORD $0xd37ef608
@@ -22442,7 +22442,7 @@ TEXT ·js_promise_executor(SB), $72-16
 	WORD $0xa9012928
 	WORD $0xaa1f03e0
 	WORD $0x1400000b
-	MOVD $·engine_rodata+27512(SB), R22
+	MOVD $·engine_rodata+27496(SB), R22
 	WORD $0x910042f4
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -24979,7 +24979,7 @@ TEXT ·js_array_iterator_next(SB), $152-16
 	WORD $0xeb09011f
 	WORD $0x54ffe96d
 	WORD $0xf94047f7
-	MOVD $·engine_rodata+50158(SB), R22
+	MOVD $·engine_rodata+50142(SB), R22
 	WORD $0x17ffffd4
 	WORD $0xaa0c03e8
 	WORD $0xeb2cc19f

@@ -13,8 +13,8 @@ import (
 	"github.com/liustack/beastjs/internal/vmhook"
 )
 
-// The functions of internal/vmhook, with which the Go functions of packages
-// intl, temporal, fmt and url keep the limits of the VM that called them.
+// The functions of internal/vmhook, with which the Go functions of Intl,
+// Temporal, URL and package fmt keep the limits of the VM that called them.
 func init() {
 	vmhook.Stop = func(vm any) bool { return hookVM(vm).goStop() }
 	vmhook.Room = func(vm any) int64 { return hookVM(vm).goRoom() }
@@ -22,29 +22,15 @@ func init() {
 	vmhook.Chars = func(args any, i int) ([]byte, []uint16, func(), bool) { return hookArgs(args).chars(i) }
 	vmhook.LongWTF8 = func(args any, i int) (string, func(), bool) { return hookArgs(args).longWTF8(i) }
 	vmhook.Take = func(vm any, size int) (unsafe.Pointer, func(), bool) { return hookVM(vm).goTake(size) }
-	vmhook.LocaleArgs = func(vm any) {
-		m := vm.(*VM)
-		defer m.unclaim(m.hold())
-		m.jsSetLocaleArgs(localeArgsPass)
-	}
-	vmhook.Begin = func(vm any, pkg string, fresh any) any {
-		m := vm.(*VM)
-		defer m.unclaim(m.hold())
-		if had, ok := m.registrations[pkg]; ok {
-			return had
-		}
-		if m.registrations == nil {
-			m.registrations = map[string]any{}
-		}
-		m.registrations[pkg] = fresh
-		return nil
-	}
-	vmhook.DefineLazy = func(vm any, obj any, name string, make any) (bool, error) {
-		return vm.(*VM).defineLazy(obj.(Value), name, make.(Value))
-	}
 }
 
-// defineLazy is vmhook.DefineLazy.
+// defineLazy defines the property name of obj, an object of m, as a data
+// property, writable, configurable and not enumerable, as a built-in has,
+// whose value the engine makes at its first read, write or define by calling
+// make, a function, with no argument (JS_DefineLazyProperty). A script that
+// only names it as a global variable does not make it. It returns false, and
+// defines nothing, when obj is not an ordinary extensible object or already
+// has name.
 func (m *VM) defineLazy(obj Value, name string, make Value) (bool, error) {
 	defer m.unclaim(m.hold())
 	if err := m.usable(); err != nil {

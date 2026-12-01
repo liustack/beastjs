@@ -14,7 +14,7 @@ import (
 // and the objects, arrays, strings and functions a script keeps show in their
 // counts.
 func TestMemoryUsage(t *testing.T) {
-	m := newTestVM(t)
+	m := newBareTestVM(t)
 	before := m.MemoryUsage()
 	if before.MallocSize <= 0 || before.MallocCount <= 0 || before.MemoryUsedSize <= 0 ||
 		before.AtomCount <= 0 || before.ObjCount <= 0 || before.ShapeCount <= 0 || before.CFuncCount <= 0 {

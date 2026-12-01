@@ -11,15 +11,12 @@ import (
 	"testing"
 
 	"github.com/liustack/beastjs"
-	"github.com/liustack/beastjs/intl"
-	"github.com/liustack/beastjs/temporal"
-	"github.com/liustack/beastjs/url"
 )
 
 // describeScript lists, without naming any of them as a variable, the own
 // keys of the global object and of the prototypes whose methods Intl and
-// Temporal replace, in order, and the property of each name that url, intl
-// and temporal give: data or accessor, its attributes, and the type, name and
+// Temporal replace, in order, and the property of each name that URL, Intl
+// and Temporal give: data or accessor, its attributes, and the type, name and
 // length of its value.
 const describeScript = `(function () {
 	var out = '';
@@ -54,20 +51,17 @@ const describeScript = `(function () {
 	return out;
 })()`
 
-// TestGlobals pins what a page sees of the globals that url, intl and
-// temporal give and of the methods they replace: the order of the keys,
+// TestGlobals pins what a page sees of the globals that URL, Intl and
+// Temporal give and of the methods they replace: the order of the keys,
 // whether each is data or an accessor, its attributes, the name and length
 // of its function, before a page uses any of them, after typeof and after a
-// first use. Each case registers what its name says on a new VM.
+// first use, on a new VM and on one Register set up.
 func TestGlobals(t *testing.T) {
 	cases := []struct {
 		name     string
 		register func(*beastjs.VM) error
 	}{
-		{"bare", func(*beastjs.VM) error { return nil }},
-		{"url", func(vm *beastjs.VM) error { return url.Register(vm) }},
-		{"intl", func(vm *beastjs.VM) error { return intl.Register(vm) }},
-		{"temporal", func(vm *beastjs.VM) error { return temporal.Register(vm) }},
+		{"new", func(*beastjs.VM) error { return nil }},
 		{"tifa", Register},
 	}
 	var got strings.Builder
@@ -127,10 +121,10 @@ func lineDiff(want, got string) string {
 	return b.String()
 }
 
-// TestRegisterAfterLetBindings checks that url, intl and temporal read the
-// built-ins their Register takes from the global object: a let of the page
-// that took their names before Register changes nothing they do.
-func TestRegisterAfterLetBindings(t *testing.T) {
+// TestLetBindings checks that URL, Intl and Temporal took the built-ins they
+// use from the global object, as NewVM made it: a let of the page that took
+// their names changes nothing they do.
+func TestLetBindings(t *testing.T) {
 	vm, err := beastjs.NewVM()
 	if err != nil {
 		t.Fatal(err)
@@ -139,15 +133,6 @@ func TestRegisterAfterLetBindings(t *testing.T) {
 	if _, err := vm.Eval(`let Reflect = null, Object = null, JSON = null, String = null, Number = null, Error = null,
 		TypeError = null, RangeError = null, Symbol = null, Array = null, Function = null, Date = null, BigInt = null, Math = null; 'ok'`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
-	}
-	if err := url.Register(vm); err != nil {
-		t.Fatalf("url: %v", err)
-	}
-	if err := intl.Register(vm, intl.TimeZone("UTC")); err != nil {
-		t.Fatalf("intl: %v", err)
-	}
-	if err := temporal.Register(vm); err != nil {
-		t.Fatalf("temporal: %v", err)
 	}
 	const probe = `[new globalThis.URL('http://h/a').pathname, new Intl.NumberFormat('de').format(1234.5),
 		new globalThis.Date(0).toLocaleDateString('en', {timeZone: 'UTC'}), Temporal.PlainDate.from('2024-01-05').add({days: 1}).toString()].join(' ')`

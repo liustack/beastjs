@@ -20,7 +20,7 @@ import (
 // temporal.ISOCalendar and the temporal defaults had been variables any
 // caller could reassign (ISSUES.md RU-4). An error sentinel, as io.EOF is,
 // and Embedded, whose type has one value, are all that remain, with the
-// hooks of a Limit, which internal/intlhook sets once when it starts, as
+// hooks of a Limit, which the root package sets once when it starts, as
 // this package cannot import it (qjs_limit.go).
 func TestNoExportedMutableVariables(t *testing.T) {
 	fset := token.NewFileSet()

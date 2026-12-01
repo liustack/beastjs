@@ -243,7 +243,7 @@ func panicked(f func()) (r any) {
 // stopped. The methods that collect, which
 // need the engine in a state a kill does not leave, still panic.
 func TestKilledVMReportsItsMemory(t *testing.T) {
-	m := newTestVM(t)
+	m := newBareTestVM(t)
 	before := m.MemorySize()
 	threshold := m.GCThreshold()
 	if _, err := killedVMWith(t, m, nestedEntries["Eval"]); !errors.Is(err, ErrKilled) {

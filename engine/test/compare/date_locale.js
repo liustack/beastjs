@@ -4,7 +4,7 @@
 // root of this repository.
 // jsrun: -result
 // The engine's own toLocaleString, toLocaleDateString and toLocaleTimeString,
-// which package intl replaces in a VM of the Go API: month/day/year and a
+// which Intl replaces in a VM of the Go API: month/day/year and a
 // 12-hour clock, in UTC. Node formats these with Intl, so the file is what the
 // engine printed before its date strings were written without snprintf.
 const out = []

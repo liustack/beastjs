@@ -4,7 +4,7 @@
 // root of this repository.
 
 // Package vmhook lets the packages of this module that give a VM functions
-// written in Go (intl, temporal, fmt and url) hold the work those functions do in
+// written in Go (fmt) hold the work those functions do in
 // Go to the limits of the VM: its eval timeout, Interrupt and its memory
 // limit, which the engine's polls and allocator see only for the work done
 // in the engine. Package beastjs sets the functions at initialization. They
@@ -12,8 +12,7 @@
 // beastjs, which imports it.
 //
 // Each is for a Go function that javascript called, while it runs on the
-// goroutine of the call, and panics anywhere else, but LocaleArgs,
-// Begin and DefineLazy, which Register calls to set the VM up.
+// goroutine of the call, and panics anywhere else.
 package vmhook // import "github.com/liustack/beastjs/internal/vmhook"
 
 import "unsafe"
@@ -64,28 +63,4 @@ var (
 	// ok is false, with the error that ends the call pending, when the call
 	// is to stop or the OS refuses the memory, and give is nil then.
 	Take func(vm any, size int) (p unsafe.Pointer, give func(), ok bool)
-
-	// LocaleArgs gives vm the toLocaleString of arrays and typed arrays of
-	// ECMA-402: it passes its locales and options on to the toLocaleString of
-	// each element, where ECMA-262 alone passes none. The methods of the
-	// engine that take a locale, which a VM without Intl has throw for one,
-	// still do: Intl replaced them. Package intl calls it from Register.
-	LocaleArgs func(vm any)
-
-	// Begin returns what Register of package pkg, its import path, keeps on
-	// vm, and when it keeps nothing yet keeps fresh and returns nil. It reads
-	// and sets it in one hold of vm, as a method of vm holds it, so that of
-	// two Registers of one VM only one finds it new. The state is kept in Go,
-	// where no script can change it, until vm closes.
-	Begin func(vm any, pkg string, fresh any) (had any)
-
-	// DefineLazy defines the property name of obj, a beastjs.Value of an
-	// object of vm, as a data property, writable, configurable and not
-	// enumerable, as a built-in has, whose value the engine makes at its first
-	// read, write or define by calling make, a beastjs.Value of a function,
-	// with no argument (JS_DefineLazyProperty). A script that only names it as
-	// a global variable does not make it. It returns false, and defines
-	// nothing, when obj is not an ordinary extensible object or already has
-	// name. Package url calls it from Register.
-	DefineLazy func(vm any, obj any, name string, make any) (bool, error)
 )
