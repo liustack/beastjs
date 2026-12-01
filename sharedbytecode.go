@@ -7,6 +7,7 @@ package beastjs // import "github.com/liustack/beastjs"
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"sync/atomic"
 )
@@ -73,14 +74,16 @@ func (b *SharedBytecode) Close() error {
 }
 
 // hold takes a hold on the bytes for a VM that loads them, unless b is
-// closed.
-func (b *SharedBytecode) hold() bool {
+// closed or the VM holds them already (held).
+func (b *SharedBytecode) hold(held bool) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.closed {
 		return false
 	}
-	b.refs++
+	if !held {
+		b.refs++
+	}
 	return true
 }
 
@@ -133,12 +136,16 @@ func (m *VM) EvalSharedBytecodeValue(b *SharedBytecode) (r Value, err error) {
 
 // runShared reads b and runs it, inside a call into javascript (enter).
 func (m *VM) runShared(b *SharedBytecode) (jsValue, error) {
-	if !b.hold() {
+	// The functions read from b point into it until the runtime is freed, also
+	// when the read fails half way, so m keeps its hold until Close: one hold,
+	// however often m loads b.
+	held := slices.Contains(m.shared, b)
+	if !b.hold(held) {
 		return exception, errSharedClosed
 	}
-	// The functions read from b point into it until the runtime is freed, also
-	// when the read fails half way, so m keeps its hold until Close.
-	m.shared = append(m.shared, b)
+	if !held {
+		m.shared = append(m.shared, b)
+	}
 	flags := int32(readObjBytecode | readObjSharedDebug)
 	checked := b.checked.Load()
 	if checked {

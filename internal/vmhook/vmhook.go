@@ -12,8 +12,8 @@
 // beastjs, which imports it.
 //
 // Each is for a Go function that javascript called, while it runs on the
-// goroutine of the call, and panics anywhere else, but LocaleArgs
-// and Begin, which Register calls to set the VM up.
+// goroutine of the call, and panics anywhere else, but LocaleArgs,
+// Begin and DefineLazy, which Register calls to set the VM up.
 package vmhook // import "github.com/liustack/beastjs/internal/vmhook"
 
 import "unsafe"
@@ -78,4 +78,14 @@ var (
 	// two Registers of one VM only one finds it new. The state is kept in Go,
 	// where no script can change it, until vm closes.
 	Begin func(vm any, pkg string, fresh any) (had any)
+
+	// DefineLazy defines the property name of obj, a beastjs.Value of an
+	// object of vm, as a data property, writable, configurable and not
+	// enumerable, as a built-in has, whose value the engine makes at its first
+	// read, write or define by calling make, a beastjs.Value of a function,
+	// with no argument (JS_DefineLazyProperty). A script that only names it as
+	// a global variable does not make it. It returns false, and defines
+	// nothing, when obj is not an ordinary extensible object or already has
+	// name. Package url calls it from Register.
+	DefineLazy func(vm any, obj any, name string, make any) (bool, error)
 )

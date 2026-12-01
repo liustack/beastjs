@@ -1012,6 +1012,70 @@ static void test_autoinit_oom(void)
     }
 }
 
+/* ---- a global function over a lazy property ---- */
+
+/* A script that declares a global function over a property of
+   JS_DefineLazyProperty and runs out of memory before it runs leaves the
+   name readable: typeof does not throw, where the property would stay a
+   variable never initialized. Each room is a new VM. The script is
+   compiled with no limit and run in the room, so the rooms fall on linking
+   its global names, and it declares variables around the function, so
+   that linking fails after the function in some rooms. The rooms are bytes
+   the memory limit leaves, growing until the script runs: adding its names
+   grows the shape of the global object, more than the rooms of a full heap
+   give. */
+static void test_function_decl_over_oom(void)
+{
+    static const char check[] = "typeof FL";
+    int failed = 0, ran = 0, broken = 0, i;
+    char script[1024];
+    size_t m, at = 0;
+
+    for (i = 0; i < 16; i++)
+        at += snprintf(script + at, sizeof(script) - at, "var b%d; ", i);
+    at += snprintf(script + at, sizeof(script) - at, "function FL() { return 'decl'; } ");
+    for (i = 0; i < 16; i++)
+        at += snprintf(script + at, sizeof(script) - at, "var a%d; ", i);
+    snprintf(script + at, sizeof(script) - at, "typeof FL");
+    for (m = 0; !ran && m <= (1 << 20); m += m < (64 << 10) ? 32 : 4096) {
+        VM v = vm_new();
+        JSValue f, gl, fn, r;
+        JSAtom a;
+
+        f = JS_Eval(v.ctx, "(function () { return 'made'; })", 32, "<unit>", JS_EVAL_TYPE_GLOBAL);
+        gl = JS_GetGlobalObject(v.ctx);
+        a = JS_NewAtom(v.ctx, "FL");
+        CHECK(JS_DefineLazyProperty(v.ctx, gl, a, f, JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) == 1, "FL not defined");
+        JS_FreeAtom(v.ctx, a);
+        JS_FreeValue(v.ctx, gl);
+        JS_FreeValue(v.ctx, f);
+        fn = JS_Eval(v.ctx, script, strlen(script), "<unit>", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+        CHECK(!JS_IsException(fn), "the script does not compile");
+        room(&v, m);
+        r = JS_EvalFunction(v.ctx, fn);
+        unlimit(&v);
+        if (JS_IsException(r)) {
+            failed++;
+            free(exception_text(v.ctx));
+            r = JS_Eval(v.ctx, check, strlen(check), "<unit>", JS_EVAL_TYPE_GLOBAL);
+            if (JS_IsException(r)) {
+                char *t = exception_text(v.ctx);
+                if (!broken++)
+                    printf("typeof FL after a failure in room %zu: %s\n", m, t);
+                free(t);
+            }
+        } else {
+            ran++;
+        }
+        JS_FreeValue(v.ctx, r);
+        fflush(stdout);
+        vm_free(&v);
+    }
+    CHECK(!broken, "typeof FL throws after %d of %d failures", broken, failed);
+    CHECK(failed > 0, "no room made the script fail");
+    CHECK(ran > 0, "no room let the script run");
+}
+
 /* ---- JSON ---- */
 
 /* When the memory runs out while JSON.stringify or JSON.parse copies a run of
@@ -3956,6 +4020,7 @@ int main(void)
     test_backtrace_print_oom();
     test_throw_stackless_oom();
     test_autoinit_oom();
+    test_function_decl_over_oom();
     test_json_strings_oom();
     test_interrupt_uncatchable();
     test_oom_uncatchable();

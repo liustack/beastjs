@@ -32,7 +32,7 @@ type qjsBuiltIn struct{ name, data string }
 // leaves out.
 func qjsPackData() []qjsBuiltIn {
 	var out []qjsBuiltIn
-	for _, p := range []qjsBuiltIn{{"core", qjsCore}, {"names", qjsNames}, {"cjdict", qjsCJDict}, {"tz", qjsTZ}} {
+	for _, p := range []qjsBuiltIn{{"core", qjsCore}, {"names", qjsNames}, {"cjdict", qjsCJDict}, {"tz", qjsTZ}, {"norm", qjsNorm}} {
 		if p.data != "" {
 			out = append(out, p)
 		}
@@ -67,7 +67,7 @@ func (l *qjsLazy) get(open func() ([]*qjspack.Pack, error)) ([]*qjspack.Pack, er
 	return l.open()
 }
 
-var qjsAll, qjsTemporal qjsLazy
+var qjsAll, qjsTemporal, qjsNormalization qjsLazy
 
 // qjsTemporalPacks is the tz pack alone, which EmbeddedTemporalSource serves.
 func qjsTemporalPacks() ([]*qjspack.Pack, error) {
@@ -76,15 +76,26 @@ func qjsTemporalPacks() ([]*qjspack.Pack, error) {
 	})
 }
 
+// qjsNormPacks is the norm pack alone, which NewNormalizer reads.
+func qjsNormPacks() ([]*qjspack.Pack, error) {
+	return qjsNormalization.get(func() ([]*qjspack.Pack, error) {
+		return qjsOpenPacks([]qjsBuiltIn{{"norm", qjsNorm}})
+	})
+}
+
 // qjsPacks is every pack built in, which Embedded serves. The tz pack in it
-// is EmbeddedTemporalSource's, so that a chunk both read is inflated once.
+// is EmbeddedTemporalSource's and the norm pack NewNormalizer's, so that a
+// chunk both read is inflated once.
 func qjsPacks() ([]*qjspack.Pack, error) {
 	return qjsAll.get(func() ([]*qjspack.Pack, error) {
 		var packs []*qjspack.Pack
 		for _, b := range qjsPackData() {
 			open := func() ([]*qjspack.Pack, error) { return qjsOpenPacks([]qjsBuiltIn{b}) }
-			if b.name == "tz" {
+			switch b.name {
+			case "tz":
 				open = qjsTemporalPacks
+			case "norm":
+				open = qjsNormPacks
 			}
 			p, err := open()
 			if err != nil {
@@ -134,6 +145,20 @@ type EmbeddedTemporalSource struct{}
 // Open serves the embedded time zones and calendar tables.
 func (EmbeddedTemporalSource) Open(m Marker, d DataLocale) ([]byte, error) {
 	packs, err := qjsTemporalPacks()
+	if err != nil {
+		return nil, err
+	}
+	return openFiles(qjsFiles{packs: packs}, m, d)
+}
+
+// normSource serves the normalization tables (MarkerNormalization), the
+// same bytes as Embedded, from the norm pack alone, so that a binary whose
+// code only normalizes links 69 KB of data and not all of Embedded. Any
+// other data set is ErrNotFound.
+type normSource struct{}
+
+func (normSource) Open(m Marker, d DataLocale) ([]byte, error) {
+	packs, err := qjsNormPacks()
 	if err != nil {
 		return nil, err
 	}

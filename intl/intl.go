@@ -88,66 +88,17 @@ var shim string
 //go:embed stub.js
 var stub string
 
-// A script is javascript compiled once per process, to bytecode every VM
-// evaluates.
-type script struct {
-	src *string
-
-	mu   sync.Mutex
-	code []byte
-}
-
 var (
-	shimScript = script{src: &shim}
-	stubScript = script{src: &stub}
+	// The two scripts, each compiled once per process and loaded into every
+	// VM from one copy (intlhook.Script).
+	shimScript = intlhook.Script{Src: &shim}
+	stubScript = intlhook.Script{Src: &stub}
 
 	// shimInstalls counts the installs of intl.js begun, and
 	// interruptedInstalls those begun after one on the same VM was cut short,
 	// for the tests.
 	shimInstalls, interruptedInstalls atomic.Int64
 )
-
-// bytecode returns the compiled script. A compile that fails is not kept,
-// and the next call tries again.
-func (s *script) bytecode() ([]byte, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.code != nil {
-		return s.code, nil
-	}
-
-	// A VM of its own: the one that wants the script may be short of
-	// memory, stack or time.
-	vm, err := beastjs.NewVM()
-	if err != nil {
-		return nil, err
-	}
-
-	defer vm.Close()
-
-	// Without source and debug information, its functions show
-	// [native code], as built-ins do, and each VM holds less.
-	vm.SetStrip(beastjs.StripDebug)
-	code, err := vm.Compile(*s.src, beastjs.EvalGlobal)
-	if err != nil {
-		return nil, err
-	}
-
-	s.code = code
-	return code, nil
-}
-
-// eval evaluates the script on vm.
-func (s *script) eval(vm *beastjs.VM) error {
-	code, err := s.bytecode()
-	if err != nil {
-		return err
-	}
-
-	_, err = vm.EvalBytecode(code)
-	return err
-}
 
 type config struct {
 	// zone is the name TimeZone gave, and zoneSet whether it was given.
@@ -208,7 +159,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 		return err
 	}
 
-	code, err := stubScript.bytecode()
+	code, err := stubScript.Bytecode()
 	if err != nil {
 		return err
 	}
@@ -226,7 +177,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 		return nil
 	}
 
-	f, err := vm.EvalBytecodeValue(code)
+	f, err := vm.EvalSharedBytecodeValue(code)
 	if err != nil {
 		return err
 	}
@@ -247,7 +198,9 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 
 	defer state.Free()
 
-	if _, err := f.Call(beastjs.UndefinedValue, install, zone, state); err != nil {
+	global := vm.GlobalObject()
+	defer global.Free()
+	if _, err := f.Call(global, install, zone, state); err != nil {
 		return err
 	}
 
@@ -292,12 +245,7 @@ var installBuiltin = intlhook.NewBuiltin("install", 3, func(a beastjs.Args) (bea
 	}
 	shimInstalls.Add(1)
 
-	code, err := shimScript.bytecode()
-	if err != nil {
-		return beastjs.Value{}, err
-	}
-
-	g, err := vm.EvalBytecodeValue(code)
+	g, err := shimScript.Load(vm)
 	if err != nil {
 		return beastjs.Value{}, err
 	}

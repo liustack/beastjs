@@ -318,7 +318,7 @@ func TestManyURLsCountedInVM(t *testing.T) {
 func TestNoPackageState(t *testing.T) {
 	allowed := map[string]bool{
 		"parseBuiltin": true, "canParseBuiltin": true, "setBuiltin": true, "formDecodeBuiltin": true, "formEncodeBuiltin": true,
-		"bridge": true, "states": true, "errTooLong": true, "errNotParts": true, "admitHook": true, "callHook": true, "baseParseHook": true, "fromPartsHook": true, "shim": true, "script": true, "_": true,
+		"bridge": true, "states": true, "errTooLong": true, "errNotParts": true, "admitHook": true, "callHook": true, "baseParseHook": true, "fromPartsHook": true, "shim": true, "script": true, "stub": true, "stubScript": true, "globals": true, "loadBuiltin": true, "loadHook": true, "_": true,
 	}
 	var vars []string
 	for _, f := range parseFiles(t, ".") {

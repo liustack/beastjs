@@ -91,7 +91,7 @@ type decomposition struct {
 // for one the table must leave out. It is nil where the data built in has
 // no normalization tables.
 var latinDecompositions = sync.OnceValue(func() *[tableEnd]decomposition {
-	n, err := NewNormalizerFrom(Embedded)
+	n, err := NewNormalizer()
 	if err != nil {
 		return nil
 	}

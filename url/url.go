@@ -74,10 +74,11 @@ package url // import "github.com/liustack/beastjs/url"
 import (
 	_ "embed"
 	"errors"
-	"sync"
+	"strconv"
 	"sync/atomic"
 
 	"github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/internal/intlhook"
 	"github.com/liustack/beastjs/internal/vmhook"
 	"github.com/liustack/beastjs/internal/whatwgurl"
 )
@@ -85,44 +86,15 @@ import (
 //go:embed url.js
 var shim string
 
-// script is the javascript of this package compiled to bytecode once per
-// process and loaded from there into every VM: the bytecode does not depend
-// on the VM that made it, so VMs on any number of goroutines share one copy of
-// the bytes, and a VM copies them into its own memory when it loads them.
-var script struct {
-	mu   sync.Mutex
-	code []byte // nil until a compile works
-}
+//go:embed stub.js
+var stub string
 
-// bytecode returns the script compiled. A compile that fails is not kept: the
-// next call tries again.
-func bytecode() ([]byte, error) {
-	script.mu.Lock()
-	defer script.mu.Unlock()
-	if script.code == nil {
-		code, err := compile(shim)
-		if err != nil {
-			return nil, err
-		}
-		script.code = code
-	}
-	return script.code, nil
-}
-
-// compile compiles src on a VM of its own, as package intl does: the VM that
-// needs the bytecode may be short of memory, stack or time, and a compile
-// there would fail for reasons that have nothing to do with src. The
-// functions are compiled without their source and debug information: they
-// stand for built-ins, whose toString shows [native code].
-func compile(src string) ([]byte, error) {
-	vm, err := beastjs.NewVM()
-	if err != nil {
-		return nil, err
-	}
-	defer vm.Close()
-	vm.SetStrip(beastjs.StripDebug)
-	return vm.Compile(src, beastjs.EvalGlobal)
-}
+// script is url.js and stubScript stub.js, each compiled once per process
+// and loaded into every VM from one copy (intlhook.Script).
+var (
+	script     = intlhook.Script{Src: &shim}
+	stubScript = intlhook.Script{Src: &stub}
+)
 
 type config struct{}
 
@@ -139,6 +111,10 @@ type registration struct {
 
 const pkgPath = "github.com/liustack/beastjs/url"
 
+// globals are the names Register puts on the global object, in the order of
+// what stub.js returns.
+var globals = [2]string{"URL", "URLSearchParams"}
+
 // Register installs URL and URLSearchParams on vm's global object. See the
 // package documentation for what they do and what they do not.
 //
@@ -148,10 +124,19 @@ const pkgPath = "github.com/liustack/beastjs/url"
 // changes nothing URL does. A script that replaces the global URL, or a
 // member of URL.prototype, replaces it for itself and nothing else.
 //
+// The classes are made the first time a script touches URL or
+// URLSearchParams, so a VM that never does pays only for the two names. A
+// script sees no difference: the two are data properties of the global
+// object from Register on, with the attributes of the built-ins of a
+// browser. A first touch that runs out of memory or stack, or that the eval
+// timeout or Interrupt ends, fails as any call does, and the next touch makes
+// them. When the page has already given either name a value of its own, or
+// closed the global object to new properties, Register makes the classes at
+// once and puts them in place, or fails as defining the property fails.
+//
 // A second Register on the same VM changes nothing and returns nil, unless
 // the first one failed: then it returns an error. Nothing has to be
-// released: vm.Close does it all. It costs one load of the script's bytecode
-// (compiled once per process) and the making of the two classes.
+// released: vm.Close does it all.
 func Register(vm *beastjs.VM, opts ...Option) error {
 	// The tables of the normalization that IDNA uses are built once per process,
 	// here and not in the first call of a script that needs them, which would
@@ -161,7 +146,7 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 	for _, o := range opts {
 		o(c)
 	}
-	code, err := bytecode()
+	code, err := stubScript.Bytecode()
 	if err != nil {
 		return err
 	}
@@ -174,29 +159,104 @@ func Register(vm *beastjs.VM, opts ...Option) error {
 		}
 		return nil
 	}
-	f, err := vm.EvalBytecodeValue(code)
+	f, err := vm.EvalSharedBytecodeValue(code)
 	if err != nil {
 		return err
 	}
 	defer f.Free()
-	// One state and one close function a VM, however often Register is
-	// tried: one that failed in url.js keeps the state, which what url.js
-	// defined before it failed may still call, until the VM closes.
-	if _, had := states.LoadOrStore(vm, &vmState{}); !had {
-		vm.OnClose(func() { states.Delete(vm) })
+	load, err := vm.NewBuiltinFunction(loadBuiltin)
+	if err != nil {
+		return err
 	}
-	args := make([]any, 0, len(bridge))
-	for _, b := range bridge {
-		v, err := vm.NewBuiltinFunction(b)
-		if err != nil {
+	defer load.Free()
+	global := vm.GlobalObject()
+	defer global.Free()
+	fns, err := f.CallValue(global, load)
+	if err != nil {
+		return err
+	}
+	defer fns.Free()
+	target, err := item(vm, fns, len(globals)+1)
+	if err != nil {
+		return err
+	}
+	defer target.Free()
+	for i, name := range globals {
+		if err := define(vm, fns, target, i, name); err != nil {
 			return err
 		}
-		defer v.Free()
-		args = append(args, v)
-	}
-	if _, err = f.Call(beastjs.UndefinedValue, args...); err != nil {
-		return err
 	}
 	r.done.Store(true)
 	return nil
 }
+
+// define puts name in place on target, the globalThis stub.js found, made by
+// the i-th function of fns (stub.js) on first touch, or at once by the
+// function after them when the engine cannot wait: target already has the
+// property, takes no new ones, or is no ordinary object.
+func define(vm *beastjs.VM, fns, target beastjs.Value, i int, name string) error {
+	maker, err := item(vm, fns, i)
+	if err != nil {
+		return err
+	}
+	defer maker.Free()
+	lazy, err := vmhook.DefineLazy(vm, target, name, maker)
+	if err != nil || lazy {
+		return err
+	}
+	install, err := item(vm, fns, len(globals))
+	if err != nil {
+		return err
+	}
+	defer install.Free()
+	_, err = install.Call(beastjs.UndefinedValue, i)
+	return err
+}
+
+// item is the i-th element of the array a, which stub.js returned.
+func item(vm *beastjs.VM, a beastjs.Value, i int) (beastjs.Value, error) {
+	idx, err := vm.NewAtom(strconv.Itoa(i))
+	if err != nil {
+		return beastjs.Value{}, err
+	}
+	return a.GetPropertyValue(idx)
+}
+
+// loadBuiltin loads url.js on the VM of its call, for stub.js, and returns
+// in an array the function url.js is and the five Builtins it is a function
+// of, after the built-ins stub.js took. url.js calls no code of the page, so
+// no load starts while another one of the same VM runs.
+var loadBuiltin = intlhook.NewBuiltin("load", 0, func(a beastjs.Args) (beastjs.Value, error) {
+	vm := a.VM()
+	if h := loadHook; h != nil {
+		h()
+	}
+	vals := make([]beastjs.Value, 0, 1+len(bridge))
+	defer func() {
+		for i := range vals {
+			vals[i].Free()
+		}
+	}()
+	g, err := script.Load(vm)
+	if err != nil {
+		return beastjs.Value{}, err
+	}
+	vals = append(vals, g)
+	// One state and one close function a VM, however often a load is tried:
+	// one that failed in url.js keeps the state, which what url.js made
+	// before it failed may still call, until the VM closes.
+	if _, had := states.LoadOrStore(vm, &vmState{}); !had {
+		vm.OnClose(func() { states.Delete(vm) })
+	}
+	for _, b := range bridge {
+		v, err := vm.NewBuiltinFunction(b)
+		if err != nil {
+			return beastjs.Value{}, err
+		}
+		vals = append(vals, v)
+	}
+	return vm.NewArray(vals...)
+})
+
+// loadHook, when a test sets it, is called for each load of url.js.
+var loadHook func()

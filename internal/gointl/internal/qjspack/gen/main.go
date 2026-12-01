@@ -33,12 +33,14 @@
 // Chromium resource selection then rebuilds number, date and zone-name models
 // into new pools, using the recorded ICU resource inventory.
 //
-// The files go into seven packs (see internal/qjspack): names.bin, the
+// The files go into eight packs (see internal/qjspack): names.bin, the
 // display names, and cjdict.bin, the Chinese and Japanese dictionary of the
 // segmenter, which a build tag can leave out, tz.bin, the time zones and
 // calendar tables the temporal package reads, which a binary that uses only
 // Temporal links alone, with tzversion.bin, the tz release of its zones,
-// which data.sh writes into the data directory with them, dates.bin,
+// which data.sh writes into the data directory with them, norm.bin, the
+// normalization tables, which a binary that uses only package url links
+// alone, for its IDNA, dates.bin,
 // zonenames.bin and hostzones.bin, the files only DateTimeFormat, the zone
 // names and the guess at the host's zone read, which a binary links only
 // with those readers (see qjs_readers.go), and core.bin, the rest. Within a
@@ -148,11 +150,13 @@ func packOf(name string) string {
 		return "zonenames"
 	case name == "windowszones.bin" || name == "abbreviationzones.bin":
 		return "hostzones"
+	case name == "normalization.bin":
+		return "norm"
 	}
 	return "core"
 }
 
-var packs = []string{"core", "names", "cjdict", "tz", "dates", "zonenames", "hostzones"}
+var packs = []string{"core", "names", "cjdict", "tz", "norm", "dates", "zonenames", "hostzones"}
 
 // defaultStore are the files kept uncompressed unless -store says otherwise.
 var defaultStore = []string{

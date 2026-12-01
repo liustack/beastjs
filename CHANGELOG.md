@@ -8,6 +8,17 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 - `ErrNeverSettles`, which `errors.Is` matches against the error of an `Await` whose promise can never settle because no job is left and no async Go function is running.
 
+### Changed
+
+- `url.Register` defines `URL` and `URLSearchParams` without making them: the classes are made the first time a script touches either, and a VM that never does saves about 0.7 ms. A first touch that runs out of memory or stack, or that a timeout or `Interrupt` ends, fails as any call does, and the next one makes them.
+- `url.Register`, `intl.Register` and `temporal.Register` load their scripts from bytecode compiled and checked once per process, so `intl.Register` costs 137 µs and `temporal.Register` 101 µs, from 312 µs and 208 µs, and the first use of `Intl` half of what it did.
+- A program that imports package `url` and not `intl` or `temporal` links only the normalization tables of the Intl data, 8.5 MB where it was 15.8 MB on linux/amd64.
+
+### Fixed
+
+- `intl.Register` and `temporal.Register` take the built-ins they use from the global object, so a page whose `let` or `class` took one of their names before, such as `String`, no longer makes them fail.
+- A VM that loads the same `SharedBytecode` more than once holds it once, where each load added a hold, and a bit of Go memory, until the VM closed.
+
 ## [v0.33.9] - 2026-12-01
 
 ### Added

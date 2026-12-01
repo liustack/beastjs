@@ -3,6 +3,7 @@ JS_AtomToString
 JS_Call
 JS_ClearKeptObjects
 JS_ComputeMemoryUsage
+JS_DefineLazyProperty
 JS_DefinePropertyValue
 JS_DefinePropertyValueStr
 JS_DefinePropertyValueUint32

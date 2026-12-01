@@ -75,8 +75,8 @@ type vmState struct {
 	// panicked is the panic of a Go function that javascript called, for the
 	// Go code that called javascript to go on with (repanic).
 	panicked any
-	// shared are the SharedBytecodes the VM loaded, which it holds until
-	// Close.
+	// shared are the SharedBytecodes the VM loaded, each once, which it holds
+	// until Close.
 	shared []*SharedBytecode
 	// readingRejections is set while UnhandledRejections reads.
 	readingRejections bool

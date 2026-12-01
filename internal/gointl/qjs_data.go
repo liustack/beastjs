@@ -12,10 +12,14 @@ import _ "embed"
 // build tags beastjs_intl_nonames and beastjs_intl_nocjdict leave out. The
 // time zones and calendar tables the temporal package reads are one too, so
 // that a binary that reads only those (EmbeddedTemporalSource) links only
-// tz.bin.
+// tz.bin, and so are the normalization tables, which a binary that only
+// normalizes (NewNormalizer), as package url does for IDNA, links alone.
 
 //go:embed qjsdata/core.bin
 var qjsCore string
 
 //go:embed qjsdata/tz.bin
 var qjsTZ string
+
+//go:embed qjsdata/norm.bin
+var qjsNorm string

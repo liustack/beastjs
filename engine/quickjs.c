@@ -478,6 +478,9 @@ struct JSRuntime {
     /* the recursions of C that are no call running now (see
        js_internal_enter) */
     int internal_depth;
+    /* the properties of JS_DefineLazyProperty whose functions run now,
+       innermost first (js_autoinit_call) */
+    struct JSAutoInitCall *autoinit_calls;
     /* the levels of each recursion that cannot fail running now (see
        js_nest_enter) */
     int nest[JS_NEST_COUNT];
@@ -773,6 +776,9 @@ typedef enum {
     JS_AUTOINIT_ID_PROTOTYPE,
     JS_AUTOINIT_ID_MODULE_NS,
     JS_AUTOINIT_ID_PROP,
+    /* a property of JS_DefineLazyProperty: opaque is the function that
+       makes its value, held by the property */
+    JS_AUTOINIT_ID_CALL,
 } JSAutoInitIDEnum;
 
 /* the atoms js_copy_props compares keys with, in JSContext.copy_atoms: the
@@ -10179,6 +10185,8 @@ static JSAutoInitIDEnum js_autoinit_get_id(JSProperty *pr)
 
 static void js_autoinit_free(JSRuntime *rt, JSProperty *pr)
 {
+    if (js_autoinit_get_id(pr) == JS_AUTOINIT_ID_CALL)
+        JS_FreeValueRT(rt, JS_MKPTR(JS_TAG_OBJECT, pr->u.init.opaque));
     JS_FreeContext(js_autoinit_get_realm(pr));
 }
 
@@ -10186,6 +10194,8 @@ static void js_autoinit_mark(JSRuntime *rt, JSProperty *pr,
                              JS_MarkFunc *mark_func)
 {
     mark_func(rt, &js_autoinit_get_realm(pr)->header);
+    if (js_autoinit_get_id(pr) == JS_AUTOINIT_ID_CALL)
+        mark_func(rt, &((JSObject *)pr->u.init.opaque)->header);
 }
 
 static void free_property(JSRuntime *rt, JSProperty *pr, int prop_flags)
@@ -13248,29 +13258,6 @@ static const char *js_backtrace_prop_string(JSContext *ctx, JSObject *p,
     return NULL;
 }
 
-/* JS_GetOwnPropertyInternal() for callers that only look at the attributes
-   in desc, never at the value: a pending stack is reported with an
-   undefined value and stays pending, so this cannot run out of memory
-   formatting it. */
-static __exception int js_get_own_property_flags(JSContext *ctx, JSPropertyDescriptor *desc,
-                                     JSObject *p, JSAtom prop)
-{
-    JSProperty *pr;
-    JSShapeProperty *prs;
-
-    if (desc && prop == JS_ATOM_stack) {
-        prs = find_own_property(&pr, p, prop);
-        if (prs && js_backtrace_pending(prs, pr)) {
-            desc->flags = prs->flags & JS_PROP_C_W_E;
-            desc->value = JS_UNDEFINED;
-            desc->getter = JS_UNDEFINED;
-            desc->setter = JS_UNDEFINED;
-            return TRUE;
-        }
-    }
-    return JS_GetOwnPropertyInternal(ctx, desc, p, prop);
-}
-
 /* record the n frames of the stack of error_obj as a marker stored in a new
    'stack' property. Return FALSE, leaving error_obj unchanged, if there is
    no memory for that. */
@@ -14321,7 +14308,102 @@ static JSAutoInitFunc *js_autoinit_func_table[] = {
     js_instantiate_prototype, /* JS_AUTOINIT_ID_PROTOTYPE */
     js_module_ns_autoinit, /* JS_AUTOINIT_ID_MODULE_NS */
     JS_InstantiateFunctionListItem2, /* JS_AUTOINIT_ID_PROP */
+    NULL, /* JS_AUTOINIT_ID_CALL: js_autoinit_call */
 };
+
+/* a property of JS_DefineLazyProperty whose function runs now: an entry of
+   JSRuntime.autoinit_calls, on the C stack of js_autoinit_call */
+typedef struct JSAutoInitCall {
+    struct JSAutoInitCall *prev;
+    JSObject *p;
+    JSAtom prop;
+} JSAutoInitCall;
+
+/* makes the property prop of p that JS_DefineLazyProperty defined, whose
+   entry is pr, by calling its function with no argument. Unlike the other
+   kinds, the function runs javascript, which may change the properties of
+   p and move pr, and change the prototypes of any object: p and the
+   function are held during the call, and the property is looked up again
+   after it. When it is no longer the property of that function (the
+   function deleted or defined it), the value is dropped. Either way 0, and
+   the caller looks the property up again, from the object it holds, not
+   from p if p is a prototype of it, which the function may have taken out
+   of its prototypes and freed. On failure the property is left as it was,
+   to be made at the next access. An access of the property, other than
+   one that only reads its attributes, while its function runs throws a
+   ReferenceError, as a let does before its initialization: the function
+   cannot make it twice. A global variable is linked to the property with
+   no access of it (js_closure_global_var), and takes the value made from
+   the uninitialized variables of the global object. */
+static __exception int js_autoinit_call(JSContext *ctx, JSObject *p, JSAtom prop,
+                                        JSProperty *pr)
+{
+    JSRuntime *rt = ctx->rt;
+    JSObject *f = pr->u.init.opaque;
+    JSValue fv, pv, val;
+    JSShapeProperty *prs;
+    JSVarRef *var_ref = NULL;
+    JSAutoInitCall call, *c;
+    int ret = -1;
+
+    for (c = rt->autoinit_calls; c; c = c->prev) {
+        if (c->p == p && c->prop == prop) {
+            JS_ThrowReferenceErrorUninitialized(ctx, prop);
+            return -1;
+        }
+    }
+    fv = JS_DupValue(ctx, JS_MKPTR(JS_TAG_OBJECT, f));
+    pv = JS_DupValue(ctx, JS_MKPTR(JS_TAG_OBJECT, p));
+    if (js_internal_enter(ctx))
+        goto done;
+    call.prev = rt->autoinit_calls;
+    call.p = p;
+    call.prop = prop;
+    rt->autoinit_calls = &call;
+    val = JS_Call(js_autoinit_get_realm(pr), fv, JS_UNDEFINED, 0, NULL);
+    rt->autoinit_calls = call.prev;
+    js_internal_leave(rt);
+    if (JS_IsException(val))
+        goto done;
+    prs = find_own_property(&pr, p, prop);
+    if (!prs || (prs->flags & JS_PROP_TMASK) != JS_PROP_AUTOINIT ||
+        js_autoinit_get_id(pr) != JS_AUTOINIT_ID_CALL || pr->u.init.opaque != f) {
+        JS_FreeValue(ctx, val);
+        ret = 0;
+        goto done;
+    }
+    if (js_shape_prepare_update(ctx, p, &prs))
+        goto fail;
+    if (p->class_id == JS_CLASS_GLOBAL_OBJECT) {
+        /* in the global object we use references: the one functions
+           linked to the name took, if any (see JS_CreateProperty) */
+        var_ref = js_global_object_find_uninitialized_var(ctx, p, prop, FALSE);
+        if (!var_ref)
+            goto fail;
+        /* taking it out of the object of the uninitialized variables
+           changes that object, not p: prs and pr stay */
+    }
+    /* the flags change in place. This frees the hold of the property on
+       f, not the one of this call. */
+    js_autoinit_free(rt, pr);
+    prs->flags &= ~JS_PROP_TMASK;
+    if (var_ref) {
+        prs->flags |= JS_PROP_VARREF;
+        pr->u.var_ref = var_ref;
+        var_ref->value = val;
+        var_ref->is_const = !(prs->flags & JS_PROP_WRITABLE);
+    } else {
+        pr->u.value = val;
+    }
+    ret = 0;
+    goto done;
+ fail:
+    JS_FreeValue(ctx, val);
+ done:
+    JS_FreeValue(ctx, pv);
+    JS_FreeValue(ctx, fv);
+    return ret;
+}
 
 /* warning: 'prs' is reallocated after it. On failure the property is left
    as it was, to be made at the next access: running out of memory while
@@ -14336,6 +14418,8 @@ static __exception int JS_AutoInitProperty(JSContext *ctx, JSObject *p, JSAtom p
     JSVarRef *var_ref = NULL;
     BOOL ns_var_ref;
     
+    if (js_autoinit_get_id(pr) == JS_AUTOINIT_ID_CALL)
+        return js_autoinit_call(ctx, p, prop, pr);
     if (js_shape_prepare_update(ctx, p, &prs))
         return -1;
 
@@ -14394,6 +14478,7 @@ static force_inline JSValue js_get_property(JSContext *ctx, JSValueConst obj,
     JSShapeProperty *prs;
     uint32_t tag;
 
+ restart:
     tag = JS_VALUE_GET_TAG(obj);
     if (unlikely(tag != JS_TAG_OBJECT)) {
         switch(tag) {
@@ -14464,9 +14549,13 @@ static force_inline JSValue js_get_property(JSContext *ctx, JSValueConst obj,
                         return JS_ThrowReferenceErrorUninitialized(ctx, prs->atom);
                     return JS_DupValue(ctx, val);
                 } else if ((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) {
-                    /* Instantiate property and retry */
+                    /* Instantiate property and retry, from obj when
+                       javascript ran (see js_autoinit_call) */
+                    BOOL ran = js_autoinit_get_id(pr) == JS_AUTOINIT_ID_CALL;
                     if (JS_AutoInitProperty(ctx, p, prop, pr, prs))
                         return JS_EXCEPTION;
+                    if (unlikely(ran))
+                        goto restart;
                     continue;
                 }
             } else {
@@ -15291,8 +15380,11 @@ __exception int JS_GetOwnPropertyNames(JSContext *ctx, JSPropertyEnum **ptab,
 /* Return -1 if exception,
    FALSE if the property does not exist, TRUE if it exists. If TRUE is
    returned, the property descriptor 'desc' is filled. */
-static __exception int JS_GetOwnPropertyInternal(JSContext *ctx, JSPropertyDescriptor *desc,
-                                     JSObject *p, JSAtom prop)
+/* JS_GetOwnPropertyInternal(), or js_get_own_property_flags() when
+   flags_only is set. */
+static force_inline int js_get_own_property(JSContext *ctx, JSPropertyDescriptor *desc,
+                                            JSObject *p, JSAtom prop,
+                                            BOOL flags_only)
 {
     JSShapeProperty *prs;
     JSProperty *pr;
@@ -15301,8 +15393,17 @@ retry:
     prs = find_own_property(&pr, p, prop);
     if (prs) {
         if (desc) {
-            if (prop == JS_ATOM_stack && js_backtrace_settle(ctx, p, prs, pr) < 0)
-                return -1;
+            if (prop == JS_ATOM_stack) {
+                if (flags_only && js_backtrace_pending(prs, pr)) {
+                    desc->flags = prs->flags & JS_PROP_C_W_E;
+                    desc->getter = JS_UNDEFINED;
+                    desc->setter = JS_UNDEFINED;
+                    desc->value = JS_UNDEFINED;
+                    return TRUE;
+                }
+                if (js_backtrace_settle(ctx, p, prs, pr) < 0)
+                    return -1;
+            }
             desc->flags = prs->flags & JS_PROP_C_W_E;
             desc->getter = JS_UNDEFINED;
             desc->setter = JS_UNDEFINED;
@@ -15322,6 +15423,8 @@ retry:
                     }
                     desc->value = JS_DupValue(ctx, val);
                 } else if ((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) {
+                    if (flags_only && js_autoinit_get_id(pr) == JS_AUTOINIT_ID_CALL)
+                        return TRUE;
                     /* Instantiate property and retry */
                     if (JS_AutoInitProperty(ctx, p, prop, pr, prs))
                         return -1;
@@ -15371,6 +15474,24 @@ retry:
         }
     }
     return FALSE;
+}
+
+static __exception int JS_GetOwnPropertyInternal(JSContext *ctx, JSPropertyDescriptor *desc,
+                                     JSObject *p, JSAtom prop)
+{
+    return js_get_own_property(ctx, desc, p, prop, FALSE);
+}
+
+/* JS_GetOwnPropertyInternal() for callers that only look at the attributes
+   in desc, never at the value: a pending stack is reported with an
+   undefined value and stays pending, so this cannot run out of memory
+   formatting it, and a property of JS_DefineLazyProperty() is reported
+   with an undefined value and not made, so that listing the keys of an
+   object or asking whether it is frozen runs no code. */
+static __exception int js_get_own_property_flags(JSContext *ctx, JSPropertyDescriptor *desc,
+                                     JSObject *p, JSAtom prop)
+{
+    return js_get_own_property(ctx, desc, p, prop, TRUE);
 }
 
 __exception int JS_GetOwnProperty(JSContext *ctx, JSPropertyDescriptor *desc,
@@ -16459,6 +16580,7 @@ __exception int JS_SetPropertyInternal(JSContext *ctx, JSValueConst obj,
 #if 0
     printf("JS_SetPropertyInternal: "); print_atom(ctx, prop); printf("\n");
 #endif
+ restart:
     tag = JS_VALUE_GET_TAG(this_obj);
     if (unlikely(tag != JS_TAG_OBJECT)) {
         if (JS_VALUE_GET_TAG(obj) == JS_TAG_OBJECT) {
@@ -16635,11 +16757,15 @@ __exception int JS_SetPropertyInternal(JSContext *ctx, JSValueConst obj,
             if ((prs->flags & JS_PROP_TMASK) == JS_PROP_GETSET) {
                 return call_setter(ctx, pr->u.getset.setter, this_obj, val, flags);
             } else if ((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) {
-                /* Instantiate property and retry (potentially useless) */
+                /* Instantiate property and retry (potentially useless),
+                   from obj when javascript ran (see js_autoinit_call) */
+                BOOL ran = js_autoinit_get_id(pr) == JS_AUTOINIT_ID_CALL;
                 if (JS_AutoInitProperty(ctx, p1, prop, pr, prs)) {
                     JS_FreeValue(ctx, val);
                     return -1;
                 }
+                if (ran)
+                    goto restart;
                 goto retry2;
             } else if (!(prs->flags & JS_PROP_WRITABLE)) {
                 goto read_only_prop;
@@ -17608,6 +17734,26 @@ static __exception int JS_DefineAutoInitProperty(JSContext *ctx, JSValueConst th
     pr->u.init.realm_and_id |= id;
     pr->u.init.opaque = opaque;
     return TRUE;
+}
+
+int JS_DefineLazyProperty(JSContext *ctx, JSValueConst obj, JSAtom prop,
+                          JSValueConst func, int flags)
+{
+    JSObject *p;
+    JSProperty *pr;
+    int ret;
+
+    if (JS_VALUE_GET_TAG(obj) != JS_TAG_OBJECT || !JS_IsFunction(ctx, func))
+        return FALSE;
+    p = JS_VALUE_GET_OBJ(obj);
+    if (!p->extensible || p->is_exotic || p->fast_array ||
+        find_own_property(&pr, p, prop))
+        return FALSE;
+    ret = JS_DefineAutoInitProperty(ctx, obj, prop, JS_AUTOINIT_ID_CALL,
+                                    JS_VALUE_GET_OBJ(func), flags);
+    if (ret == TRUE)
+        JS_DupValue(ctx, func);
+    return ret;
 }
 
 /* shortcut to add or redefine a new property value */
@@ -24927,7 +25073,14 @@ static JSVarRef *js_closure_define_global_var(JSContext *ctx, JSClosureVar *cv,
     retry:
         prs = find_own_property(&pr, p, cv->var_name);
         if (prs) {
-            if (unlikely((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT)) {
+            /* a property of JS_DefineLazyProperty is made at its first
+               access, not here (js_autoinit_call), but a function declared
+               of its name makes it first and then takes it as any data
+               property: should the script fail before it runs, the name
+               keeps what was made */
+            if (unlikely((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) &&
+                (js_autoinit_get_id(pr) != JS_AUTOINIT_ID_CALL ||
+                 cv->var_kind == JS_VAR_GLOBAL_FUNCTION_DECL)) {
                 if (JS_AutoInitProperty(ctx, p, cv->var_name, pr, prs))
                     return NULL;
                 goto retry;
@@ -25008,8 +25161,12 @@ static JSVarRef *js_closure_global_var(JSContext *ctx, JSClosureVar *cv)
  redo:
     prs = find_own_property(&pr, p, cv->var_name);
     if (prs) {
-        if (unlikely((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT)) {
-            /* Instantiate property and retry */
+        /* Instantiate property and retry, but a property of
+           JS_DefineLazyProperty at its first access: until then the
+           variable is uninitialized and its reads and writes look the
+           global object up (js_autoinit_call) */
+        if (unlikely((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) &&
+            js_autoinit_get_id(pr) != JS_AUTOINIT_ID_CALL) {
             if (JS_AutoInitProperty(ctx, p, cv->var_name, pr, prs))
                 return NULL;
             goto redo;

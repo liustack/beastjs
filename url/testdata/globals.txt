@@ -1,0 +1,65 @@
+== descriptor first
+data W-C function URL / data W-C function URLSearchParams
+true,true,true
+== keys first
+-1 true true
+data W-C function URL
+== descriptors of all
+function truefalsetrue true
+== delete
+true
+undefined none -1
+2 62
+== delete both
+true true
+undefined undefined 66
+== assign
+5 data W-C 5 true
+a=1
+== assign strict
+x data W-C x
+1 true
+== define
+data W-C 1
+data WEC function URLSearchParams
+== define accessor
+accessor -C 7
+== freeze
+data --- function URL / data --- function URLSearchParams
+http://a.test/x/b
+TypeError
+== seal
+data W-- function URL true false
+== prevent extensions
+function data W-C function URLSearchParams
+== is frozen
+false false data W-C function URL
+== var
+3 data W-C 3
+== var without value
+function data W-C function URLSearchParams
+== function declaration
+function data WE- function URL true
+== let
+3 function data W-C function URL
+== class
+function false data W-C function URLSearchParams
+== with
+function function
+== identity
+true true true
+[object URL] | [object URLSearchParams] | function URL() {
+    [native code]
+} | function get() {
+    [native code]
+}
+length,name,prototype,canParse,parse / constructor,size,append,delete,get,getAll,has,set,sort,forEach,keys,values,entries,toString,Symbol(Symbol.toStringTag),Symbol(Symbol.iterator)
+== errors first
+TypeError: Failed to execute 'parse' on 'URL': 1 argument required, but only 0 present.
+TypeError: Failed to construct 'URL': Invalid URL
+TypeError: class constructors must be invoked with 'new'
+== tampered built-ins first
+ok
+a=1&b=2&c=3 3
+http://h.test/q?x=1#f 1 true
+TypeError true

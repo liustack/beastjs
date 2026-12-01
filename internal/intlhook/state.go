@@ -17,6 +17,18 @@ import (
 // reference survives Close, and OnClose only removes the borrowed handle.
 var states sync.Map // *beastjs.VM -> beastjs.Value
 
+// stateSrc makes the state of a VM and roots it in a private field of the
+// global object.
+var stateSrc = `(() => {
+	const state = {__proto__: null, temporal: undefined, locale: undefined};
+	class Base { constructor(o) { return o; } }
+	class Root extends Base { #state = state; }
+	new Root(globalThis);
+	return state;
+})()`
+
+var stateScript = Script{Src: &stateSrc}
+
 // State returns an owned reference to the private object shared by the two
 // shims. Both Register functions call it before page code runs. Keeping the
 // callbacks in JS lets the engine trace their closures and release them
@@ -25,13 +37,7 @@ func State(vm *beastjs.VM) (beastjs.Value, error) {
 	if v, ok := states.Load(vm); ok {
 		return v.(beastjs.Value).Dup(), nil
 	}
-	v, err := vm.EvalValue(`(() => {
-        const state = {__proto__: null, temporal: undefined, locale: undefined};
-        class Base { constructor(o) { return o; } }
-        class Root extends Base { #state = state; }
-        new Root(globalThis);
-        return state;
-    })()`, beastjs.EvalGlobal)
+	v, err := stateScript.Load(vm)
 	if err != nil {
 		return beastjs.Value{}, err
 	}
