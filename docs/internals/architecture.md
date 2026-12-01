@@ -62,7 +62,6 @@ The shared files hold the API: `vm.go` (making, setting and closing a VM), `eval
 | `internal/measure/pages/` | A module of its own that renders tifa's pages as tifa does, for a timing or a count ([measuring.md](measuring.md#the-pages-program)) |
 | `internal/stress/` | The render stress: tifa's pinned pages rendered for hours on pools of VMs, with memory limits, timeouts, Interrupts and kills at random points, checking the HTML, the errors and that memory stays bounded ([testing.md](testing.md#the-render-stress)) |
 | `intl*.go`, `temporal*.go`, `url*.go`, `builtin_*.go` and their `.js` files in the root | `Intl`, `Temporal`, `URL` and `URLSearchParams`, which `NewVM` gives every VM (see [Intl, Temporal and URL](#intl-temporal-and-url)), and `nointl.go`, which the tag `beastjs_nointl` builds in their place |
-| `intl/`, `temporal/`, `url/` | Packages whose `Register` does nothing, kept for programs that still call it |
 | `internal/gointl/internal/qjspack/gen/` | The shared Intl data packs, selected with Chromium's ICU inventory |
 | `testdata/intl/chromium/` | What Chromium answers, for the golden test, and `record.cjs`, which records it |
 | `testdata/temporal/` | The expressions compared with Chromium and its answers, and the program the link test builds |
