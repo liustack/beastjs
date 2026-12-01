@@ -47,10 +47,14 @@ import (
 	"time"
 )
 
-// The fixed part of the grace, and what one P adds to it.
+// The fixed part of the grace, what one P adds to it, and what windows adds:
+// on the windows/arm64 runners of CI, stops came 5.0 to 5.6 ms late in calls
+// of every length, one of them a call of less than a millisecond whole, so
+// the delay was the runner's, waking the thread, not a part with no check.
 const (
 	fixed     = 5 * time.Millisecond
 	preemptMs = 10 * time.Millisecond
+	windowsMs = 5 * time.Millisecond
 )
 
 // first is the shortest timeout of a sweep, and step how much longer each
@@ -70,6 +74,9 @@ func Grace(whole time.Duration, n, piece int) time.Duration {
 	// or the CPU a goroutine of the runtime has.
 	if p := runtime.GOMAXPROCS(0); p == 1 || p > runtime.NumCPU() {
 		g += preemptMs
+	}
+	if runtime.GOOS == "windows" {
+		g += windowsMs
 	}
 	return g
 }
