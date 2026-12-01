@@ -235,6 +235,13 @@ func run(c config) error {
 	fmt.Fprintf(c.log, "stress: seed %d, %d workers, %d churn VMs a bundle, %v, warm-up %v, kinds %s, ops oom %d%% timeout %d%% interrupt %d%% kill %d%% abort %d%%, GOMAXPROCS %d\n",
 		c.seed, c.workers, c.churn, c.duration, c.warmup, strings.Join(c.kinds, ","), c.oom, c.timeout, c.interrupt, c.kill, c.abort, runtime.GOMAXPROCS(0))
 
+	// The scripts of url, intl and temporal are compiled once per process
+	// and kept until it exits (internal/intlhook/script.go): they are
+	// loaded before the first sample, so that what the host holds after
+	// every VM closed is held to a base that has them.
+	if err := loadShared(); err != nil {
+		return err
+	}
 	base := snapshot()
 	var err error
 	if s.bundles, err = openBundles(c.repo, c.kinds); err != nil {

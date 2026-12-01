@@ -456,3 +456,18 @@ func reference(b *bundle, timeout time.Duration) error {
 	}
 	return nil
 }
+
+// loadShared loads every script of url, intl and temporal on a VM set up as
+// tifa sets it up, and closes it.
+func loadShared() (err error) {
+	vm, err := beastjs.NewVM()
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, vm.Close()) }()
+	if err := tifa.Register(vm); err != nil {
+		return err
+	}
+	_, err = vm.Eval(`new URL('https://a.test/?q'); new Intl.NumberFormat('en').format(1); Temporal.Now.instant(); 0`, beastjs.EvalGlobal)
+	return err
+}
