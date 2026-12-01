@@ -1083,14 +1083,15 @@ int JS_DefinePropertyGetSet(JSContext *ctx, JSValueConst this_obj,
    this undefined and puts what it returns in place, and the access goes on
    as for a data property of that value. A script that only names it as a
    variable, or declares it with var, does not make it, and a function
-   declared of its name replaces it unmade. Listing the keys of obj, asking
-   whether it has prop or whether it is frozen does not make it, and a
-   delete before removes it unmade. When func throws or is stopped, the
-   access fails and the property stays as it was, to be made at the next
-   one. An access of the property while func runs throws a ReferenceError.
-   Until it is made the property holds func. Return TRUE when it defined
-   prop, FALSE, defining nothing, when obj is not an ordinary extensible
-   object or already has prop, and -1 with no memory. */
+   declared of its name makes it before the script runs, then replaces
+   it. Listing the keys of obj, asking whether it has prop or whether it is
+   frozen does not make it, and a delete before removes it unmade. When
+   func throws or is stopped, the access fails and the property stays as it
+   was, to be made at the next one. An access of the property while func
+   runs throws a ReferenceError. Until it is made the property holds func.
+   Return TRUE when it defined prop, FALSE, defining nothing, when obj is
+   not an ordinary extensible object or already has prop, and -1 with no
+   memory. */
 int JS_DefineLazyProperty(JSContext *ctx, JSValueConst obj, JSAtom prop,
                           JSValueConst func, int flags);
 /* An ordinary object (class Object) has no opaque pointer: its block ends

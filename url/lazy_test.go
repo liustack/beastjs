@@ -157,6 +157,23 @@ func TestEachFirstTouch(t *testing.T) {
 	}
 }
 
+// TestFunctionThenConst declares a function URL over the unmade property,
+// then a const URL in a later script. The const keeps its value and stays
+// read-only whatever happens to the property of the global object after.
+func TestFunctionThenConst(t *testing.T) {
+	vm := registered(t)
+	for _, c := range [][2]string{
+		{`(0, eval)('function URL() { return "decl"; }'); typeof URL`, "function"},
+		{`const URL = {lex: 1}; typeof URL`, "object"},
+		{`delete globalThis.URL; globalThis.URL = 5; JSON.stringify(URL) + ' ' + globalThis.URL`, `{"lex":1} 5`},
+		{`try { URL = 6; 'assigned' } catch (e) { e.name }`, "TypeError"},
+	} {
+		if got := evalString(t, vm, c[0]); got != c[1] {
+			t.Errorf("%s: got %q, want %q", c[0], got, c[1])
+		}
+	}
+}
+
 // TestRegisterAfterPage runs Register on a VM where the page has given URL or
 // URLSearchParams a value of its own, or made the global object closed to new
 // properties. Register then makes the classes at once, as it always did, and

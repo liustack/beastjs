@@ -781,9 +781,16 @@ static void test_lazy(void)
     CHECK(define_lazy(ctx, g, "V", "(function () { count('V'); return 'v'; })", wc) == 1, "V not defined");
     CHECK_EVAL(ctx, "var V; typeof made.V", "undefined");
     CHECK_EVAL(ctx, "V + ' ' + made.V", "v 1");
-    /* a function declared over it replaces it unmade */
+    /* a function declared over it makes it first, and replaces it */
     CHECK(define_lazy(ctx, g, "F", "(function () { count('F'); return 'f'; })", wc) == 1, "F not defined");
-    CHECK_EVAL(ctx, "function F() { return 'decl'; } F() + ' ' + made.F + ' ' + Object.getOwnPropertyDescriptor(globalThis, 'F').enumerable", "decl undefined true");
+    CHECK_EVAL(ctx, "function F() { return 'decl'; } F() + ' ' + made.F + ' ' + Object.getOwnPropertyDescriptor(globalThis, 'F').enumerable", "decl 1 true");
+    /* a function declared over it, then a const of the name: the const is
+       the const, whatever the global object gets after */
+    CHECK(define_lazy(ctx, g, "FL", "(function () { return 'f'; })", wc) == 1, "FL not defined");
+    CHECK_EVAL(ctx, "(0, eval)('function FL() { return 1; }'); typeof FL", "function");
+    CHECK_EVAL(ctx, "const FL = {lex: 1}; typeof FL", "object");
+    CHECK_EVAL(ctx, "delete globalThis.FL; globalThis.FL = 5; JSON.stringify(FL) + ' ' + globalThis.FL", "{\"lex\":1} 5");
+    CHECK_EVAL(ctx, "try { FL = 6; 'assigned' } catch (e) { e.name }", "TypeError");
     /* an existing property, a frozen object, an array, not a function */
     CHECK(define_lazy(ctx, g, "L0", "(function () { return 1; })", wc) == 0, "L0 defined twice");
     o = JS_Eval(ctx, "Object.freeze({})", 17, "<api-test>", JS_EVAL_TYPE_GLOBAL);

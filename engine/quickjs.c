@@ -25074,9 +25074,13 @@ static JSVarRef *js_closure_define_global_var(JSContext *ctx, JSClosureVar *cv,
         prs = find_own_property(&pr, p, cv->var_name);
         if (prs) {
             /* a property of JS_DefineLazyProperty is made at its first
-               access, not here (js_autoinit_call) */
+               access, not here (js_autoinit_call), but a function declared
+               of its name makes it first and then takes it as any data
+               property: should the script fail before it runs, the name
+               keeps what was made */
             if (unlikely((prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) &&
-                js_autoinit_get_id(pr) != JS_AUTOINIT_ID_CALL) {
+                (js_autoinit_get_id(pr) != JS_AUTOINIT_ID_CALL ||
+                 cv->var_kind == JS_VAR_GLOBAL_FUNCTION_DECL)) {
                 if (JS_AutoInitProperty(ctx, p, cv->var_name, pr, prs))
                     return NULL;
                 goto retry;
@@ -25094,10 +25098,7 @@ static JSVarRef *js_closure_define_global_var(JSContext *ctx, JSClosureVar *cv,
                    declaring a global function */
                 if (unlikely(p->is_proto))
                     js_shape_step_end(ctx->rt);
-                if ((prs->flags & JS_PROP_TMASK) == JS_PROP_GETSET ||
-                    (prs->flags & JS_PROP_TMASK) == JS_PROP_AUTOINIT) {
-                    /* a function declared replaces a property of
-                       JS_DefineLazyProperty unmade */
+                if ((prs->flags & JS_PROP_TMASK) == JS_PROP_GETSET) {
                     free_property(ctx->rt, pr, prs->flags);
                     prs->flags = flags | JS_PROP_VARREF;
                     pr->u.var_ref = var_ref;
