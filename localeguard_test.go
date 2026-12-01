@@ -11,11 +11,11 @@ import (
 	"testing"
 )
 
-// A VM without Intl throws a TypeError that names intl.Register from each
-// method of ECMA-402 given a locale or options, which it would otherwise
-// ignore and format in its own way.
+// A VM without Intl (a build with the tag beastjs_nointl) throws a TypeError
+// that names the tag from each method of ECMA-402 given a locale or options,
+// which it would otherwise ignore and format in its own way.
 func TestLocalesWithoutIntlThrow(t *testing.T) {
-	m := newTestVM(t)
+	m := newBareTestVM(t)
 	for _, js := range []string{
 		`new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`,
 		`new Date(0).toLocaleString(undefined, {timeZone: 'Asia/Shanghai'})`,
@@ -39,8 +39,8 @@ func TestLocalesWithoutIntlThrow(t *testing.T) {
 	} {
 		_, err := m.Eval(js, EvalGlobal)
 		var e *Error
-		if !errors.As(err, &e) || e.Name != "TypeError" || !strings.Contains(e.Message, "intl.Register") {
-			t.Errorf("%s: got %v, want a TypeError that names intl.Register", js, err)
+		if !errors.As(err, &e) || e.Name != "TypeError" || !strings.Contains(e.Message, "beastjs_nointl") {
+			t.Errorf("%s: got %v, want a TypeError that names the tag beastjs_nointl", js, err)
 		}
 	}
 }
@@ -49,7 +49,7 @@ func TestLocalesWithoutIntlThrow(t *testing.T) {
 // their names and lengths. Only the arguments of the call count: those past
 // the ones a method takes, and properties a prototype has, do not.
 func TestNoLocalesWithoutIntl(t *testing.T) {
-	m := newTestVM(t)
+	m := newBareTestVM(t)
 	for _, c := range [][2]string{
 		{`new Date(0).toLocaleString()`, "01/01/1970, 12:00:00 AM"},
 		{`new Date(0).toLocaleString(undefined, undefined)`, "01/01/1970, 12:00:00 AM"},
@@ -103,7 +103,7 @@ func TestLocalesWithoutIntlDepth(t *testing.T) {
 // a reference kept from before reaches, throw for a locale too, and the
 // toLocaleString of arrays passes it on.
 func TestEngineLocaleMethodsWithIntl(t *testing.T) {
-	m := newTestVM(t)
+	m := newBareTestVM(t)
 	m.jsSetLocaleArgs(localeArgsPass)
 	for _, js := range []string{
 		`Number.prototype.toLocaleString.call(1, 'de')`,

@@ -10,11 +10,10 @@ import "testing"
 // TestArrayToLocaleStringArguments checks what Array.prototype.toLocaleString
 // and %TypedArray%.prototype.toLocaleString pass to the toLocaleString of
 // each element: nothing on a VM that ignores a locale, as ECMA-262 says
-// (localeArgsDrop: NewVM refuses one, TestLocalesWithoutIntlThrow), and once
-// package intl gave the VM ECMA-402 (jsSetLocaleArgs, which intl.Register
-// calls through vmhook.LocaleArgs), their locales and options, always two
-// arguments. An element that is null or undefined is never called. Package
-// intl tests what Intl makes of the arguments. The values with ECMA-402 are
+// (localeArgsDrop: a VM without Intl refuses one, TestLocalesWithoutIntlThrow),
+// and on a VM with ECMA-402 (localeArgsPass, which NewVM sets), their locales
+// and options, always two arguments. An element that is null or undefined is
+// never called. The tests of Intl check what it makes of the arguments. The values with ECMA-402 are
 // Node 24's.
 func TestArrayToLocaleStringArguments(t *testing.T) {
 	for _, ecma402 := range []bool{false, true} {

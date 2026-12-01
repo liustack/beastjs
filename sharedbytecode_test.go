@@ -137,7 +137,7 @@ func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
 	}
 	good := newSharedBytecode(t, code)
 	short := newSharedBytecode(t, code[:at+sharedPad/2])
-	m := newTestVM(t)
+	m := newBareTestVM(t)
 	for range 3 {
 		if _, err := m.EvalSharedBytecode(good); err != nil {
 			t.Fatal(err)

@@ -10,15 +10,16 @@
 // from QuickJS, is written in C and ships as Go assembly that is checked in,
 // so building the package needs no C compiler.
 //
-// # Intl and time zones
+// # Intl, Temporal and URL
 //
-// The engine has no Intl of its own, and its toLocale* methods look at no
-// locale and no timeZone. The Register function of package
-// github.com/liustack/beastjs/intl adds every Intl constructor to a VM and
-// replaces toLocale* and localeCompare with ones that use them. The one of
-// package github.com/liustack/beastjs/temporal adds Temporal. Without a locale
-// they use en-US, and without a timeZone UTC. The time zone data is built in:
-// the zoneinfo of the host is never read.
+// Every VM has Intl, in every locale Chromium has, Temporal, URL and
+// URLSearchParams, each made the first time a script uses it, and toLocale*
+// and localeCompare use Intl. Without a locale they use en-US, and without a
+// timeZone UTC, or the zone of [VM.SetTimeZone]. The time zone data is built
+// in: the zoneinfo of the host is never read. A build with the tag
+// beastjs_nointl leaves Intl and Temporal, their code and their data, out of
+// the binary: its VMs have URL only, and a toLocale* method given a locale or
+// options throws a TypeError.
 //
 // # Platforms
 //

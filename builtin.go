@@ -28,7 +28,7 @@ import (
 // arguments it wants from [Args], which give a number only for a number and
 // a string only for a string, and returns a [Value]. That makes a call about
 // as cheap as a call of a javascript function, which suits functions called
-// once per row of a table, as the formatters of package intl are.
+// once per row of a table, as the formatters of Intl are.
 //
 // A Builtin belongs to no VM. It is made once, typically into a package
 // level variable, and every VM makes its own function objects of it: Args

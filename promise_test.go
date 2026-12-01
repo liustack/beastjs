@@ -24,6 +24,19 @@ func newTestVM(t *testing.T) *VM {
 	return m
 }
 
+// newBareTestVM returns a VM without Intl, Temporal and URL, the engine as
+// newBareVM makes it, that the end of the test closes: for the tests of what
+// the engine alone keeps and counts.
+func newBareTestVM(t *testing.T) *VM {
+	t.Helper()
+	m, err := newBareVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.Close() })
+	return m
+}
+
 // newPC returns a new promise capability of m that the end of the test
 // frees.
 func newPC(t *testing.T, m *VM) *PromiseCapability {

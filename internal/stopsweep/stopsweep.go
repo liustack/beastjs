@@ -32,20 +32,19 @@
 // input that Go allocated and cleared in the call, with no check, was found
 // this way (docs/internals/changes/uncatchable.md).
 //
-// Under -short a sweep stops a call at three places in it, a quarter, a half
+// By default a sweep stops a call at three places in it, a quarter, a half
 // and three quarters of its time, so that it takes a few runs of the call
-// on any machine.
+// on any machine. The full sweep, at every timeout, takes minutes and judges
+// the time of the machine it runs on, so it runs only when asked (see Full).
 package stopsweep // import "github.com/liustack/beastjs/internal/stopsweep"
 
 import (
-	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/liustack/beastjs"
 )
 
 // The fixed part of the grace, and what one P adds to it.
@@ -75,17 +74,24 @@ func Grace(whole time.Duration, n, piece int) time.Duration {
 	return g
 }
 
-// short are the timeouts of a sweep under -short, as parts of the time of
-// the whole call: three places in the call, which a part with no check of
-// more than a quarter of it cannot miss, whatever the speed of the machine.
+// Full reports whether the sweeps are full: every timeout from 2 ms, every
+// call and the long inputs. They are with BEASTJS_FULL_SWEEP=1 set and no
+// -short, and short otherwise, which is what CI and the checks run.
+func Full() bool {
+	return os.Getenv("BEASTJS_FULL_SWEEP") == "1" && !testing.Short()
+}
+
+// short are the timeouts of a short sweep, as parts of the time of the
+// whole call: three places in the call, which a part with no check of more
+// than a quarter of it cannot miss, whatever the speed of the machine.
 var short = []float64{0.25, 0.5, 0.75}
 
 // timeouts are the eval timeouts a sweep of a call that takes whole stops it
-// at: under -short, the parts short of whole, and otherwise every timeout
-// from 2 ms up to whole, each step times longer than the one before.
+// at: in a short sweep, the parts short of whole, and in a full one every
+// timeout from 2 ms up to whole, each step times longer than the one before.
 func timeouts(whole time.Duration) []time.Duration {
 	var r []time.Duration
-	if testing.Short() {
+	if !Full() {
 		for _, f := range short {
 			r = append(r, time.Duration(f*float64(whole)))
 		}
@@ -103,7 +109,18 @@ func timeouts(whole time.Duration) []time.Duration {
 // grace after (see the package comment), or ended with another error than
 // the interrupt. A function reads vmhook.Stop at least every piece units of
 // each pass.
-func Sweep(t *testing.T, vm *beastjs.VM, call string, n, piece int) {
+// A VM is what a sweep asks of the VM of a test: the Eval and SetEvalTimeout
+// of a *beastjs.VM, and Interrupted, whether an error of Eval is the
+// interrupt (an *beastjs.Error whose Interrupted is set). It is an interface so
+// that the tests of package beastjs, which this package cannot import, use it
+// too.
+type VM interface {
+	Eval(javascript string, flags int) (any, error)
+	SetEvalTimeout(d time.Duration) error
+	Interrupted(err error) bool
+}
+
+func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 	t.Helper()
 	// The first call loads what the call needs once, such as the data of a
 	// locale, which is not work on the input. The next are timed, and the
@@ -111,7 +128,7 @@ func Sweep(t *testing.T, vm *beastjs.VM, call string, n, piece int) {
 	whole := time.Hour
 	for i := range 3 {
 		start := time.Now()
-		if _, err := vm.Eval(call, beastjs.EvalGlobal); err != nil {
+		if _, err := vm.Eval(call, 0); err != nil {
 			t.Fatalf("%s: %v", call, err)
 		}
 		if i > 0 {
@@ -131,7 +148,7 @@ func Sweep(t *testing.T, vm *beastjs.VM, call string, n, piece int) {
 			}
 			w := watch(timeout + grace)
 			start := time.Now()
-			_, err := vm.Eval(call, beastjs.EvalGlobal)
+			_, err := vm.Eval(call, 0)
 			took := time.Since(start)
 			tries = append(tries, fmt.Sprintf("try %d: %v, %s", try+1, round(took), w.end()))
 			if err := vm.SetEvalTimeout(0); err != nil {
@@ -145,8 +162,7 @@ func Sweep(t *testing.T, vm *beastjs.VM, call string, n, piece int) {
 			// A call that ends with no error after its timeout is late too:
 			// the timeout came in a part with no check, and nothing read
 			// it until the end of the call.
-			var e *beastjs.Error
-			if err != nil && (!errors.As(err, &e) || !e.Interrupted) {
+			if err != nil && !vm.Interrupted(err) {
 				t.Fatalf("%s with a timeout of %v: %v, want the interrupt", call, timeout, err)
 			}
 			over = min(over, took-timeout)
@@ -159,7 +175,7 @@ func Sweep(t *testing.T, vm *beastjs.VM, call string, n, piece int) {
 	if len(late) > 0 {
 		t.Errorf("%s, of %v whole with a grace of %v, stopped\n\t%s", call, round(whole), round(grace), strings.Join(late, "\n\t"))
 	}
-	if v, err := vm.Eval(`1+1`, beastjs.EvalGlobal); err != nil || v != 2 {
+	if v, err := vm.Eval(`1+1`, 0); err != nil || v != 2 {
 		t.Fatalf("the VM after the sweep: 1+1 got %v, %v", v, err)
 	}
 }

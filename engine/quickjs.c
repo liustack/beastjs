@@ -21044,7 +21044,7 @@ static int js_refuse_locale_args(JSContext *ctx, const char *name, int argc,
         if (JS_IsUndefined(argv[i]))
             continue;
         if (ctx->locale_args == JS_LOCALE_ARGS_REFUSE)
-            JS_ThrowTypeError(ctx, "%s: this VM has no Intl, so it cannot use a locale or options: call intl.Register (github.com/liustack/beastjs/intl) on it first", name);
+            JS_ThrowTypeError(ctx, "%s: this VM has no Intl, so it cannot use a locale or options: the program was built with the tag beastjs_nointl", name);
         else
             JS_ThrowTypeError(ctx, "%s: this is the method of the engine, which Intl replaced, and it cannot use a locale or options: call the one in its place", name);
         return -1;

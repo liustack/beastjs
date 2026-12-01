@@ -91,9 +91,9 @@ type vmState struct {
 	// registered are the names RegisterFunc and RegisterHostFunc took, as
 	// javascript sees them, with the handle of each function.
 	registered map[string]int32
-	// registrations are what Register of packages intl, temporal and url
-	// keeps on the VM, by import path (vmhook.Begin).
-	registrations map[string]any
+	// intl is what Intl and Temporal keep on the VM: its default time zone
+	// (intl.go).
+	intl intlVM
 	// onClose are the functions of OnClose, in order.
 	onClose []func()
 }
@@ -102,13 +102,36 @@ type vmState struct {
 // call into it may run for [DefaultEvalTimeout]: [VM.SetMemoryLimit] and
 // [VM.SetEvalTimeout] change either, or take it off.
 //
-// The VM has no Intl until intl.Register (package
-// github.com/liustack/beastjs/intl) gives it one. Until then a method that
-// takes a locale and options, such as Date.prototype.toLocaleString or
-// String.prototype.localeCompare, throws a TypeError that says so when it
-// is given either, where it would ignore them and answer in a format of its
-// own. With neither it answers as before.
+// Besides the built-ins of ES2023, the VM has URL and URLSearchParams, Intl,
+// with the toLocale* methods and localeCompare that use it, and Temporal
+// (see the package documentation). Each is made the first time a script
+// uses it, so a VM that never does pays only for the names. The default
+// time zone of Intl and Temporal is UTC ([VM.SetTimeZone]).
 func NewVM() (*VM, error) {
+	m, err := newBareVM()
+	if err != nil {
+		return nil, err
+	}
+	global := m.GlobalObject()
+	err = m.installURL(global)
+	if err == nil {
+		err = m.installIntl(global)
+	}
+	global.Free()
+	if err != nil {
+		m.Close()
+		return nil, err
+	}
+	return m, nil
+}
+
+// newBareVM returns a new VM with the settings of NewVM and only the
+// built-ins of the engine, for the compile of the scripts NewVM loads
+// (builtinScript). A method that takes a locale and options, such as
+// Date.prototype.toLocaleString or String.prototype.localeCompare, throws a
+// TypeError when it is given either, where it would ignore them and answer
+// in a format of its own, until installIntl gives the VM Intl.
+func newBareVM() (*VM, error) {
 	m, err := newEngineVM()
 	if err != nil {
 		return nil, err

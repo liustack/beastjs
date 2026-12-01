@@ -68,7 +68,7 @@ func TestMemorySizeBelowPrevious(t *testing.T) {
 		{`globalThis.a = Array.from({length: 1e4}, (_, i) => 'some string ' + i)`, 912480, 99},
 		{`globalThis.a = Array.from({length: 1e3}, (_, i) => ({i, a: [i, i + 1], f() { return i }}))`, 711896, 95},
 	} {
-		m := newTestVM(t)
+		m := newBareTestVM(t)
 		if _, err := m.Eval(c.js, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}

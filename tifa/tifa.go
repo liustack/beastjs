@@ -4,9 +4,9 @@
 // root of this repository.
 
 // Package tifa gives a [beastjs.VM] what tifa (github.com/liustack/tifa)
-// gives each VM of its pool before it runs a bundle: URL and
-// URLSearchParams, Intl and Temporal, and the functions named __tifa_* that
-// the bundles tifa builds ask for.
+// gives each VM of its pool before it runs a bundle, beyond what
+// [beastjs.NewVM] gives every VM (URL, Intl and Temporal among it): the
+// functions named __tifa_* that the bundles tifa builds ask for.
 //
 // beastjs is made for tifa, so tifa, the beastjs command and the program that
 // measures tifa's pages (internal/measure/pages) all set a VM up with
@@ -42,9 +42,6 @@ import (
 	"fmt"
 
 	"github.com/liustack/beastjs"
-	"github.com/liustack/beastjs/intl"
-	"github.com/liustack/beastjs/temporal"
-	"github.com/liustack/beastjs/url"
 )
 
 // hooks are the globals of Hooks with the function that defines each, in the
@@ -73,24 +70,13 @@ func Hooks() []string {
 	return names
 }
 
-// Register sets vm up as tifa sets up each VM of its pool, in tifa's order:
-// URL and URLSearchParams (url.Register), Intl (intl.Register), Temporal
-// (temporal.Register), then the hooks of [Hooks]. Call it after the eval
-// timeout is set, as url.Register asks, and before the bundle runs.
+// Register sets vm up as tifa sets up each VM of its pool: it defines the
+// globals of [Hooks], in their order. Call it before the bundle runs.
 //
-// Register runs once on a VM: a second call fails, as url.Register refuses a
-// VM that has URL. When a step fails, vm keeps what the steps before it
-// defined: close it.
+// Register runs once on a VM: a second call fails, as the globals are
+// defined already. When one fails, vm keeps those defined before it: close
+// it.
 func Register(vm *beastjs.VM) error {
-	if err := url.Register(vm); err != nil {
-		return err
-	}
-	if err := intl.Register(vm); err != nil {
-		return err
-	}
-	if err := temporal.Register(vm); err != nil {
-		return err
-	}
 	for _, h := range hooks {
 		if err := h.register(vm); err != nil {
 			return fmt.Errorf("tifa: %s: %w", h.name, err)

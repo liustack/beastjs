@@ -35,7 +35,7 @@ internal/gointl/qjsdata/cjdict.bin
 internal/gointl/qjsdata/core.bin
 internal/gointl/qjsdata/names.bin
 internal/gointl/qjsdata/zonenames.bin
-temporal/testdata/datetime-format.json
+testdata/temporal/datetime-format.json
 '
 
 # Binary files that are meant to be tracked, as patterns of case.
@@ -43,7 +43,7 @@ binary() {
 	case $1 in
 	assets/*.png | assets/brand/*.png) return 0 ;;
 	internal/gointl/qjsdata/*.bin) return 0 ;;
-	intl/testdata/chromium/*.json.gz) return 0 ;;
+	testdata/intl/chromium/*.json.gz) return 0 ;;
 	engine/test/js-fuzz-seeds/*) return 0 ;;
 	esac
 	return 1

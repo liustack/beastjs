@@ -23,10 +23,7 @@ import (
 	"time"
 
 	"github.com/liustack/beastjs"
-	"github.com/liustack/beastjs/intl"
-	"github.com/liustack/beastjs/temporal"
 	"github.com/liustack/beastjs/tifa"
-	"github.com/liustack/beastjs/url"
 )
 
 // Mode is how a VM is set up.
@@ -38,12 +35,13 @@ const (
 	// timeout, tifa.Register, the bundle loaded as shared bytecode, a render as RenderVM makes it,
 	// and after each collection outside a render the jobs it queued (runFinalizers).
 	Tifa Mode = "tifa"
-	// StandIn is the program that measured the pages of v0.31.1 and before, as it was: a VM with
-	// the memory limit and no other, __tifa_murmur2__ and the four functions of the engine but not
-	// the random bytes and the async context, a stand-in Intl and URL in place of intl, temporal and url
-	// (the preludes of StandInPreludes), the bundle evaluated as source,
-	// the collections of tifa's pool without giving memory back, and a render that calls
-	// startRender by name. Its numbers compare with those of that program.
+	// StandIn is the program that measured the pages of v0.31.1 and before: a VM with the memory
+	// limit and no other, __tifa_murmur2__ and the four functions of the engine but not the random
+	// bytes and the async context, a stand-in Intl in place of the one of NewVM (the preludes of
+	// StandInPreludes: the stand-in URL leaves the URL of NewVM in place), the bundle evaluated as
+	// source, the collections of tifa's pool without giving memory back, and a render that calls
+	// startRender by name. Since NewVM gives every VM URL, Intl and Temporal, its numbers compare
+	// with those of that program only as far as the pages do not use them.
 	StandIn Mode = "standin"
 )
 
@@ -105,9 +103,9 @@ func (s Setup) Describe(limit uintptr, timeout time.Duration) string {
 	}
 	switch s.Mode {
 	case Tifa:
-		what := "tifa.Register (url, intl, temporal and the hooks of tifa.Hooks)"
+		what := "URL, Intl and Temporal of NewVM and the hooks of tifa.Hooks (tifa.Register)"
 		if s.Bare {
-			what = "url, intl and temporal as tifa registers them, no tifa hook"
+			what = "URL, Intl and Temporal of NewVM, no tifa hook"
 		}
 		return fmt.Sprintf("mode %s: %s, %s, call depth %d, eval timeout %v, the bundle as shared bytecode, a render as tifa's RenderVM, tifa's collections with memory given back after a full one, and the jobs a collection queued run after it", s.Name(), what, lim, stackDepth, timeout)
 	default:
@@ -115,7 +113,7 @@ func (s Setup) Describe(limit uintptr, timeout time.Duration) string {
 		if s.Bare {
 			what = "no tifa hook"
 		}
-		return fmt.Sprintf("mode %s: %s, a stand-in Intl and URL and no temporal, %s, the engine's call depth and no eval timeout, the bundle as source, startRender called by name, tifa's collections without giving memory back", s.Name(), what, lim)
+		return fmt.Sprintf("mode %s: %s, a stand-in Intl over the one of NewVM, which has URL and Temporal, %s, the engine's call depth and no eval timeout, the bundle as source, startRender called by name, tifa's collections without giving memory back", s.Name(), what, lim)
 	}
 }
 
@@ -146,13 +144,7 @@ func (s Setup) NewVM(limit uintptr, timeout time.Duration) (vm *beastjs.VM, err 
 		if !s.Bare {
 			return vm, tifa.Register(vm)
 		}
-		if err := url.Register(vm); err != nil {
-			return nil, err
-		}
-		if err := intl.Register(vm); err != nil {
-			return nil, err
-		}
-		return vm, temporal.Register(vm)
+		return vm, nil
 	case StandIn:
 		vm.SetMemoryLimit(limit)
 		if err := vm.SetEvalTimeout(0); err != nil {

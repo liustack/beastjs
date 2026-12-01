@@ -1,5 +1,9 @@
 # Changes to the engine comparison
 
+## Unreleased: Intl, Temporal and URL on every VM
+
+- liustack-beastjs no longer calls the Register functions of intl, temporal and url: every VM has Intl, Temporal and URL. liustack-beastjs-polyfill is built with the tag `beastjs_nointl`, so it still lacks Intl and Temporal, but it has the native URL now.
+
 ## 2026-11-24: the run of v0.32.0
 
 - go-quickjs moved from v0.38.0 to v0.43.0 (`go.mod`, `go.sum`) and Hermes V1 from 260318099.0.7 to 260318099.0.8 (`native/build.sh`, commit fd22091391c3, and the row label in `cmd/pages`). Node v26.13.1, moejs v0.1.1 and C QuickJS 2026-06-04 are still the newest. The bundles and inputs are the ones of the run of v0.31.3.

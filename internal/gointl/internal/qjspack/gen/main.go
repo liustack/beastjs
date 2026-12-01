@@ -94,7 +94,7 @@ import (
 )
 
 var (
-	icuSummaryFile = flag.String("icu", "intl/testdata/chromium/icu.json.gz", "Chromium ICU resource inventory")
+	icuSummaryFile = flag.String("icu", "testdata/intl/chromium/icu.json.gz", "Chromium ICU resource inventory")
 	icudtl         = flag.String("icudtl", "", "record the Chromium ICU data file into -icu and exit")
 	dataDir        = flag.String("data", "", "go-intl's data directory")
 	outDir         = flag.String("out", "internal/gointl/qjsdata", "where the packs go")

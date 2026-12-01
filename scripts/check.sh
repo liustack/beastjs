@@ -118,6 +118,7 @@ step inject-sample full last 'EXTRA_DEFS=-DRV_INJECT engine/test/build.sh plain 
 step testhooks full tests "$gc test -count=1 -v -tags testhooks$xtags ./internal/gohost ./internal/hostmem ./internal/idtable"
 step root full tests "$gc test -count=1 -v -p 1 -timeout 60m ."
 step root-hooks full tests "$gc test -count=1 -v -p 1 -timeout 60m -tags testhooks$xtags ."
+step nointl full tests "$gc vet -tags beastjs_nointl$xtags . ./tifa ./cmd/beastjs && $gc test -count=1 -v -p 1 -timeout 60m -tags beastjs_nointl$xtags . ./url ./intl ./temporal ./cmd/beastjs"
 step packages full tests "$gc test -count=1 -v -short -p 2 -timeout 60m \$($gc list ./... | grep -v '/beastjs$')"
 step race full tests "env CGO_ENABLED=1 go test -count=1 -v -race -short -timeout 60m -p 1 . ./internal/gohost ./internal/hostmem ./internal/idtable"
 step host-asan full - "engine/test/build.sh asan"

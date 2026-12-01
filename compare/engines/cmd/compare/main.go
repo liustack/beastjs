@@ -44,7 +44,7 @@ type variant struct {
 
 var variants = []variant{
 	{"liustack-beastjs", "liustack", "eng_liustack", nil, false},
-	{"liustack-beastjs-polyfill", "liustackpolyfill", "eng_liustackpolyfill", nil, true},
+	{"liustack-beastjs-polyfill", "liustackpolyfill", "eng_liustackpolyfill beastjs_nointl", nil, true},
 	{"go-quickjs-interp", "goquickjs", "eng_goquickjs", nil, false},
 	{"moejs", "moejs", "eng_moejs", nil, false},
 }

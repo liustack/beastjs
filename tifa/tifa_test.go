@@ -62,7 +62,8 @@ func hookKinds(t *testing.T, vm *beastjs.VM) string {
 	return r.(string)
 }
 
-// Register gives a VM URL, Intl, Temporal and every hook of Hooks, which a new VM has none of.
+// Register gives a VM every hook of Hooks, which a new VM has none of. URL,
+// Intl and Temporal a new VM has already.
 func TestRegister(t *testing.T) {
 	want := []string{"__tifa_random_bytes__", "__tifa_murmur2__", "__tifa_escape", "__tifa_copy_props",
 		"__tifa_start_tag", "__tifa_end_tag", "__tifa_async_context__"}
@@ -71,7 +72,7 @@ func TestRegister(t *testing.T) {
 	}
 	vm := newVM(t)
 	const globals = `[typeof URL, typeof URLSearchParams, typeof Intl, typeof Temporal].join(',')`
-	if got := eval(t, vm, globals); got != "undefined,undefined,undefined,undefined" {
+	if got := eval(t, vm, globals); got != "function,function,object,object" {
 		t.Fatalf("a new VM has %s", got)
 	}
 	if got := hookKinds(t, vm); got != strings.Repeat("undefined,", len(want)-1)+"undefined" {
@@ -107,9 +108,6 @@ func TestRegisterHook(t *testing.T) {
 	}
 	if got := hookKinds(t, vm); got != "undefined,function,undefined,undefined,undefined,undefined,undefined" {
 		t.Errorf("after RegisterHook of __tifa_murmur2__: %s", got)
-	}
-	if got := eval(t, vm, `typeof Intl`); got != "undefined" {
-		t.Errorf("RegisterHook defined Intl: %v", got)
 	}
 	if err := RegisterHook(vm, "__tifa_emit_check"); err == nil {
 		t.Error("RegisterHook of a name not in Hooks did not fail")

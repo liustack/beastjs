@@ -48,7 +48,7 @@ func TestPartsKeepTheRecord(t *testing.T) {
 
 // TestFromPartsRefuses checks that FromParts refuses, with an error and
 // without a panic, parts that are not those of a URL: a script cannot hand
-// them to it (url.js holds the parts where none reaches them), but package url
+// them to it (url.js holds the parts where none reaches them), but the URL of package beastjs
 // does not count on that.
 func TestFromPartsRefuses(t *testing.T) {
 	long := Input{"#" + strings.Repeat("f", MaxUnits)}

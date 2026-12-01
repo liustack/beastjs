@@ -56,9 +56,8 @@ The file runs as a global script (not a module) in a new VM, then the promise jo
 The VM is set up as tifa's renderer sets up each of its VMs, in the same order, after the timeout is set:
 
 - calls may nest 10000 deep, tifa's default and the most the engine allows;
-- `URL` and `URLSearchParams` (package `url`);
-- `Intl`, in every locale Chromium has, and the `toLocaleString` methods and `localeCompare` that use it (package `intl`);
-- `Temporal` (package `temporal`).
+- `URL` and `URLSearchParams`, `Intl`, in every locale Chromium has, and the `toLocaleString` methods and `localeCompare` that use it, and `Temporal`, which every VM has;
+- the functions named `__tifa_*` (package `tifa`).
 
 Then, which tifa does not have:
 

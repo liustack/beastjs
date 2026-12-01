@@ -30,7 +30,7 @@ func TestPagesOnlyVariant(t *testing.T) {
 		t.Errorf("-build-only does not select %s", bare)
 	}
 	*flagBuildOnl, *flagEngines = false, bare
-	if s := selected(); len(s) != 1 || s[0].Name != bare || s[0].Tags != "eng_liustackpolyfill" {
+	if s := selected(); len(s) != 1 || s[0].Name != bare || s[0].Tags != "eng_liustackpolyfill beastjs_nointl" {
 		t.Errorf("-engines %s selects %+v", bare, s)
 	}
 }

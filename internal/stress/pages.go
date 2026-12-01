@@ -457,7 +457,7 @@ func reference(b *bundle, timeout time.Duration) error {
 	return nil
 }
 
-// loadShared loads every script of url, intl and temporal on a VM set up as
+// loadShared loads every script of URL, Intl and Temporal on a VM set up as
 // tifa sets it up, and closes it.
 func loadShared() (err error) {
 	vm, err := beastjs.NewVM()
