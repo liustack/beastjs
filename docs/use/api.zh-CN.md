@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 957f61f4ac99
+translatedFrom: 230c8383aa84
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -63,7 +63,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`**（v0.34.0）：`NewVM` 给每个 VM 这四样，每样在脚本第一次用到时才建，`toLocaleString` 等接受语言环境的方法用 `Intl`。在 AMD EPYC 7B13 上 `NewVM` 加 `Close` 要 618 µs，不带它们的 VM 是 362 µs，v0.33.10 调三个 `Register` 的是 639 µs。包 `intl`、`temporal`、`url` 的 `Register` 什么也不做，返回 nil。`intl.TimeZone` 和 `temporal.Clock` 已删除，改用 `VM.SetTimeZone` 和 `VM.SetClock`。[vm.go](../../vm.go)
 - **`VM.SetTimeZone(name)`**（v0.34.0）：`Intl` 和 `Temporal.Now` 的默认时区，用 IANA 名字，默认 UTC，传 `""` 也是 UTC。名字不认识时返回错误。脚本第一次用到 `Intl` 或 `Temporal` 之前可以调用任意次，以最后一次为准。用过之后时区就定了，再调用返回错误。[intl.go](../../intl.go)
 - **构建标签 `beastjs_nointl`**（v0.34.0）：二进制里不含 `Intl` 和 `Temporal` 的代码和数据。VM 有 `URL` 和 `URLSearchParams`，没有 `Intl` 和 `Temporal`，`SetTimeZone` 返回错误。只 import 包 `beastjs` 的程序在 linux/amd64 上，带这个标签是 8.5 MB，不带是 20.3 MB。[nointl.go](../../nointl.go)
-- **删除包 `intl`、`temporal` 和 `url`**（未发布）：它们的 `Register` 从 v0.34.0 起就什么也不做，这次随包一起删掉。删掉这些调用和 import 即可：`NewVM` 已经给每个 VM 装好它们原来装的东西。
+- **删除包 `intl`、`temporal` 和 `url`**（v0.35.0）：它们的 `Register` 从 v0.34.0 起就什么也不做，这次随包一起删掉。删掉这些调用和 import 即可：`NewVM` 已经给每个 VM 装好它们原来装的东西。
 
 ## 让 React 渲染更快
 
