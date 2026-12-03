@@ -396,6 +396,71 @@ func TestDurableErrorFromValue(t *testing.T) {
 	}
 }
 
+// TestDurableRejectionsPastMax: the rejections of the stopped call that m had
+// no room for were counted as dropped as they came, and stay counted, while
+// the one it kept is forgotten.
+func TestDurableRejectionsPastMax(t *testing.T) {
+	m := durableVM(t)
+	if err := m.TrackRejections(1); err != nil {
+		t.Fatal(err)
+	}
+	_, err := m.Eval(`Promise.reject(1); Promise.reject(2); Promise.reject(3); stopNow(); spin()`, EvalGlobal)
+	wantStop(t, err)
+	rs, dropped, err := m.UnhandledRejections()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rs) != 0 || dropped != 2 {
+		t.Fatalf("%d rejections and %d dropped, want none and 2", len(rs), dropped)
+	}
+}
+
+// TestDurableNestedStop: a stop in an Eval of a Go function, inside a call,
+// ends the outermost call too, and only that drops the jobs and the async
+// calls, of both.
+func TestDurableNestedStop(t *testing.T) {
+	m := durableVM(t)
+	mustAsync(t, m, "wait", func(ctx context.Context) (int, error) { <-ctx.Done(); return 0, nil })
+	inFlight := -1
+	if err := m.RegisterFunc("inner", func() error {
+		_, err := m.Eval(`Promise.resolve().then(() => log.push('inner')); stopNow(); spin()`, EvalGlobal)
+		inFlight = m.asyncCalls
+		return err
+	}, false); err != nil {
+		t.Fatal(err)
+	}
+	_, err := m.Eval(`globalThis.log = []; Promise.resolve().then(() => log.push('outer')); wait(); inner(); log.push('after')`, EvalGlobal)
+	wantStop(t, err)
+	if inFlight != 1 {
+		t.Fatalf("after the inner stop %d async calls in flight, want 1 until the outermost call ends", inFlight)
+	}
+	waitDropped(t, m)
+	wantNoJobs(t, m)
+	if got := durableEval(t, m, `log.join()`); got != "" {
+		t.Fatalf("log %v, want nothing", got)
+	}
+}
+
+// TestDurablePanicKeepsJobs: the panic of a Go function is no stop: the jobs
+// of the call stay for ExecutePendingJobs.
+func TestDurablePanicKeepsJobs(t *testing.T) {
+	m := durableVM(t)
+	if err := m.RegisterFunc("boom", func() { panic("boom") }, false); err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if p := recover(); p != "boom" {
+				t.Fatalf("recovered %v, want boom", p)
+			}
+		}()
+		m.Eval(`Promise.resolve().then(() => globalThis.ran = 1); boom()`, EvalGlobal)
+	}()
+	if n, err := m.ExecutePendingJobs(); n != 1 || err != nil {
+		t.Fatalf("after the panic: %d jobs ran (%v), want 1", n, err)
+	}
+}
+
 // TestDurableAsyncArgPanic: a Go function that panics while the argument of
 // an async call converts leaves the call counted nowhere, so a later stop
 // with calls in flight drops them all and gives every place back.
@@ -424,4 +489,31 @@ func TestDurableAsyncArgPanic(t *testing.T) {
 	_, err := m.Eval(`wait(); stopNow(); spin()`, EvalGlobal)
 	wantStop(t, err)
 	waitDropped(t, m)
+}
+
+// TestDurableCloseAfterStop: Close right after stops, while the dropped
+// calls still return on their goroutines.
+func TestDurableCloseAfterStop(t *testing.T) {
+	for range 20 {
+		m, err := NewVM()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := m.RegisterFunc("stopNow", func() { m.Interrupt() }, false); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.RegisterAsyncFunc("w", func(ctx context.Context, s string) (string, error) {
+			<-ctx.Done()
+			return s + "x", nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		for range 3 {
+			_, err := m.Eval(`for (let i = 0; i < 300; i++) w('a'.repeat(100)); stopNow(); for (;;) {}`, EvalGlobal)
+			wantStop(t, err)
+		}
+		if err := m.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
 }

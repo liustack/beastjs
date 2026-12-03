@@ -84,8 +84,9 @@ func (t *textCut) take(m *VM, n int) bool {
 //
 // A call that a stop ends, the eval timeout, Interrupt or running out of
 // memory, forgets the rejections kept since it started, those a handler of
-// the call would have taken too, and does not count them as dropped: the
-// next UnhandledRejections reports none of them.
+// the call would have taken too: the next UnhandledRejections reports none
+// of them. Those m had no room for were counted as dropped as they came,
+// and stay counted.
 //
 // TrackRejections returns an error when max is below 0 or above
 // MaxTrackedRejections, when m has no memory for the list, and when it is
