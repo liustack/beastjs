@@ -101,8 +101,9 @@ func makeKilled(t *testing.T) error {
 	return err
 }
 
-// A VM that never stopped gives its HTML or the error of the stop it was
-// given, and only one that went on after a stop may fail otherwise.
+// A render gives its HTML or the error of the stop it was given, and a page
+// error is none of these (a VM that went on after a stop and gives one is
+// closed, see step).
 func TestAllowed(t *testing.T) {
 	for o := range nOps {
 		for x := range nOutcomes {
@@ -119,14 +120,11 @@ func TestAllowed(t *testing.T) {
 			case x == outAborted:
 				want = o == opAbort
 			}
-			if got := allowed(o, false, x); got != want {
-				t.Errorf("%s on a VM that never stopped, %s: %v, want %v", opNames[o], outcomeNames[x], got, want)
+			if got := allowed(o, x); got != want {
+				t.Errorf("%s, %s: %v, want %v", opNames[o], outcomeNames[x], got, want)
 			}
-			if x == outThrown || x == outUnresolved || x == outResult {
-				want = true
-			}
-			if got := allowed(o, true, x); got != want {
-				t.Errorf("%s on a VM that went on after a stop, %s: %v, want %v", opNames[o], outcomeNames[x], got, want)
+			if got, want := pageError(x), x == outThrown || x == outUnresolved || x == outResult; got != want {
+				t.Errorf("%s: a page error %v, want %v", outcomeNames[x], got, want)
 			}
 		}
 	}
