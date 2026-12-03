@@ -378,3 +378,20 @@ func TestDurableAwaitStopped(t *testing.T) {
 		t.Fatalf("the reaction of the dropped call ran: %v", got)
 	}
 }
+
+// TestDurableErrorFromValue: a stop in the javascript ErrorFromValue runs to
+// read a value, called at the top level, ends an outermost call as Eval
+// does: the jobs that javascript queued are dropped.
+func TestDurableErrorFromValue(t *testing.T) {
+	m := durableVM(t)
+	v, err := m.EvalValue(`globalThis.log = []; ({ toString() { Promise.resolve().then(() => log.push('getter')); stopNow(); spin() } })`, EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Free()
+	wantStop(t, ErrorFromValue(v))
+	wantNoJobs(t, m)
+	if got := durableEval(t, m, `log.join()`); got != "" {
+		t.Fatalf("a job of the stopped read ran: %v", got)
+	}
+}
