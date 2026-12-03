@@ -226,8 +226,12 @@ func (m *VM) endCall(stop bool) (p any) {
 // isStop reports whether err, the error a call returns, is that of a stop
 // that is not a kill: the eval timeout, Interrupt or running out of memory.
 func isStop(err error) bool {
+	if err == nil {
+		// e escapes to errors.As, so it is made only for a call that failed.
+		return false
+	}
 	var e *Error
-	return err != nil && errors.As(err, &e) && e.Uncatchable && !e.killed && (e.Interrupted || e.OutOfMemory)
+	return errors.As(err, &e) && e.Uncatchable && !e.killed && (e.Interrupted || e.OutOfMemory)
 }
 
 // killedError is the error of a call whose script a poll killed.

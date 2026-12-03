@@ -58,6 +58,28 @@ func BenchmarkCall(b *testing.B) {
 	}
 }
 
+// An outermost call that returns makes no Go allocation of its own: the
+// check of whether it ended in a stop looks at nothing when there is no error.
+func TestOuterCallAllocs(t *testing.T) {
+	m, err := NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	f, err := m.EvalValue("(function () {})", EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Free()
+	if n := testing.AllocsPerRun(100, func() {
+		if _, err := f.Call(UndefinedValue); err != nil {
+			t.Fatal(err)
+		}
+	}); n != 0 {
+		t.Errorf("%.2f Go allocations per outermost call, want 0", n)
+	}
+}
+
 // A call of any kind allocates no Go memory: its TLS frame and the room
 // for its arguments and locals are libc memory.
 func TestCallAllocs(t *testing.T) {
