@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 86a1726a52af
+translatedFrom: 5dbff356beb3
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -30,7 +30,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 - **`*Error` 的字段 `Uncatchable`、`OutOfMemory` 和 `Interrupted`**（v0.26.7）：调用为什么结束，任何脚本都伪造不了。[详情](../internals/changes/go-api.md#error-says-why-a-call-ended)
 - **停下之后 VM 还能做什么**（v0.31.7，停下清掉什么：未发布）：以 `Uncatchable` 为真结束的调用，会让 VM 处于两种状态之一。tifa 在任何一次渲染失败后都会关掉 VM，所以在 tifa 里这两种状态都无关紧要。
-  - eval 超时或 `Interrupt`（`Interrupted`）之后，或者内存耗尽（`OutOfMemory`）之后，只要 `errors.Is(err, ErrKilled)` 为 false，每个方法都能用：读取值、`MemoryUsage`、`RunGC`、继续调用，以及 `Close`，它会释放 VM 持有的一切。被停下的最外层调用不会把它的异步工作留给下一次调用：队列里还没跑的 promise 任务都被丢掉，之前的调用留给 `ExecutePendingJobs` 的也一样，`RegisterAsyncFunc` 函数还在进行的调用被丢掉，它们的 `ctx` 被取消，`SetAsyncContext` 设的异步上下文回到这次调用开始时的那个，`TrackRejections` 在这次调用里记下的拒绝被忘掉。这些工作本该兑现或拒绝的 promise 会一直停在 pending，对其中一个调用 `Await` 会立刻返回 `ErrNeverSettles`。
+  - eval 超时或 `Interrupt`（`Interrupted`）之后，或者内存耗尽（`OutOfMemory`）之后，只要 `errors.Is(err, ErrKilled)` 为 false，每个方法都能用：读取值、`MemoryUsage`、`RunGC`、继续调用，以及 `Close`，它会释放 VM 持有的一切。被停下的最外层调用不会把它的异步工作留给下一次调用：队列里还没跑的任务都被丢掉，包括 `FinalizationRegistry` 的回调，之前的调用留给 `ExecutePendingJobs` 的也一样，`RegisterAsyncFunc` 函数还在进行的调用被丢掉，它们的 `ctx` 被取消，`SetAsyncContext` 设的异步上下文回到这次调用开始时的那个，`TrackRejections` 在这次调用里记下的拒绝被忘掉。这些工作本该兑现或拒绝的 promise 会一直停在 pending，对其中一个调用 `Await`，等到没有任务、也没有别的调用在进行时，返回 `ErrNeverSettles`。
   - 这样停下之后，JavaScript 自己留下的状态不变，和 V8 里 `TerminateExecution` 之后一样。被跳过的 `finally` 永远不会再跑，所以它本该恢复的计数或变量保持停下时的值。写了一半的缓存保持写了一半：第一次用到时才准备所需数据的库，比如 Highlight.js 编译一种语言，之后每次调用都可能失败。在 pending 时存进变量的 promise（`cache ??= load()`）永远停在 pending。求值途中被停下的模块被记成失败，之后每次 `import` 它都会被拒绝。初始化被停下的全局 `let` 一直处于未初始化状态。停下之后继续留着 VM 的程序，要预料到脚本会出这类错误：最稳妥的做法是出第一个这类错误时就关掉 VM。
   - VM 被杀掉之后（`errors.Is(err, ErrKilled)`），它只能用来 `Close`。`Interrupt`、`MemorySize`、`MemoryFree` 和 `GCThreshold` 仍然能用，会返回 error 的方法返回一个能匹配 `ErrKilled` 的错误，其余的方法（包括 `MemoryUsage` 和 `RunGC`）会 panic。
 
