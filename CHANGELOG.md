@@ -8,6 +8,10 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 - A call that the eval timeout, `Interrupt` or the memory limit stops leaves nothing of its async work to the next call: its queued jobs and the calls of async Go functions in flight are dropped, their contexts canceled, the async context goes back to the one the call started with, and the rejections it kept are forgotten. State the script itself left halfway, as a skipped `finally`, stays as in V8.
 
+### Fixed
+
+- A Go function that panics while the argument of an async Go function converts no longer leaves that call counted in flight and charged against the memory limit for good.
+
 ## [v0.35.0] - 2026-12-02
 
 ### Removed

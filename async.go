@@ -266,6 +266,17 @@ func (m *VM) callAsync(info *goFunc, argc int32, argv uintptr) jsValue {
 	}
 	m.asyncCalls++
 	c := &asyncCall{info: info}
+	// The javascript an argument runs as it converts may call a Go function
+	// that panics, and the panic goes on through here: the call gives back
+	// its place and its charge first. startAsync links c only at its end,
+	// past anything that can panic, so c is never in the list here.
+	defer func() {
+		if p := recover(); p != nil {
+			m.asyncCalls--
+			m.uncharge(c.bytes)
+			panic(p)
+		}
+	}()
 	r := m.startAsync(c, argc, argv)
 	if !isException(r) {
 		return r

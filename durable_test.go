@@ -395,3 +395,33 @@ func TestDurableErrorFromValue(t *testing.T) {
 		t.Fatalf("a job of the stopped read ran: %v", got)
 	}
 }
+
+// TestDurableAsyncArgPanic: a Go function that panics while the argument of
+// an async call converts leaves the call counted nowhere, so a later stop
+// with calls in flight drops them all and gives every place back.
+func TestDurableAsyncArgPanic(t *testing.T) {
+	m := durableVM(t)
+	if err := m.RegisterFunc("boom", func() { panic("boom") }, false); err != nil {
+		t.Fatal(err)
+	}
+	mustAsync(t, m, "af", func(ctx context.Context, x any) (int, error) { return 1, nil })
+	mustAsync(t, m, "wait", func(ctx context.Context) (int, error) { <-ctx.Done(); return 0, nil })
+	func() {
+		defer func() {
+			if p := recover(); p != "boom" {
+				t.Fatalf("recovered %v, want boom", p)
+			}
+		}()
+		m.Eval(`wait(); af({ toJSON() { boom() } })`, EvalGlobal)
+	}()
+	inList := 0
+	for c := m.asyncHead; c != nil; c = c.next {
+		inList++
+	}
+	if m.asyncCalls != inList {
+		t.Fatalf("%d calls counted in flight, %d in the list", m.asyncCalls, inList)
+	}
+	_, err := m.Eval(`wait(); stopNow(); spin()`, EvalGlobal)
+	wantStop(t, err)
+	waitDropped(t, m)
+}

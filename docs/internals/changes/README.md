@@ -217,6 +217,7 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | `VM.SetTimeZone` sets the default zone of `Intl` and `Temporal.Now`, UTC by default. An unknown name is an error. The zone is read at the first use of `Intl` or `Temporal`, which fixes it, and a call after that is an error | v0.34.0 | `SetTimeZone` in [intl.go](../../../intl.go) |
 | The build tag `beastjs_nointl` leaves `Intl` and `Temporal`, their code and their data, out of the binary, and keeps `URL`: a program that imports only `beastjs` is 8.5 MB with it and 20.3 MB without it on linux/amd64, where one that made only a VM was 7.8 MB before | v0.34.0 | [nointl.go](../../../nointl.go), `TestLinkedData` in [link_test.go](../../../link_test.go) |
 | Packages `url`, `intl` and `temporal`, whose `Register` did nothing since v0.34.0, are removed | v0.35.0 | [vm.go](../../../vm.go) |
+| A Go function that panics while the argument of an async Go function converts leaves that call counted nowhere: it gives back its place among the 1,024 and its charge against the memory limit before the panic goes on, where both stayed taken for good | Unreleased | `callAsync` in [async.go](../../../async.go), [durable_test.go](../../../durable_test.go) |
 
 ## Limits that hold
 
