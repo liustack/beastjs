@@ -2,6 +2,12 @@
 
 What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.com/liustack/tifajs` at v0.32.0, `github.com/liustack/slowjs` from v0.28.0 to v0.29.11 and from v0.31.0 to v0.31.12, `github.com/liustack/quickjs` up to v0.27.3 and from v0.30.0 to v0.30.7) that programs using it can see. Each release is tagged on `main`: a patch version, or the next minor version when it removes or changes a public API. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [Fork changes](docs/internals/changes/README.md) has the details of each change, and [Performance](docs/internals/performance.md) how each speedup was measured. Times are for a server render of a page of tifa's example shop, on linux/amd64 (AMD EPYC) unless an entry says otherwise. Entries before v0.32.0 say the name the module had then: `github.com/liustack/slowjs` or `github.com/liustack/quickjs`.
 
+## [Unreleased]
+
+### Changed
+
+- A call that the eval timeout, `Interrupt` or the memory limit stops leaves nothing of its async work to the next call: its queued jobs and the calls of async Go functions in flight are dropped, their contexts canceled, the async context goes back to the one the call started with, and the rejections it kept are forgotten. State the script itself left halfway, as a skipped `finally`, stays as in V8.
+
 ## [v0.35.0] - 2026-12-02
 
 ### Removed

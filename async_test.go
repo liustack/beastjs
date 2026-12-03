@@ -336,7 +336,7 @@ func TestAwaitTimeout(t *testing.T) {
 }
 
 // Interrupt ends an Await that waits, with the error of an interrupted
-// script, and the VM stays good.
+// script, and the VM stays good. The stop drops the call it waited for.
 func TestAwaitInterrupt(t *testing.T) {
 	m := newTestVM(t)
 	release := make(chan struct{})
@@ -360,9 +360,30 @@ func TestAwaitInterrupt(t *testing.T) {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	close(release)
-	if got, err := awaitAny(m, context.Background(), p); err != nil || got != 7 {
-		t.Fatalf("got %v, %v, want 7", got, err)
+	if _, err := awaitAny(m, context.Background(), p); !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("got %v, want %v", err, ErrNeverSettles)
 	}
+	waitDropped(t, m)
+}
+
+// waitDropped waits until the async calls a stop dropped have returned, and
+// checks that the next call into the VM gave back their places and bytes.
+func waitDropped(t *testing.T, m *VM) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		if _, err := m.Eval(`0`, EvalGlobal); err != nil {
+			t.Fatal(err)
+		}
+		if m.asyncDropped == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d dropped calls still running", m.asyncDropped)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	wantNoAsync(t, m)
 }
 
 // A panic of the Go function rejects its promise and goes on from the Await
@@ -492,21 +513,26 @@ func TestAsyncCallsBound(t *testing.T) {
 }
 
 // The arguments the calls in flight hold in Go count against the room under
-// the memory limit: past it the call runs out of memory.
+// the memory limit: past it the call runs out of memory, and the stop gives
+// them back once they return.
 func TestAsyncArgsRoom(t *testing.T) {
 	m := newTestVM(t)
 	m.SetMemoryLimit(32 << 20)
 	release := make(chan struct{})
+	var calls atomic.Int32
 	mustAsync(t, m, "keep", func(ctx context.Context, s string) (int, error) {
+		if len(s) == 4<<20 {
+			calls.Add(1)
+		}
 		<-release
 		return len(s), nil
 	})
 	_, err := m.Eval(`globalThis.ps = []; const s = 'x'.repeat(4 << 20); for (let i = 0; i < 64; i++) ps.push(keep(s))`, EvalGlobal)
 	wantKind(t, err, outOfMemory)
 	close(release)
-	got, err := awaitJS(t, m, context.Background(), `Promise.all(ps).then(a => a.length > 0 && a.length < 16 && a[0])`)
-	if err != nil || got != 4<<20 {
-		t.Fatalf("got %v, %v", got, err)
+	waitDropped(t, m)
+	if n := calls.Load(); n == 0 || n >= 16 {
+		t.Fatalf("%d calls got their argument before the limit", n)
 	}
 }
 
@@ -674,18 +700,21 @@ func TestAsyncScalarArgsCharged(t *testing.T) {
 	m := newTestVM(t)
 	m.SetMemoryLimit(32 << 20)
 	release := make(chan struct{})
+	var calls atomic.Int32
 	mustAsync(t, m, "sum", func(ctx context.Context, n ...int) (int, error) {
+		if len(n) == 20000 {
+			calls.Add(1)
+		}
 		<-release
 		return len(n), nil
 	})
 	_, err := m.Eval(`globalThis.ps = []; const a = Array(20000).fill(1); for (let i = 0; i < 1000; i++) ps.push(sum(...a))`, EvalGlobal)
 	wantKind(t, err, outOfMemory)
 	close(release)
-	got, err := awaitJS(t, m, context.Background(), `Promise.all(ps).then(a => a.length > 0 && a.length < 200 && a[0])`)
-	if err != nil || got != 20000 {
-		t.Fatalf("got %v, %v", got, err)
+	waitDropped(t, m)
+	if n := calls.Load(); n == 0 || n >= 200 {
+		t.Fatalf("%d calls got their arguments before the limit", n)
 	}
-	wantNoAsync(t, m)
 }
 
 // A call whose argument starts another call as it converts takes its place
@@ -735,10 +764,10 @@ func TestAsyncArgsHeldFromEngine(t *testing.T) {
 	_, err := m.Eval(grow, EvalGlobal)
 	wantKind(t, err, outOfMemory)
 	close(release)
-	if got, err := awaitJS(t, m, context.Background(), `p`); err != nil || got != 12<<20 {
-		t.Fatalf("got %v, %v", got, err)
+	if _, err := awaitJS(t, m, context.Background(), `p`); !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("got %v, want %v", err, ErrNeverSettles)
 	}
-	wantNoAsync(t, m)
+	waitDropped(t, m)
 	if got, err := m.Eval(grow, EvalGlobal); err != nil || got != 22<<20 {
 		t.Fatalf("after the call: got %v, %v", got, err)
 	}

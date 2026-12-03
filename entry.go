@@ -12,6 +12,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // frames leaves broken.
 
 import (
+	"errors"
 	"sync/atomic"
 
 	"github.com/liustack/beastjs/internal/gohost"
@@ -36,7 +37,10 @@ type interrupter struct {
 // the grace of the host after it is killed (see [ErrKilled]): the call
 // returns an interrupted error, and the VM is good only for Close. An
 // [VM.Await] that waits for an async Go function ends with the interrupted
-// error at once.
+// error at once. An outermost call that Interrupt stops leaves nothing of its
+// async work to the next call, as after any stop that is no kill: the jobs
+// queued and the calls of async Go functions in flight are dropped
+// (docs/use/api.md).
 func (m *VM) Interrupt() {
 	m.intr.h.Interrupt()
 	if s := m.intr.async.Load(); s != nil {
@@ -47,7 +51,9 @@ func (m *VM) Interrupt() {
 // enter marks the start of a call into javascript, leave its end. Only the
 // outermost call arms the eval timeout and clears a pending Interrupt (the
 // host does both), and ends a wait of the engine's collections before large
-// blocks that the last call left (jsStartCall). A host function evaluating more javascript runs inside
+// blocks that the last call left (jsStartCall), and gives back the places
+// of the async calls a stop dropped whose functions returned since
+// (reclaimAsync). A host function evaluating more javascript runs inside
 // the budget of the call that got it there, and an Interrupt requested
 // meanwhile stays pending.
 //
@@ -96,6 +102,7 @@ func (m *VM) enterFor(inner bool) error {
 	}
 	if m.entered == 1 {
 		m.jsStartCall()
+		m.reclaimAsync()
 	}
 	return nil
 }
@@ -157,7 +164,7 @@ func (m *VM) leave(err *error) {
 		panic(p)
 	}
 	if m.entered == 1 && m.inEngine == 0 && !m.h.Broken() {
-		if q := m.endCall(); p == nil {
+		if q := m.endCall(p == nil && isStop(*err)); p == nil {
 			p = q
 		}
 	}
@@ -198,11 +205,29 @@ func (m *VM) leave(err *error) {
 // polls of the call count, and returns the panic that left it: ErrKilled from
 // a poll past the grace after a stop, or a fault, which leaves a call into
 // the engine open (inEngine), so that leave ends the call all the same.
-func (m *VM) endCall() (p any) {
+//
+// A call that a stop ended (stop) leaves nothing to the next one: the jobs
+// it queued and the calls of async Go functions in flight are dropped, the
+// async context goes back to the one it started with, and the rejections
+// kept since it started are forgotten (jsStopCall, dropAsyncCalls). The
+// state of javascript stays as the stop left it: a finally that did not run
+// did not run (docs/use/api.md).
+func (m *VM) endCall(stop bool) (p any) {
 	defer func() { p = recover() }()
+	if stop {
+		m.jsStopCall()
+		m.dropAsyncCalls()
+	}
 	m.jsClearKeptObjects()
 	m.keep.Idle(keepIdle)
 	return nil
+}
+
+// isStop reports whether err, the error a call returns, is that of a stop
+// that is not a kill: the eval timeout, Interrupt or running out of memory.
+func isStop(err error) bool {
+	var e *Error
+	return err != nil && errors.As(err, &e) && e.Uncatchable && !e.killed && (e.Interrupted || e.OutOfMemory)
 }
 
 // killedError is the error of a call whose script a poll killed.

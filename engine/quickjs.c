@@ -613,6 +613,13 @@ struct JSRuntime {
        them keep their offsets. */
     uint32_t gc_block_skip;
     uint32_t gc_block_wait;
+    /* what the outermost call of the host found as it started (JS_StartCall),
+       which JS_StopCall puts back when a stop ends the call: the async
+       context, a reference of its own when it is an object, and the mark of
+       the rejections kept before it. At the end, so that the fields before
+       them keep their offsets. */
+    JSValue call_async_context;
+    uint64_t call_rejection_mark;
 #ifdef RV_STATS
     /* the dispatches of each register op (JS_RegvmStat 1000 + op) */
     uint32_t rv_opcount[256];
@@ -3022,10 +3029,22 @@ static no_inline void js_trigger_gc_block_run(JSRuntime *rt, size_t size)
     rt->gc_block_skip = wait;
 }
 
+/* JS_StartCall also keeps what JS_StopCall puts back after a stop: the async
+   context the call starts with, a reference of its own in place of the one
+   it kept for the call before, and the mark of the rejections kept so far.
+   Freeing the context it kept before may run finalizers, as any free does. */
 void JS_StartCall(JSRuntime *rt)
 {
+    JSValue old = rt->call_async_context;
+
     rt->gc_block_skip = 0;
     rt->gc_block_wait = 0;
+    rt->call_rejection_mark = rt->rejection_seq;
+    rt->call_async_context = JS_UNDEFINED;
+    if (unlikely(JS_VALUE_GET_TAG(rt->async_context) == JS_TAG_OBJECT))
+        rt->call_async_context = JS_DupValueRT(rt, rt->async_context);
+    if (unlikely(JS_VALUE_GET_TAG(old) == JS_TAG_OBJECT))
+        JS_FreeValueRT(rt, old);
 }
 
 static force_inline void js_trigger_gc_block(JSRuntime *rt, size_t size)
@@ -3532,6 +3551,7 @@ JSRuntime *JS_NewRuntime(uint32_t vm, uint64_t seed)
     init_list_head(&rt->string_list);
 #endif
     init_list_head(&rt->job_list);
+    rt->call_async_context = JS_UNDEFINED;
 
     if (JS_InitAtoms(rt))
         goto fail;
@@ -3821,6 +3841,26 @@ __exception int JS_ExecutePendingJob(JSRuntime *rt, JSContext **pctx)
     return ret;
 }
 
+/* JS_DropPendingJobs drops every job queued, unrun, and frees its arguments
+   and its realm. A job queued while they are freed, the cleanup of a
+   FinalizationRegistry whose target goes with them, is dropped too, so the
+   queue is empty when it returns. The promises the jobs would have settled
+   stay pending, and the collector frees what only they kept. It runs no
+   javascript. */
+void JS_DropPendingJobs(JSRuntime *rt)
+{
+    while (!list_empty(&rt->job_list)) {
+        JSJobEntry *e = list_entry(rt->job_list.next, JSJobEntry, link);
+        int i;
+
+        list_del(&e->link);
+        for(i = 0; i < e->argc; i++)
+            JS_FreeValueRT(rt, e->argv[i]);
+        JS_FreeContext(e->realm);
+        js_free_rt(rt, e);
+    }
+}
+
 static inline uint32_t atom_get_free(const JSAtomStruct *p)
 {
     return (uintptr_t)p >> 1;
@@ -3953,6 +3993,9 @@ size_t JS_FreeRuntime(JSRuntime *rt)
     if (JS_VALUE_GET_TAG(rt->async_context) == JS_TAG_OBJECT)
         JS_FreeValueRT(rt, rt->async_context);
     rt->async_context = JS_UNDEFINED;
+    if (JS_VALUE_GET_TAG(rt->call_async_context) == JS_TAG_OBJECT)
+        JS_FreeValueRT(rt, rt->call_async_context);
+    rt->call_async_context = JS_UNDEFINED;
     JS_ClearKeptObjects(rt);
     js_regexp_cache_off(rt);
     js_shape_cache_off(rt);
@@ -74536,6 +74579,34 @@ void JS_SetAsyncContext(JSContext *ctx, JSValueConst v)
         rt->async_context = JS_DupValue(ctx, v);
     if (JS_VALUE_GET_TAG(old) == JS_TAG_OBJECT)
         JS_FreeValue(ctx, old);
+}
+
+/* JS_StopCall ends the outermost call of the host that a stop ended, so
+   that nothing of it runs or shows in the next call: the jobs it left
+   queued are dropped (JS_DropPendingJobs), the runtime gets back the async
+   context the call started with (JS_StartCall), which a finally the stop
+   skipped would have put back, and the rejections kept since the call
+   started are forgotten, also those a handler of the call would have taken,
+   and not counted as dropped. The rejections kept before it stay. It runs no
+   javascript. */
+void JS_StopCall(JSRuntime *rt)
+{
+    JSRejections *r = js_rejections(rt);
+    JSValue old = rt->async_context;
+
+    JS_DropPendingJobs(rt);
+    rt->async_context = JS_UNDEFINED;
+    if (JS_VALUE_GET_TAG(rt->call_async_context) == JS_TAG_OBJECT)
+        rt->async_context = JS_DupValueRT(rt, rt->call_async_context);
+    if (JS_VALUE_GET_TAG(old) == JS_TAG_OBJECT)
+        JS_FreeValueRT(rt, old);
+    /* the list is oldest first: those of the call are at its end */
+    while (r && !list_empty(&r->list)) {
+        JSRejection *e = list_entry(r->list.prev, JSRejection, link);
+        if (e->seq < rt->call_rejection_mark)
+            break;
+        js_rejection_free(rt, r, e);
+    }
 }
 
 /* The function js_async_context_wrap makes: func_data holds the async

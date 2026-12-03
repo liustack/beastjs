@@ -521,9 +521,17 @@ void JS_RunYoungGC(JSRuntime *rt);
 /* The host starts a call of its own into the engine, one that no other call
    of the engine is below: an Eval, a Call, the run of the jobs. The wait of
    the collections before large blocks that the last call left ends (see
-   js_trigger_gc_block_run in quickjs.c). It runs no javascript and
-   allocates nothing. */
+   js_trigger_gc_block_run in quickjs.c). It keeps the async context the call
+   starts with and the mark of the rejections kept so far, for JS_StopCall.
+   It runs no javascript and allocates nothing. */
 void JS_StartCall(JSRuntime *rt);
+/* The host ends a call JS_StartCall started that a stop ended, the eval
+   timeout, an interrupt or running out of memory, and that is not a kill:
+   the jobs queued are dropped (JS_DropPendingJobs), the async context goes
+   back to the one the call started with, and the rejections kept since the
+   call started are forgotten. A finally the stop skipped, and the jobs it
+   left, would have done that work in the next call. Runs no javascript. */
+void JS_StopCall(JSRuntime *rt);
 JS_BOOL JS_IsLiveObject(JSRuntime *rt, JSValueConst obj);
 
 JSContext *JS_NewContext(JSRuntime *rt);
@@ -1268,6 +1276,9 @@ int JS_EnqueueJob(JSContext *ctx, JSJobFunc *job_func, int argc, JSValueConst *a
 
 JS_BOOL JS_IsJobPending(JSRuntime *rt);
 __js_must_check int JS_ExecutePendingJob(JSRuntime *rt, JSContext **pctx);
+/* drops every job queued without running it, and frees its arguments: the
+   queue is empty after. Runs no javascript. */
+void JS_DropPendingJobs(JSRuntime *rt);
 /* Lets go of the targets the WeakRef constructor and deref kept alive to the
    end of the job (ClearKeptObjects in the specification). The host calls it
    where its job ends, when control comes back to it from javascript: after
