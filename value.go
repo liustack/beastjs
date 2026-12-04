@@ -144,6 +144,92 @@ func (v Value) IsUndefined() bool {
 	return tag(v.jsValue()) == tagUndefined
 }
 
+// errPropertyNoVM is the error of a property of a Value of no VM.
+var errPropertyNoVM = errors.New("beastjs: a property of a Value of no VM, such as UndefinedValue: undefined has no properties")
+
+// Get returns the property name of v as a Go value, as [VM.Eval] converts
+// it, as v[name] reads it in javascript: a getter runs, and so does a Proxy.
+// Reading it and converting it run inside the eval timeout. name is any
+// string, with U+FFFD for each byte of invalid UTF-8, and "0" is the index
+// 0 of an array.
+func (v Value) Get(name string) (r any, err error) {
+	m := v.vm
+	if m == nil {
+		return nil, errPropertyNoVM
+	}
+	if err = m.enter(); err != nil {
+		return nil, err
+	}
+	defer m.leave(&err)
+	p, err := m.getProperty(v.v, name)
+	if err != nil {
+		return nil, err
+	}
+	return m.value(p, true)
+}
+
+// GetValue is [Value.Get] that returns the property as a [Value], which the
+// caller frees.
+func (v Value) GetValue(name string) (r Value, err error) {
+	m := v.vm
+	if m == nil {
+		return r, errPropertyNoVM
+	}
+	if err = m.enter(); err != nil {
+		return r, err
+	}
+	defer m.leave(&err)
+	p, err := m.getProperty(v.v, name)
+	if err != nil {
+		return r, err
+	}
+	return Value{vm: m, v: p}, nil
+}
+
+// Set sets the property name of v to x, as v[name] = x does in strict code: a
+// setter runs, and a write the object refuses, such as one to a frozen
+// object or one a Proxy refuses, is a TypeError. x converts as an argument of
+// [VM.Call] does: a Value is borrowed, and stays the caller's. It runs inside
+// the eval timeout. name is as for [Value.Get].
+func (v Value) Set(name string, x any) (err error) {
+	m := v.vm
+	if m == nil {
+		return errPropertyNoVM
+	}
+	if err = m.enter(); err != nil {
+		return err
+	}
+	defer m.leave(&err)
+	val, err := m.callArg(x)
+	if err != nil {
+		return err
+	}
+	atom, err := m.atomOf(name)
+	if err != nil {
+		m.jsFreeValue(val)
+		return err
+	}
+	defer m.jsFreeAtom(atom)
+	if m.jsSetProperty(v.v, atom, val) < 0 || m.uncatchablePending() {
+		return m.errFromException()
+	}
+	return nil
+}
+
+// getProperty returns the property name of v, inside a call (enter).
+func (m *VM) getProperty(v jsValue, name string) (jsValue, error) {
+	atom, err := m.atomOf(name)
+	if err != nil {
+		return exception, err
+	}
+	p := m.settled(m.jsGetProperty(v, atom))
+	m.jsFreeAtom(atom)
+	if isException(p) {
+		return exception, m.errFromException()
+	}
+	return p, nil
+}
+
 // errCallNoVM is the error of calling a Value of no VM.
 var errCallNoVM = errors.New("cannot call a Value not associated with a VM")
 
