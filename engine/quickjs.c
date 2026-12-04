@@ -51093,10 +51093,19 @@ typedef enum BCTagEnum {
    From format 17 the byte is 0x80 | the number of the format, a value
    upstream would reach only after more than 120 formats, so that bytecode of
    upstream QuickJS and of an earlier release is refused, never run with
-   other opcodes. TestBytecodeFormatHasItsVersion (bytecode_format_test.go)
-   hashes what makes the format (the opcodes, the atoms, the regexp bytecode
-   and this writer and reader) and fails when it changed and this number did
-   not: raise the number and add a row there. */
+   other opcodes. A release whose format differs from that of the release
+   before has its own number. TestBytecodeFormatHasItsVersion
+   (bytecode_format_test.go) hashes what makes the format (the opcodes, the
+   atoms, the regexp bytecode, this writer and reader and the values they
+   write) and tells which row of its table to change when the hash changed:
+   the hash of the last row while no release has it, else a new row and a
+   raise of this number. The hash cannot see a change of how the engine reads
+   an opcode it already has: an operand read in another way by the
+   interpreter or the conversion to register code, or a rule of
+   capture_by_value or of the polls that the code of a file must follow.
+   Such a change is a change of the format too: once a release has the last
+   row, raise this number and add a row with the same hash and a note that
+   says what changed. */
 #define BC_VERSION (0x80 | 17)
 
 typedef struct BCWriterState {

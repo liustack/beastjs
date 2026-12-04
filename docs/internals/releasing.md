@@ -28,8 +28,9 @@ On the branch, before it is merged:
 2. Each change is in the doc of its area under [changes](changes/README.md), with its row in the index, and a change for speed is in [performance.md](performance.md).
 3. [CHANGELOG.md](../../CHANGELOG.md) says what the branch changes for users. The last commit of the branch puts it under the new version and the date (`docs(changelog): release <version>`), so that the merge commit you tag carries it.
 4. The changes of this release still say "Unreleased" in [changes](changes/README.md) (the tables of the index and the `Release:` line of each area doc) and in [api.md](../use/api.md), and say "未发布" in api.zh-CN.md. Replace each with the new version (`grep -rn "Unreleased\|未发布" docs`, leaving the sentence under "Adding a change"), set the `translatedFrom` of api.zh-CN.md to the hash the check prints, and do it in the same last commit as the changelog. Nothing else does it, and a row left at "Unreleased" after the tag is wrong from then on.
-5. The profile is not stale where it matters: see [The profile](#the-profile) below.
-6. When this release runs the comparison with the other engines, it is run now, on the branch, and its tables are in the branch: see [The comparison with the other engines](#the-comparison-with-the-other-engines) below.
+5. When the last row of `bytecodeFormats` in `bytecode_format_test.go` has no release, the bytecode format of this release is that row: set its release to the new version, in the same last commit. From then on the row does not change, and the next change of the format raises `BC_VERSION` and adds a row, as the test says when it fails. When the last row has a release already, the format is that of the earlier release and nothing changes.
+6. The profile is not stale where it matters: see [The profile](#the-profile) below.
+7. When this release runs the comparison with the other engines, it is run now, on the branch, and its tables are in the branch: see [The comparison with the other engines](#the-comparison-with-the-other-engines) below.
 
 Then merge it into `main` with a merge commit, `merge: <what the branch does>` (see [commit.md](commit.md#branches-and-merges)).
 
