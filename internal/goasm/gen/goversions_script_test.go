@@ -38,6 +38,13 @@ func TestGoVersionsScriptLogs(t *testing.T) {
 		t.Fatal(err)
 	}
 	write("repo/scripts/go-versions.sh", string(script))
+	// The script reads the stop of the Go versions from newer.go, even for a
+	// release it is given.
+	newer, err := os.ReadFile(filepath.Join("..", "..", "goversion", "newer.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("repo/internal/goversion/newer.go", string(newer))
 	finder, err := os.ReadFile(filepath.Join("..", "..", "..", "scripts", "llvm-bin.sh"))
 	if err != nil {
 		t.Fatal(err)

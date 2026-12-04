@@ -7,7 +7,8 @@
 # go-versions.sh [VERSION...]: check the engine with every Go release the
 # module lets build: the one of the go line of go.mod and each later patch
 # release, up to the minor version internal/goversion/newer.go stops. Or with
-# the releases given (such as go1.27.1). The go command fetches each release
+# the releases given (such as go1.27.1 or go1.28rc1). A release newer.go stops
+# is built with -tags beastjs_anygo. The go command fetches each release
 # (GOTOOLCHAIN), so it needs the network the first time. One line per release
 # at the end. See docs/internals/testing.md.
 #
@@ -28,6 +29,8 @@
 # Environment:
 #   GO_VERSIONS_LOGS  folder of the logs, one file per release (default .build/go-versions)
 #   GO_VERSIONS_LIST  1: print the releases and stop
+#   GO_VERSIONS_NEXT  1: print the newest release candidate (or beta) of the Go
+#                     newer.go stops, if that Go is not released yet, and stop
 #   GO_VERSIONS_LLVM  1: run goasm and postlink, and stop if LLVM is not there.
 #                     0: leave them out. Default: run them when clang is in LLVM_BIN
 #   LLVM_BIN          bin folder of LLVM 22.1.8 (default /usr/lib/llvm-22/bin)
@@ -37,27 +40,55 @@ cd "$(dirname "$0")/.." || exit 2
 logs=${GO_VERSIONS_LOGS:-.build/go-versions}
 mkdir -p "$logs" || exit 2
 
+stop=$(sed -n 's/^\/\/go:build go1\.\([0-9]*\) && !beastjs_anygo$/\1/p' internal/goversion/newer.go)
+if [ -z "$stop" ]; then
+	echo "go-versions.sh: no build line in internal/goversion/newer.go" >&2
+	exit 2
+fi
+platform=$(go env GOHOSTOS)-$(go env GOHOSTARCH)
+
+# The toolchains the go command can fetch, as v0.0.1-go1.N.P.GOOS-GOARCH (a
+# candidate is v0.0.1-go1.NrcK.GOOS-GOARCH). The list is fetched on its own so
+# that a failure of go list stops the script: in a pipe its status would be
+# lost, and a list that could not be read would pass for a list of the lowest
+# release alone, or for a Go with no candidate.
+listed_toolchains() {
+	go list -m -versions golang.org/toolchain || {
+		echo "go-versions.sh: go list -m -versions golang.org/toolchain failed: the releases cannot be listed (the network, or GOPROXY)" >&2
+		return 1
+	}
+}
+
+if [ "${GO_VERSIONS_NEXT:-}" = 1 ]; then
+	# The toolchains of go1.$stop: none once it is released, else the newest
+	# release candidate, else the newest beta.
+	listed=$(listed_toolchains) || exit 2
+	all=$(printf '%s\n' "$listed" | tr ' ' '\n')
+	if printf '%s\n' "$all" | grep -q "^v0\.0\.1-go1\.$stop\.[0-9]*\.$platform\$"; then
+		exit 0
+	fi
+	for kind in rc beta; do
+		next=$(printf '%s\n' "$all" | sed -n "s/^v0\.0\.1-\(go1\.$stop$kind\([0-9]*\)\)\.$platform\$/\2 \1/p" | sort -n | tail -1 | cut -d' ' -f2)
+		if [ -n "$next" ]; then
+			echo "$next"
+			exit 0
+		fi
+	done
+	exit 0
+fi
+
 if [ $# -gt 0 ]; then
 	versions=$*
 else
 	low=$(sed -n 's/^go \(1\.[0-9]*\.[0-9]*\)$/\1/p' go.mod)
-	stop=$(sed -n 's/^\/\/go:build go1\.\([0-9]*\) && !beastjs_anygo$/\1/p' internal/goversion/newer.go)
-	if [ -z "$low" ] || [ -z "$stop" ]; then
-		echo "go-versions.sh: no go line in go.mod or no build line in internal/goversion/newer.go" >&2
+	if [ -z "$low" ]; then
+		echo "go-versions.sh: no go line in go.mod" >&2
 		exit 2
 	fi
 	lowminor=${low#1.}
 	lowminor=${lowminor%%.*}
 	lowpatch=${low##*.}
-	platform=$(go env GOHOSTOS)-$(go env GOHOSTARCH)
-	# The toolchains the go command can fetch, as v0.0.1-go1.N.P.GOOS-GOARCH.
-	# The list is fetched on its own so that a failure of go list stops the
-	# script: in a pipe its status would be lost, and a list that could not be
-	# read would pass for a list of the lowest release alone.
-	listed=$(go list -m -versions golang.org/toolchain) || {
-		echo "go-versions.sh: go list -m -versions golang.org/toolchain failed: the releases cannot be listed (the network, or GOPROXY)" >&2
-		exit 2
-	}
+	listed=$(listed_toolchains) || exit 2
 	versions=$(printf '%s\n' "$listed" | tr ' ' '\n' |
 		sed -n "s/^v0\.0\.1-go\(1\.[0-9]*\.[0-9]*\)\.$platform\$/\1/p" |
 		awk -F. -v lm="$lowminor" -v lp="$lowpatch" -v stop="$stop" \
@@ -124,9 +155,16 @@ summary=
 failed=
 for v in $versions; do
 	log=$logs/$v.log
+	# A release newer.go stops is built with beastjs_anygo. GOFLAGS carries the
+	# tag for the commands that give no -tags, the others add it to theirs: a
+	# command that gives its own -tags replaces the one of GOFLAGS.
+	tags=
+	if [ "$(echo "$v" | sed -n 's/^go1\.\([0-9]*\).*/\1/p')" -ge "$stop" ]; then
+		tags=beastjs_anygo
+	fi
 	t0=$(date +%s)
 	(
-		export GOTOOLCHAIN=$v GOFLAGS= CGO_ENABLED=0 LLVM_BIN=$llvm
+		export GOTOOLCHAIN=$v GOFLAGS=${tags:+-tags=$tags} CHECK_TAGS=$tags CGO_ENABLED=0 LLVM_BIN=$llvm
 		set -e
 		step() { # step NAME CMD...
 			echo "== $1"
@@ -139,7 +177,7 @@ for v in $versions; do
 			bins=
 			for os in "$@"; do
 				bin=$logs/$v.$os-$arch.test
-				GOOS=$os GOARCH=$arch go test -c -tags goasmkeep -o "$bin" ./internal/cengine
+				GOOS=$os GOARCH=$arch go test -c -tags "goasmkeep${tags:+,$tags}" -o "$bin" ./internal/cengine
 				bins=${bins:+$bins,}$bin
 			done
 			GEN_OUT=$logs/$v.$arch.gen GEN_VERIFY_BIN=$bins scripts/gen-engine.sh "$arch"
@@ -152,9 +190,9 @@ for v in $versions; do
 		test "$(go env GOVERSION)" = "$v"
 		step go-build go build ./...
 		step go-vet go vet ./...
-		step go-test-internal go test -count=1 -tags testhooks ./internal/cengine ./internal/faultstate ./internal/faulttest ./internal/gohost ./internal/hostmem ./internal/idtable
+		step go-test-internal go test -count=1 -tags "testhooks${tags:+,$tags}" ./internal/cengine ./internal/faultstate ./internal/faulttest ./internal/gohost ./internal/hostmem ./internal/idtable
 		step go-test-root go test -count=1 -p 1 -timeout 60m .
-		step go-test-root-hooks go test -count=1 -p 1 -timeout 60m -tags testhooks .
+		step go-test-root-hooks go test -count=1 -p 1 -timeout 60m -tags "testhooks${tags:+,$tags}" .
 		if [ "$use_llvm" = 1 ]; then
 			step goasm env CHECK_ONLY=goasm CHECK_LOGS="$logs/$v.check" scripts/check.sh fast
 			step postlink-amd64 postlink amd64 linux darwin windows

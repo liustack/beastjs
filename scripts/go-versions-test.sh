@@ -40,7 +40,7 @@ version)
 		exit 1
 	fi
 	echo "go version $GOTOOLCHAIN linux/amd64" ;;
-build | vet) echo "$GOTOOLCHAIN $1" >> "$CALLS" ;;
+build | vet) echo "$GOTOOLCHAIN $1 ${GOFLAGS:-}" >> "$CALLS" ;;
 test)
 	[ -z "${TESTFAIL:-}" ] && exit 0
 	echo "--- FAIL: TestStandIn"
@@ -101,6 +101,10 @@ checks() {
 }
 
 checks "the checks pass" pass go1.99.1
+# a release the stop of newer.go covers is built with beastjs_anygo, one below it is not
+grep -q "^go1.99.1 build -tags=beastjs_anygo\$" "$d/calls" || { echo "go-versions-test: go1.99.1 was not built with beastjs_anygo:"; cat "$d/calls"; exit 1; }
+checks "a release below the stop" pass "go$low"
+grep -q "^go$low build \$" "$d/calls" || { echo "go-versions-test: go$low was built with tags:"; cat "$d/calls"; exit 1; }
 grep -q 'the line that says why' "$d/out" && { echo "go-versions-test: a release that passed had its log printed:"; cat "$d/out"; exit 1; }
 # An assignment before a function call stays set in some shells: unset it after.
 export TESTFAIL=1
@@ -121,3 +125,39 @@ touch "$d/once"
 export ONCE="$d/once"
 checks "a fetch fails once" pass go1.99.1
 unset ONCE
+
+# next NAME LISTFILE WANT: GO_VERSIONS_NEXT prints the newest candidate of the
+# stop (the numbers sorted as numbers), the newest beta when there is no
+# candidate, and nothing once the stop is released.
+next() {
+	LIST=$2 LISTRC=0 PATH="$d/bin:$PATH" GO_VERSIONS_NEXT=1 "$here/go-versions.sh" > "$d/out" 2> "$d/err" ||
+		{ echo "go-versions-test: $1: failed"; cat "$d/err"; exit 1; }
+	[ "$(cat "$d/out")" = "$3" ] || { echo "go-versions-test: $1: want [$3], got:"; cat "$d/out"; exit 1; }
+	echo "go-versions-test: $1: [$3], as expected"
+}
+tc() { printf 'v0.0.1-go1.%s.linux-amd64 ' "$1"; }
+{
+	printf 'golang.org/toolchain '
+	tc "${stop}beta1"; tc "${stop}rc2"; tc "${stop}rc10"; tc "${stop}rc9"
+	tc "$((stop - 1)).3"; tc "$((stop + 1))rc5"
+	printf 'v0.0.1-go1.%src3.darwin-arm64\n' "$stop"
+} > "$d/rc"
+{
+	printf 'golang.org/toolchain '
+	tc "${stop}beta2"; tc "${stop}beta1"
+	printf '\n'
+} > "$d/beta"
+{
+	printf 'golang.org/toolchain '
+	tc "${stop}rc1"; tc "${stop}.0"
+	printf '\n'
+} > "$d/released"
+next "a candidate of the stop" "$d/rc" "go1.${stop}rc10"
+next "only betas of the stop" "$d/beta" "go1.${stop}beta2"
+next "the stop is released" "$d/released" ""
+next "nothing of the stop yet" "$d/nolow" ""
+if LIST=/dev/null LISTRC=1 PATH="$d/bin:$PATH" GO_VERSIONS_NEXT=1 "$here/go-versions.sh" > /dev/null 2>&1; then
+	echo "go-versions-test: next with a list that cannot be fetched should stop"
+	exit 1
+fi
+echo "go-versions-test: next with a list that cannot be fetched: stop, as expected"
