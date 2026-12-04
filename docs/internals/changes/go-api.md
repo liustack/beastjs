@@ -352,7 +352,7 @@ Release: v0.29.11.
 A build with a Go newer than the one the engine was checked with stops with one error:
 
 ```
-undefined: beastjs_is_checked_up_to_go1_27_see_docs_upgrading_md_or_build_with_tags_beastjs_anygo
+undefined: this_beastjs_release_checked_up_to_go1_27_update_beastjs_or_use_tags_beastjs_anygo
 ```
 
 The Go assembly of the engine leans on things of Go that the Go 1 promise does not cover: how the assembler lays out a frame and starts a function, which small functions it leaves without a stack check, and what Go puts on the stack when a memory fault turns into a panic ([upgrading.md](../upgrading.md#moving-to-a-newer-go)). A newer Go builds the module either way, and a change in one of these would show only when the program runs. The build now stops instead. Every Go the module lets build, 1.26.6 and later releases of 1.26 and every release of 1.27, builds as before: the `go1.N` tags of a build line follow the Go that builds, so the line `go1.28 && !beastjs_anygo` is false for all of them. The lower bound is the `go` line of `go.mod`, lowered at the same time from 1.27.0 to 1.26.6 once the engine was checked with Go 1.26 (see [upgrading.md](../upgrading.md#moving-to-a-newer-go) for why 1.26.6 and not 1.26.0).
