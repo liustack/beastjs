@@ -290,7 +290,7 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 	}
 	if err == nil {
 		var v beastjs.Value
-		if v, err = vm.EvalFile(ctx, name, src, beastjs.EvalGlobal); err == nil {
+		if v, err = vm.EvalFile(ctx, name, src); err == nil {
 			v.Free()
 		}
 	}
@@ -331,7 +331,7 @@ func register(vm *beastjs.VM) error {
 
 // define runs setup with the write Builtin and the script arguments.
 func define(ctx context.Context, vm *beastjs.VM, argsJSON string) error {
-	f, err := vm.EvalValue(ctx, setup, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(ctx, setup)
 	if err != nil {
 		return err
 	}

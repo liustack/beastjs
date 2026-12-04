@@ -121,7 +121,7 @@ func TestIntlRegistryConcurrent(t *testing.T) {
 				}
 				return bad.join(' ');
 			})()`, g)
-			v, err := vm.Eval(bg, src, EvalGlobal)
+			v, err := vm.Eval(bg, src)
 			if err != nil || v != "" {
 				t.Errorf("goroutine %d: %v %v", g, v, err)
 			}
@@ -306,7 +306,7 @@ func TestIntlRegistryEviction(t *testing.T) {
 
 			defer vm.Close()
 
-			if _, err := vm.Eval(bg, fmt.Sprintf(`var g = %d, k = 0`, g), EvalGlobal); err != nil {
+			if _, err := vm.Eval(bg, fmt.Sprintf(`var g = %d, k = 0`, g)); err != nil {
 				t.Error(err)
 				return
 			}
@@ -314,7 +314,7 @@ func TestIntlRegistryEviction(t *testing.T) {
 			for !stop.Load() {
 				if _, err := vm.Eval(bg, `for (let i = 0; i < 50; i++, k++) {
 					new Intl.NumberFormat('en', {minimumIntegerDigits: 1 + k % 21, maximumFractionDigits: g * 25 + (k - k % 21) / 21 % 25});
-				}`, EvalGlobal); err != nil {
+				}`); err != nil {
 					t.Error(err)
 					return
 				}

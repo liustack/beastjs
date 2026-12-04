@@ -149,11 +149,14 @@ func (f *fuzzVM) noException(what string) {
 	}
 }
 
-// eval runs EvalValue and frees what it returns.
+// eval runs EvalValue and frees what it returns, or EvalModule.
 func (f *fuzzVM) eval(what, js string, flags int) bool {
 	f.t.Helper()
 	return f.call(what, func() error {
-		v, err := f.EvalValue(bg, js, flags)
+		if flags == evalModule {
+			return f.EvalModule(bg, "", js)
+		}
+		v, err := f.EvalValue(bg, js)
 		if err == nil {
 			v.Free()
 		}
@@ -316,9 +319,9 @@ func FuzzEval(f *testing.F) {
 		if len(src) > fuzzMaxInput {
 			return
 		}
-		flags := EvalGlobal
+		flags := evalGlobal
 		if mode&1 != 0 {
-			flags = EvalModule
+			flags = evalModule
 		}
 		strip := Strip(mode>>1) & (StripSource | StripDebug)
 		limit := int(mode >> 3)
@@ -334,7 +337,7 @@ func FuzzEval(f *testing.F) {
 		m.setStrip(strip)
 		var code *SharedBytecode
 		if m.call("Compile", func() (err error) {
-			if flags == EvalModule {
+			if flags == evalModule {
 				code, err = m.CompileModule(bg, "", src)
 			} else {
 				code, err = m.Compile(bg, "", src)

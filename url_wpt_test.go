@@ -74,22 +74,22 @@ func TestURLWPT(t *testing.T) {
 		name := filepath.Base(file)
 		t.Run(name, func(t *testing.T) {
 			vm := newURLVM(t)
-			if _, err := vm.Eval(bg, harness, EvalGlobal); err != nil {
+			if _, err := vm.Eval(bg, harness); err != nil {
 				t.Fatal(err)
 			}
 			for k, v := range data {
-				if _, err := vm.Eval(bg, "__files["+strconv.Quote(k)+"] = "+strconv.Quote(v), EvalGlobal); err != nil {
+				if _, err := vm.Eval(bg, "__files["+strconv.Quote(k)+"] = "+strconv.Quote(v)); err != nil {
 					t.Fatal(err)
 				}
 			}
 			vm.setEvalTimeout(0)
-			if _, err := vm.Eval(bg, readFile(t, file), EvalGlobal); err != nil {
+			if _, err := vm.Eval(bg, readFile(t, file)); err != nil {
 				t.Fatal(err)
 			}
 			if err := vm.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
-			out, err := vm.Eval(bg, "JSON.stringify(__results)", EvalGlobal)
+			out, err := vm.Eval(bg, "JSON.stringify(__results)")
 			if err != nil {
 				t.Fatal(err)
 			}

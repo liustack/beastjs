@@ -16,7 +16,7 @@ import (
 // one, as javascript does.
 func TestValueGetSet(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.EvalValue(bg, `({ n: 1, s: 'x', o: { a: [1, 2] }, f(x) { return x + this.n }, get g() { return this.n * 10 } })`, EvalGlobal)
+	obj, err := m.EvalValue(bg, `({ n: 1, s: 'x', o: { a: [1, 2] }, f(x) { return x + this.n }, get g() { return this.n * 10 } })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestValueGetSet(t *testing.T) {
 	if err := obj.Set("n", 5); err != nil {
 		t.Fatal(err)
 	}
-	inner, err := m.EvalValue(bg, `({ k: 'v' })`, EvalGlobal)
+	inner, err := m.EvalValue(bg, `({ k: 'v' })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestValueGetSetThrows(t *testing.T) {
 		set bad(v) { throw new RangeError('in the setter ' + v) },
 		frozen: Object.freeze({ a: 1 }),
 		proxy: new Proxy({}, { set() { return false } }),
-	})`, EvalGlobal)
+	})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestValueGetSetThrows(t *testing.T) {
 		o.Free()
 	}
 	// A primitive has properties to read, and none to write in strict code.
-	s, err := m.EvalValue(bg, `'abc'`, EvalGlobal)
+	s, err := m.EvalValue(bg, `'abc'`)
 	if err != nil {
 		t.Fatal(err)
 	}

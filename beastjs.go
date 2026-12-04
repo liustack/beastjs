@@ -109,16 +109,11 @@ const (
 	StripDebug Strip = 2
 )
 
-// The flags of the eval methods: a script, or an ES module. A program may add
-// other flag bits of QuickJS, which the engine is given as they are.
+// The flags of JS_Eval for a script and for an ES module.
 const (
-	EvalGlobal = 0
-	EvalModule = 1
+	evalGlobal = 0
+	evalModule = 1
 )
-
-// evalTypeMask is the bits of the flags that say what kind of code an eval
-// runs.
-const evalTypeMask = 3
 
 // DefaultMemoryLimit is the memory limit of a new VM, in bytes, and
 // DefaultTimeout its timeout (see [Options.MemoryLimit] and

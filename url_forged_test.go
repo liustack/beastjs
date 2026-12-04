@@ -41,7 +41,7 @@ func newForgingVM(t *testing.T) *VM {
 	wrap, err := vm.EvalValue(bg, `(set) => {
 		globalThis.forge = (args) => args;
 		return function () { return set(...globalThis.forge([...arguments])); };
-	}`, EvalGlobal)
+	}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func newForgingVM(t *testing.T) *VM {
 		}
 		args = append(args, v)
 	}
-	bind, err := vm.EvalValue(bg, `(...l) => () => l`, EvalGlobal)
+	bind, err := vm.EvalValue(bg, `(...l) => () => l`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func newForgingVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer fns.Free()
-	put, err := vm.EvalValue(bg, `(g, f) => { g.URL = f[0](); g.URLSearchParams = f[1](); }`, EvalGlobal)
+	put, err := vm.EvalValue(bg, `(g, f) => { g.URL = f[0](); g.URLSearchParams = f[1](); }`)
 	if err != nil {
 		t.Fatal(err)
 	}

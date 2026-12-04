@@ -19,13 +19,13 @@ func TestTmpOutOfMemory(t *testing.T) {
 	m := newTestVM(t)
 	src := "/*" + strings.Repeat("x", 300<<10) + "*/ 1"
 	defineBuiltin(t, m, "bigEval", NewBuiltin("bigEval", 0, func(a Args) (Value, error) {
-		_, err := a.VM().Eval(bg, src, EvalGlobal)
+		_, err := a.VM().Eval(bg, src)
 		return Value{}, err
 	}))
 	// A Go function that drops the error still ends the javascript that
 	// called it: the error stays pending.
 	defineBuiltin(t, m, "bigEvalIgnored", NewBuiltin("bigEvalIgnored", 0, func(a Args) (Value, error) {
-		a.VM().Eval(bg, src, EvalGlobal)
+		a.VM().Eval(bg, src)
 		return a.VM().NewInt(1), nil
 	}))
 	wantOOM := func(what string, err error) {
@@ -35,14 +35,14 @@ func TestTmpOutOfMemory(t *testing.T) {
 		}
 	}
 	m.setMemoryLimit(uintptr(m.MemoryUsage().MallocSize) + 128<<10)
-	_, err := m.Eval(bg, src, EvalGlobal)
+	_, err := m.Eval(bg, src)
 	wantOOM("Eval of a large source", err)
-	_, err = m.Eval(bg, `try { bigEval() } catch (e) { 'caught ' + e }`, EvalGlobal)
+	_, err = m.Eval(bg, `try { bigEval() } catch (e) { 'caught ' + e }`)
 	wantOOM("Eval of a large source in a Go function", err)
-	_, err = m.Eval(bg, `try { bigEvalIgnored() } catch (e) { 'caught ' + e }`, EvalGlobal)
+	_, err = m.Eval(bg, `try { bigEvalIgnored() } catch (e) { 'caught ' + e }`)
 	wantOOM("Eval of a large source in a Go function that drops the error", err)
 	m.setMemoryLimit(1 << 40)
-	if got, err := m.Eval(bg, src, EvalGlobal); err != nil || got != 1.0 {
+	if got, err := m.Eval(bg, src); err != nil || got != 1.0 {
 		t.Fatalf("with memory again: %v, %v", got, err)
 	}
 }

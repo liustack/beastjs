@@ -11,7 +11,7 @@ import "testing"
 
 func TestOptionsTimeZone(t *testing.T) {
 	m := newOptionsVM(t, &Options{TimeZone: "Europe/Prague"})
-	v, err := m.Eval(bg, `new Intl.DateTimeFormat('en', {hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).format(0)`, EvalGlobal)
+	v, err := m.Eval(bg, `new Intl.DateTimeFormat('en', {hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).format(0)`)
 	if err != nil || v != "01:00" {
 		t.Errorf("midnight UTC in Prague: %v, %v", v, err)
 	}
@@ -21,7 +21,7 @@ func TestOptionsTimeZone(t *testing.T) {
 func TestOptionsTimeZoneDefault(t *testing.T) {
 	for _, o := range []*Options{nil, {TimeZone: ""}} {
 		m := newOptionsVM(t, o)
-		v, err := m.Eval(bg, `new Intl.DateTimeFormat('en', {hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).format(0)`, EvalGlobal)
+		v, err := m.Eval(bg, `new Intl.DateTimeFormat('en', {hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).format(0)`)
 		if err != nil || v != "00:00" {
 			t.Errorf("midnight UTC: %v, %v", v, err)
 		}

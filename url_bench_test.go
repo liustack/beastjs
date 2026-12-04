@@ -21,7 +21,7 @@ func BenchmarkURLShop(b *testing.B) {
 		const u = new URL(path, 'http://localhost');
 		u.pathname = '/zh-CN' + u.pathname;
 		return u.protocol.length + u.username.length + u.password.length + u.origin.length + u.pathname.length + u.search.length + u.hash.length;
-	})`, EvalGlobal)
+	})`)
 	if err != nil {
 		b.Fatal(err)
 	}

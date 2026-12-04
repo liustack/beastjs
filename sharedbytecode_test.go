@@ -57,7 +57,7 @@ func compileShared(t testing.TB) []byte {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	code, err := m.compileCode(bg, sharedScript, EvalGlobal)
+	code, err := m.compileCode(bg, sharedScript, evalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestSharedBytecodeConcurrent(t *testing.T) {
 				}
 				if _, err := m.EvalBytecode(bg, shared); err != nil {
 					t.Error(err)
-				} else if v, err := m.Eval(bg, sharedProbe, EvalGlobal); err != nil || v != want {
+				} else if v, err := m.Eval(bg, sharedProbe); err != nil || v != want {
 					t.Errorf("got %v, %v", v, err)
 				}
 				m.Close()
@@ -253,7 +253,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 		if !b.s.checked.Load() {
 			t.Fatalf("not marked checked after load %d", i)
 		}
-		got, err := m.Eval(bg, sharedProbe, EvalGlobal)
+		got, err := m.Eval(bg, sharedProbe)
 		if err != nil {
 			t.Fatal(err)
 		}

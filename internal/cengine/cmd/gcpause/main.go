@@ -117,7 +117,7 @@ func run(label, name, js string, n int, secs float64, gap time.Duration) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, results[i] = m.Eval(ctx, js, beastjs.EvalGlobal)
+			_, results[i] = m.Eval(ctx, js)
 		}()
 	}
 	// Let the scripts get to their long operation.

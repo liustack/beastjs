@@ -18,12 +18,12 @@ func TestRunGCEphemeron(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newGCVM(t)
 			m.SetGCThreshold(^uintptr(0))
-			if _, err := m.Eval(bg, `globalThis.wm = new WeakMap(); void 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.wm = new WeakMap(); void 0`); err != nil {
 				t.Fatal(err)
 			}
 			m.GC(bg, FullGC)
 			base := m.MemorySize()
-			if _, err := m.Eval(bg, `(() => { let payload = 'x'.repeat(2*1024*1024); `+tc.body+` })(); void 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `(() => { let payload = 'x'.repeat(2*1024*1024); `+tc.body+` })(); void 0`); err != nil {
 				t.Fatal(err)
 			}
 			peak := m.MemorySize()

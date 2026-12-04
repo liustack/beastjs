@@ -21,7 +21,7 @@ import (
 // wantBroken checks that m is good only for Close now.
 func wantBroken(t *testing.T, m *VM, after string) {
 	t.Helper()
-	if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+	if _, err := m.Eval(bg, `1`); !errors.Is(err, ErrBroken) {
 		t.Fatalf("Eval after %s: %v, want an error that matches ErrBroken", after, err)
 	}
 }
@@ -43,7 +43,7 @@ func TestClockGoexitBreaksVM(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		m.Eval(bg, `Date.now()`, EvalGlobal)
+		m.Eval(bg, `Date.now()`)
 		t.Error("Eval returned after a Goexit")
 	}()
 	<-done
@@ -60,7 +60,7 @@ func TestNestedClockPanicRecoveredBreaksVM(t *testing.T) {
 		func() {
 			defer func() { recover() }()
 			m.SetClock(func() time.Time { panic("clock panic") })
-			m.Eval(bg, `Date.now()`, EvalGlobal)
+			m.Eval(bg, `Date.now()`)
 		}()
 		m.SetClock(nil)
 		return m.NewInt(0), nil
@@ -84,7 +84,7 @@ func TestNestedFaultRecoveredBreaksVM(t *testing.T) {
 		func() {
 			defer func() { recover() }()
 			m.sp = m.end - cengine.SPAlign
-			m.Eval(bg, `1`, EvalGlobal)
+			m.Eval(bg, `1`)
 		}()
 		m.sp = sp
 		return m.NewInt(0), nil
@@ -107,15 +107,15 @@ func TestNestedHostPanicRecoveredKeepsVM(t *testing.T) {
 		m := a.VM()
 		func() {
 			defer func() { recover() }()
-			m.Eval(bg, `boom()`, EvalGlobal)
+			m.Eval(bg, `boom()`)
 		}()
 		return m.NewInt(7), nil
 	}))
-	_, err := m.Eval(bg, `inner()`, EvalGlobal)
+	_, err := m.Eval(bg, `inner()`)
 	if e, ok := err.(*Error); !ok || !e.uncatchable {
 		t.Fatalf("inner() failed with %v, want the uncatchable error of the panic", err)
 	}
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
+	if got, err := m.Eval(bg, `1 + 1`); err != nil || got != 2.0 {
 		t.Fatalf("after the recovered panic: %v, %v", got, err)
 	}
 }

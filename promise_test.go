@@ -61,7 +61,7 @@ func settleFromGo(t *testing.T, settle func(pc *PromiseCapability) error) any {
 	if err := g.Set("p", pc.Promise); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `p.then(v => { globalThis.promiseResult = 'ok: ' + v }, e => { globalThis.promiseResult = 'err: ' + e })`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `p.then(v => { globalThis.promiseResult = 'ok: ' + v }, e => { globalThis.promiseResult = 'err: ' + e })`); err != nil {
 		t.Fatal(err)
 	}
 	if err := settle(pc); err != nil {
@@ -70,7 +70,7 @@ func settleFromGo(t *testing.T, settle func(pc *PromiseCapability) error) any {
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(bg, `promiseResult`, EvalGlobal)
+	r, err := m.Eval(bg, `promiseResult`)
 	if err != nil {
 		t.Fatal(err)
 	}

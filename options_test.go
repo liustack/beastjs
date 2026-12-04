@@ -47,7 +47,7 @@ func TestOptionsLimits(t *testing.T) {
 		t.Errorf("timeout %v, want none (0)", m.timeout)
 	}
 	m = newOptionsVM(t, &Options{Timeout: 30 * time.Millisecond})
-	_, err := m.Eval(bg, `for (;;) {}`, EvalGlobal)
+	_, err := m.Eval(bg, `for (;;) {}`)
 	if !errors.Is(err, ErrInterrupted) {
 		t.Errorf("a loop with a timeout of 30 ms: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestOptionsLimits(t *testing.T) {
 	if got := m.MemoryUsage().MallocLimit; got != 8<<20 {
 		t.Errorf("memory limit %d, want %d", got, 8<<20)
 	}
-	_, err = m.Eval(bg, `const a = []; for (;;) a.push({x: a.length})`, EvalGlobal)
+	_, err = m.Eval(bg, `const a = []; for (;;) a.push({x: a.length})`)
 	if !errors.Is(err, ErrOutOfMemory) {
 		t.Errorf("an allocation loop under 8 MiB: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestOptionsLimits(t *testing.T) {
 func TestOptionsStackDepth(t *testing.T) {
 	const src = `let d = 0; function f() { d++; f() } try { f() } catch (e) {} d`
 	deep := func(o *Options) int {
-		v, err := newOptionsVM(t, o).Eval(bg, src, EvalGlobal)
+		v, err := newOptionsVM(t, o).Eval(bg, src)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,30 +86,30 @@ func TestOptionsStackDepth(t *testing.T) {
 func TestOptionsClock(t *testing.T) {
 	at := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
 	m := newOptionsVM(t, &Options{Clock: func() time.Time { return at }})
-	if v, err := m.Eval(bg, `new Date().toISOString()`, EvalGlobal); err != nil || v != "2030-01-02T03:04:05.000Z" {
+	if v, err := m.Eval(bg, `new Date().toISOString()`); err != nil || v != "2030-01-02T03:04:05.000Z" {
 		t.Errorf("Date with Options.Clock: %v, %v", v, err)
 	}
 	// SetClock still changes it.
 	m.SetClock(func() time.Time { return at.Add(time.Hour) })
-	if v, err := m.Eval(bg, `new Date().toISOString()`, EvalGlobal); err != nil || v != "2030-01-02T04:04:05.000Z" {
+	if v, err := m.Eval(bg, `new Date().toISOString()`); err != nil || v != "2030-01-02T04:04:05.000Z" {
 		t.Errorf("Date after SetClock: %v, %v", v, err)
 	}
 }
 
 func TestOptionsStrip(t *testing.T) {
 	m := newOptionsVM(t, &Options{Strip: StripSource})
-	if v, err := m.Eval(bg, `(function f() { return 1 }).toString()`, EvalGlobal); err != nil || v != "function f() {\n    [native code]\n}" {
+	if v, err := m.Eval(bg, `(function f() { return 1 }).toString()`); err != nil || v != "function f() {\n    [native code]\n}" {
 		t.Errorf("toString with StripSource: %q, %v", v, err)
 	}
 	m = newOptionsVM(t, nil)
-	if v, err := m.Eval(bg, `(function f() { return 1 }).toString()`, EvalGlobal); err != nil || !strings.Contains(v.(string), "return 1") {
+	if v, err := m.Eval(bg, `(function f() { return 1 }).toString()`); err != nil || !strings.Contains(v.(string), "return 1") {
 		t.Errorf("toString by default: %q, %v", v, err)
 	}
 }
 
 func TestOptionsTrackRejections(t *testing.T) {
 	m := newOptionsVM(t, &Options{TrackRejections: 4})
-	if _, err := m.Eval(bg, `Promise.reject(new Error('nobody'))`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `Promise.reject(new Error('nobody'))`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RunUntilIdle(bg); err != nil {

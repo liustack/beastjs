@@ -37,7 +37,7 @@ func countStops(t *testing.T, vm *VM, src string) (int, error) {
 		return stop(vm)
 	}
 	defer func() { vmhook.Stop = stop }()
-	_, err := vm.Eval(bg, "(function () { "+src+"; })(); 0", EvalGlobal)
+	_, err := vm.Eval(bg, "(function () { "+src+"; })(); 0")
 	return n, err
 }
 

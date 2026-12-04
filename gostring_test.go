@@ -37,7 +37,7 @@ func newStringOOMVM(t *testing.T, ch string, room uintptr) *VM {
 
 	t.Cleanup(func() { m.Close() })
 
-	if _, err := m.Eval(bg, `globalThis.s = "`+ch+`".repeat(`+strconv.Itoa(stringOOMSize)+`); globalThis.o = {s}; undefined`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.s = "`+ch+`".repeat(`+strconv.Itoa(stringOOMSize)+`); globalThis.o = {s}; undefined`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -59,7 +59,7 @@ func wantOutOfMemory(t *testing.T, what string, err error) {
 func wantUsable(t *testing.T, m *VM) {
 	t.Helper()
 	m.setMemoryLimit(^uintptr(0))
-	v, err := m.Eval(bg, "s", EvalGlobal)
+	v, err := m.Eval(bg, "s")
 	if err != nil {
 		t.Fatalf("reading s with no memory limit: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestGoStringNeedsNoRoom(t *testing.T) {
 		t.Run(ch, func(t *testing.T) {
 			// Less room than the characters of s take, let alone their UTF-8.
 			m := newStringOOMVM(t, ch, stringOOMSize/2)
-			v, err := m.Eval(bg, "s", EvalGlobal)
+			v, err := m.Eval(bg, "s")
 			if err != nil {
 				t.Fatalf("Eval(s): %v", err)
 			}
@@ -91,7 +91,7 @@ func TestGoStringNeedsNoRoom(t *testing.T) {
 			// UTF-8 next to it.
 			m.setMemoryLimit(^uintptr(0))
 			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + stringOOMSize*unitBytes(ch) + stringOOMSize/2)
-			v, err = m.Eval(bg, "s + '!'", EvalGlobal)
+			v, err = m.Eval(bg, "s + '!'")
 			if err != nil {
 				t.Fatalf("Eval(s + '!'): %v", err)
 			}
@@ -110,7 +110,7 @@ func TestGoStringOutOfMemory(t *testing.T) {
 		t.Run(ch, func(t *testing.T) {
 			// Joining s + '!' needs stringOOMSize or twice that.
 			m := newStringOOMVM(t, ch, stringOOMSize/2)
-			v, err := m.Eval(bg, "s + '!'", EvalGlobal)
+			v, err := m.Eval(bg, "s + '!'")
 			if err == nil {
 				t.Fatalf("Eval returned a %T of %d bytes, want an error", v, len(v.(string)))
 			}
@@ -132,7 +132,7 @@ func TestObjectJSON(t *testing.T) {
 		get  func(m *VM) (string, error)
 	}{
 		{"Eval", func(m *VM) (string, error) {
-			v, err := m.Eval(bg, "o", EvalGlobal)
+			v, err := m.Eval(bg, "o")
 			if err != nil {
 				return "", err
 			}
@@ -140,7 +140,7 @@ func TestObjectJSON(t *testing.T) {
 			return v.(*Object).String(), nil
 		}},
 		{"MarshalJSON", func(m *VM) (string, error) {
-			v, err := m.EvalValue(bg, "o", EvalGlobal)
+			v, err := m.EvalValue(bg, "o")
 			if err != nil {
 				return "", err
 			}
@@ -156,7 +156,7 @@ func TestObjectJSON(t *testing.T) {
 			// half as much again while its buffer grows, but not for the
 			// stringOOMSize*2 bytes of its UTF-8 copy next to it.
 			m := newStringOOMVM(t, "é", stringOOMSize*2)
-			if v, err := m.Eval(bg, "JSON.stringify(o).length", EvalGlobal); err != nil || v != float64(stringOOMSize+8) {
+			if v, err := m.Eval(bg, "JSON.stringify(o).length"); err != nil || v != float64(stringOOMSize+8) {
 				t.Fatalf("JSON.stringify(o).length: %v, %v", v, err)
 			}
 
@@ -195,20 +195,20 @@ func TestHostFuncArgumentOutOfMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := m.Eval(bg, "take(s)", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "take(s)"); err != nil {
 		t.Fatalf("take(s): %v", err)
 	}
 	if len(got) != 1 || got[0] != 2*stringOOMSize {
 		t.Fatalf("take(s) got strings of %v bytes, want one of %d", got, 2*stringOOMSize)
 	}
 
-	_, err := m.Eval(bg, "try { take(s + '!') } catch (e) { globalThis.caught = true } finally { globalThis.finished = true }", EvalGlobal)
+	_, err := m.Eval(bg, "try { take(s + '!') } catch (e) { globalThis.caught = true } finally { globalThis.finished = true }")
 	var e *Error
 	if !errors.As(err, &e) || e.Name != "InternalError" || e.Message != "out of memory" {
 		t.Fatalf("got error %v, want the out of memory error", err)
 	}
 	m.setMemoryLimit(^uintptr(0))
-	if v, err := m.Eval(bg, "typeof caught + typeof finished", EvalGlobal); err != nil || v != "undefinedundefined" {
+	if v, err := m.Eval(bg, "typeof caught + typeof finished"); err != nil || v != "undefinedundefined" {
 		t.Fatalf("page code saw the out of memory error: %v, %v", v, err)
 	}
 
@@ -230,14 +230,14 @@ func TestErrorFromValueToStringThrows(t *testing.T) {
 
 	defer m.Close()
 
-	_, err = m.Eval(bg, `throw {toString() { throw new Error("from toString") }}`, EvalGlobal)
+	_, err = m.Eval(bg, `throw {toString() { throw new Error("from toString") }}`)
 	var e *Error
 	if !errors.As(err, &e) {
 		t.Fatalf("got error %v, want an *Error", err)
 	}
 
 	wantNoPendingException(t, m)
-	if v, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || v != 2.0 {
+	if v, err := m.Eval(bg, "1 + 1"); err != nil || v != 2.0 {
 		t.Fatalf("1 + 1 after the failed read: %v, %v", v, err)
 	}
 }
@@ -257,11 +257,11 @@ func TestBigIntToStringThrows(t *testing.T) {
 
 			defer m.Close()
 
-			if _, err := m.Eval(bg, tc.setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, tc.setup); err != nil {
 				t.Fatal(err)
 			}
 
-			_, err = m.Eval(bg, "1n", EvalGlobal)
+			_, err = m.Eval(bg, "1n")
 			var e *Error
 			if !errors.As(err, &e) || e.Name != "Error" || e.Message != tc.message {
 				t.Fatalf("got error %v, want Error: %s", err, tc.message)
@@ -279,7 +279,7 @@ func TestErrorFromValueGoPanic(t *testing.T) {
 	if err := m.SetGlobal("boom", hostFunc(func([]any) (any, error) { panic("boom") })); err != nil {
 		t.Fatal(err)
 	}
-	v, err := m.EvalValue(bg, `({ toString() { boom() } })`, EvalGlobal)
+	v, err := m.EvalValue(bg, `({ toString() { boom() } })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +292,7 @@ func TestErrorFromValueGoPanic(t *testing.T) {
 	if p != "boom" {
 		t.Fatalf("recovered %v, want boom", p)
 	}
-	if r, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || r != 2.0 {
+	if r, err := m.Eval(bg, "1 + 1"); err != nil || r != 2.0 {
 		t.Fatalf("1 + 1 after the panic: %v, %v", r, err)
 	}
 }
@@ -309,7 +309,7 @@ func TestErrorFromValueGetterThrows(t *testing.T) {
 
 			defer m.Close()
 
-			_, err = m.Eval(bg, `var e = new Error("thrown"); Object.defineProperty(e, "`+prop+`", {get() { throw new Error("from the getter") }}); throw e`, EvalGlobal)
+			_, err = m.Eval(bg, `var e = new Error("thrown"); Object.defineProperty(e, "`+prop+`", {get() { throw new Error("from the getter") }}); throw e`)
 			var e *Error
 			if !errors.As(err, &e) || e.Message != "thrown" {
 				t.Fatalf("got error %v, want Error: thrown", err)
@@ -336,12 +336,12 @@ func TestThrownPrimitiveLeavesNoException(t *testing.T) {
 	defer m.Close()
 
 	for _, src := range []string{"throw null", "throw undefined", "throw Symbol('x')"} {
-		if _, err := m.Eval(bg, src, EvalGlobal); err == nil {
+		if _, err := m.Eval(bg, src); err == nil {
 			t.Fatalf("%s: no error", src)
 		}
 
 		wantNoPendingException(t, m)
-		if v, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || v != 2.0 {
+		if v, err := m.Eval(bg, "1 + 1"); err != nil || v != 2.0 {
 			t.Fatalf("after %s: got %v, %v, want 2", src, v, err)
 		}
 	}

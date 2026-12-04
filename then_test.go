@@ -25,7 +25,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		p, err := m.EvalValue(bg, `goDelayed().then(v => 'ok: ' + v)`, EvalGlobal)
+		p, err := m.EvalValue(bg, `goDelayed().then(v => 'ok: ' + v)`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -71,7 +71,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, `goNow().then(v => { globalThis.out = 'ok: ' + v })`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `goNow().then(v => { globalThis.out = 'ok: ' + v })`); err != nil {
 			t.Fatal(err)
 		}
 		if err := m.RunUntilIdle(bg); err != nil {
@@ -93,7 +93,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, `(async () => { globalThis.out = 'ok: ' + await goAwaited() })()`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `(async () => { globalThis.out = 'ok: ' + await goAwaited() })()`); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := pc.Resolve.Call(bg, UndefinedValue, "awaited"); err != nil {
@@ -122,7 +122,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		if _, err := m.Eval(bg, `globalThis.results = [];
 			goNext().then(v => results.push('p1:' + v));
 			goNext().then(v => results.push('p2:' + v));
-			goNext().then(v => results.push('p3:' + v));`, EvalGlobal); err != nil {
+			goNext().then(v => results.push('p3:' + v));`); err != nil {
 			t.Fatal(err)
 		}
 		for i, pc := range pcs {
@@ -135,7 +135,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
-		r, err := m.Eval(bg, `results`, EvalGlobal)
+		r, err := m.Eval(bg, `results`)
 		if err != nil {
 			t.Fatal(err)
 		}

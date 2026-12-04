@@ -204,11 +204,11 @@ func BenchmarkBuiltinString(b *testing.B) {
 
 // benchLoop calls f(arg) b.N times in javascript.
 func benchLoop(b *testing.B, m *VM, f, arg string) {
-	if _, err := m.Eval(bg, `globalThis.run = (() => { const f = `+f+`, s = `+arg+`; return (n) => { for (let i = 0; i < n; i++) f(s) } })()`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.run = (() => { const f = `+f+`, s = `+arg+`; return (n) => { for (let i = 0; i < n; i++) f(s) } })()`); err != nil {
 		b.Fatal(err)
 	}
 	b.ResetTimer()
-	if _, err := m.Eval(bg, fmt.Sprintf(`run(%d)`, b.N), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, fmt.Sprintf(`run(%d)`, b.N)); err != nil {
 		b.Fatal(err)
 	}
 }

@@ -34,7 +34,7 @@ func newRejectionsVM(t *testing.T, max int) *VM {
 // rejections left unhandled, and how many were dropped.
 func messages(t *testing.T, m *VM, src string) ([]string, int) {
 	t.Helper()
-	if _, err := m.Eval(bg, src, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, src); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RunUntilIdle(bg); err != nil {
@@ -84,7 +84,7 @@ p2.catch(() => {});
 		t.Fatalf("kept again after they were taken: %q", got)
 	}
 
-	_, err := m.Eval(bg, `function g() { return Promise.reject(new Error("stack")) } g()`, EvalGlobal)
+	_, err := m.Eval(bg, `function g() { return Promise.reject(new Error("stack")) } g()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestRejectionsMax(t *testing.T) {
 	if strings.Join(got, ",") != "1,2" || dropped != 3 {
 		t.Fatalf("got %q, %d dropped", got, dropped)
 	}
-	if _, err := m.Eval(bg, `Promise.reject(1)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `Promise.reject(1)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.trackRejections(0); err != nil {
@@ -133,7 +133,7 @@ func TestRejectionsReadStops(t *testing.T) {
 	if _, err := m.Eval(bg, `
 Promise.reject({ get message() { for (;;) {} } });
 Promise.reject(new Error("after"));
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.setEvalTimeout(100 * time.Millisecond); err != nil {
@@ -160,7 +160,7 @@ Promise.reject(new Error("after"));
 // frees a runtime that still keeps some and fails on a leak.
 func TestRejectionsClose(t *testing.T) {
 	m := newRejectionsVM(t, 4)
-	if _, err := m.Eval(bg, `Promise.reject({ big: new Array(1e5).fill(1) })`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `Promise.reject({ big: new Array(1e5).fill(1) })`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Close(); err != nil {
@@ -200,7 +200,7 @@ var e = new Error(w); e.name = p; e.stack = a; e.fileName = w;
 Promise.reject(e);
 Promise.reject({ toString() { return p } });
 Promise.reject("é".repeat(5000) + "short");
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	reasons, _, err := m.UnhandledRejections()
@@ -246,7 +246,7 @@ func allocated(f func()) uint64 {
 func TestRejectionsGoMemory(t *testing.T) {
 	m := newRejectionsVM(t, MaxTrackedRejections)
 	m.setMemoryLimit(64 << 20)
-	if _, err := m.Eval(bg, fmt.Sprintf(`var s = "x".repeat(1 << 20); for (var i = 0; i < %d; i++) Promise.reject(s)`, MaxTrackedRejections), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, fmt.Sprintf(`var s = "x".repeat(1 << 20); for (var i = 0; i < %d; i++) Promise.reject(s)`, MaxTrackedRejections)); err != nil {
 		t.Fatal(err)
 	}
 	var reasons []*Error
@@ -267,7 +267,7 @@ func TestRejectionsGoMemory(t *testing.T) {
 func TestRejectionsRoom(t *testing.T) {
 	m := newRejectionsVM(t, 16)
 	// One string for all, so that taking a reason frees little of the VM.
-	if _, err := m.Eval(bg, `var y = "y".repeat(1 << 16); for (var i = 0; i < 16; i++) Promise.reject(y)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var y = "y".repeat(1 << 16); for (var i = 0; i < 16; i++) Promise.reject(y)`); err != nil {
 		t.Fatal(err)
 	}
 	m.setMemoryLimit(m.MemorySize() + uintptr(3*rejectionRoom+rejectionRoom/2))
@@ -299,7 +299,7 @@ func TestRejectionsReadSweep(t *testing.T) {
 		m := newRejectionsVM(t, n)
 		if _, err := m.Eval(bg, fmt.Sprintf(`for (let i = 0; i < %d; i++) Promise.reject({
   get message() { const end = Date.now() + 1; while (Date.now() < end) {} return "m" + i }
-})`, n), EvalGlobal); err != nil {
+})`, n)); err != nil {
 			t.Fatal(err)
 		}
 		if err := m.setEvalTimeout(d); err != nil {
@@ -342,7 +342,7 @@ func TestRejectionsReadSweep(t *testing.T) {
 // and ends with all of them or the interrupt.
 func TestRejectionsLongReasonsTimeout(t *testing.T) {
 	m := newRejectionsVM(t, 64)
-	if _, err := m.Eval(bg, `var s = "x".repeat(4 << 20); for (var i = 0; i < 64; i++) Promise.reject(s)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var s = "x".repeat(4 << 20); for (var i = 0; i < 64; i++) Promise.reject(s)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.setEvalTimeout(time.Millisecond); err != nil {
@@ -370,7 +370,7 @@ func TestRejectionsReadRange(t *testing.T) {
 var remaining = 100;
 var reason = { get message() { if (--remaining > 0) Promise.reject(reason); return "again" } };
 Promise.reject(reason);
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	for k := 0; k < 3; k++ {
@@ -387,7 +387,7 @@ Promise.reject(reason);
 	if _, err := m.Eval(bg, `
 var forever = { get message() { Promise.reject(forever); return "again" } };
 Promise.reject(forever);
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	for k := 0; k < 3; k++ {
@@ -404,7 +404,7 @@ Promise.reject({ get message() {
   Promise.resolve().then(() => p.catch(() => {}));
   return "first";
 } });
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	reasons, _, err := m.UnhandledRejections()
@@ -431,10 +431,10 @@ func TestRejectionsStopBetween(t *testing.T) {
 		reasons, _, readErr = a.VM().UnhandledRejections()
 		return UndefinedValue, nil
 	}))
-	if _, err := m.Eval(bg, `for (var i = 0; i < 8; i++) Promise.reject("r" + i)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `for (var i = 0; i < 8; i++) Promise.reject("r" + i)`); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(bg, `readAll()`, EvalGlobal)
+	_, err := m.Eval(bg, `readAll()`)
 	var e *Error
 	if len(reasons) != 0 || !errors.As(readErr, &e) || !e.interrupted {
 		t.Fatalf("%d reasons, %v, want none and the interrupt", len(reasons), readErr)
@@ -465,7 +465,7 @@ func TestRejectionsReadAlone(t *testing.T) {
 	if _, err := m.Eval(bg, `
 Promise.reject({ get message() { nested(); return "outer" } });
 Promise.reject("second");
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	reasons, _, err := m.UnhandledRejections()
@@ -493,7 +493,7 @@ func TestRejectionsWideMemory(t *testing.T) {
 	const n = 64
 	m := newRejectionsVM(t, n)
 	if _, err := m.Eval(bg, fmt.Sprintf(`var s = "a".repeat(8192) + "中";
-for (var i = 0; i < %d; i++) Promise.reject({ toString() { return s }, name: s, message: s, stack: s, fileName: s })`, n), EvalGlobal); err != nil {
+for (var i = 0; i < %d; i++) Promise.reject({ toString() { return s }, name: s, message: s, stack: s, fileName: s })`, n)); err != nil {
 		t.Fatal(err)
 	}
 	runtime.GC()
@@ -528,7 +528,7 @@ func TestRejectionsGetterRoom(t *testing.T) {
 	if _, err := m.Eval(bg, `
 var s = "f".repeat(8192), hold = [];
 Promise.reject({ name: "n", message: "m", get stack() { while (room() > 6144) hold.push(new Uint8Array(room() - 4096)); return "s" }, fileName: s });
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	reasons, _, err := m.UnhandledRejections()
@@ -549,7 +549,7 @@ func TestRejectionsErrorCut(t *testing.T) {
 function big() { return new ArrayBuffer(1 << 30) }
 Object.defineProperty(big, "name", { value: "n".repeat(128 << 10) });
 Promise.reject({ get message() { big(); return "m" } });
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	_, _, err := m.UnhandledRejections()
@@ -579,7 +579,7 @@ var r = Proxy.revocable({}, {}); r.revoke(); Promise.reject(r.proxy);
 Promise.reject(new Proxy({}, { get() { throw new Error("trap") } }));
 Promise.reject({ toString() { throw 42 }, message: "m" });
 Promise.reject("last");
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	reasons, _, err := m.UnhandledRejections()
@@ -610,7 +610,7 @@ func TestRejectionsLoneSurrogateCut(t *testing.T) {
 Promise.reject("a".repeat(8189) + "\uD800" + "bcd");
 Promise.reject("a".repeat(8190) + "\uDC00" + "bcd");
 Promise.reject("a".repeat(8189) + "\uDC00");
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	reasons, _, err := m.UnhandledRejections()
@@ -638,7 +638,7 @@ func TestRejectionsInterruptGetter(t *testing.T) {
 	if _, err := m.Eval(bg, `
 Promise.reject({ get message() { ready(); for (;;) {} } });
 Promise.reject("after");
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	go func() {

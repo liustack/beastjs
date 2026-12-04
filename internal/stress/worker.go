@@ -346,7 +346,7 @@ func (w *worker) step(i int) (keep bool) {
 		// timeout or the cancel stops the render: the loop never reads
 		// the flag, so a poll kills it 50 ms and 1000 polls later.
 		n := 1 + w.rng.IntN(p.push+p.push/4)
-		if _, err := v.Eval(context.Background(), fmt.Sprintf(killJS, n), beastjs.EvalGlobal); err != nil {
+		if _, err := v.Eval(context.Background(), fmt.Sprintf(killJS, n)); err != nil {
 			w.s.unexpected(w.id, v.id, "kill setup", p.name, err.Error())
 			w.closeVM(v, "after its kill setup failed")
 			return false
@@ -530,7 +530,7 @@ func (w *worker) checkKilled(v *pvm, o op, p *page) {
 	if size == 0 || free > size {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("after a kill MemorySize %d and MemoryFree %d", size, free))
 	}
-	if _, err := v.Eval(context.Background(), `1`, beastjs.EvalGlobal); !errors.Is(err, beastjs.ErrBroken) {
+	if _, err := v.Eval(context.Background(), `1`); !errors.Is(err, beastjs.ErrBroken) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a kill gave %v, want ErrBroken", err))
 	}
 	if err := v.RunUntilIdle(context.Background()); !errors.Is(err, beastjs.ErrBroken) {
@@ -557,7 +557,7 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		}
 		c.Free()
 	}
-	r, err := v.Eval(context.Background(), `6 * 7`, beastjs.EvalGlobal)
+	r, err := v.Eval(context.Background(), `6 * 7`)
 	if (err != nil || r != 42.0) && !(w.s.refusing && isRefusal(err)) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a stop gave %v, %v", r, err))
 	}

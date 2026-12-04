@@ -48,7 +48,7 @@ func (pc *PromiseCapability) Dup() *PromiseCapability {
 //		waiting = pc
 //		return pc.Promise // the call takes this reference
 //	})
-//	m.Eval(`later().then(v => globalThis.got = v)`, beastjs.EvalGlobal)
+//	m.Eval(ctx, `later().then(v => globalThis.got = v)`)
 //	// Later, on the goroutine that uses m:
 //	waiting.Resolve.Call(beastjs.UndefinedValue, "done")
 //	waiting.Resolve.Free()

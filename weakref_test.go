@@ -25,7 +25,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 
 	var inner any
 	if err := m.SetGlobal("look", func() {
-		inner, _ = m.Eval(bg, `String(w3.deref()?.c)`, EvalGlobal)
+		inner, _ = m.Eval(bg, `String(w3.deref()?.c)`)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestWeakRefKeptReleasedAfterTimeout(t *testing.T) {
 	if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`, EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, `globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`); err == nil {
 		t.Fatal("the endless loop returned")
 	}
 	if err := m.setEvalTimeout(0); err != nil {

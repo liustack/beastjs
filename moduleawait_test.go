@@ -35,7 +35,7 @@ func wantEval(t *testing.T, m *VM, javascript string, want any) {
 		// A number comes to Go as a float64.
 		want = float64(n)
 	}
-	if v, err := m.Eval(bg, javascript, EvalGlobal); err != nil || v != want {
+	if v, err := m.Eval(bg, javascript); err != nil || v != want {
 		t.Fatalf("%s: got %v, %v, want %v", javascript, v, err, want)
 	}
 }
@@ -190,7 +190,7 @@ func TestModuleTimeoutBeforeAwait(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := m.Eval(bg, src, EvalModule)
+	err := m.EvalModule(bg, "", src)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
 	_, err = m.EvalBytecode(bg, code)
@@ -266,7 +266,7 @@ func TestModuleAwaitPanic(t *testing.T) {
 func TestModuleAwaitOutOfMemory(t *testing.T) {
 	code := moduleBytecode(t, "await null; fail()\n")
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, growForever, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, growForever); err != nil {
 		t.Fatal(err)
 	}
 

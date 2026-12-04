@@ -42,7 +42,7 @@ type workStop struct {
 
 // workStopRun is one run as a render is: the script, the jobs, the read.
 func workStopRun(m *VM, c workStop) (string, error) {
-	if _, err := m.Eval(bg, c.run, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, c.run); err != nil {
 		return "", err
 	}
 	if err := m.RunUntilIdle(bg); err != nil {
@@ -52,7 +52,7 @@ func workStopRun(m *VM, c workStop) (string, error) {
 	if read == "" {
 		read = `String(globalThis.__out)`
 	}
-	v, err := m.Eval(bg, read, EvalGlobal)
+	v, err := m.Eval(bg, read)
 	if err != nil {
 		return "", err
 	}
@@ -63,7 +63,7 @@ func workStopVM(t *testing.T, c workStop) *VM {
 	t.Helper()
 	m := newTestVM(t)
 	if c.setup != "" {
-		if _, err := m.Eval(bg, c.setup, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, c.setup); err != nil {
 			t.Fatalf("setup: %v", err)
 		}
 	}

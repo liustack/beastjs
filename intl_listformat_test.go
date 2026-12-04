@@ -170,7 +170,7 @@ func TestIntlListFormatTakesNoGo(t *testing.T) {
 			var before, after runtime.MemStats
 			runtime.GC()
 			runtime.ReadMemStats(&before)
-			if _, err := vm.Eval(bg, c.call, EvalGlobal); err != nil {
+			if _, err := vm.Eval(bg, c.call); err != nil {
 				t.Fatal(err)
 			}
 			runtime.ReadMemStats(&after)

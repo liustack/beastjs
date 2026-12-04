@@ -68,7 +68,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	t.Helper()
 	m := newTestVM(t)
 	mustHost(t, m, "back", func([]any) (any, error) { return m.Call(bg, "spin") })
-	if _, err := m.Eval(bg, js, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, js); err != nil {
 		t.Fatal(err)
 	}
 	stop(m)
@@ -92,7 +92,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	if engineFramesLeft(m) {
 		t.Error("the engine still has a stack frame")
 	}
-	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
+	if v, err := m.Eval(bg, `1 + 1`); err != nil || v != 2.0 {
 		t.Errorf("the VM after the call: %v, %v", v, err)
 	}
 	return err
@@ -146,7 +146,7 @@ func TestRegvmGoPanic(t *testing.T) {
 	m := newTestVM(t)
 	mustHost(t, m, "boom", func([]any) (any, error) { panic("boom") })
 	if _, err := m.Eval(bg, `function inner(n) { if (n === 0) boom(); return inner(n - 1) + 1; }
-		function go() { var s = 0; for (var i = 0; i < 10; i++) s += i; try { return inner(50); } finally { s = 0; } }`, EvalGlobal); err != nil {
+		function go() { var s = 0; for (var i = 0; i < 10; i++) s += i; try { return inner(50); } finally { s = 0; } }`); err != nil {
 		t.Fatal(err)
 	}
 	p := func() (p any) {
@@ -181,7 +181,7 @@ func TestRegvmPooledRenders(t *testing.T) {
 	if _, err := m.Eval(bg, `
 		class Node { constructor(tag, kids) { this.tag = tag; this.kids = kids; } html() { return '<' + this.tag + '>' + this.kids.map(k => typeof k === 'string' ? upper(k) : k.html()).join('') + '</' + this.tag + '>'; } }
 		function tree(n) { if (n === 0) return 'leaf'; var kids = []; for (var i = 0; i < 3; i++) kids.push(tree(n - 1)); return new Node(n % 2 ? 'div' : 'span', kids); }
-		function render(k) { try { if (k % 7 === 3) throw new Error('skip ' + k); return tree(4).html().length + k; } catch (e) { return e.message; } }`, EvalGlobal); err != nil {
+		function render(k) { try { if (k % 7 === 3) throw new Error('skip ' + k); return tree(4).html().length + k; } catch (e) { return e.message; } }`); err != nil {
 		t.Fatal(err)
 	}
 	var first []any

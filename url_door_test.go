@@ -353,7 +353,7 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer f.Free()
-		set, err := vm.EvalValue(bg, `(name, f) => { globalThis[name] = f }`, EvalGlobal)
+		set, err := vm.EvalValue(bg, `(name, f) => { globalThis[name] = f }`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -394,7 +394,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	set, err := vm.EvalValue(bg, `(f) => { globalThis.sum = f }`, EvalGlobal)
+	set, err := vm.EvalValue(bg, `(f) => { globalThis.sum = f }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +409,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		`sum("v".repeat(2 * ` + half + `), "a".repeat(` + half + `), "b".repeat(` + half + `))`: admitted,
 		`sum("", "a".repeat(2 * ` + half + ` + 1), "")`:                                         urlTooLong,
 	} {
-		v, err := vm.Eval(bg, js, EvalGlobal)
+		v, err := vm.Eval(bg, js)
 		if err != nil {
 			t.Fatal(err)
 		}

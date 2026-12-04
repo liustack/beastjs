@@ -14,8 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-// Eval evaluates javascript, a script or, with EvalModule in flags, a module,
-// and returns its value as a Go value:
+// Eval evaluates javascript, a script, and returns its value as a Go value:
 //
 //	javascript              Go
 //	----------              --
@@ -29,11 +28,8 @@ import (
 //	a symbol and the rest   Unsupported{}
 //
 // A number is a float64, whole or not, as encoding/json gives one to an any:
-// 1 + 1 is float64(2). A module's value is the promise of its evaluation,
-// which Eval does not wait for. An exception is returned as an [*Error].
-//
-// flags are given to the engine as they are, so other flag bits of QuickJS
-// work too.
+// 1 + 1 is float64(2). An exception is returned as an [*Error]. A module runs
+// with [VM.EvalModule].
 //
 // ctx is the context of the call, as for every method that evaluates a
 // script or calls a function.
@@ -49,12 +45,12 @@ import (
 // bring the stop of the outermost call nearer: when it ends, that call
 // stops too. A ctx that can never end, as context.Background(), costs
 // nothing.
-func (m *VM) Eval(ctx context.Context, javascript string, flags int) (r any, err error) {
+func (m *VM) Eval(ctx context.Context, javascript string) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.jsEval(evalName, javascript, int32(flags))
+	v, err := m.jsEval(evalName, javascript, evalGlobal)
 	if err != nil {
 		return nil, err
 	}
@@ -63,43 +59,36 @@ func (m *VM) Eval(ctx context.Context, javascript string, flags int) (r any, err
 
 // EvalValue is [VM.Eval] that returns the value as a [Value], which the caller
 // frees.
-func (m *VM) EvalValue(ctx context.Context, javascript string, flags int) (r Value, err error) {
+func (m *VM) EvalValue(ctx context.Context, javascript string) (r Value, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
-	return m.evalValue(evalName, javascript, flags)
+	return m.evalValue(evalName, javascript)
 }
 
 // EvalFile is [VM.EvalValue] with name as the file of the script: its stack
 // frames and its syntax errors show name where those of the other Eval
-// methods show <eval>, and a module has name as its module name. No file is
-// read. name is cleaned first: to valid UTF-8 of one line, with no control
-// character, U+2028 or U+2029 (each becomes U+FFFD), of at most 1,024 bytes
-// (cut where a character starts). An empty name is <eval>. A comment
-// "//# sourceURL=NAME" in the script names its frames, and its syntax errors
-// after the comment, NAME in place of name, as in V8, NAME cleaned the same
-// way, and so does one in the code of eval and new Function. Only the name
-// shown changes: import.meta and the base of import() go by name.
-//
-// The name of a module is what tells it apart, so a module name the cleaning
-// would change is an error, and nothing runs. Two modules of the same name
-// both run, and import.meta and an import of that name find the first.
-func (m *VM) EvalFile(ctx context.Context, name, javascript string, flags int) (r Value, err error) {
-	clean := cleanEvalName(name)
-	if flags&evalTypeMask == EvalModule && name != "" && clean != name {
-		return r, fmt.Errorf("beastjs: EvalFile: the module name %.64q is not usable: %s", name, evalNameFault(name))
-	}
+// methods show <eval>. No file is read. name is cleaned first: to valid
+// UTF-8 of one line, with no control character, U+2028 or U+2029 (each
+// becomes U+FFFD), of at most 1,024 bytes (cut where a character starts). An
+// empty name is <eval>. A comment "//# sourceURL=NAME" in the script names
+// its frames, and its syntax errors after the comment, NAME in place of
+// name, as in V8, NAME cleaned the same way, and so does one in the code of
+// eval and new Function. Only the name shown changes: the base of import()
+// goes by name.
+func (m *VM) EvalFile(ctx context.Context, name, javascript string) (r Value, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
-	return m.evalValue(clean, javascript, flags)
+	return m.evalValue(cleanEvalName(name), javascript)
 }
 
-// evalValue evaluates javascript as the file name, inside a call (enter).
-func (m *VM) evalValue(name, javascript string, flags int) (Value, error) {
-	v, err := m.jsEval(name, javascript, int32(flags))
+// evalValue evaluates javascript, a script, as the file name, inside a call
+// (enter).
+func (m *VM) evalValue(name, javascript string) (Value, error) {
+	v, err := m.jsEval(name, javascript, evalGlobal)
 	if err != nil {
 		return Value{}, err
 	}
@@ -130,13 +119,13 @@ func (m *VM) evalValue(name, javascript string, flags int) (Value, error) {
 func (m *VM) EvalModule(ctx context.Context, name, javascript string) (err error) {
 	clean := cleanEvalName(name)
 	if name != "" && clean != name {
-		return fmt.Errorf("beastjs: EvalModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
+		return fmt.Errorf("beastjs: evalModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
 	}
 	if err = m.enterCtx(ctx); err != nil {
 		return err
 	}
 	defer m.leave(&err)
-	v, err := m.jsEval(clean, javascript, EvalModule)
+	v, err := m.jsEval(clean, javascript, evalModule)
 	if err != nil {
 		return err
 	}
@@ -300,7 +289,7 @@ func (m *VM) await(v jsValue, ctx context.Context, pending error) (jsValue, erro
 // belongs to the release of QuickJS the engine is: [SharedBytecode.Bytes]
 // gives it to store. Compiling is inside the eval timeout.
 func (m *VM) Compile(ctx context.Context, name, javascript string) (*SharedBytecode, error) {
-	return m.compile(ctx, cleanEvalName(name), javascript, EvalGlobal)
+	return m.compile(ctx, cleanEvalName(name), javascript, evalGlobal)
 }
 
 // CompileModule is [VM.Compile] of an ES module named name, as
@@ -310,7 +299,7 @@ func (m *VM) CompileModule(ctx context.Context, name, javascript string) (*Share
 	if name != "" && clean != name {
 		return nil, fmt.Errorf("beastjs: CompileModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
 	}
-	return m.compile(ctx, clean, javascript, EvalModule)
+	return m.compile(ctx, clean, javascript, evalModule)
 }
 
 // compile compiles javascript as the file name with flags, and copies the

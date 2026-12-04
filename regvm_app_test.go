@@ -42,7 +42,7 @@ func regvmApp(t *testing.T, n int, app string) {
 		}
 	}
 	for _, p := range []string{"prelude/fakeintl.js", app + "/bundles/" + app + ".js"} {
-		if _, err := m.Eval(bg, read(p), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, read(p)); err != nil {
 			t.Fatalf("%s: %v", p, err)
 		}
 	}

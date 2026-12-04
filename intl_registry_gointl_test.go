@@ -97,7 +97,7 @@ func TestIntlRegistryGoIntlConcurrent(t *testing.T) {
 
 			defer vm.Close()
 
-			if _, err := vm.Eval(bg, goIntlHold(), EvalGlobal); err != nil {
+			if _, err := vm.Eval(bg, goIntlHold()); err != nil {
 				t.Error(err)
 				return
 			}
@@ -107,7 +107,7 @@ func TestIntlRegistryGoIntlConcurrent(t *testing.T) {
 					new Intl.NumberFormat('en', {minimumIntegerDigits: 1 + k %% 21, maximumFractionDigits: %d});
 				}
 				%s`, (g*20+i)%101, goIntlCheck())
-				if v, err := vm.Eval(bg, src, EvalGlobal); err != nil || v != "" {
+				if v, err := vm.Eval(bg, src); err != nil || v != "" {
 					t.Errorf("goroutine %d: %v %v", g, v, err)
 					return
 				}

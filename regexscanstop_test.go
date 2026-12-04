@@ -57,13 +57,13 @@ func TestRegexLongScanStops(t *testing.T) {
 		} {
 			t.Run(c.name+"/"+w.name, func(t *testing.T) {
 				m := newTestVM(t)
-				if _, err := m.Eval(bg, `var s = `+w.s+`; var re = `+w.re+`; 0`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `var s = `+w.s+`; var re = `+w.re+`; 0`); err != nil {
 					t.Fatal(err)
 				}
 				stop := c.arm(m)
 				defer stop()
 				start := time.Now()
-				_, err := m.Eval(bg, `for (;;) re.test(s)`, EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) re.test(s)`)
 				checkStopped(t, m, err, time.Since(start), stepStopPolls, "")
 			})
 		}

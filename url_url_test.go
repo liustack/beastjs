@@ -11,7 +11,7 @@ import (
 
 func urlEvalString(t testing.TB, vm *VM, src string) string {
 	t.Helper()
-	v, err := vm.Eval(bg, src, EvalGlobal)
+	v, err := vm.Eval(bg, src)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}

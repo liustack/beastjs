@@ -45,7 +45,7 @@ func TestConcurrentVMsMemory(t *testing.T) {
 
 			defer m.Close()
 
-			if _, err := m.Eval(bg, allocScript, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, allocScript); err != nil {
 				errs <- err
 				return
 			}

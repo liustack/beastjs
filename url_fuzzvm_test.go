@@ -131,7 +131,7 @@ func FuzzURLVM(f *testing.F) {
 			debug.SetTraceback("all")
 			panic(fmt.Sprintf("fuzz: the URL script has not returned after %v", fuzzVMWatchdog))
 		})
-		got, err := vm.Eval(bg, fuzzVMScript, EvalGlobal)
+		got, err := vm.Eval(bg, fuzzVMScript)
 		dog.Stop()
 		if took := time.Since(start); took > fuzzVMTimeout+fuzzVMSlack {
 			t.Fatalf("the URL script took %v with an eval timeout of %v (%v)", took, fuzzVMTimeout, err)

@@ -21,7 +21,7 @@ func TestCloseTwice(t *testing.T) {
 	oldID := m.id
 	ran := 0
 	m.OnClose(func() { ran++ })
-	if _, err := m.Eval(bg, `twice()`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `twice()`); err != nil {
 		t.Fatal(err)
 	}
 	for i := 1; i <= 3; i++ {
@@ -50,7 +50,7 @@ func TestCloseTwice(t *testing.T) {
 	if err := m.Close(); err != nil {
 		t.Fatalf("Close after another VM was made: %v", err)
 	}
-	v, err := other.Eval(bg, `answer()`, EvalGlobal)
+	v, err := other.Eval(bg, `answer()`)
 	if err != nil || v != 42.0 {
 		t.Fatalf("the other VM gives %v, %v", v, err)
 	}
@@ -71,14 +71,14 @@ func TestCloseInsideACall(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(bg, `shut() + 1`, EvalGlobal)
+	r, err := m.Eval(bg, `shut() + 1`)
 	if err != nil || r != 2.0 {
 		t.Fatalf("the script got %v, %v, want 2", r, err)
 	}
 	if closeErr == nil {
 		t.Fatal("Close inside the call returned nil")
 	}
-	if r, err := m.Eval(bg, `[1, 2].map(x => x * 2).join()`, EvalGlobal); err != nil || r != "2,4" {
+	if r, err := m.Eval(bg, `[1, 2].map(x => x * 2).join()`); err != nil || r != "2,4" {
 		t.Fatalf("the next call got %v, %v", r, err)
 	}
 	if err := m.Close(); err != nil {

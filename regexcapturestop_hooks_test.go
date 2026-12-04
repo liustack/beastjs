@@ -27,7 +27,7 @@ func TestRegExpCaptureLoopsStopPolls(t *testing.T) {
 		for _, w := range captureLoops {
 			t.Run(how+"/"+w.name, func(t *testing.T) {
 				m := newTestVM(t)
-				if _, err := m.Eval(bg, w.setup, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, w.setup); err != nil {
 					t.Fatal(err)
 				}
 				var loop, cleanup int64
@@ -45,7 +45,7 @@ func TestRegExpCaptureLoopsStopPolls(t *testing.T) {
 					stop = interruptAfter(m, 10*time.Millisecond)
 				}
 				start := time.Now()
-				_, err := m.Eval(bg, w.loop, EvalGlobal)
+				_, err := m.Eval(bg, w.loop)
 				took := time.Since(start)
 				stop()
 				m.h.SetStopTrace(nil)
@@ -115,14 +115,14 @@ func TestRegExpCaptureLoopsStopAtEachPoll(t *testing.T) {
 	} {
 		t.Run(w.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(bg, captureManyPlain, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, captureManyPlain); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(bg, w.call, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, w.call); err != nil {
 				t.Fatal(err)
 			}
 			before := m.h.Polls()
-			if _, err := m.Eval(bg, w.call, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, w.call); err != nil {
 				t.Fatal(err)
 			}
 			n := m.h.Polls() - before
@@ -137,7 +137,7 @@ func TestRegExpCaptureLoopsStopAtEachPoll(t *testing.T) {
 					}
 				})
 				m.h.InterruptAtPoll(m.h.Polls() + i)
-				_, err := m.Eval(bg, w.call, EvalGlobal)
+				_, err := m.Eval(bg, w.call)
 				m.h.SetStopTrace(nil)
 				m.h.InterruptAtPoll(0)
 				// asked at one of the last polls, the call ends before a read

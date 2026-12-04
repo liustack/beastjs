@@ -80,7 +80,7 @@ func TestLoneSurrogatesBecomeReplacementCharacters(t *testing.T) {
 	})
 	for _, u := range cases {
 		js := jsUnits(u)
-		v, err := m.Eval(bg, js, EvalGlobal)
+		v, err := m.Eval(bg, js)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -88,17 +88,17 @@ func TestLoneSurrogatesBecomeReplacementCharacters(t *testing.T) {
 
 		// A rope is flattened before it is converted.
 		long := append(append([]uint16{}, u...), utf16.Encode([]rune(strings.Repeat("é", 600)))...)
-		if v, err = m.Eval(bg, jsUnits(u)+` + "é".repeat(600)`, EvalGlobal); err != nil {
+		if v, err = m.Eval(bg, jsUnits(u)+` + "é".repeat(600)`); err != nil {
 			t.Fatal(err)
 		}
 		check("rope of "+js, v, long)
 
-		if _, err := m.Eval(bg, "probe("+js+")", EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, "probe("+js+")"); err != nil {
 			t.Fatal(err)
 		}
 		check("host function argument "+js, arg, u)
 
-		_, err = m.Eval(bg, "throw new Error("+js+")", EvalGlobal)
+		_, err = m.Eval(bg, "throw new Error("+js+")")
 		var e *Error
 		if !errors.As(err, &e) {
 			t.Fatalf("want *Error, got %T: %v", err, err)

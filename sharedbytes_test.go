@@ -21,7 +21,7 @@ func TestSharedBytecodeBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err := m.compileBytes(bg, evalName, `globalThis.n = 6 * 7`, EvalGlobal)
+	code, err := m.compileBytes(bg, evalName, `globalThis.n = 6 * 7`, evalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestSharedBytecodeBytes(t *testing.T) {
 // one a VM loaded only once that VM is closed too.
 func TestSharedBytecodeDropped(t *testing.T) {
 	m := newTestVM(t)
-	code, err := m.compileBytes(bg, evalName, `globalThis.n = 1`, EvalGlobal)
+	code, err := m.compileBytes(bg, evalName, `globalThis.n = 1`, evalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}

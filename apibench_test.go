@@ -19,7 +19,7 @@ func benchVM(b *testing.B, setup string) *VM {
 		b.Fatal(err)
 	}
 	b.Cleanup(func() { m.Close() })
-	if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, setup); err != nil {
 		b.Fatal(err)
 	}
 	return m
@@ -28,7 +28,7 @@ func benchVM(b *testing.B, setup string) *VM {
 // benchFunc returns the global function name of m.
 func benchFunc(b *testing.B, m *VM, name string) Value {
 	b.Helper()
-	f, err := m.EvalValue(bg, name, EvalGlobal)
+	f, err := m.EvalValue(bg, name)
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			if _, err := m.Eval(bg, `1 + 2`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `1 + 2`); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -133,7 +133,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		if err := m.SetGlobal("gofn", func(s string, n int) string { return s }); err != nil {
 			b.Fatal(err)
 		}
-		if _, err := m.Eval(bg, `globalThis.loop = n => { for (let i = 0; i < n; i++) gofn('text', i) }`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.loop = n => { for (let i = 0; i < n; i++) gofn('text', i) }`); err != nil {
 			b.Fatal(err)
 		}
 		b.ReportAllocs()
@@ -147,7 +147,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		if err := m.SetGlobal("hostfn", hostFunc(func(args []any) (any, error) { return args[0], nil })); err != nil {
 			b.Fatal(err)
 		}
-		if _, err := m.Eval(bg, `globalThis.loop = n => { for (let i = 0; i < n; i++) hostfn('text', i) }`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.loop = n => { for (let i = 0; i < n; i++) hostfn('text', i) }`); err != nil {
 			b.Fatal(err)
 		}
 		b.ReportAllocs()

@@ -23,14 +23,14 @@ func TestNumberAny(t *testing.T) {
 	var got []any
 	mustSetGlobal(t, m, "take", func(a any, rest ...any) { got = append(append(got, a), rest...) })
 	for _, js := range integers {
-		r, err := m.Eval(bg, js, EvalGlobal)
+		r, err := m.Eval(bg, js)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if r != float64(16) {
 			t.Errorf("Eval(%s) is %T %v, want float64 16", js, r, r)
 		}
-		v, err := m.EvalValue(bg, js, EvalGlobal)
+		v, err := m.EvalValue(bg, js)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,7 +39,7 @@ func TestNumberAny(t *testing.T) {
 		}
 		v.Free()
 		got = nil
-		if _, err := m.Eval(bg, "take("+js+", "+js+")", EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, "take("+js+", "+js+")"); err != nil {
 			t.Fatal(err)
 		}
 		if len(got) != 2 || got[0] != float64(16) || got[1] != float64(16) {
@@ -47,15 +47,15 @@ func TestNumberAny(t *testing.T) {
 		}
 	}
 	for js, want := range map[string]float64{`2 ** 31`: 1 << 31, `-(2 ** 31)`: -1 << 31, `1e21`: 1e21, `-1.5`: -1.5} {
-		if r, err := m.Eval(bg, js, EvalGlobal); err != nil || r != want {
+		if r, err := m.Eval(bg, js); err != nil || r != want {
 			t.Errorf("Eval(%s) is %T %v, %v, want float64 %v", js, r, r, err, want)
 		}
 	}
-	r, err := m.Eval(bg, `-0`, EvalGlobal)
+	r, err := m.Eval(bg, `-0`)
 	if f, ok := r.(float64); err != nil || !ok || f != 0 || !math.Signbit(f) {
 		t.Errorf("Eval(-0) is %T %v, %v, want float64 -0", r, r, err)
 	}
-	r, err = m.Eval(bg, `NaN`, EvalGlobal)
+	r, err = m.Eval(bg, `NaN`)
 	if f, ok := r.(float64); err != nil || !ok || !math.IsNaN(f) {
 		t.Errorf("Eval(NaN) is %T %v, %v, want float64 NaN", r, r, err)
 	}
@@ -103,7 +103,7 @@ func TestNumberParams(t *testing.T) {
 		{`i("16")`, "calling i: cannot assign string to int"},
 		{`f(true)`, "calling f: cannot assign bool to float64"},
 	} {
-		_, err := m.Eval(bg, c.js, EvalGlobal)
+		_, err := m.Eval(bg, c.js)
 		wantError(t, err, "TypeError", c.want)
 	}
 }
@@ -114,7 +114,7 @@ func TestNumberAsyncParams(t *testing.T) {
 	mustSetGlobal(t, m, "later", Async(func(ctx context.Context, n int, a any) (string, error) {
 		return fmt.Sprintf("%d %T", n, a), nil
 	}))
-	p, err := m.EvalValue(bg, `Promise.all([later(0.5 * 32, 16), later(1.5, 1).catch((e) => e.message)])`, EvalGlobal)
+	p, err := m.EvalValue(bg, `Promise.all([later(0.5 * 32, 16), later(1.5, 1).catch((e) => e.message)])`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestNumberSmallNoAlloc(t *testing.T) {
 	m := newTestVM(t)
 	for _, js := range []string{`0`, `42`, `255`} {
 		if n := testing.AllocsPerRun(100, func() {
-			if _, err := m.Eval(bg, js, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, js); err != nil {
 				t.Fatal(err)
 			}
 		}); n != 0 {
@@ -144,7 +144,7 @@ func TestNumberSmallNoAlloc(t *testing.T) {
 		}
 	}
 	for js, want := range map[string]any{`0`: 0.0, `255`: 255.0, `256`: 256.0, `-1`: -1.0} {
-		if got, err := m.Eval(bg, js, EvalGlobal); err != nil || got != want {
+		if got, err := m.Eval(bg, js); err != nil || got != want {
 			t.Errorf("Eval(%s) is %T %v, %v, want %v", js, got, got, err, want)
 		}
 	}
@@ -156,7 +156,7 @@ func TestNumberSmallNoAlloc(t *testing.T) {
 func TestNumberSmallParamNoAlloc(t *testing.T) {
 	m := newTestVM(t)
 	mustSetGlobal(t, m, "fa", func(a, b any) {})
-	loop, err := m.EvalValue(bg, `(function () { for (let i = 0; i < 100; i++) fa(1, 255) })`, EvalGlobal)
+	loop, err := m.EvalValue(bg, `(function () { for (let i = 0; i < 100; i++) fa(1, 255) })`)
 	if err != nil {
 		t.Fatal(err)
 	}

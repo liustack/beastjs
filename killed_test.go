@@ -58,10 +58,10 @@ func killedVMAfter(t *testing.T, m *VM, stall time.Duration, nested func(m *VM) 
 		returned = true
 		return nil, nil
 	})
-	if _, err := m.Eval(bg, `globalThis.a = { length: 2 ** 31 - 1 }; globalThis.loop = function() { arm(); Array.prototype.lastIndexOf.call(a, -1) }`+hookJS, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.a = { length: 2 ** 31 - 1 }; globalThis.loop = function() { arm(); Array.prototype.lastIndexOf.call(a, -1) }`+hookJS); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(bg, `nested(); loop(); 'done'`, EvalGlobal)
+	_, err := m.Eval(bg, `nested(); loop(); 'done'`)
 	if returned {
 		t.Fatal("the nested call returned to the host function after the kill")
 	}
@@ -89,7 +89,7 @@ func TestNestedEvalPastGrace(t *testing.T) {
 					t.Fatalf("the outer call got %q, want the text of an interrupted error", err)
 				}
 				// The VM is good only for Close: a call returns the error of the kill.
-				if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+				if _, err := m.Eval(bg, `1`); !errors.Is(err, ErrBroken) {
 					t.Fatalf("the next call got %v, want an error that matches ErrBroken", err)
 				}
 			})
@@ -111,13 +111,13 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 				nested(m)
 				return nil, nil
 			})
-			if _, err := m.Eval(bg, `globalThis.loop = function() { for (let i = 0; i < 1e5; i++) {} }`+hookJS, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.loop = function() { for (let i = 0; i < 1e5; i++) {} }`+hookJS); err != nil {
 				t.Fatal(err)
 			}
 			if err := m.setEvalTimeout(timeout); err != nil {
 				t.Fatal(err)
 			}
-			_, err := m.Eval(bg, `nested(); loop(); 'done'`, EvalGlobal)
+			_, err := m.Eval(bg, `nested(); loop(); 'done'`)
 			var e *Error
 			if !errors.As(err, &e) || !e.interrupted || errors.Is(err, ErrBroken) {
 				t.Fatalf("the outer call got %v, want an interrupted error that does not match ErrBroken", err)
@@ -127,7 +127,7 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(bg, `loop(); 'done'`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `loop(); 'done'`); err != nil {
 				t.Fatalf("the next call: %v", err)
 			}
 		})
@@ -143,7 +143,7 @@ func TestKilledVM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := m.EvalValue(bg, `({a: 1, f() {}, then() {}})`, EvalGlobal)
+	v, err := m.EvalValue(bg, `({a: 1, f() {}, then() {}})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,8 +167,8 @@ func TestKilledVM(t *testing.T) {
 		t.Fatalf("the killed call got %v", err)
 	}
 	for name, call := range map[string]func() error{
-		"Eval":                 func() error { _, err := m.Eval(bg, `1`, EvalGlobal); return err },
-		"EvalValue":            func() error { _, err := m.EvalValue(bg, `1`, EvalGlobal); return err },
+		"Eval":                 func() error { _, err := m.Eval(bg, `1`); return err },
+		"EvalValue":            func() error { _, err := m.EvalValue(bg, `1`); return err },
 		"Call":                 func() error { _, err := m.Call(bg, "loop"); return err },
 		"Compile":              func() error { _, err := m.Compile(bg, "", `1`); return err },
 		"EvalBytecode":         func() error { _, err := m.EvalBytecode(bg, junkBytecode(t)); return err },
@@ -266,7 +266,7 @@ func TestKilledVMReportsItsMemory(t *testing.T) {
 func TestKilledVMReadsMemoryFreeAtPolls(t *testing.T) {
 	m := newTestVM(t)
 	if _, err := m.Eval(bg, `globalThis.kept = []
-for (let i = 0; i < 64000; i++) kept.push({ i, s: 'v' + i }); undefined`, EvalGlobal); err != nil {
+for (let i = 0; i < 64000; i++) kept.push({ i, s: 'v' + i }); undefined`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := killedVMWith(t, m, nestedEntries["Eval"]); !errors.Is(err, ErrBroken) {
@@ -313,12 +313,12 @@ func TestKillWhileFreeing(t *testing.T) {
 	var r = Array.from({length: n}, (_, i) => i);
 	stop();
 	for (;;) {}
-}`, EvalGlobal); err != nil {
+}`); err != nil {
 			t.Fatal(err)
 		}
 		m.h.SetKillGrace(0)
 		m.h.SetPollInterval(100)
-		_, err := m.Eval(bg, fmt.Sprintf(`go(%d)`, c.n), EvalGlobal)
+		_, err := m.Eval(bg, fmt.Sprintf(`go(%d)`, c.n))
 		var e *Error
 		if !errors.As(err, &e) || !e.interrupted || !e.uncatchable || err.Error() != "InternalError: interrupted" {
 			t.Fatalf("%d elements: got %v, want the interrupted error", c.n, err)
@@ -329,7 +329,7 @@ func TestKillWhileFreeing(t *testing.T) {
 			if errors.Is(err, ErrBroken) || polls > gohost.KillPolls {
 				t.Fatalf("%d elements: killed %v after %d polls saw the request, want a stop within KillPolls", c.n, errors.Is(err, ErrBroken), polls)
 			}
-			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
+			if v, err := m.Eval(bg, `1+1`); err != nil || v != 2.0 {
 				t.Fatalf("%d elements: the VM after the stop: 1+1 got %v, %v", c.n, v, err)
 			}
 			continue
@@ -337,7 +337,7 @@ func TestKillWhileFreeing(t *testing.T) {
 		if !errors.Is(err, ErrBroken) || polls != gohost.KillPolls+1 {
 			t.Fatalf("%d elements: killed %v after %d polls saw the request, want a kill at poll %d", c.n, errors.Is(err, ErrBroken), polls, gohost.KillPolls+1)
 		}
-		if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+		if _, err := m.Eval(bg, `1`); !errors.Is(err, ErrBroken) {
 			t.Fatalf("%d elements: the next call got %v, want an error that matches ErrBroken", c.n, err)
 		}
 	}
@@ -358,12 +358,12 @@ func wantKillWhileFreeing(t *testing.T, m *VM, what string) {
 	var r = Array.from({length: n}, (_, i) => i);
 	stop();
 	for (;;) {}
-}`, EvalGlobal); err != nil {
+}`); err != nil {
 		t.Fatal(err)
 	}
 	m.h.SetKillGrace(0)
 	m.h.SetPollInterval(100)
-	_, err := m.Eval(bg, `go(100000)`, EvalGlobal)
+	_, err := m.Eval(bg, `go(100000)`)
 	if polls := m.h.StopPolls(); !errors.Is(err, ErrBroken) || polls != gohost.KillPolls+1 {
 		t.Fatalf("%s: a script that frees 100,000 elements after its stop got %v after %d polls saw the request, want a kill at poll %d", what, err, polls, gohost.KillPolls+1)
 	}
@@ -375,11 +375,11 @@ func wantKillWhileFreeing(t *testing.T, m *VM, what string) {
 // stop.
 func TestCompileOutOfMemoryLeavesNoMark(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 18) + '})'; 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 18) + '})'; 0`); err != nil {
 		t.Fatal(err)
 	}
 	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-	_, err := m.Eval(bg, `(0, eval)(s); 0`, EvalGlobal)
+	_, err := m.Eval(bg, `(0, eval)(s); 0`)
 	m.setMemoryLimit(^uintptr(0))
 	wantOutOfMemory(t, "a compile of 1.5 MB with 1 MB left", err)
 	wantKillWhileFreeing(t, m, "after a compile out of memory")

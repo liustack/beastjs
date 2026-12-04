@@ -80,7 +80,7 @@ func Open(o Options) (_ *Runner, err error) {
 			return nil, err
 		}
 		fmt.Fprintf(o.Log, "pages: prelude %s sha256 %s\n", p, sum(code))
-		if _, err := r.vm.Eval(context.Background(), string(code), beastjs.EvalGlobal); err != nil {
+		if _, err := r.vm.Eval(context.Background(), string(code)); err != nil {
 			return nil, fmt.Errorf("%s: %w", p, err)
 		}
 	}
@@ -108,7 +108,7 @@ func Open(o Options) (_ *Runner, err error) {
 	if r.bytecode != nil {
 		_, err = r.vm.EvalBytecode(context.Background(), r.bytecode)
 	} else {
-		_, err = r.vm.Eval(context.Background(), string(src), beastjs.EvalGlobal)
+		_, err = r.vm.Eval(context.Background(), string(src))
 	}
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.Bundle, err)
@@ -190,7 +190,7 @@ func (r *Runner) take() error {
 		v   *beastjs.Value
 		src string
 	}{{&r.global, "globalThis"}, {&r.reset, resetResult}, {&r.start, start}, {&r.read, readResult}} {
-		v, err := r.vm.EvalValue(context.Background(), t.src, beastjs.EvalGlobal)
+		v, err := r.vm.EvalValue(context.Background(), t.src)
 		if err != nil {
 			return err
 		}
@@ -306,7 +306,7 @@ func (r *Runner) renderStandIn(input string) (string, time.Duration, error) {
 		return "", 0, err
 	}
 	d := time.Since(t)
-	v, err := r.vm.Eval(context.Background(), "(function () { var s = globalThis.renderResult; globalThis.renderResult = undefined; return s; })()", 0)
+	v, err := r.vm.Eval(context.Background(), "(function () { var s = globalThis.renderResult; globalThis.renderResult = undefined; return s; })()")
 	if err != nil {
 		return "", d, err
 	}

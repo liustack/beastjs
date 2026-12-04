@@ -84,7 +84,7 @@ func TestLongCallsStopAtEveryTimeout(t *testing.T) {
 			if strings.Contains(c.call, "arr") {
 				setup += "; " + arrSetup
 			}
-			if _, err := vm.Eval(context.Background(), setup, beastjs.EvalGlobal); err != nil {
+			if _, err := vm.Eval(context.Background(), setup); err != nil {
 				t.Fatal(err)
 			}
 			stopsweep.Sweep(t, sweepVM{vm}, c.call, c.n, 1<<16)

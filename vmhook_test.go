@@ -61,7 +61,7 @@ func TestVMHookStop(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
 			defineBuiltins(t, m, loopBuiltin)
-			if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { seen.push(loop()) }`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { seen.push(loop()) }`); err != nil {
 				t.Fatal(err)
 			}
 			stop := c.setup(m)
@@ -88,7 +88,7 @@ func TestVMHookStopFalse(t *testing.T) {
 		return a.VM().NewInt(map[bool]int{false: 0, true: 1}[vmhook.Stop(a.VM())]), nil
 	}))
 	m.setEvalTimeout(time.Hour)
-	if v, err := m.Eval(bg, `check()`, EvalGlobal); err != nil || v != 0.0 {
+	if v, err := m.Eval(bg, `check()`); err != nil || v != 0.0 {
 		t.Fatalf("got %v, %v, want 0", v, err)
 	}
 }
@@ -97,12 +97,12 @@ func TestVMHookStopFalse(t *testing.T) {
 func TestVMHookRoom(t *testing.T) {
 	m := newUnlimitedVM(t)
 	defineBuiltins(t, m, roomBuiltin)
-	if v, err := m.Eval(bg, `room()`, EvalGlobal); err != nil || fmt.Sprint(v) != "-1" {
+	if v, err := m.Eval(bg, `room()`); err != nil || fmt.Sprint(v) != "-1" {
 		t.Fatalf("without a limit: got %v, %v, want -1", v, err)
 	}
 	const limit = 16 << 20
 	m.setMemoryLimit(limit)
-	v, err := m.Eval(bg, `room()`, EvalGlobal)
+	v, err := m.Eval(bg, `room()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestVMHookRoom(t *testing.T) {
 		t.Fatalf("with a limit of %d and %d taken: got %v", limit, m.MemorySize(), v)
 	}
 	m.setMemoryLimit(^uintptr(0))
-	if v, err := m.Eval(bg, `room()`, EvalGlobal); err != nil || fmt.Sprint(v) != "-1" {
+	if v, err := m.Eval(bg, `room()`); err != nil || fmt.Sprint(v) != "-1" {
 		t.Fatalf("with the limit taken off: got %v, %v, want -1", v, err)
 	}
 }
@@ -120,7 +120,7 @@ func TestVMHookRoom(t *testing.T) {
 func TestVMHookOutOfMemory(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltins(t, m, oomBuiltin)
-	if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { seen.push(oom()) }`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { seen.push(oom()) }`); err != nil {
 		t.Fatal(err)
 	}
 	err, seen := runUncatchable(t, m, `try { fail() } catch (e) { seen.push('catch') } finally { seen.push('finally') }`)
@@ -207,7 +207,7 @@ func TestVMHookChars(t *testing.T) {
 		{`(() => { const s = 'x'.repeat(5000) + 'y'.repeat(5000); return chars(s).slice(0, 20) })()`, "10000,10000,rope,lat"},
 		{`(() => { const s = 'x'.repeat(5000) + 'Ā'.repeat(5000); return chars(s).slice(0, 20) })()`, "10000,10000,rope,utf"},
 	} {
-		v, err := m.Eval(bg, c.js, EvalGlobal)
+		v, err := m.Eval(bg, c.js)
 		if err != nil {
 			t.Fatalf("%s: %v", c.js, err)
 		}
@@ -216,7 +216,7 @@ func TestVMHookChars(t *testing.T) {
 		}
 	}
 	// The characters of a rope, joined, are the string's.
-	v, err := m.Eval(bg, `(() => { const s = 'ab'.repeat(3000) + 'cĀ'.repeat(3000); return chars(s) === '12000,12000,rope,utf16,' + s })()`, EvalGlobal)
+	v, err := m.Eval(bg, `(() => { const s = 'ab'.repeat(3000) + 'cĀ'.repeat(3000); return chars(s) === '12000,12000,rope,utf16,' + s })()`)
 	if err != nil || v != true {
 		t.Errorf("the joined rope: %v %v", v, err)
 	}
@@ -245,11 +245,11 @@ var lenBuiltin = NewBuiltin("strlen", 1, func(a Args) (Value, error) {
 func TestStringLenRope(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltins(t, m, lenBuiltin)
-	if _, err := m.Eval(bg, `var r = 'x'.repeat((1 << 20) - 1); for (let i = 0; i < 10; i++) r = r + r; r = r + 'x'.repeat(1023); 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var r = 'x'.repeat((1 << 20) - 1); for (let i = 0; i < 10; i++) r = r + r; r = r + 'x'.repeat(1023); 0`); err != nil {
 		t.Fatal(err)
 	}
 	before := m.MemorySize()
-	v, err := m.Eval(bg, `strlen(r)`, EvalGlobal)
+	v, err := m.Eval(bg, `strlen(r)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestStringLenRope(t *testing.T) {
 	if grown := int64(m.MemorySize()) - int64(before); grown > 1<<20 {
 		t.Errorf("the VM took %d bytes more to read the length", grown)
 	}
-	if v, err := m.Eval(bg, `strlen(1) + '|' + strlen('ab')`, EvalGlobal); err != nil || v != "0,false,flat,0|2,true,flat,0" {
+	if v, err := m.Eval(bg, `strlen(1) + '|' + strlen('ab')`); err != nil || v != "0,false,flat,0|2,true,flat,0" {
 		t.Errorf("strlen of a number and of 'ab': %v, %v", v, err)
 	}
 }

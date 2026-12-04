@@ -66,17 +66,17 @@ func testStops(t *testing.T, cases []stopCase, points, limit int64, cleanup ...s
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`); err != nil {
 				t.Fatal(err)
 			}
 			// a first call makes what the call keeps (the code of the
 			// regexp, the shapes), and the second is the one counted
-			if _, err := m.Eval(bg, c.call+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.call+`; 0`); err != nil {
 				t.Fatal(err)
 			}
 			m.GC(bg, FullGC)
 			before := m.h.Polls()
-			if _, err := m.Eval(bg, c.call+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.call+`; 0`); err != nil {
 				t.Fatal(err)
 			}
 			span := m.h.Polls() - before
@@ -98,7 +98,7 @@ func testStops(t *testing.T, cases []stopCase, points, limit int64, cleanup ...s
 					where[innermostEngineFunc()]++
 				})
 				m.h.InterruptAtPoll(m.h.Polls() + at)
-				_, err := m.Eval(bg, `for (;;) { `+c.call+` }`, EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) { `+c.call+` }`)
 				m.h.InterruptAtPoll(0)
 				m.h.SetStopTrace(nil)
 				if errors.Is(err, ErrBroken) {
@@ -113,7 +113,7 @@ func testStops(t *testing.T, cases []stopCase, points, limit int64, cleanup ...s
 					t.Errorf("stop at poll %d of %d: %d polls of the call saw the request to stop, want at most %d (%d in all, %v)",
 						at, span, loop, limit, m.h.StopPolls(), where)
 				}
-				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
+				if v, err := m.Eval(bg, `1+1`); err != nil || v != 2.0 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 			}

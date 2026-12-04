@@ -23,16 +23,16 @@ func TestPanicInConversionLeaksNothing(t *testing.T) {
 		run  func(t *testing.T, m *VM)
 	}{
 		{"no conversion", func(t *testing.T, m *VM) {
-			m.Eval(bg, `boom()`, EvalGlobal)
+			m.Eval(bg, `boom()`)
 		}},
 		{"result toJSON", func(t *testing.T, m *VM) {
-			m.Eval(bg, `({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } })`, EvalGlobal)
+			m.Eval(bg, `({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } })`)
 		}},
 		{"result of Call", func(t *testing.T, m *VM) {
 			m.Call(bg, `(() => ({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } }))`)
 		}},
 		{"BigInt toString", func(t *testing.T, m *VM) {
-			m.Eval(bg, `BigInt.prototype.toString = function () { return { payload: new ArrayBuffer(1 << 20), toString() { boom() } } }; 1n`, EvalGlobal)
+			m.Eval(bg, `BigInt.prototype.toString = function () { return { payload: new ArrayBuffer(1 << 20), toString() { boom() } } }; 1n`)
 		}},
 		{"arguments", func(t *testing.T, m *VM) {
 			large := evalValueOrFatal(t, m, `new ArrayBuffer(1 << 20)`)

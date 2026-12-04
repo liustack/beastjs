@@ -49,7 +49,7 @@ func openFinalizer(t *testing.T, top string) (*Runner, error) {
 
 func finalized(t *testing.T, r *Runner) string {
 	t.Helper()
-	v, err := r.VM().Eval(context.Background(), `finalized.join()`, beastjs.EvalGlobal)
+	v, err := r.VM().Eval(context.Background(), `finalized.join()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,13 +145,13 @@ func TestModuleLeavesTopLevelJobsQueued(t *testing.T) {
 	if _, err := vm.EvalBytecode(context.Background(), b); err != nil {
 		t.Fatal(err)
 	}
-	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != false {
+	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`); err != nil || ran != false {
 		t.Fatalf("the job of the module ran during its load (%v, %v)", ran, err)
 	}
 	if err := vm.RunUntilIdle(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != true {
+	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`); err != nil || ran != true {
 		t.Fatalf("the job of the module did not run after its load (%v, %v)", ran, err)
 	}
 }

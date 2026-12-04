@@ -38,7 +38,7 @@ func durableVM(t *testing.T) *VM {
 
 func durableEval(t *testing.T, m *VM, src string) any {
 	t.Helper()
-	v, err := m.Eval(bg, src, EvalGlobal)
+	v, err := m.Eval(bg, src)
 	if err != nil {
 		t.Fatalf("%.80s: %v", src, err)
 	}
@@ -104,13 +104,13 @@ Promise.all(Array.from({ length: 300 }, (_, i) => step(i)))
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := func(m *VM, stop int) (string, error) {
-				if _, err := m.Eval(bg, fmt.Sprintf("globalThis.stop = %d; %s; 0", stop, c.run), EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, fmt.Sprintf("globalThis.stop = %d; %s; 0", stop, c.run)); err != nil {
 					return "", err
 				}
 				if err := m.RunUntilIdle(bg); err != nil {
 					return "", err
 				}
-				v, err := m.Eval(bg, `__out`, EvalGlobal)
+				v, err := m.Eval(bg, `__out`)
 				return fmt.Sprint(v), err
 			}
 			ref := durableVM(t)
@@ -142,7 +142,7 @@ Promise.all(Array.from({ length: 300 }, (_, i) => step(i)))
 // or that returns, leaves its jobs for RunUntilIdle, as before.
 func TestDurableNoStopKeepsJobs(t *testing.T) {
 	m := durableVM(t)
-	if _, err := m.Eval(bg, `Promise.resolve().then(() => globalThis.ran = 1); throw new Error('thrown')`, EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, `Promise.resolve().then(() => globalThis.ran = 1); throw new Error('thrown')`); err == nil {
 		t.Fatal("no error")
 	}
 	if n, err := m.runPending(bg); n != 1 || err != nil {
@@ -157,7 +157,7 @@ func TestDurableOutOfMemory(t *testing.T) {
 	m.GC(bg, FullGC)
 	durableEval(t, m, `globalThis.ran = 0; for (let i = 0; i < 10; i++) Promise.resolve().then(() => ran++); 0`)
 	m.setMemoryLimit(m.MemorySize() + 4<<20)
-	_, err := m.Eval(bg, `Promise.resolve().then(() => ran++); const a = []; for (;;) a.push({ x: [1, 2, 3] })`, EvalGlobal)
+	_, err := m.Eval(bg, `Promise.resolve().then(() => ran++); const a = []; for (;;) a.push({ x: [1, 2, 3] })`)
 	m.setMemoryLimit(DefaultMemoryLimit)
 	wantStop(t, err)
 	wantNoJobs(t, m)
@@ -190,7 +190,7 @@ function name() { return String(getCtx()?.name) }`)
 		durableEval(t, m, `setCtx(`+outer+`); globalThis.seen = []; 0`)
 		want := durableEval(t, m, `name()`)
 		_, err := m.Eval(bg, `globalThis.wr = new WeakRef(globalThis.store = { name: 'stopped', big: new Array(100000).fill(7) });
-run(store, () => { Promise.resolve().then(() => seen.push(name())); stopNow(); spin() })`, EvalGlobal)
+run(store, () => { Promise.resolve().then(() => seen.push(name())); stopNow(); spin() })`)
 		wantStop(t, err)
 		durableEval(t, m, `delete globalThis.store`)
 		if got := durableEval(t, m, `name()`); got != want {
@@ -217,7 +217,7 @@ func TestDurableRejections(t *testing.T) {
 		t.Fatal(err)
 	}
 	durableEval(t, m, `Promise.reject(new Error('before')); 0`)
-	_, err := m.Eval(bg, `globalThis.p = Promise.reject(new Error('handled later')); Promise.reject(new Error('stopped')); stopNow(); spin(); p.catch(() => {})`, EvalGlobal)
+	_, err := m.Eval(bg, `globalThis.p = Promise.reject(new Error('handled later')); Promise.reject(new Error('stopped')); stopNow(); spin(); p.catch(() => {})`)
 	wantStop(t, err)
 	durableEval(t, m, `Promise.reject(new Error('next')); 0`)
 	rs, dropped, err := m.UnhandledRejections()
@@ -261,12 +261,12 @@ func TestDurableAsyncFuncs(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	old, err := m.EvalValue(bg, `globalThis.log = []; wait(-1).then(v => log.push('earlier ' + v))`, EvalGlobal)
+	old, err := m.EvalValue(bg, `globalThis.log = []; wait(-1).then(v => log.push('earlier ' + v))`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer old.Free()
-	_, err = m.Eval(bg, `for (let i = 0; i < 1000; i++) wait(i).then(v => log.push('old ' + v)); for (let i = 0; i < 23; i++) deaf(); stopNow(); spin()`, EvalGlobal)
+	_, err = m.Eval(bg, `for (let i = 0; i < 1000; i++) wait(i).then(v => log.push('old ' + v)); for (let i = 0; i < 23; i++) deaf(); stopNow(); spin()`)
 	wantStop(t, err)
 	if m.asyncCalls != 0 {
 		t.Fatalf("%d calls counted as in flight after the stop", m.asyncCalls)
@@ -280,10 +280,10 @@ func TestDurableAsyncFuncs(t *testing.T) {
 	}
 	// The 1001 gave their places back, the 23 that do not look at their
 	// context hold theirs.
-	if _, err := m.Eval(bg, `for (let i = 0; i < 1001; i++) wait(-2); 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `for (let i = 0; i < 1001; i++) wait(-2); 0`); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.EvalValue(bg, `wait(-4).catch(e => e instanceof RangeError)`, EvalGlobal)
+	r, err := m.EvalValue(bg, `wait(-4).catch(e => e instanceof RangeError)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestDurableAsyncFuncs(t *testing.T) {
 	b.Free()
 	// Ending the second stop drops the 1001, and once the 23 return their
 	// places come back too, with no Await.
-	if _, err := m.Eval(bg, `stopNow(); spin()`, EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, `stopNow(); spin()`); err == nil {
 		t.Fatal("no stop")
 	}
 	close(gate)
@@ -313,7 +313,7 @@ func TestDurableAsyncFuncs(t *testing.T) {
 	if _, err := m.Await(context.Background(), old); !errors.Is(err, ErrNeverSettles) {
 		t.Fatalf("Await of a dropped call: %v, want ErrNeverSettles", err)
 	}
-	p, err := m.EvalValue(bg, `(async () => 'new:' + await wait(7))()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `(async () => 'new:' + await wait(7))()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestDurableAwaitStopped(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	p, err := m.EvalValue(bg, `globalThis.got = []; wait().then(v => got.push(v))`, EvalGlobal)
+	p, err := m.EvalValue(bg, `globalThis.got = []; wait().then(v => got.push(v))`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +380,7 @@ func TestDurableAwaitStopped(t *testing.T) {
 // does: the jobs that javascript queued are dropped.
 func TestDurableErrorFromValue(t *testing.T) {
 	m := durableVM(t)
-	v, err := m.EvalValue(bg, `globalThis.log = []; ({ toString() { Promise.resolve().then(() => log.push('getter')); stopNow(); spin() } })`, EvalGlobal)
+	v, err := m.EvalValue(bg, `globalThis.log = []; ({ toString() { Promise.resolve().then(() => log.push('getter')); stopNow(); spin() } })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -400,7 +400,7 @@ func TestDurableRejectionsPastMax(t *testing.T) {
 	if err := m.trackRejections(1); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(bg, `Promise.reject(1); Promise.reject(2); Promise.reject(3); stopNow(); spin()`, EvalGlobal)
+	_, err := m.Eval(bg, `Promise.reject(1); Promise.reject(2); Promise.reject(3); stopNow(); spin()`)
 	wantStop(t, err)
 	rs, dropped, err := m.UnhandledRejections()
 	if err != nil {
@@ -419,13 +419,13 @@ func TestDurableNestedStop(t *testing.T) {
 	mustAsync(t, m, "wait", func(ctx context.Context) (int, error) { <-ctx.Done(); return 0, nil })
 	inFlight := -1
 	if err := m.SetGlobal("inner", func() error {
-		_, err := m.Eval(bg, `Promise.resolve().then(() => log.push('inner')); stopNow(); spin()`, EvalGlobal)
+		_, err := m.Eval(bg, `Promise.resolve().then(() => log.push('inner')); stopNow(); spin()`)
 		inFlight = m.asyncCalls
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(bg, `globalThis.log = []; Promise.resolve().then(() => log.push('outer')); wait(); inner(); log.push('after')`, EvalGlobal)
+	_, err := m.Eval(bg, `globalThis.log = []; Promise.resolve().then(() => log.push('outer')); wait(); inner(); log.push('after')`)
 	wantStop(t, err)
 	if inFlight != 1 {
 		t.Fatalf("after the inner stop %d async calls in flight, want 1 until the outermost call ends", inFlight)
@@ -450,7 +450,7 @@ func TestDurablePanicKeepsJobs(t *testing.T) {
 				t.Fatalf("recovered %v, want boom", p)
 			}
 		}()
-		m.Eval(bg, `Promise.resolve().then(() => globalThis.ran = 1); boom()`, EvalGlobal)
+		m.Eval(bg, `Promise.resolve().then(() => globalThis.ran = 1); boom()`)
 	}()
 	if n, err := m.runPending(bg); n != 1 || err != nil {
 		t.Fatalf("after the panic: %d jobs ran (%v), want 1", n, err)
@@ -473,7 +473,7 @@ func TestDurableAsyncArgPanic(t *testing.T) {
 				t.Fatalf("recovered %v, want boom", p)
 			}
 		}()
-		m.Eval(bg, `wait(); af({ toJSON() { boom() } })`, EvalGlobal)
+		m.Eval(bg, `wait(); af({ toJSON() { boom() } })`)
 	}()
 	inList := 0
 	for c := m.asyncHead; c != nil; c = c.next {
@@ -482,7 +482,7 @@ func TestDurableAsyncArgPanic(t *testing.T) {
 	if m.asyncCalls != inList {
 		t.Fatalf("%d calls counted in flight, %d in the list", m.asyncCalls, inList)
 	}
-	_, err := m.Eval(bg, `wait(); stopNow(); spin()`, EvalGlobal)
+	_, err := m.Eval(bg, `wait(); stopNow(); spin()`)
 	wantStop(t, err)
 	waitDropped(t, m)
 }
@@ -505,7 +505,7 @@ func TestDurableCloseAfterStop(t *testing.T) {
 			t.Fatal(err)
 		}
 		for range 3 {
-			_, err := m.Eval(bg, `for (let i = 0; i < 300; i++) w('a'.repeat(100)); stopNow(); for (;;) {}`, EvalGlobal)
+			_, err := m.Eval(bg, `for (let i = 0; i < 300; i++) w('a'.repeat(100)); stopNow(); for (;;) {}`)
 			wantStop(t, err)
 		}
 		if err := m.Close(); err != nil {

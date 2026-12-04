@@ -418,7 +418,7 @@ func v8Library(t *testing.T) map[string]string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := vm.Eval(context.Background(), string(src), beastjs.EvalGlobal); err != nil {
+		if _, err := vm.Eval(context.Background(), string(src)); err != nil {
 			t.Fatalf("%s: %v", f, err)
 		}
 	}
@@ -428,7 +428,7 @@ BenchmarkSuite.RunSuites({
   NotifyError: function (name, error) { res[name] = "error: " + error },
   NotifyScore: function (score) {}
 });
-JSON.stringify(res)`, beastjs.EvalGlobal)
+JSON.stringify(res)`)
 	if err != nil {
 		t.Fatal(err)
 	}

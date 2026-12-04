@@ -18,7 +18,7 @@ import (
 // the error of a call with errors.As. Why a call ended, which no script can
 // fake, is told with errors.Is:
 //
-//	if _, err := m.Eval(ctx, js, beastjs.EvalGlobal); err != nil {
+//	if _, err := m.Eval(ctx, js); err != nil {
 //		switch {
 //		case errors.Is(err, context.DeadlineExceeded):
 //			// the eval timeout or the deadline of ctx stopped the script

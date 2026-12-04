@@ -83,7 +83,7 @@ func TestRegisterTags(t *testing.T) {
 			if got := evalString(t, other, `typeof __f`); got != "undefined" {
 				t.Fatalf("another VM has __f: %s", got)
 			}
-			if _, err := m.Eval(bg, `var first = __f`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `var first = __f`); err != nil {
 				t.Fatal(err)
 			}
 			if err := c.register(m, "__f"); err != nil {
@@ -94,7 +94,7 @@ func TestRegisterTags(t *testing.T) {
 			}
 
 			// it replaces what a script assigned, and keeps what cannot be replaced
-			if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`); err != nil {
 				t.Fatal(err)
 			}
 			if err := c.register(m, "assigned"); err != nil {
@@ -197,12 +197,12 @@ func TestTagsStop(t *testing.T) {
 				t.Fatal(err)
 			}
 			setup := `var hop = Object.prototype.hasOwnProperty, d = {}, fc = { viewTransition: null }; ` + c.setup + `; 0`
-			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup); err != nil {
 				t.Fatal(err)
 			}
 			m.setEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
-			_, err := m.Eval(bg, c.loop, EvalGlobal)
+			_, err := m.Eval(bg, c.loop)
 			checkStopped(t, m, err, time.Since(start), c.limit, "")
 		})
 	}
@@ -217,7 +217,7 @@ func TestStartTagTooLong(t *testing.T) {
 	if err := m.registerStartTag("st"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `var s = 'a'.repeat(178955605)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var s = 'a'.repeat(178955605)`); err != nil {
 		if strings.Contains(err.Error(), "out of memory") {
 			t.Skip("no memory for a string of 178955605 units")
 		}
@@ -282,11 +282,11 @@ func TestTagsMemoryLimit(t *testing.T) {
 	      if (et(E[i]) !== '</t' + i + '>') throw new Error('end ' + i);
 	    }
 	    return P.length;
-	  }`, EvalGlobal); err != nil {
+	  }`); err != nil {
 		t.Fatal(err)
 	}
 	m.setMemoryLimit(m.MemorySize() + 4096)
-	_, err := m.Eval(bg, `run()`, EvalGlobal)
+	_, err := m.Eval(bg, `run()`)
 	var e *Error
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)

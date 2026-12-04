@@ -83,7 +83,7 @@ func main() {
 			done := make(chan error, 1)
 			ctx, cancel := context.WithCancel(context.Background())
 			go func() {
-				_, err := m.Eval(ctx, sc.JS, beastjs.EvalGlobal)
+				_, err := m.Eval(ctx, sc.JS)
 				done <- err
 			}()
 			time.Sleep(*warm + time.Duration(rand.Int64N(int64(*spread)+1)))

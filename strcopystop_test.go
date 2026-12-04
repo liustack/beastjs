@@ -59,7 +59,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				m.setMemoryLimit(^uintptr(0))
-				if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, c.setup+`; 0`); err != nil {
 					m.Close()
 					t.Fatal(err)
 				}
@@ -72,7 +72,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 			// one call, then a stop at each sixth of it
 			m := vm()
 			start := time.Now()
-			_, err := m.Eval(bg, c.call+`; 0`, EvalGlobal)
+			_, err := m.Eval(bg, c.call+`; 0`)
 			call := time.Since(start)
 			m.Close()
 			if err != nil {
@@ -84,7 +84,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				start := time.Now()
-				_, err := m.Eval(bg, `for (;;) `+c.call, EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) `+c.call)
 				took := time.Since(start)
 				polls := m.h.StopPolls()
 				if errors.Is(err, ErrBroken) {
@@ -103,7 +103,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
-				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
+				if v, err := m.Eval(bg, `1+1`); err != nil || v != 2.0 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 				m.Close()
@@ -133,7 +133,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 			t.Fatal(err)
 		}
 		m.setMemoryLimit(^uintptr(0))
-		if _, err := m.Eval(bg, exporter, EvalModule); err != nil {
+		if err := m.EvalModule(bg, "", exporter); err != nil {
 			m.Close()
 			t.Fatal(err)
 		}
@@ -145,7 +145,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 	if err := m.setEvalTimeout(time.Second); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(bg, importer, EvalModule)
+	err := m.EvalModule(bg, "", importer)
 	var e *Error
 	if !errors.As(err, &e) || !e.interrupted {
 		m.Close()
@@ -154,14 +154,14 @@ func TestModuleExportNamesStop(t *testing.T) {
 	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	v, err := m.Eval(bg, `keys`, EvalGlobal)
+	v, err := m.Eval(bg, `keys`)
 	m.Close()
 	if err != nil || v != "aa,ab" {
 		t.Fatalf("the keys of the namespace: got %v, %v, want aa,ab", v, err)
 	}
 	m = vm()
 	start := time.Now()
-	if _, err := m.Eval(bg, `import * as ns from "<eval>"; globalThis.n = Object.keys(ns).length`, EvalModule); err != nil {
+	if err := m.EvalModule(bg, "", `import * as ns from "<eval>"; globalThis.n = Object.keys(ns).length`); err != nil {
 		m.Close()
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 			t.Fatal(err)
 		}
 		start := time.Now()
-		_, err := m.Eval(bg, importer, EvalModule)
+		err := m.EvalModule(bg, "", importer)
 		took := time.Since(start)
 		polls := m.h.StopPolls()
 		if errors.Is(err, ErrBroken) {
@@ -192,7 +192,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 		if err := m.setEvalTimeout(0); err != nil {
 			t.Fatal(err)
 		}
-		if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
+		if v, err := m.Eval(bg, `1+1`); err != nil || v != 2.0 {
 			t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 		}
 		m.Close()
@@ -204,7 +204,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 // where they read it.
 func TestStringCompareCopyLongResults(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `var a = 'a'.repeat(200000), w = '　'.repeat(100000) + 'é'.repeat(100000); 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var a = 'a'.repeat(200000), w = '　'.repeat(100000) + 'é'.repeat(100000); 0`); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ expr, want string }{
@@ -225,7 +225,7 @@ func TestStringCompareCopyLongResults(t *testing.T) {
 		{`RegExp.prototype[Symbol.replace].call({flags: 'x'.repeat(70000) + 'g', lastIndex: 0, exec() { return this.d ? null : (this.d = 1, Object.assign(['a'], {index: 0})) }}, 'ab', 'c')`, `cb`},
 		{`Function(' '.repeat(200000) + 'return 7')()`, `7`},
 	} {
-		v, err := m.Eval(bg, `String(`+c.expr+`)`, EvalGlobal)
+		v, err := m.Eval(bg, `String(`+c.expr+`)`)
 		if err != nil {
 			t.Errorf("%s: %v", c.expr, err)
 			continue

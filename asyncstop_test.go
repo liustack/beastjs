@@ -63,7 +63,7 @@ Object.defineProperty(j, "toJSON", { get: async function () { for (;;) {} } });
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup); err != nil {
 				t.Fatal(err)
 			}
 			if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {

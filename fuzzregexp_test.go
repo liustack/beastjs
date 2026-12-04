@@ -107,7 +107,7 @@ func FuzzRegExp(f *testing.F) {
 		m.set("P", pattern)
 		m.set("F", string(flags))
 		m.set("S", subject)
-		m.eval("the regexp script", fuzzRegExpScript, EvalGlobal)
+		m.eval("the regexp script", fuzzRegExpScript, evalGlobal)
 		m.close()
 	})
 }

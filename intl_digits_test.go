@@ -38,7 +38,7 @@ func TestIntlWrittenDigitsRefused(t *testing.T) {
 			runtime.GC()
 			var before, after runtime.MemStats
 			runtime.ReadMemStats(&before)
-			_, err := vm.Eval(bg, `f.`+c.call, EvalGlobal)
+			_, err := vm.Eval(bg, `f.`+c.call)
 			runtime.ReadMemStats(&after)
 			var e *Error
 			if !errors.As(err, &e) || e.uncatchable || e.Name != "RangeError" || e.Message != kindDigits.Message() {
@@ -72,7 +72,7 @@ func TestIntlWrittenDigitsUnderCap(t *testing.T) {
 			t.Errorf("%s = %v, want %d", c.js, got, c.want)
 		}
 	}
-	if _, err := vm.Eval(bg, `2n ** 1048575n`, EvalGlobal); err == nil {
+	if _, err := vm.Eval(bg, `2n ** 1048575n`); err == nil {
 		t.Errorf("2n ** 1048575n is a BigInt: a longer one may be refused")
 	}
 }
@@ -113,7 +113,7 @@ func TestIntlDigitsRoomCoversGo(t *testing.T) {
 			room := vmhook.Room
 			vmhook.Room = func(any) int64 { return took - 1 }
 			defer func() { vmhook.Room = room }()
-			_, err := vm.Eval(bg, src, EvalGlobal)
+			_, err := vm.Eval(bg, src)
 			var e *Error
 			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("Go took %d bytes, and with one less of room the call gave %v, want the out of memory error", took, err)
@@ -169,7 +169,7 @@ func TestIntlValueDrivenOutputBounded(t *testing.T) {
 		{`new Date(-8.64e15).toLocaleString('en', {fractionalSecondDigits: 3, era: 'long', timeZone: 'America/Argentina/ComodRivadavia', timeZoneName: 'longGeneric', weekday: 'long', month: 'long', year: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', dayPeriod: 'long'})`, dateLength},
 		{`new Intl.DateTimeFormat('hi-u-nu-adlm-ca-ethiopic', {dateStyle: 'full', timeStyle: 'full', timeZone: '-23:59'}).format(8.64e15)`, dateLength},
 	} {
-		got, err := vm.Eval(bg, c.js, EvalGlobal)
+		got, err := vm.Eval(bg, c.js)
 		if err != nil {
 			t.Errorf("%s: %v", c.js, err)
 			continue

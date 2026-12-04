@@ -177,7 +177,7 @@ func measureCalls(t testing.TB, vm *VM, js string) (grown, room []int64, err err
 	}
 	admitHook = func(n int64) { need = n }
 	defer func() { callHook, admitHook = nil, nil }()
-	_, err = vm.Eval(bg, quiet(js), EvalGlobal)
+	_, err = vm.Eval(bg, quiet(js))
 	return
 }
 

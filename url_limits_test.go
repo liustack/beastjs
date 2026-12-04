@@ -106,7 +106,7 @@ func TestURLTimeout(t *testing.T) {
 			for try := 0; try < 3 && late > grace*slow; try++ {
 				vm.setEvalTimeout(timeout)
 				start := time.Now()
-				_, err := vm.Eval(bg, quiet(js), EvalGlobal)
+				_, err := vm.Eval(bg, quiet(js))
 				late = min(late, time.Since(start)-timeout)
 				vm.setEvalTimeout(0)
 				urlWantUncatchable(t, err, true)
@@ -139,7 +139,7 @@ func TestURLInterrupt(t *testing.T) {
 					fired = time.Now()
 					vm.interrupt()
 				})
-				_, err := vm.Eval(bg, quiet(js), EvalGlobal)
+				_, err := vm.Eval(bg, quiet(js))
 				end := time.Now()
 				timer.Stop()
 				urlWantUncatchable(t, err, true)
@@ -170,7 +170,7 @@ func TestURLOutOfMemory(t *testing.T) {
 			keep := "var keep = []; " + s.hungry
 			vm.GC(bg, FullGC)
 			vm.setMemoryLimit(vm.MemorySize() + 8<<20)
-			_, err := vm.Eval(bg, quiet(keep), EvalGlobal)
+			_, err := vm.Eval(bg, quiet(keep))
 			vm.setMemoryLimit(^uintptr(0))
 			urlWantUncatchable(t, err, false)
 			vm.GC(bg, FullGC)
@@ -211,7 +211,7 @@ func TestURLCanParseCountsFixedAllocations(t *testing.T) {
 	for _, js := range []string{`URL.canParse("")`, `URL.canParse("a:")`, `URL.canParse("http://h/")`, `new URL("http://h/")`} {
 		vm.GC(bg, FullGC)
 		vm.setMemoryLimit(vm.MemorySize() + 1000)
-		_, err := vm.Eval(bg, js, EvalGlobal)
+		_, err := vm.Eval(bg, js)
 		vm.setMemoryLimit(^uintptr(0))
 		if !isOOM(err) {
 			t.Errorf("%s with 1,000 bytes of room: err = %v, want the out of memory error", js, err)
@@ -298,7 +298,7 @@ func TestURLManyURLsCountedInVM(t *testing.T) {
 			const u = new URL("/products/" + i + "?page=" + i + "#h", "http://localhost");
 			u.searchParams.get("page");
 			keep.push(u);
-		}`, EvalGlobal)
+		}`)
 	runtime.GC()
 	runtime.ReadMemStats(&after)
 	urlWantUncatchable(t, err, false)
@@ -420,7 +420,7 @@ func TestURLStopAtNextCall(t *testing.T) {
 			// A script that calls Go less than five times, which the polls stop,
 			// ends at the timeout.
 			vm.setEvalTimeout(time.Second)
-			_, err := vm.Eval(bg, quiet(s.js), EvalGlobal)
+			_, err := vm.Eval(bg, quiet(s.js))
 			vm.setEvalTimeout(0)
 			callHook = nil
 			if calls < 5 {

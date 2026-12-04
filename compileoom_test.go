@@ -99,7 +99,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	}()
 
 	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
-	_, err = m.Eval(bg, js, EvalGlobal)
+	_, err = m.Eval(bg, js)
 	if err == nil {
 		err = m.RunUntilIdle(bg)
 	}
@@ -112,7 +112,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	}
 
 	wantNoPendingException(t, m)
-	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
+	if v, err := m.Eval(bg, `1 + 1`); err != nil || v != 2.0 {
 		t.Fatalf("script %d, room %d: 1 + 1 afterwards: %v, %v", i, room, v, err)
 	}
 	m.Close()
@@ -136,7 +136,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		v, err := m.eval(evalName, js, EvalGlobal|evalFlagCompileOnly, false)
+		v, err := m.eval(evalName, js, evalGlobal|evalFlagCompileOnly, false)
 		if err != nil || isException(v) {
 			t.Fatal(err)
 		}

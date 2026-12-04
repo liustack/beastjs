@@ -38,7 +38,7 @@ func countStops(t *testing.T, vm *beastjs.VM, src string) (int, error) {
 		return stop(vm)
 	}
 	defer func() { vmhook.Stop = stop }()
-	_, err := vm.Eval(context.Background(), "(function () { "+src+"; })(); 0", beastjs.EvalGlobal)
+	_, err := vm.Eval(context.Background(), "(function () { "+src+"; })(); 0")
 	return n, err
 }
 
@@ -58,7 +58,7 @@ func TestSprintfNoLimitStops(t *testing.T) {
 	const n = 256 << 10
 	const out = 16 * 4 * n
 	vm := newVM(t)
-	if _, err := vm.Eval(context.Background(), `var s = '\x01'.repeat(262144); 0`, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), `var s = '\x01'.repeat(262144); 0`); err != nil {
 		t.Fatal(err)
 	}
 	stops, err := countStops(t, vm, `fmt.sprintf('%[1]q'.repeat(16), s)`)
@@ -142,7 +142,7 @@ func TestWriterInterrupted(t *testing.T) {
 		w.writes, w.n = 0, 0
 		ctx, cancel := context.WithCancel(context.Background())
 		w.cancel = cancel
-		_, err := vm.Eval(ctx, js, beastjs.EvalGlobal)
+		_, err := vm.Eval(ctx, js)
 		cancel()
 		if !errors.Is(err, beastjs.ErrInterrupted) {
 			t.Errorf("%s: got %v, want the interrupt", js, err)
@@ -152,7 +152,7 @@ func TestWriterInterrupted(t *testing.T) {
 		}
 	}
 	w.writes, w.n = 0, 0
-	if v, err := vm.Eval(context.Background(), `fmt.printf('%d|', 42)`, beastjs.EvalGlobal); err != nil || w.n != 3 {
+	if v, err := vm.Eval(context.Background(), `fmt.printf('%d|', 42)`); err != nil || w.n != 3 {
 		t.Errorf("printf after the interrupt: %v, %v, %d bytes", v, err, w.n)
 	}
 }
@@ -177,7 +177,7 @@ func TestLongVerbsStop(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", c.format, err)
 		}
-		if got, err := vm.Eval(context.Background(), "got", beastjs.EvalGlobal); err != nil || got != c.want {
+		if got, err := vm.Eval(context.Background(), "got"); err != nil || got != c.want {
 			t.Errorf("sprintf(%s) is %v, %v, want %q", c.format, got, err, c.want)
 		}
 		if stops < 2*n/bytesPerStop {

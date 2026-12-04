@@ -102,7 +102,7 @@ func TestResultConversionStops(t *testing.T) {
 				stop.setup(m)
 				// The length is all the script does after the call, and it
 				// reads no interrupt flag before the end.
-				r, err := m.Eval(bg, `(r => Array.isArray(r) ? r.length : Object.keys(r).length)(f_`+c.name+`())`, EvalGlobal)
+				r, err := m.Eval(bg, `(r => Array.isArray(r) ? r.length : Object.keys(r).length)(f_`+c.name+`())`)
 				stop.end(m)
 				if stop.name == "none" {
 					if err != nil || r != float64(c.n) {
@@ -144,7 +144,7 @@ func TestResultConversionStopsMidway(t *testing.T) {
 			t.Fatal(err)
 		}
 		reads = 0
-		_, err := m.Eval(bg, `f_`+c.name+`().length`, EvalGlobal)
+		_, err := m.Eval(bg, `f_`+c.name+`().length`)
 		if reads != 1 {
 			t.Errorf("f_%s: %d reads of the stop, want a stop at the first", c.name, reads)
 		}
@@ -252,7 +252,7 @@ func TestResultLongKeys(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(bg, `longKey()`, EvalGlobal)
+	_, err := m.Eval(bg, `longKey()`)
 	if reads != 1 {
 		t.Errorf("%d reads of the stop, want a stop at the first", reads)
 	}
@@ -279,17 +279,17 @@ func TestRegisterFuncStringStops(t *testing.T) {
 	if err := m.SetGlobal("gives", func() string { return strings.Repeat("中", 1<<24) }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `globalThis.s = '中'.repeat(1 << 24); undefined`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.s = '中'.repeat(1 << 24); undefined`); err != nil {
 		t.Fatal(err)
 	}
 	reads = 0
-	_, err := m.Eval(bg, `takes(s)`, EvalGlobal)
+	_, err := m.Eval(bg, `takes(s)`)
 	if ran || reads != 1 {
 		t.Errorf("takes: ran %v, %d reads of the stop, want a stop at the first", ran, reads)
 	}
 	wantStopped(t, "takes", err)
 	reads = 0
-	_, err = m.Eval(bg, `gives().length`, EvalGlobal)
+	_, err = m.Eval(bg, `gives().length`)
 	if reads != 1 {
 		t.Errorf("gives: %d reads of the stop, want a stop at the first", reads)
 	}

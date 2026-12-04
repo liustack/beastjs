@@ -24,13 +24,13 @@ func TestRunUntilIdle(t *testing.T) {
 	})
 	if _, err := m.Eval(bg, `globalThis.got = [];
 		load('a').then(v => { got.push(v); return load('b') }).then(v => got.push(v));
-		Promise.resolve().then(() => got.push('job'))`, EvalGlobal); err != nil {
+		Promise.resolve().then(() => got.push('job'))`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `got.join()`, EvalGlobal); err != nil || got != "job,source of a,source of b" {
+	if got, err := m.Eval(bg, `got.join()`); err != nil || got != "job,source of a,source of b" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	wantNoAsync(t, m)
@@ -48,14 +48,14 @@ func TestRunUntilIdleJobThrows(t *testing.T) {
 	if err := m.SetGlobal("gc", func() error { return m.GC(bg, FullGC) }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `gc(); Promise.resolve().then(() => done.push('job'))`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `gc(); Promise.resolve().then(() => done.push('job'))`); err != nil {
 		t.Fatal(err)
 	}
 	err := m.RunUntilIdle(bg)
 	if err == nil || !strings.Contains(err.Error(), "callback ") {
 		t.Fatalf("got %v, want the error of a callback", err)
 	}
-	if got, err := m.Eval(bg, `done.map(String).sort().join()`, EvalGlobal); err != nil || got != "0,1,2,job" {
+	if got, err := m.Eval(bg, `done.map(String).sort().join()`); err != nil || got != "0,1,2,job" {
 		t.Fatalf("got %v, %v, want every job run", got, err)
 	}
 }
@@ -70,7 +70,7 @@ func TestRunUntilIdleCancelWhileWaiting(t *testing.T) {
 		<-release
 		return "late", nil
 	})
-	if _, err := m.Eval(bg, `globalThis.got = 'none'; slow().then(v => got = v)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.got = 'none'; slow().then(v => got = v)`); err != nil {
 		t.Fatal(err)
 	}
 	waiting := awaitWaits(t)
@@ -86,7 +86,7 @@ func TestRunUntilIdleCancelWhileWaiting(t *testing.T) {
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `got`, EvalGlobal); err != nil || got != "none" {
+	if got, err := m.Eval(bg, `got`); err != nil || got != "none" {
 		t.Fatalf("got %v, %v, want none", got, err)
 	}
 }
@@ -102,7 +102,7 @@ func TestRunUntilIdleCanceledBefore(t *testing.T) {
 	})
 	if _, err := m.Eval(bg, `globalThis.got = [];
 		slow().then(v => got.push(v));
-		Promise.resolve().then(() => got.push('job'))`, EvalGlobal); err != nil {
+		Promise.resolve().then(() => got.push('job'))`); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -114,7 +114,7 @@ func TestRunUntilIdleCanceledBefore(t *testing.T) {
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `got.join()`, EvalGlobal); err != nil || got != "" {
+	if got, err := m.Eval(bg, `got.join()`); err != nil || got != "" {
 		t.Fatalf("got %q, %v, want nothing run", got, err)
 	}
 }
@@ -130,7 +130,7 @@ func TestRunUntilIdleTimeout(t *testing.T) {
 	})
 	m.setEvalTimeout(100 * time.Millisecond)
 	if _, err := m.Eval(bg, `globalThis.got = [];
-		sleep(150).then(() => got.push('slept')).then(() => sleep(150)).then(() => got.push('again'))`, EvalGlobal); err != nil {
+		sleep(150).then(() => got.push('slept')).then(() => sleep(150)).then(() => got.push('again'))`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RunUntilIdle(bg); err != nil {
@@ -138,7 +138,7 @@ func TestRunUntilIdleTimeout(t *testing.T) {
 	}
 	if _, err := m.Eval(bg, `globalThis.got = [];
 		Promise.resolve().then(() => { for (;;); });
-		Promise.resolve().then(() => got.push('after'))`, EvalGlobal); err != nil {
+		Promise.resolve().then(() => got.push('after'))`); err != nil {
 		t.Fatal(err)
 	}
 	err := m.RunUntilIdle(bg)
@@ -146,12 +146,12 @@ func TestRunUntilIdleTimeout(t *testing.T) {
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `got.join()`, EvalGlobal); err != nil || got != "" {
+	if got, err := m.Eval(bg, `got.join()`); err != nil || got != "" {
 		t.Fatalf("got %q, %v, want the job after the stop dropped", got, err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
-	if _, err := m.Eval(bg, `sleep(5000)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `sleep(5000)`); err != nil {
 		t.Fatal(err)
 	}
 	err = m.RunUntilIdle(ctx)
@@ -167,13 +167,13 @@ func TestRunUntilIdleInsideCall(t *testing.T) {
 	if err := m.SetGlobal("run", func() { inner = m.RunUntilIdle(bg) }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `globalThis.ran = false; Promise.resolve().then(() => ran = true); run(); ran`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.ran = false; Promise.resolve().then(() => ran = true); run(); ran`); err != nil {
 		t.Fatal(err)
 	}
 	if inner == nil || !strings.Contains(inner.Error(), "inside a call") {
 		t.Fatalf("got %v, want the error of a call inside a call", inner)
 	}
-	if got, err := m.Eval(bg, `ran`, EvalGlobal); err != nil || got != false {
+	if got, err := m.Eval(bg, `ran`); err != nil || got != false {
 		t.Fatalf("got %v, %v, want the job not run", got, err)
 	}
 }

@@ -86,7 +86,7 @@ func TestPressureKeepRefused(t *testing.T) {
 		}
 		return nil
 	})
-	_, err := m.Eval(bg, "globalThis.s = 'y'.repeat(9 << 20); s.length", EvalGlobal)
+	_, err := m.Eval(bg, "globalThis.s = 'y'.repeat(9 << 20); s.length")
 	hostmem.SetFault(nil)
 	if err == nil {
 		t.Fatal("an allocation that needed the room of a block the OS refused passed")
@@ -94,7 +94,7 @@ func TestPressureKeepRefused(t *testing.T) {
 	if m.keep.Size() != size || m.MemorySize()+size > m.memoryLimit {
 		t.Fatalf("after the refusal: %d bytes kept, %d used, limit %d", m.keep.Size(), m.MemorySize(), m.memoryLimit)
 	}
-	if _, err := m.Eval(bg, "globalThis.s = 'y'.repeat(9 << 20); s.length", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "globalThis.s = 'y'.repeat(9 << 20); s.length"); err != nil {
 		t.Fatalf("the allocation again: %v", err)
 	}
 	if m.keep.Size() != 0 || hostmem.Blocks() != held {

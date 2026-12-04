@@ -161,11 +161,11 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			}
 			defer m.Close()
 
-			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup); err != nil {
 				t.Fatal(err)
 			}
 			if c.patch != "" {
-				if _, err := m.Eval(bg, c.patch, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, c.patch); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -194,7 +194,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 
 func evalValueOrFatal(t *testing.T, m *VM, src string) Value {
 	t.Helper()
-	v, err := m.EvalValue(bg, src, EvalGlobal)
+	v, err := m.EvalValue(bg, src)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}
@@ -227,7 +227,7 @@ globalThis.slowName = new TypeError("m1");
 Object.defineProperty(slowName, "name", { get() { spin(); return "N" } });
 globalThis.slowString = new RangeError("m2");
 slowString.toString = function () { spin(); return "T" };
-globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
+globalThis.plain = new SyntaxError("m3");`); err != nil {
 		t.Fatal(err)
 	}
 	// read reads the error in name with the eval timeout given, and gets it with
@@ -258,7 +258,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		if got.Name != "SyntaxError" || got.Message != "m3" || got.Error() != "SyntaxError: m3" {
 			t.Errorf("the next read gave %q, %q, %q", got.Name, got.Message, got.Error())
 		}
-		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
+		if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 			t.Errorf("the next call gave %v, %v", r, err)
 		}
 	}
@@ -282,7 +282,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	// The read is stopped by the deadline of the script, and the interrupt
 	// ends the script too, whatever the host function returns.
 	start := time.Now()
-	r, err := m.Eval(bg, `readNested(); spin(); "done"`, EvalGlobal)
+	r, err := m.Eval(bg, `readNested(); spin(); "done"`)
 	if d := time.Since(start); d > 700*time.Millisecond {
 		t.Errorf("the call took %v", d)
 	}
@@ -304,7 +304,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	start = time.Now()
-	r, err = m.Eval(bg, `readQuick(); spin(); "done"`, EvalGlobal)
+	r, err = m.Eval(bg, `readQuick(); spin(); "done"`)
 	if d := time.Since(start); d > 290*time.Millisecond {
 		t.Errorf("the call took %v, the timeout is 200 ms and spin runs 300 ms", d)
 	}
@@ -316,7 +316,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
+	if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 		t.Errorf("the next call gave %v, %v", r, err)
 	}
 }

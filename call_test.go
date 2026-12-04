@@ -36,7 +36,7 @@ func TestCallReportsFunctionLookupException(t *testing.T) {
 
 			defer m.Close()
 
-			if _, err := m.Eval(bg, "function f() { return 42 }", EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, "function f() { return 42 }"); err != nil {
 				t.Fatal(err)
 			}
 

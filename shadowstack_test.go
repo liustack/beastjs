@@ -119,7 +119,7 @@ func shadowRun(t *testing.T, r recursion, limit uintptr) (reached int, used uint
 	js := `var reached = 0; ` + r.js + `;
 		var caught = ''; try { ` + r.start + ` } catch (e) { caught = e.constructor.name + ': ' + e.message }
 		reached + ' ' + caught`
-	out, err := m.Eval(bg, js, EvalGlobal)
+	out, err := m.Eval(bg, js)
 	if err != nil {
 		t.Fatalf("%s: %v", r.name, err)
 	}
@@ -183,7 +183,7 @@ func TestShadowStackInternalDepth(t *testing.T) {
 		}
 		m.setMaxStackSize(10000)
 		m.setMemoryLimit(512 << 20)
-		_, err = m.Eval(bg, c.js, EvalGlobal)
+		_, err = m.Eval(bg, c.js)
 		used := shadowStackUsed(m)
 		t.Logf("  %-18s used %9d bytes (%5.1f%% of the stack)  ended with %v", c.name, used, 100*float64(used)/float64(size), firstLine(err))
 		if used > size/4*3 {
@@ -263,7 +263,7 @@ func cCallRun(t *testing.T, m *VM, kind string, locals int) string {
 		const o = { get x() { return apply(f, null, []) } }, p = new Proxy({}, { get() { return [1].map(f)[0] } });
 		function f() { `+frameOf(locals+1)+` reached++; `+cCallKinds[kind]+` }
 		let at = ''; try { f() } catch (e) { at = e instanceof RangeError ? 'RangeError ' + e.stack : String(e) }
-		return reached + ' ' + at })()`, EvalGlobal)
+		return reached + ' ' + at })()`)
 	if err != nil {
 		t.Fatalf("%s_%d: %v", kind, locals, err)
 	}
@@ -334,7 +334,7 @@ func TestCCallDepthAfterExits(t *testing.T) {
 	if got := cCallRun(t, m, "map", 250); got != first {
 		t.Fatalf("after an Error: %.200q, want %.200q", got, first)
 	}
-	_, err := m.Eval(bg, `[1].map(() => [1].map(() => [2, 1].sort(() => { stop(); for (;;); })))`, EvalGlobal)
+	_, err := m.Eval(bg, `[1].map(() => [1].map(() => [2, 1].sort(() => { stop(); for (;;); })))`)
 	wantKind(t, err, interrupted)
 	if got := cCallRun(t, m, "map", 250); got != first {
 		t.Fatalf("after an interrupt: %.200q, want %.200q", got, first)

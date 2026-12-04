@@ -95,7 +95,7 @@ func newLiustack(o Options) (VM, error) {
 		vm.Close()
 		return nil, err
 	}
-	if _, err := vm.Eval(context.Background(), PrintShim, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), PrintShim); err != nil {
 		vm.Close()
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func qjsErr(err error, compile bool) error {
 func (v *liustackVM) Eval(name, src string) (string, error) {
 	ctx, done := v.ctx()
 	defer done()
-	r, err := v.vm.Eval(ctx, src, beastjs.EvalGlobal)
+	r, err := v.vm.Eval(ctx, src)
 	if err != nil {
 		return "", qjsErr(err, false)
 	}
@@ -179,7 +179,7 @@ func (v *liustackVM) RunJobs() error {
 func (v *liustackVM) EvalModule(name, src string) error {
 	ctx, done := v.ctx()
 	defer done()
-	_, err := v.vm.Eval(ctx, src, beastjs.EvalModule)
+	err := v.vm.EvalModule(ctx, name, src)
 	if err != nil {
 		return qjsErr(err, false)
 	}

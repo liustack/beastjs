@@ -81,7 +81,7 @@ func TestGCStopsLoopWithoutCalls(t *testing.T) {
 			done := make(chan error, 1)
 			start := time.Now()
 			go func() {
-				_, err := m.Eval(bg, c.js, EvalGlobal)
+				_, err := m.Eval(bg, c.js)
 				done <- err
 			}()
 			// polling waits until the loop has polled gcLoopPolls times
@@ -130,7 +130,7 @@ func TestLoopWithoutCallsPolls(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
 			before := m.h.Polls()
-			if _, err := m.Eval(bg, c.js, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.js); err != nil {
 				t.Fatal(err)
 			}
 			if n := m.h.Polls() - before; n < 100 {

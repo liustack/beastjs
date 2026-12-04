@@ -25,12 +25,12 @@ func TestValueOfAnotherVM(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer str.Free()
-	obj, err := b.EvalValue(bg, `({ p: 1 })`, EvalGlobal)
+	obj, err := b.EvalValue(bg, `({ p: 1 })`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	mine, err := a.EvalValue(bg, `({})`, EvalGlobal)
+	mine, err := a.EvalValue(bg, `({})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestValueOfAnotherVM(t *testing.T) {
 		if err := a.SetGlobal(f.name, f.f); err != nil {
 			t.Fatal(err)
 		}
-		got, err := a.Eval(bg, `try { `+f.name+`(); 'returned' } catch (e) { e.constructor.name }`, EvalGlobal)
+		got, err := a.Eval(bg, `try { `+f.name+`(); 'returned' } catch (e) { e.constructor.name }`)
 		if err != nil || got != "TypeError" {
 			t.Errorf("%s: got %v, %v, want a TypeError", f.name, got, err)
 		}
@@ -80,7 +80,7 @@ func TestValueOfAnotherVM(t *testing.T) {
 	if err := a.SetGlobal("theirsFromHost", hostFunc(func([]any) (any, error) { return obj, nil })); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := a.Eval(bg, `try { theirsFromHost(); 'returned' } catch (e) { e.constructor.name }`, EvalGlobal); err != nil || got != "TypeError" {
+	if got, err := a.Eval(bg, `try { theirsFromHost(); 'returned' } catch (e) { e.constructor.name }`); err != nil || got != "TypeError" {
 		t.Errorf("theirsFromHost: got %v, %v, want a TypeError", got, err)
 	}
 
@@ -143,13 +143,13 @@ func TestValueOfNoVM(t *testing.T) {
 				t.Error("Get of undefined gave no error")
 			}
 
-			r, err = m.Eval(bg, `typeof one()`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof one()`)
 			typeOf("the result of a Go function", r, err)
-			r, err = m.Eval(bg, `typeof slice()[0]`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof slice()[0]`)
 			typeOf("a slice a Go function returns", r, err)
-			r, err = m.Eval(bg, `typeof asAny()`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof asAny()`)
 			typeOf("an any a Go function returns", r, err)
-			r, err = m.Eval(bg, `typeof host()`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof host()`)
 			typeOf("the value of a host function", r, err)
 		})
 	}

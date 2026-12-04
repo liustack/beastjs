@@ -28,7 +28,7 @@ func newVM() *beastjs.VM {
 func object() *beastjs.Object {
 	m := newVM()
 	defer m.Close()
-	v, err := m.Eval(context.Background(), `({a: 42 + 314, b: 'foo'})`, beastjs.EvalGlobal)
+	v, err := m.Eval(context.Background(), `({a: 42 + 314, b: 'foo'})`)
 	if err != nil {
 		panic(err)
 	}
@@ -83,7 +83,7 @@ func ExampleVM_Call_method() {
 func ExampleVM_Eval_exception() {
 	m := newVM()
 	defer m.Close()
-	fmt.Println(m.Eval(context.Background(), `throw new Error('failed')`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `throw new Error('failed')`))
 	// Output:
 	// <nil> Error: failed
 }
@@ -91,7 +91,7 @@ func ExampleVM_Eval_exception() {
 func ExampleVM_Eval_expression() {
 	m := newVM()
 	defer m.Close()
-	fmt.Println(m.Eval(context.Background(), `1 + 2`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `1 + 2`))
 	// Output:
 	// 3 <nil>
 }
@@ -99,7 +99,7 @@ func ExampleVM_Eval_expression() {
 func ExampleVM_Eval_object() {
 	m := newVM()
 	defer m.Close()
-	fmt.Println(m.Eval(context.Background(), `({a: 42 + 314, b: 'foo'})`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `({a: 42 + 314, b: 'foo'})`))
 	// Output:
 	// {"a":356,"b":"foo"} <nil>
 }
@@ -117,8 +117,8 @@ func ExampleVM_SetGlobal() {
 	}); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `try { check(-1) } catch (e) { e.message }`, beastjs.EvalGlobal))
-	fmt.Println(m.Eval(context.Background(), `check(1)`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `try { check(-1) } catch (e) { e.message }`))
+	fmt.Println(m.Eval(context.Background(), `check(1)`))
 	// Output:
 	// negative <nil>
 	// undefined <nil>
@@ -131,7 +131,7 @@ func ExampleVM_SetGlobal_multipleReturn() {
 	if err := m.SetGlobal("scale", func(a, b int) (int, int) { return 10 * a, 100 * b }); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `scale(2, 3)`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `scale(2, 3)`))
 	// Output:
 	// [20,300] <nil>
 }
@@ -142,7 +142,7 @@ func ExampleVM_SetGlobal_singleReturn() {
 	if err := m.SetGlobal("madd", func(a, b, c int) int { return a + b*c }); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `madd(2, 3, 5)`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `madd(2, 3, 5)`))
 	// Output:
 	// 17 <nil>
 }
@@ -154,7 +154,7 @@ func ExampleVM_SetGlobal_void() {
 	if err := m.SetGlobal("show", func(a, b, c int) { fmt.Println(a + b*c) }); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `show(2, 3, 5)`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `show(2, 3, 5)`))
 	// Output:
 	// 17
 	// undefined <nil>
@@ -168,8 +168,8 @@ func ExampleVM_SetGlobal_this() {
 	if err := m.SetGlobal("self", func(a beastjs.Args) (beastjs.Value, error) { return a.This().Dup(), nil }); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `self()`, beastjs.EvalGlobal))
-	fmt.Println(m.Eval(context.Background(), `({foo: 314, self}).self()`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `self()`))
+	fmt.Println(m.Eval(context.Background(), `({foo: 314, self}).self()`))
 	// Output:
 	// undefined <nil>
 	// {"foo":314} <nil>
@@ -184,7 +184,7 @@ func ExampleOptions_timeout() {
 			panic(err)
 		}
 		start := time.Now()
-		v, err := m.Eval(context.Background(), `for (;;) {}`, beastjs.EvalGlobal)
+		v, err := m.Eval(context.Background(), `for (;;) {}`)
 		took := time.Since(start)
 		fmt.Println(v, err, d, took >= d/2 && took <= d*3/2)
 		m.Close()
@@ -206,17 +206,17 @@ func ExampleVM_Eval_context() {
 		time.Sleep(time.Second)
 		cancel()
 	}()
-	_, err := m.Eval(ctx, `for (;;) {}`, beastjs.EvalGlobal)
+	_, err := m.Eval(ctx, `for (;;) {}`)
 	fmt.Println(err, errors.Is(err, context.Canceled), time.Since(start).Truncate(200*time.Millisecond))
 
 	ctx, cancel = context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
-	_, err = m.Eval(ctx, `for (;;) {}`, beastjs.EvalGlobal)
+	_, err = m.Eval(ctx, `for (;;) {}`)
 	fmt.Println(err, errors.Is(err, context.DeadlineExceeded))
 
 	// A context that is done runs nothing.
-	_, err = m.Eval(ctx, `globalThis.ran = true`, beastjs.EvalGlobal)
-	ran, _ := m.Eval(context.Background(), `globalThis.ran`, beastjs.EvalGlobal)
+	_, err = m.Eval(ctx, `globalThis.ran = true`)
+	ran, _ := m.Eval(context.Background(), `globalThis.ran`)
 	fmt.Println(err, ran)
 	// Output:
 	// InternalError: interrupted true 1s
@@ -235,7 +235,7 @@ func ExampleAsync() {
 	})); err != nil {
 		panic(err)
 	}
-	p, err := m.EvalValue(context.Background(), `(async () => (await lookup('a')) + (await lookup('b')))()`, beastjs.EvalGlobal)
+	p, err := m.EvalValue(context.Background(), `(async () => (await lookup('a')) + (await lookup('b')))()`)
 	if err != nil {
 		panic(err)
 	}
@@ -283,7 +283,7 @@ func ExampleVM_GC() {
 	young, fulls := 0, 0
 	for range 1000 {
 		set := m.GCThreshold()
-		if _, err := m.Eval(context.Background(), `JSON.stringify(Array.from({length: 1000}, (_, i) => ({i})))`, beastjs.EvalGlobal); err != nil {
+		if _, err := m.Eval(context.Background(), `JSON.stringify(Array.from({length: 1000}, (_, i) => ({i})))`); err != nil {
 			panic(err)
 		}
 		// The threshold moved: the engine ran a full collection by itself.

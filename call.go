@@ -85,7 +85,7 @@ func (m *VM) CallValue(ctx context.Context, function string, args ...any) (r Val
 // evalFunction evaluates the source of a function for Call, and returns the
 // value and the global object, for the caller to free.
 func (m *VM) evalFunction(function string) (f, g jsValue, err error) {
-	f, err = m.jsEval(evalName, function, EvalGlobal)
+	f, err = m.jsEval(evalName, function, evalGlobal)
 	if err != nil {
 		return f, g, err
 	}
@@ -261,7 +261,7 @@ func uintValue(n uint64) jsValue {
 
 // bigIntValue is the BigInt of x, which the engine makes of its literal.
 func (m *VM) bigIntValue(x *big.Int) (jsValue, error) {
-	v, err := m.eval(evalName, x.String()+"n", EvalGlobal, true)
+	v, err := m.eval(evalName, x.String()+"n", evalGlobal, true)
 	if err == nil && isException(v) {
 		err = m.errFromException()
 	}

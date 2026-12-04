@@ -140,12 +140,12 @@ func TestLetBindings(t *testing.T) {
 	}
 	defer vm.Close()
 	if _, err := vm.Eval(context.Background(), `let Reflect = null, Object = null, JSON = null, String = null, Number = null, Error = null,
-		TypeError = null, RangeError = null, Symbol = null, Array = null, Function = null, Date = null, BigInt = null, Math = null; 'ok'`, beastjs.EvalGlobal); err != nil {
+		TypeError = null, RangeError = null, Symbol = null, Array = null, Function = null, Date = null, BigInt = null, Math = null; 'ok'`); err != nil {
 		t.Fatal(err)
 	}
 	const probe = `[new globalThis.URL('http://h/a').pathname, new Intl.NumberFormat('de').format(1234.5),
 		new globalThis.Date(0).toLocaleDateString('en', {timeZone: 'UTC'}), Temporal.PlainDate.from('2024-01-05').add({days: 1}).toString()].join(' ')`
-	v, err := vm.Eval(context.Background(), probe, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), probe)
 	if err != nil {
 		t.Fatal(err)
 	}

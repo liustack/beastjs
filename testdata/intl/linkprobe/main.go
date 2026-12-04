@@ -34,7 +34,7 @@ func main() {
 		'i'.toLocaleUpperCase('tr'),
 		Temporal.Now.zonedDateTimeISO('Europe/Paris').toString(),
 		new URL('http://Bücher.example/').host,
-	].join()`, beastjs.EvalGlobal); err != nil {
+	].join()`); err != nil {
 		panic(err)
 	}
 }

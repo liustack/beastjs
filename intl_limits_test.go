@@ -40,7 +40,7 @@ func evalGuarded(t *testing.T, vm *VM, src string, deadline time.Duration) (res 
 			o.pan = recover()
 			ch <- o
 		}()
-		o.res, o.err = vm.Eval(bg, src, EvalGlobal)
+		o.res, o.err = vm.Eval(bg, src)
 	}()
 	select {
 	case o := <-ch:
@@ -139,7 +139,7 @@ func TestIntlLongListTimeout(t *testing.T) {
 				fns[n.(string)] = b
 				f.Free()
 			}
-			set, err := vm.EvalValue(bg, `(name, f) => { (globalThis.bridge ??= {})[name] = f }`, EvalGlobal)
+			set, err := vm.EvalValue(bg, `(name, f) => { (globalThis.bridge ??= {})[name] = f }`)
 			if err != nil {
 				t.Fatal(err)
 			}

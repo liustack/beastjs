@@ -207,11 +207,11 @@ func TestResultReferences(t *testing.T) {
 
 				switch c.want {
 				case "ok":
-					if r, err := m.Eval(bg, `f(); true`, EvalGlobal); err != nil || r != true {
+					if r, err := m.Eval(bg, `f(); true`); err != nil || r != true {
 						t.Fatalf("got %v, %v", r, err)
 					}
 				case "throws":
-					r, err := m.Eval(bg, `try { f(); 'returned' } catch (e) { e instanceof TypeError ? e.message : String(e) }`, EvalGlobal)
+					r, err := m.Eval(bg, `try { f(); 'returned' } catch (e) { e instanceof TypeError ? e.message : String(e) }`)
 					s, _ := r.(string)
 					if err != nil || s == "returned" || s == "" {
 						t.Fatalf("got %v, %v, want a TypeError", r, err)
@@ -267,7 +267,7 @@ func TestResultsReferences(t *testing.T) {
 			if err := m.SetGlobal("f", c.f(func() Value { return obj.Dup() })); err != nil {
 				t.Fatal(err)
 			}
-			r, err := m.Eval(bg, `try { f(); true } catch (e) { e instanceof TypeError ? false : String(e) }`, EvalGlobal)
+			r, err := m.Eval(bg, `try { f(); true } catch (e) { e instanceof TypeError ? false : String(e) }`)
 			if err != nil || r != c.ok {
 				t.Fatalf("got %v, %v, want %v", r, err, c.ok)
 			}
@@ -313,7 +313,7 @@ func TestResultReferencesNested(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	withToJSON, err := m.EvalValue(bg, `({ toJSON() { inner(); inner(); return 1 } })`, EvalGlobal)
+	withToJSON, err := m.EvalValue(bg, `({ toJSON() { inner(); inner(); return 1 } })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestResultReferencesNested(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `inner(); JSON.stringify(outer()[1])`, EvalGlobal); err != nil || r != `{"V":1}` {
+	if r, err := m.Eval(bg, `inner(); JSON.stringify(outer()[1])`); err != nil || r != `{"V":1}` {
 		t.Fatalf("got %v, %v", r, err)
 	}
 	wantTestReferences(t, m, outer)
@@ -349,7 +349,7 @@ func TestResultChangedDuringConversion(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `JSON.stringify(f())`, EvalGlobal); err != nil || r != `["mutator",null]` {
+	if r, err := m.Eval(bg, `JSON.stringify(f())`); err != nil || r != `["mutator",null]` {
 		t.Fatalf("got %v, %v", r, err)
 	}
 	if n := *refCount(theirs.v); n != 1 {
@@ -379,7 +379,7 @@ func TestResultExceptionMovesValue(t *testing.T) {
 	r, err := m.Eval(bg, `
 		SyntaxError.prototype.toString = function () { move(); return "moved"; };
 		try { f(); "returned" } catch (e) { String(e) }
-	`, EvalGlobal)
+	`)
 	if err != nil || r == "returned" {
 		t.Fatalf("got %v, %v, want an exception", r, err)
 	}
@@ -400,7 +400,7 @@ func TestResultLeafKeptByWalk(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `JSON.stringify(f())`, EvalGlobal); err != nil || r != `["mutator","before"]` {
+	if r, err := m.Eval(bg, `JSON.stringify(f())`); err != nil || r != `["mutator","before"]` {
 		t.Fatalf("got %v, %v", r, err)
 	}
 }
@@ -438,7 +438,7 @@ func TestResultErrorKeepsItsValues(t *testing.T) {
 			if how == "an error with it" {
 				want = "no"
 			}
-			if r, err := m.Eval(bg, `try { JSON.stringify(f()) } catch (e) { e.message }`, EvalGlobal); err != nil || r != want {
+			if r, err := m.Eval(bg, `try { JSON.stringify(f()) } catch (e) { e.message }`); err != nil || r != want {
 				t.Fatalf("got %v, %v, want %s", r, err, want)
 			}
 			m.GC(bg, FullGC)
@@ -507,7 +507,7 @@ func TestResultWalkAllocs(t *testing.T) {
 		t.Fatal(err)
 	}
 	allocs := func(name string) float64 {
-		fn, err := m.EvalValue(bg, `(function () { `+name+`() })`, EvalGlobal)
+		fn, err := m.EvalValue(bg, `(function () { `+name+`() })`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -653,7 +653,7 @@ func TestResultReferencesRandom(t *testing.T) {
 		if i%2 == 1 {
 			f = "fn"
 		}
-		got, err := m.Eval(bg, `try { JSON.stringify(`+f+`()) } catch (e) { e.message }`, EvalGlobal)
+		got, err := m.Eval(bg, `try { JSON.stringify(`+f+`()) } catch (e) { e.message }`)
 		s, _ := got.(string)
 		if err != nil || (cycle && !strings.Contains(s, want)) || (!cycle && s != want) {
 			t.Fatalf("case %d: got %v, %v, want %s", i, got, err, want)

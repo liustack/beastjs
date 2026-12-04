@@ -27,7 +27,7 @@ func TestEvalModule(t *testing.T) {
 	if err := m.EvalModule(bg, "b.js", `import { x } from "a.js"; globalThis.y = x + ', ' + await load('b')`); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `[ranA, y].join()`, EvalGlobal); err != nil || got != "true,source of a, source of b" {
+	if got, err := m.Eval(bg, `[ranA, y].join()`); err != nil || got != "true,source of a, source of b" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	wantNoAsync(t, m)
@@ -69,7 +69,7 @@ func TestEvalModuleName(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "not usable") {
 		t.Fatalf("got %v, want the error of the name", err)
 	}
-	if got, err := m.Eval(bg, `typeof ran`, EvalGlobal); err != nil || got != "undefined" {
+	if got, err := m.Eval(bg, `typeof ran`); err != nil || got != "undefined" {
 		t.Fatalf("got %v, %v: the module ran", got, err)
 	}
 }
@@ -90,13 +90,13 @@ func TestEvalModuleCancel(t *testing.T) {
 		cancel()
 	}()
 	err := m.EvalModule(ctx, "m.js", `globalThis.got = await slow()`)
-	wantCause(t, "EvalModule canceled while it waits", err, context.Canceled)
+	wantCause(t, "evalModule canceled while it waits", err, context.Canceled)
 	close(release)
 	waitDropped(t, m)
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `typeof got`, EvalGlobal); err != nil || got != "undefined" {
+	if got, err := m.Eval(bg, `typeof got`); err != nil || got != "undefined" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -116,7 +116,7 @@ func TestEvalBytecodeModuleWaitsForAsync(t *testing.T) {
 	if _, err := m.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(bg, `got`, EvalGlobal); err != nil || got != "source of a" {
+	if got, err := m.Eval(bg, `got`); err != nil || got != "source of a" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }

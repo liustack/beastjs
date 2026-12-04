@@ -46,14 +46,14 @@ func TestBigIntWorkStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`); err != nil {
 				t.Fatal(err)
 			}
 			if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 			start := time.Now()
-			_, err := m.Eval(bg, `for (;;) `+c.call, EvalGlobal)
+			_, err := m.Eval(bg, `for (;;) `+c.call)
 			took := time.Since(start)
 			if errors.Is(err, ErrBroken) {
 				t.Fatalf("killed after %v, want the interrupt", took)
@@ -69,7 +69,7 @@ func TestBigIntWorkStops(t *testing.T) {
 			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
+			if v, err := m.Eval(bg, `1+1`); err != nil || v != 2.0 {
 				t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 			}
 		})

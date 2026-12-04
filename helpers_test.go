@@ -75,7 +75,7 @@ func runUncatchable(t *testing.T, m *VM, js string) (error, string) {
 // has returned, before it calls into m again.
 func runUncatchableThen(t *testing.T, m *VM, js string, after func()) (error, string) {
 	t.Helper()
-	_, err := m.Eval(bg, js, EvalGlobal)
+	_, err := m.Eval(bg, js)
 	after()
 	if err == nil {
 		err = m.RunUntilIdle(bg)
@@ -86,7 +86,7 @@ func runUncatchableThen(t *testing.T, m *VM, js string, after func()) (error, st
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Logf("later jobs: %v", err)
 	}
-	seen, err2 := m.Eval(bg, `seen.join()`, EvalGlobal)
+	seen, err2 := m.Eval(bg, `seen.join()`)
 	if err2 != nil {
 		t.Fatalf("reading seen: %v", err2)
 	}
@@ -141,7 +141,7 @@ func evalRecover(m *VM, js string) (p any) {
 			p = r
 		}
 	}()
-	_, err := m.Eval(bg, js, EvalGlobal)
+	_, err := m.Eval(bg, js)
 	if f, ok := err.(*faultError); ok {
 		return f.p
 	}
@@ -156,7 +156,7 @@ func wantTimeoutWorks(t *testing.T, m *VM) {
 	defer m.setEvalTimeout(0)
 	done := make(chan error, 1)
 	go func() {
-		_, err := m.Eval(bg, `for (;;);`, EvalGlobal)
+		_, err := m.Eval(bg, `for (;;);`)
 		done <- err
 	}()
 	select {
@@ -211,7 +211,7 @@ func newGCVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { m.Close() })
-	if _, err := m.Eval(bg, cycles, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, cycles); err != nil {
 		t.Fatal(err)
 	}
 	return m
@@ -246,7 +246,7 @@ const jsStringCases = `(() => {
   return out.concat(ropes)
 })()`
 
-// compileCode compiles js, a script or with EvalModule a module, and returns
+// compileCode compiles js, a script or with evalModule a module, and returns
 // its bytecode as it is written, for the tests that read, change or load it
 // whole (evalCopied).
 func (m *VM) compileCode(ctx context.Context, js string, flags int) ([]byte, error) {
