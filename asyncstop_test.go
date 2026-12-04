@@ -41,18 +41,18 @@ Object.defineProperty(j, "toJSON", { get: async function () { for (;;) {} } });
 	}
 	var cases []stopCase
 	for _, prop := range []string{"get", "gen", "syncIter", "setClose"} {
-		cases = append(cases, stopCase{"GetPropertyValue " + prop, func(t *testing.T, m *VM) error {
+		cases = append(cases, stopCase{"Value.GetValue " + prop, func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "o")
 			defer obj.Free()
-			v, err := m.GetPropertyValue(obj, atomOrFatal(t, m, prop))
+			v, err := obj.GetValue(prop)
 			v.Free()
 			return err
 		}})
 	}
-	cases = append(cases, stopCase{"SetPropertyValue", func(t *testing.T, m *VM) error {
+	cases = append(cases, stopCase{"Value.Set", func(t *testing.T, m *VM) error {
 		obj := evalValueOrFatal(t, m, "o")
 		defer obj.Free()
-		return m.SetPropertyValue(obj, atomOrFatal(t, m, "set"), m.NewInt(1))
+		return obj.Set("set", m.NewInt(1))
 	}}, stopCase{"MarshalJSON", func(t *testing.T, m *VM) error {
 		obj := evalValueOrFatal(t, m, "j")
 		defer obj.Free()

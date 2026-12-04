@@ -93,7 +93,6 @@ func TestClosedVM(t *testing.T) {
 		"NewString":       func() error { _, err := m.NewString("s"); return err },
 		"NewObjectValue":  func() error { _, err := m.NewObjectValue(); return err },
 		"NewArray":        func() error { _, err := m.NewArray(); return err },
-		"NewAtom":         func() error { _, err := m.NewAtom("a"); return err },
 		"SetGlobal":       func() error { return m.SetGlobal("f", func() {}) },
 		"SetGlobal Async": func() error { return m.SetGlobal("g", Async(func(context.Context) error { return nil })) },
 		"ReleaseMemory":   func() error { _, err := m.ReleaseMemory(); return err },

@@ -172,8 +172,7 @@ func TestURLStringLen(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := vm.GlobalObject()
-	atom, _ := vm.NewAtom("stringLen")
-	if err := vm.SetPropertyValue(g, atom, fn); err != nil {
+	if err := g.Set("stringLen", fn); err != nil {
 		t.Fatal(err)
 	}
 	g.Free()

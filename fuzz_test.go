@@ -175,11 +175,7 @@ func (f *fuzzVM) set(name, s string) {
 	f.t.Helper()
 	g := f.GlobalObject()
 	defer g.Free()
-	a, err := f.NewAtom(name)
-	if err != nil {
-		f.t.Fatal(err)
-	}
-	if err := f.SetProperty(g, a, s); err != nil {
+	if err := g.Set(name, s); err != nil {
 		var e *Error
 		if errors.As(err, &e) && e.oom {
 			f.t.Skip("no room for the input under the memory limit")

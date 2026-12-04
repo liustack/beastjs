@@ -92,10 +92,6 @@ func (o *Object) Into(v any) error { return json.Unmarshal([]byte(o.json), v) }
 // "2026-06-04".
 func Version() string { return engineVersion }
 
-// Atom is the number by which a VM knows a property name (see
-// [VM.NewAtom]). It is a uint32.
-type Atom = uint32
-
 // Strip says what the functions a VM compiles leave out (see [Options.Strip]):
 // those of the Eval methods and Compile, and those of a script's own eval and
 // new Function. The bytecode of [VM.Compile] keeps what it left out in every VM

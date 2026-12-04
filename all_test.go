@@ -348,7 +348,7 @@ func TestRegisterFuncArgs(t *testing.T) {
 		{"g7", func(s string, args ...any) string { return fmt.Sprintf(s, args...) }},
 		{"g8", func(a Args) (Value, error) {
 			this := a.This()
-			if err := this.SetProperty(atomOrFatal(t, m, "foo"), 522); err != nil {
+			if err := this.Set("foo", 522); err != nil {
 				return Value{}, err
 			}
 			return this.Dup(), nil
@@ -406,21 +406,6 @@ func TestObjectValueFree(t *testing.T) {
 	v.Free() // the zero Value: nothing to do
 }
 
-func TestAtoms(t *testing.T) {
-	m := newTestVM(t)
-	foo, err := m.NewAtom("foo")
-	if err != nil || foo == atomNull {
-		t.Fatalf("NewAtom(foo): %v, %v", foo, err)
-	}
-	bar, err := m.NewAtom("bar")
-	if err != nil || bar == atomNull || bar == foo {
-		t.Fatalf("NewAtom(bar): %v, %v (foo %v)", bar, err, foo)
-	}
-	if again, err := m.NewAtom("foo"); err != nil || again != foo {
-		t.Fatalf("NewAtom(foo) again: %v, %v", again, err)
-	}
-}
-
 func TestProperties(t *testing.T) {
 	m := newTestVM(t)
 	obj, err := m.EvalValue(bg, `globalThis.obj = {}; obj`, EvalGlobal)
@@ -428,49 +413,42 @@ func TestProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	foo := atomOrFatal(t, m, "foo")
 
 	s, err := m.NewString("bar")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SetPropertyValue(obj, foo, s); err != nil {
+	if err := obj.Set("foo", s); err != nil {
 		t.Fatal(err)
 	}
 	s.Free()
 	wantEval(t, m, `obj.foo;`, "bar")
 
-	if err := m.SetProperty(obj, foo, "baz"); err != nil {
+	if err := obj.Set("foo", "baz"); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `obj.foo;`, "baz")
-	if err := obj.SetProperty(foo, "bar"); err != nil {
+	if err := obj.Set("foo", "bar"); err != nil {
 		t.Fatal(err)
 	}
 
-	v, err := m.GetPropertyValue(obj, foo)
+	v, err := obj.GetValue("foo")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, err := v.Any(); err != nil || got != "bar" {
-		t.Fatalf("GetPropertyValue: %v, %v", got, err)
+		t.Fatalf("GetValue: %v, %v", got, err)
 	}
 	v.Free()
-	if got, err := m.GetProperty(obj, foo); err != nil || got != "bar" {
-		t.Fatalf("GetProperty: %v, %v", got, err)
+	if got, err := obj.Get("foo"); err != nil || got != "bar" {
+		t.Fatalf("Get: %v, %v", got, err)
 	}
-	if got, err := obj.Property(foo); err != nil || got != "bar" {
-		t.Fatalf("Property: %v, %v", got, err)
-	}
-	if got, err := obj.GetProperty(UndefinedValue, foo); err != nil || got != "bar" {
-		t.Fatalf("Value.GetProperty: %v, %v", got, err)
-	}
-	if err := obj.SetPropertyValue(foo, UndefinedValue); err != nil {
+	if err := obj.Set("foo", UndefinedValue); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `'foo' in obj && obj.foo === undefined`, true)
-	if v, err := obj.GetPropertyValue(foo); err != nil || !v.IsUndefined() {
-		t.Fatalf("Value.GetPropertyValue: %v, %v", v, err)
+	if v, err := obj.GetValue("foo"); err != nil || !v.IsUndefined() {
+		t.Fatalf("GetValue: %v, %v", v, err)
 	}
 }
 
@@ -481,13 +459,12 @@ func TestSetPropertyRefused(t *testing.T) {
 	p := evalValueOrFatal(t, m, `globalThis.t = {x: 0}; new Proxy(t, {defineProperty() { return false }})`)
 	defer p.Free()
 	for _, name := range []string{"x", "y"} {
-		atom := atomOrFatal(t, m, name)
 		var e *Error
-		if err := m.SetProperty(p, atom, 1); !errors.As(err, &e) || e.Name != "TypeError" {
-			t.Errorf("SetProperty %s: got %v, want a TypeError", name, err)
+		if err := p.Set(name, 1); !errors.As(err, &e) || e.Name != "TypeError" {
+			t.Errorf("Set %s: got %v, want a TypeError", name, err)
 		}
-		if err := m.SetPropertyValue(p, atom, m.NewInt(1)); !errors.As(err, &e) || e.Name != "TypeError" {
-			t.Errorf("SetPropertyValue %s: got %v, want a TypeError", name, err)
+		if err := p.Set(name, m.NewInt(1)); !errors.As(err, &e) || e.Name != "TypeError" {
+			t.Errorf("Set %s of a Value: got %v, want a TypeError", name, err)
 		}
 	}
 	wantEval(t, m, `JSON.stringify(t)`, `{"x":0}`)

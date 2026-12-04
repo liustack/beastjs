@@ -26,11 +26,7 @@ func newMurmur2VM(t *testing.T) *VM {
 	g := m.GlobalObject()
 	defer g.Free()
 	for _, name := range []string{"h", "__tifa_murmur2__"} {
-		a, err := m.NewAtom(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := m.SetPropertyValue(g, a, f); err != nil {
+		if err := g.Set(name, f); err != nil {
 			t.Fatal(err)
 		}
 	}

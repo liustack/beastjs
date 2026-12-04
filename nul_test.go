@@ -80,19 +80,15 @@ func TestStringNUL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	k, err := m.NewAtom("k")
-	if err != nil {
-		t.Fatal(err)
+	if got, err := obj.Get("k"); err != nil || got != "a\x00b" {
+		t.Errorf("Get: got %s, %v", clip(got), err)
 	}
-	if got, err := obj.Property(k); err != nil || got != "a\x00b" {
-		t.Errorf("Property: got %s, %v", clip(got), err)
-	}
-	pv, err := m.GetPropertyValue(obj, k)
+	pv, err := obj.GetValue("k")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, err := pv.Any(); err != nil || got != "a\x00b" {
-		t.Errorf("GetPropertyValue: got %s, %v", clip(got), err)
+		t.Errorf("GetValue: got %s, %v", clip(got), err)
 	}
 	pv.Free()
 

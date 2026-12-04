@@ -167,12 +167,12 @@ func (m *VM) callArgs(args []any) ([]jsValue, error) {
 	return vals, nil
 }
 
-// callArg converts one argument of a call, or the value of SetProperty.
+// callArg converts one argument of a call, or the value of Value.Set.
 func (m *VM) callArg(a any) (jsValue, error) {
 	return m.jsArg(a, "")
 }
 
-// jsArg converts a, an argument of a call, the value of SetProperty or of
+// jsArg converts a, an argument of a call, the value of Value.Set or of
 // SetGlobal, to a new javascript value. A func(Args) (Value, error), also of
 // a type of its own, and an AsyncFunc become a function named name.
 func (m *VM) jsArg(a any, name string) (jsValue, error) {

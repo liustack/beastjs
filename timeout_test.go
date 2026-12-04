@@ -37,41 +37,29 @@ BigInt.prototype.toString = function () { loop(); return "1" };
 func hookValue(m *VM, name string) (Value, error) {
 	g := m.GlobalObject()
 	defer g.Free()
-	atom, err := m.NewAtom(name)
-	if err != nil {
-		return Value{}, err
-	}
-	return m.GetPropertyValue(g, atom)
+	return g.GetValue(name)
 }
 
 // nestedEntries are the ways a Go function that javascript called runs
 // javascript on its own VM again. Each runs the global loop, through what
 // hookJS defined, and returns the error it got.
 var nestedEntries = map[string]func(m *VM) error{
-	"GetProperty": func(m *VM) error {
+	"Value.Get": func(m *VM) error {
 		hook, err := hookValue(m, "hook")
 		if err != nil {
 			return err
 		}
 		defer hook.Free()
-		atom, err := m.NewAtom("x")
-		if err != nil {
-			return err
-		}
-		_, err = m.GetProperty(hook, atom)
+		_, err = hook.Get("x")
 		return err
 	},
-	"SetProperty": func(m *VM) error {
+	"Value.Set": func(m *VM) error {
 		hook, err := hookValue(m, "hook")
 		if err != nil {
 			return err
 		}
 		defer hook.Free()
-		atom, err := m.NewAtom("x")
-		if err != nil {
-			return err
-		}
-		return m.SetProperty(hook, atom, 1)
+		return hook.Set("x", 1)
 	},
 	"Value.Any of an object": func(m *VM) error {
 		hook, err := hookValue(m, "hook")

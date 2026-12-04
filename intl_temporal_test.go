@@ -35,11 +35,7 @@ func TestIntlTemporalHook(t *testing.T) {
 
 	defer f.Free()
 
-	atom, err := vm.NewAtom("format")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := vm.SetPropertyValue(vm.GlobalObject(), atom, f); err != nil {
+	if err := vm.GlobalObject().Set("format", f); err != nil {
 		t.Fatal(err)
 	}
 	names, err := json.Marshal(list.Names)

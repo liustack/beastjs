@@ -58,7 +58,7 @@ func settleFromGo(t *testing.T, settle func(pc *PromiseCapability) error) any {
 	pc := newPC(t, m)
 	g := m.GlobalObject()
 	defer g.Free()
-	if err := m.SetPropertyValue(g, atomOrFatal(t, m, "p"), pc.Promise); err != nil {
+	if err := g.Set("p", pc.Promise); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `p.then(v => { globalThis.promiseResult = 'ok: ' + v }, e => { globalThis.promiseResult = 'err: ' + e })`, EvalGlobal); err != nil {

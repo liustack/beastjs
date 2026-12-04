@@ -281,11 +281,7 @@ func TestCallAsyncArg(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	atom, err := m.NewAtom("fetch")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := m.SetProperty(obj, atom, double); err != nil {
+	if err := obj.Set("fetch", double); err != nil {
 		t.Fatal(err)
 	}
 	p, err := m.EvalValue(bg, `Promise.all([host.fetch(4), other.fetch(5)]).then(([a, b]) => a === 8 && b === 10)`, EvalGlobal)

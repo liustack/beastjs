@@ -109,19 +109,15 @@ func TestGoInvalidUTF8(t *testing.T) {
 		v.Free()
 		check("NewString", got, err)
 
-		// An atom is a property name.
-		a, err := m.NewAtom(s)
-		if err != nil {
-			t.Fatal(err)
-		}
+		// A property name.
 		g := m.GlobalObject()
-		err = m.SetProperty(g, a, 1)
+		err = g.Set(s, 1)
 		g.Free()
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, err = m.Eval(bg, `units(Object.keys(globalThis).find(k => globalThis[k] === 1))`, EvalGlobal)
-		check("NewAtom", got, err)
+		check("Value.Set", got, err)
 		if _, err := m.Eval(bg, `for (const k of Object.keys(globalThis)) if (globalThis[k] === 1) delete globalThis[k]`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}

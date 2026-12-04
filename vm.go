@@ -349,10 +349,9 @@ func (m *VM) setRegExpCache(n, bytes int) error {
 // [context.DeadlineExceeded].
 //
 // The timeout holds for every method that runs javascript: the Eval methods,
-// Compile, the Call methods, RunUntilIdle, Value.Then, the property
-// methods GetProperty, GetPropertyValue, SetProperty and SetPropertyValue and
-// the methods of Value that call them, Value.MarshalJSON, Value.Any and
-// [ErrorFromValue]. A method that runs no javascript, such as NewAtom or
+// Compile, the Call methods, RunUntilIdle, Value.Then, Value.Get,
+// Value.GetValue, Value.Set, Value.MarshalJSON, Value.Any and
+// [ErrorFromValue]. A method that runs no javascript, such as
 // NewObjectValue, has none. A call a Go function makes from javascript, on
 // the same VM, runs in the time left to the outer call.
 func (m *VM) SetTimeout(d time.Duration) error {

@@ -147,10 +147,6 @@ func TestKilledVM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	atom, err := m.NewAtom("a")
-	if err != nil {
-		t.Fatal(err)
-	}
 	// A handler of Then on a promise resolved before the kill, whose job
 	// never runs.
 	pc, err := m.NewPromiseCapability()
@@ -182,7 +178,6 @@ func TestKilledVM(t *testing.T) {
 		"NewStringUTF16":       func() error { _, err := m.NewStringUTF16([]uint16{'s'}); return err },
 		"NewObjectValue":       func() error { _, err := m.NewObjectValue(); return err },
 		"NewArray":             func() error { _, err := m.NewArray(); return err },
-		"NewAtom":              func() error { _, err := m.NewAtom("a"); return err },
 		"NewPromiseCapability": func() error { _, err := m.NewPromiseCapability(); return err },
 		"builtinValue":         func() error { _, err := m.builtinValue(testBuiltin); return err },
 		"SetGlobal":            func() error { return m.SetGlobal("f", func() {}) },
@@ -193,11 +188,9 @@ func TestKilledVM(t *testing.T) {
 		"SetShapeCache":        func() error { return m.setShapeCache(1) },
 		"SetRegExpCache":       func() error { return m.setRegExpCache(1, 1<<10) },
 		"SetEvalTimeout":       func() error { return m.setEvalTimeout(time.Second) },
-		"GetProperty":          func() error { _, err := m.GetProperty(v, atom); return err },
-		"SetProperty":          func() error { return m.SetProperty(v, atom, 1) },
-		"SetPropertyValue":     func() error { return m.SetPropertyValue(v, atom, UndefinedValue) },
-		"GetPropertyValue":     func() error { _, err := m.GetPropertyValue(v, atom); return err },
-		"Value.Property":       func() error { _, err := v.Property(atom); return err },
+		"Value.Get":            func() error { _, err := v.Get("a"); return err },
+		"Value.GetValue":       func() error { _, err := v.GetValue("a"); return err },
+		"Value.Set":            func() error { return v.Set("a", 1) },
 		"Value.Any":            func() error { _, err := v.Any(); return err },
 		"Value.MarshalJSON":    func() error { _, err := v.MarshalJSON(); return err },
 		"Value.Call":           func() error { _, err := v.Call(bg, UndefinedValue); return err },

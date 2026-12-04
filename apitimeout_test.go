@@ -53,71 +53,46 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 		patch string
 		run   func(t *testing.T, m *VM) error
 	}{
-		{"GetProperty", "", func(t *testing.T, m *VM) error {
+		{"Value.Get", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			_, err := m.GetProperty(obj, atomOrFatal(t, m, "x"))
+			_, err := obj.Get("x")
 			return err
 		}},
-		{"GetPropertyValue", "", func(t *testing.T, m *VM) error {
+		{"Value.GetValue", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			v, err := m.GetPropertyValue(obj, atomOrFatal(t, m, "x"))
+			v, err := obj.GetValue("x")
 			if err == nil {
 				v.Free()
 			}
 			return err
 		}},
-		{"Value.Property", "", func(t *testing.T, m *VM) error {
+		{"Value.Set", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			_, err := obj.Property(atomOrFatal(t, m, "x"))
-			return err
+			return obj.Set("x", 1)
 		}},
-		{"Value.GetPropertyValue", "", func(t *testing.T, m *VM) error {
+		{"Value.Set of a Value", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			v, err := obj.GetPropertyValue(atomOrFatal(t, m, "x"))
-			if err == nil {
-				v.Free()
-			}
-			return err
+			return obj.Set("x", m.NewInt(1))
 		}},
-		{"SetProperty", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return m.SetProperty(obj, atomOrFatal(t, m, "x"), 1)
-		}},
-		{"SetPropertyValue", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return m.SetPropertyValue(obj, atomOrFatal(t, m, "x"), m.NewInt(1))
-		}},
-		{"Value.SetProperty", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return obj.SetProperty(atomOrFatal(t, m, "x"), 1)
-		}},
-		{"Value.SetPropertyValue", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return obj.SetPropertyValue(atomOrFatal(t, m, "x"), m.NewInt(1))
-		}},
-		{"GetProperty of a proxy", "", func(t *testing.T, m *VM) error {
+		{"Value.Get of a proxy", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "proxy")
 			defer obj.Free()
-			_, err := m.GetProperty(obj, atomOrFatal(t, m, "z"))
+			_, err := obj.Get("z")
 			return err
 		}},
-		{"SetProperty of a proxy", "", func(t *testing.T, m *VM) error {
+		{"Value.Set of a proxy", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "proxy")
 			defer obj.Free()
-			return m.SetProperty(obj, atomOrFatal(t, m, "z"), 1)
+			return obj.Set("z", 1)
 		}},
-		{"SetProperty of a frozen object, error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+		{"Value.Set of a frozen object, error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "frozen")
 			defer obj.Free()
-			return m.SetProperty(obj, atomOrFatal(t, m, "b"), 1)
+			return obj.Set("b", 1)
 		}},
 		{"Value.MarshalJSON", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
@@ -137,10 +112,10 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			_, err := v.Any()
 			return err
 		}},
-		{"GetProperty of a BigInt", `BigInt.prototype.toString = function () { spin(); return "1" }`, func(t *testing.T, m *VM) error {
+		{"Value.Get of a BigInt", `BigInt.prototype.toString = function () { spin(); return "1" }`, func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "({ b: 12345678901234567890n })")
 			defer obj.Free()
-			_, err := m.GetProperty(obj, atomOrFatal(t, m, "b"))
+			_, err := obj.Get("b")
 			return err
 		}},
 		{"EvalBytecode result toJSON", "", func(t *testing.T, m *VM) error {
@@ -242,15 +217,6 @@ func compileOrFatal(t *testing.T, m *VM, src string) []byte {
 		t.Fatalf("%s: %v", src, err)
 	}
 	return b
-}
-
-func atomOrFatal(t *testing.T, m *VM, s string) Atom {
-	t.Helper()
-	a, err := m.NewAtom(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return a
 }
 
 // TestErrorFromValueTimeout reads an error whose name getter and toString run

@@ -977,15 +977,7 @@ func regvmPage(t *testing.T, n int, page string) {
 	}
 	json := read("in/bench/" + page + ".json")
 	g := m.GlobalObject()
-	rr, err := m.NewAtom("renderResult")
-	if err != nil {
-		t.Fatal(err)
-	}
-	st, err := m.NewAtom("startRender")
-	if err != nil {
-		t.Fatal(err)
-	}
-	start, err := g.GetPropertyValue(st)
+	start, err := g.GetValue("startRender")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -996,7 +988,7 @@ func regvmPage(t *testing.T, n int, page string) {
 		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
-		r, err := g.Property(rr)
+		r, err := g.Get("renderResult")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1004,7 +996,7 @@ func regvmPage(t *testing.T, n int, page string) {
 		if !ok {
 			t.Fatalf("no renderResult after the jobs ran: %T", r)
 		}
-		if err := g.SetProperty(rr, Undefined{}); err != nil {
+		if err := g.Set("renderResult", Undefined{}); err != nil {
 			t.Fatal(err)
 		}
 		return s

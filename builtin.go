@@ -337,7 +337,7 @@ const newArrayStep = 1 << 14
 
 // NewArray returns a new array of vals, made as an array literal makes one:
 // its elements are own properties, which no setter a page put on
-// Array.prototype sees. It borrows vals, as [VM.SetPropertyValue] and
+// Array.prototype sees. It borrows vals, as [Value.Set] and
 // [Value.Call] do: the caller still owns them. The zero Value is undefined.
 // A Value of another VM, a number too, is an error, as it is for a
 // [Builtin] to return one. In a Builtin, a long array ends once the context of the call ends,

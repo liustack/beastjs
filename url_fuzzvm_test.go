@@ -204,9 +204,5 @@ func fuzzingVM() bool {
 func setGlobalErr(vm *VM, name, s string) error {
 	g := vm.GlobalObject()
 	defer g.Free()
-	a, err := vm.NewAtom(name)
-	if err != nil {
-		return err
-	}
-	return vm.SetProperty(g, a, s)
+	return g.Set(name, s)
 }

@@ -612,11 +612,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 		if err != nil {
 			t.Fatalf("outside a call, idle %v: %v", idle, err)
 		}
-		length, err := m.NewAtom("length")
-		if err != nil {
-			t.Fatal(err)
-		}
-		n, err := a.GetPropertyValue(length)
+		n, err := a.GetValue("length")
 		a.Free()
 		if err != nil {
 			t.Fatal(err)

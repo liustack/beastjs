@@ -220,19 +220,23 @@ func TestResultLongKeys(t *testing.T) {
 			t.Errorf("pieces of %d: %s, want %s", n, got, want)
 		}
 	}
+	atom := func(s string) (uint32, error) {
+		defer m.unclaim(m.holdOpen())
+		return m.atomOf(s)
+	}
 	for _, s := range []string{"\xffab", "1234", "__proto__", "a\x00中😀b"} {
-		short, err := m.NewAtom(s)
+		short, err := atom(s)
 		if err != nil {
 			t.Fatal(err)
 		}
 		stringStep = 1
-		long, err := m.NewAtom(s)
+		long, err := atom(s)
 		stringStep = 1 << 18
 		if err != nil {
 			t.Fatal(err)
 		}
 		if short != long {
-			t.Errorf("NewAtom(%q): %d in pieces, %d whole", s, long, short)
+			t.Errorf("atomOf(%q): %d in pieces, %d whole", s, long, short)
 		}
 		m.jsFreeAtom(short)
 		m.jsFreeAtom(long)
