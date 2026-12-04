@@ -437,11 +437,23 @@ func BenchmarkBuiltinCall(b *testing.B) {
 	})); err != nil {
 		b.Fatal(err)
 	}
+	if err := m.SetGlobal("addTyped", func(x, y int) int { return x + y }); err != nil {
+		b.Fatal(err)
+	}
+	if err := m.SetGlobal("addArgs", func(a Args) (Value, error) {
+		x, _ := a.Number(0)
+		y, _ := a.Number(1)
+		return a.VM().NewFloat64(x + y), nil
+	}); err != nil {
+		b.Fatal(err)
+	}
 
 	for _, c := range []struct{ name, body string }{
 		{"number", `add(i, 1)`},
 		{"string", `hello('world')`},
 		{"HostFunc", `addHost(i, 1)`},
+		{"typed", `addTyped(i, 1)`},
+		{"Args", `addArgs(i, 1)`},
 	} {
 		b.Run(c.name, func(b *testing.B) {
 			if _, err := m.Eval(bg, `function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`, EvalGlobal); err != nil {
