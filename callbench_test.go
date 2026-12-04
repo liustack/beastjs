@@ -6,7 +6,9 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"context"
 	"testing"
+	"time"
 )
 
 // callKinds are the four ways the engine calls a function: a javascript
@@ -58,8 +60,28 @@ func BenchmarkCall(b *testing.B) {
 	}
 }
 
+// outerCtxs are the contexts of an outermost call the cost of a call is
+// measured with: one that never ends, one that can be canceled and one with
+// a deadline. Each made once, as a program makes the context of a request
+// once for all its calls.
+func outerCtxs(tb testing.TB) []struct {
+	name string
+	ctx  context.Context
+} {
+	cancelable, cancel := context.WithCancel(context.Background())
+	tb.Cleanup(cancel)
+	deadline, cancel2 := context.WithTimeout(context.Background(), time.Hour)
+	tb.Cleanup(cancel2)
+	return []struct {
+		name string
+		ctx  context.Context
+	}{{"Background", bg}, {"WithCancel", cancelable}, {"WithTimeout", deadline}}
+}
+
 // An outermost call that returns makes no Go allocation of its own: the
-// check of whether it ended in a stop looks at nothing when there is no error.
+// check of whether it ended in a stop looks at nothing when there is no
+// error, and the context of the call, one that can end too, is kept in a
+// slice the host reuses.
 func TestOuterCallAllocs(t *testing.T) {
 	m, err := NewVM()
 	if err != nil {
@@ -71,12 +93,39 @@ func TestOuterCallAllocs(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	if n := testing.AllocsPerRun(100, func() {
-		if _, err := f.Call(bg, UndefinedValue); err != nil {
-			t.Fatal(err)
+	for _, c := range outerCtxs(t) {
+		if n := testing.AllocsPerRun(100, func() {
+			if _, err := f.Call(c.ctx, UndefinedValue); err != nil {
+				t.Fatal(err)
+			}
+		}); n != 0 {
+			t.Errorf("%s: %.2f Go allocations per outermost call, want 0", c.name, n)
 		}
-	}); n != 0 {
-		t.Errorf("%.2f Go allocations per outermost call, want 0", n)
+	}
+}
+
+// BenchmarkOuterCall times an outermost call of an empty function with each
+// kind of context.
+func BenchmarkOuterCall(b *testing.B) {
+	m, err := NewVM()
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer m.Close()
+	f, err := m.EvalValue(bg, "(function () {})", EvalGlobal)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer f.Free()
+	for _, c := range outerCtxs(b) {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := f.Call(c.ctx, UndefinedValue); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
 
