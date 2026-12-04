@@ -34,7 +34,7 @@ var bytecodeFormats = []struct {
 	release string
 	note    string
 }{
-	{0x91, "5659d0a171cc8ac5b212aab586731c6eba184daea958f21d8277f2c444145fa9", "", ""},
+	{0x91, "5659d0a171cc8ac5b212aab586731c6eba184daea958f21d8277f2c444145fa9", "v0.36.0", ""},
 }
 
 // bytecodeFormatParts are the pieces of the engine that make the format of
