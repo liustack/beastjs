@@ -5,7 +5,7 @@ read_when:
   - 核对哪些 API 或行为和 modernc.org/quickjs v0.25.0 不同
 audience: user
 order: 5
-translatedFrom: fa6f444c62b0
+translatedFrom: 584b6dfbf876
 ---
 
 # 从 modernc.org/quickjs 迁移
@@ -21,6 +21,7 @@ translatedFrom: fa6f444c62b0
 - **只支持六个平台。** 本模块只为 linux、darwin 和 windows 上的 amd64 与 arm64 构建。为其他目标平台构建会报错停下，并在错误里列出支持的平台（[详情](../internals/architecture.md#platforms)）。
 - **没有模块加载、shell 辅助函数和阻塞。** `VM.SetModuleLoader`、`VM.SetDefaultModuleLoader` 以及 `ModuleLoaderFunc` 和 `ModuleNormalizeFunc`、`VM.StdAddHelpers`（`console.log`、`print`、`performance.now`、`__loadScript`）还有 `VM.SetCanBlock` 都去掉了。模块只能导入 VM 里已经有的模块，比如用名字 `<eval>` 导入自己，`Atomics.wait` 总是抛错（[详情](../internals/changes/go-api.md#no-module-loader-shell-helpers-or-setcanblock)）。
 - **每个调用带一个 context。** `Eval`、`EvalValue`、`Compile`、`Call`、`CallValue`、`Value.Call`、`ExecutePendingJobs` 以及其他执行脚本或调用函数的方法，第一个参数都是 `context.Context`，它结束时调用就停下。读写属性、`Value.Any`、`MarshalJSON` 和 `Then` 不带 `ctx`，它们运行的 getter 只在 eval 超时时停下。原来什么都不传的地方，传 `context.Background()`（[详情](api.zh-CN.md#停下一次调用)）。
+- **Go 函数都走 `SetGlobal`。** `VM.RegisterFunc(name, f, wantThis)` 改成 `VM.SetGlobal(name, f)`。要用 `this` 的函数改为接收 `beastjs.Args`，从 `Args.This` 读，写成 `func(a beastjs.Args) (beastjs.Value, error)`（[详情](api.zh-CN.md#从-javascript-调用-go)）。
 
 ## 行为上的变化
 
@@ -30,6 +31,7 @@ translatedFrom: fa6f444c62b0
 - **新建的 VM 带着上限。** `NewVM` 给 VM 设 128 MiB 的内存上限和 10 秒的 eval 超时（`DefaultMemoryLimit`、`DefaultTimeout`），而 `modernc.org/quickjs` 什么都不设。需要更多的程序给 `NewVM` 一个 `Options`，写上别的 `MemoryLimit` 和 `Timeout`，用 `NoLimit` 去掉其中一个上限。之后要改时限，用 `SetTimeout`，它只收大于 0 的时长或 `NoLimit`。
 - **上限到了就结束调用。** 调用的 `ctx` 结束、eval 超时和内存耗尽都不能再被脚本捕获，不管是靠 `catch`、promise、迭代器还是 Go 函数（[详情](../internals/changes/uncatchable.md)）。
 - **错误给出的信息更多。** 用 `errors.Is` 对 `ErrOutOfMemory`、`ErrInterrupted`、`ErrBroken` 和 `ErrClosed` 判断调用为什么结束（[详情](api.zh-CN.md#错误)）。无法转换的字符串会返回错误，不再返回 `""`。在 Go 里创建的 `*Error`，它的 `Error()` 返回 `Name: Message`，不再是空字符串（[详情](../internals/changes/go-api.md#error-of-an-error-made-in-go)）。
+- **数是 `float64`。** JavaScript 的数交给 `any` 时，比如 `Eval` 和 `Call` 的结果或者类型为 `any` 的参数，一律是 `float64`，和 encoding/json 一样，`modernc.org/quickjs` 则把引擎按整数存的整数给成 `int`。Go 函数里其他类型的参数按自己的类型转换：`func(n int)` 收 `16` 和 `0.5 * 32` 都行（[详情](api.zh-CN.md#从-javascript-调用-go)）。
 - **字符串。** 从 JavaScript 拿到的 Go 字符串总是合法的 UTF-8，从 Go 传入的非法 UTF-8 每个字节会变成一个 U+FFFD（[详情](../internals/changes/go-api.md#valid-utf-8-for-lone-surrogates)）。
 - **两个 goroutine 同时用一个 VM 会 panic。** 另一个 goroutine 正在 VM 里跑调用时，新开始的调用会 panic，panic 的话说明原因，正在跑的调用照常继续。JavaScript 在等一个 Go 函数返回时，另一个 goroutine 的调用不一定能发现，这时会发生什么没有定义。`modernc.org/quickjs` 把这件事留给程序自己管。
 - **panic。** 引擎自身发生 panic，或者 Go 函数调用了 `runtime.Goexit`，这个 VM 之后只能用来 `Close`（[详情](../internals/changes/uncatchable.md#a-panic-in-a-go-function)）。

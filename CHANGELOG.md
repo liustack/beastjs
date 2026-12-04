@@ -11,6 +11,7 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 - `VM.GC(ctx, kind)` with `FullGC` or `YoungGC` replaces `RunGC` and `RunYoungGC`, and runs the `FinalizationRegistry` callbacks the collection queued before it returns. `ReleaseMemory` takes no argument.
 - A call that a stop or the memory limit stops leaves nothing of its async work to the next call: its queued jobs and the calls of async Go functions in flight are dropped, their contexts canceled, the async context goes back to the one the call started with, and the rejections it kept are forgotten. State the script itself left halfway, as a skipped `finally`, stays as in V8.
 - `NewVM` takes a `*Options`, nil for all defaults, in place of the setters, and `SetEvalTimeout` is `SetTimeout`, which returns an error for 0 (no timeout before): change `NewVM()` to `NewVM(nil)`. A setting that makes no sense, such as a memory limit below 128 KiB or a stack depth above 10000, is now an error. See `docs/use/api.md`.
+- `VM.SetGlobal(name, v)` replaces `RegisterFunc`, `RegisterHostFunc`, `RegisterAsyncFunc` (now `SetGlobal(name, Async(f))`) and `NewBuiltinFunction`, and only package `tifa` defines the functions that do React's work. A number given to `any` is always a `float64`, as in encoding/json, while a `func(n int)` takes `16` and `0.5 * 32` alike.
 
 ### Removed
 
