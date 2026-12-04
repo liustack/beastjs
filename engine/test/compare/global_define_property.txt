@@ -26,4 +26,7 @@ cfg strict write again: throws TypeError
 accessor to data: [2,"{\"value\":2,\"writable\":false,\"enumerable\":false,\"configurable\":true}"]
 accessor to data strict write: throws TypeError
 accessor to writable data: [3,"{\"value\":3,\"writable\":true,\"enumerable\":false,\"configurable\":true}"]
+below read-only: [false,false,false]
+below made writable: [true,true,true]
+below read-only again: [false,false,false]
 plain object accessor to data: {"value":2,"writable":false,"enumerable":false,"configurable":true}

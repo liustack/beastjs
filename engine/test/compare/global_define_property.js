@@ -7,8 +7,9 @@
 // neither configurable nor writable takes no other value, a configurable one
 // that is not writable can be made writable again, and an accessor made a data
 // property is not writable unless the descriptor says so. Code that reads or
-// writes the name sees what the property holds. The file is what Node 24
-// prints.
+// writes the name sees what the property holds, and so does a write on an
+// object that has the global object as its prototype. The file is what Node
+// 24 prints.
 var out = []
 function show(name, f) {
   var r
@@ -64,6 +65,14 @@ show('accessor to data', () => { Object.defineProperty(globalThis, 'acc', { valu
 show('accessor to data strict write', () => { 'use strict'; acc = 3; return acc })
 Object.defineProperty(globalThis, 'accw', { get() { return 1 }, configurable: true })
 show('accessor to writable data', () => { Object.defineProperty(globalThis, 'accw', { value: 2, writable: true }); accw = 3; return [accw, desc('accw')] })
+// the global object on the prototype chain: a write of the name on an
+// object below it adds an own property only while the global one is writable
+function writeBelow(v) { var b = Object.create(globalThis); b.pw = v; return Object.prototype.hasOwnProperty.call(b, 'pw') }
+Object.defineProperty(globalThis, 'pw', { value: 0, configurable: true })
+show('below read-only', () => [writeBelow(1), writeBelow(2), writeBelow(3)])
+show('below made writable', () => { Object.defineProperty(globalThis, 'pw', { writable: true }); return [writeBelow(1), writeBelow(2), writeBelow(3)] })
+show('below read-only again', () => { Object.defineProperty(globalThis, 'pw', { writable: false }); return [writeBelow(1), writeBelow(2), writeBelow(3)] })
+
 var o = {}
 Object.defineProperty(o, 'acc', { get() { return 1 }, configurable: true })
 show('plain object accessor to data', () => { Object.defineProperty(o, 'acc', { value: 2 }); return JSON.stringify(Object.getOwnPropertyDescriptor(o, 'acc')) })
