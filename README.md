@@ -75,8 +75,10 @@ linux, darwin and windows, on amd64 and arm64. A build for any other target stop
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/liustack/beastjs"
 )
@@ -88,13 +90,15 @@ func main() {
 	}
 	defer vm.Close()
 
-	v, err := vm.Eval(`new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
+	ctx := context.Background()
+	v, err := vm.Eval(ctx, `new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
 	fmt.Println(v, err) // 1970/1/1 08:00:00 <nil>
 
-	// A call ends after 10 s or at 128 MiB: SetEvalTimeout and SetMemoryLimit change that.
-	_, err = vm.Eval(`try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
-	var e *beastjs.Error
-	if errors.As(err, &e) && e.Interrupted {
+	// A call ends with its ctx, or after 10 s or at 128 MiB: SetEvalTimeout and SetMemoryLimit change those.
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	_, err = vm.Eval(ctx, `try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
+	if errors.Is(err, context.DeadlineExceeded) {
 		fmt.Println("timed out, and no catch saw it")
 	}
 }

@@ -75,8 +75,10 @@ linux、darwin 和 windows，各自的 amd64 与 arm64。在其他平台上构�
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/liustack/beastjs"
 )
@@ -88,13 +90,15 @@ func main() {
 	}
 	defer vm.Close()
 
-	v, err := vm.Eval(`new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
+	ctx := context.Background()
+	v, err := vm.Eval(ctx, `new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
 	fmt.Println(v, err) // 1970/1/1 08:00:00 <nil>
 
-	// 一个调用跑满 10 秒或用到 128 MiB 就结束，SetEvalTimeout 和 SetMemoryLimit 可以改
-	_, err = vm.Eval(`try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
-	var e *beastjs.Error
-	if errors.As(err, &e) && e.Interrupted {
+	// 一个调用在它的 ctx 结束、跑满 10 秒或用到 128 MiB 时结束，后两个用 SetEvalTimeout 和 SetMemoryLimit 改
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	_, err = vm.Eval(ctx, `try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
+	if errors.Is(err, context.DeadlineExceeded) {
 		fmt.Println("timed out, and no catch saw it")
 	}
 }

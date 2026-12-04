@@ -5,7 +5,7 @@
 
 // Package vmhook lets the packages of this module that give a VM functions
 // written in Go (fmt) hold the work those functions do in
-// Go to the limits of the VM: its eval timeout, Interrupt and its memory
+// Go to the limits of the VM: its eval timeout, the context of the call and its memory
 // limit, which the engine's polls and allocator see only for the work done
 // in the engine. Package beastjs sets the functions at initialization. They
 // take the *beastjs.VM as an any, as this package cannot import package
@@ -19,10 +19,10 @@ import "unsafe"
 
 var (
 	// Stop reports whether the call into javascript in progress on vm is to
-	// end: Interrupt asked it to stop, its eval timeout passed, or an
+	// end: the context of the call ended, its eval timeout passed, or an
 	// uncatchable error is already pending, such as running out of memory
 	// in reading an argument. When it is true the uncatchable error is
-	// pending, "interrupted" for a timeout or an Interrupt, as the engine's
+	// pending, "interrupted" for a timeout or a context, as the engine's
 	// polls throw it, and the Go function returns at once: the call ends
 	// with that error whatever it returns. A Go function whose loop runs as
 	// long as a script makes it, such as one over a list the script passed,
