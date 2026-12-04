@@ -1172,6 +1172,19 @@ func TestEnterCall(t *testing.T) {
 	}
 	v.Leave()
 
+	// A context that ended already is not entered.
+	done, cancelDone := context.WithCancel(context.Background())
+	cancelDone()
+	if err := v.EnterCall(0, done); err != context.Canceled {
+		t.Fatalf("EnterCall of a canceled context: %v", err)
+	}
+	if err := v.EnterCall(0, dl); err != context.DeadlineExceeded {
+		t.Fatalf("EnterCall of a context past its deadline: %v", err)
+	}
+	if p := func() (p any) { defer func() { p = recover() }(); v.Leave(); return nil }(); p == nil {
+		t.Fatal("EnterCall of a context that ended entered")
+	}
+
 	// The timeout is DeadlineExceeded too.
 	v.EnterCall(5*time.Millisecond, context.Background())
 	time.Sleep(10 * time.Millisecond)

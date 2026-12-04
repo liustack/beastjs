@@ -99,16 +99,14 @@ func (m *VM) enterFor(ctx context.Context, inner bool) error {
 		m.unclaim(from)
 		panic("beastjs: the shadow stack of a VM that runs nothing is not empty")
 	}
-	if ctx != nil {
-		if cause := ctxEnded(ctx); cause != nil {
-			if m.entered != 0 {
-				m.h.Stop(cause)
-			}
-			m.unclaim(from)
-			return stoppedError(cause)
+	if cause := m.h.EnterCall(m.timeout, ctx); cause != nil {
+		// A ctx that ended already: nothing is entered.
+		if m.entered != 0 {
+			m.h.Stop(cause)
 		}
+		m.unclaim(from)
+		return stoppedError(cause)
 	}
-	m.h.EnterCall(m.timeout, ctx)
 	m.entered++
 	m.depth++
 	if from != useBusy {

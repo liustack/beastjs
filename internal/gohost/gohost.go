@@ -464,8 +464,10 @@ func (v *VM) enter(script bool, timeout time.Duration) {
 		}
 		v.script, v.deadline = script, 0
 		v.callDeadline, v.cause = 0, nil
-		clear(v.calls)
-		v.calls = v.calls[:0]
+		if len(v.calls) != 0 {
+			clear(v.calls)
+			v.calls = v.calls[:0]
+		}
 		if script && timeout > 0 {
 			if now := time.Since(start); timeout < math.MaxInt64-now {
 				v.deadline = int64(now + timeout)
@@ -494,23 +496,36 @@ type callStop struct {
 // of the outermost entry nearer, and counts only until the inner entry
 // leaves. A context that cannot end, as context.Background, costs a poll
 // nothing.
-func (v *VM) EnterCall(timeout time.Duration, ctx context.Context) {
-	v.enter(true, timeout)
-	if ctx == nil {
-		return
-	}
-	done := ctx.Done()
-	dl, ok := ctx.Deadline()
-	if done == nil && !ok {
-		return
-	}
-	v.calls = append(v.calls, callStop{depth: v.depth, ctx: ctx, done: done, saved: v.callDeadline})
-	if ok {
-		d := max(int64(dl.Sub(start)), 1)
-		if v.callDeadline == 0 || d < v.callDeadline {
-			v.callDeadline = d
+//
+// A ctx done already, or past its deadline, is not entered: EnterCall
+// returns its Err, or context.DeadlineExceeded, and changes nothing.
+func (v *VM) EnterCall(timeout time.Duration, ctx context.Context) error {
+	var done <-chan struct{}
+	var dl int64
+	if ctx != nil {
+		if done = ctx.Done(); done != nil {
+			select {
+			case <-done:
+				return ctx.Err()
+			default:
+			}
+		}
+		if t, ok := ctx.Deadline(); ok {
+			dl = max(int64(t.Sub(start)), 1)
+			if int64(time.Since(start)) >= dl {
+				return context.DeadlineExceeded
+			}
 		}
 	}
+	v.enter(true, timeout)
+	if done == nil && dl == 0 {
+		return nil
+	}
+	v.calls = append(v.calls, callStop{depth: v.depth, ctx: ctx, done: done, saved: v.callDeadline})
+	if dl != 0 && (v.callDeadline == 0 || dl < v.callDeadline) {
+		v.callDeadline = dl
+	}
+	return nil
 }
 
 // Stop asks the outermost entry to stop at the next poll, as Interrupt does,
