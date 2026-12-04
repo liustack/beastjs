@@ -37,7 +37,7 @@ func TestConcurrentVMsMemory(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				errs <- err
 				return

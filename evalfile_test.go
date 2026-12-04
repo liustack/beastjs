@@ -15,7 +15,7 @@ import (
 
 func newEvalFileVM(t *testing.T) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

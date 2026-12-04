@@ -24,7 +24,7 @@ func TestNewCloseInParallel(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for range rounds {
-				m, err := NewVM()
+				m, err := NewVM(nil)
 				if err != nil {
 					errs <- err
 					return

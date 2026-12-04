@@ -18,7 +18,7 @@ import (
 // which its toString returns, and the table that maps its bytecode to lines,
 // which error stacks read, stay in that copy: a VM that loads it does not
 // copy them into its own memory, as [VM.EvalBytecode] does. So they count
-// once for the process, outside the memory of every VM: [VM.SetMemoryLimit]
+// once for the process, outside the memory of every VM: [Options.MemoryLimit]
 // and [VM.MemorySize] do not count them. Everything else a VM reads from the
 // bytecode, the code of its functions among it, is still its own.
 //

@@ -18,7 +18,7 @@ import (
 // the address it returns.
 func keptVM(t *testing.T, size int) (*VM, uintptr) {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

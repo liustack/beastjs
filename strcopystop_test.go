@@ -54,7 +54,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			vm := func() *VM {
-				m, err := NewVM()
+				m, err := NewVM(nil)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -128,7 +128,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 	exporter := `const x = 0; export {x as "` + p + `a", x as "` + p + `b"}`
 	const importer = `import * as ns from "<eval>"; globalThis.keys = Object.keys(ns).map(k => k.slice(-2)).join(); for (;;) {}`
 	vm := func() *VM {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

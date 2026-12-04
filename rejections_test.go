@@ -17,7 +17,7 @@ import (
 
 func newRejectionsVM(t *testing.T, max int) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

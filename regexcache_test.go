@@ -27,7 +27,7 @@ function make(n) {
 }
 `
 
-// A new VM keeps the regexps it compiled, at most DefaultRegExpCache of
+// A new VM keeps the regexps it compiled, at most defaultRegExpCache of
 // them, and after SetRegExpCache(0, 0) the memory they took is free again.
 func TestRegExpCache(t *testing.T) {
 	m := newTestVM(t)
@@ -42,7 +42,7 @@ func TestRegExpCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	without := vmMemory(m).Fmalloc_size
-	if with-without < DefaultRegExpCache*100 || with-without > DefaultRegExpCacheBytes+64<<10 {
+	if with-without < defaultRegExpCache*100 || with-without > defaultRegExpCacheBytes+64<<10 {
 		t.Errorf("%d bytes with the cache, %d without", with, without)
 	}
 	for _, c := range [][2]int{{-1, 10}, {10, -1}, {math.MaxInt32/8 + 1, 1 << 20}} {
@@ -52,7 +52,7 @@ func TestRegExpCache(t *testing.T) {
 	}
 	// The results are the same with the cache off, small and at its
 	// defaults.
-	for _, c := range [][2]int{{0, 0}, {16, 1 << 20}, {math.MaxInt32 / 8, 4 << 10}, {DefaultRegExpCache, DefaultRegExpCacheBytes}} {
+	for _, c := range [][2]int{{0, 0}, {16, 1 << 20}, {math.MaxInt32 / 8, 4 << 10}, {defaultRegExpCache, defaultRegExpCacheBytes}} {
 		if err := m.setRegExpCache(c[0], c[1]); err != nil {
 			t.Fatal(err)
 		}

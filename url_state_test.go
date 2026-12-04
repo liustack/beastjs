@@ -149,7 +149,7 @@ func TestURLStateIsUnreachable(t *testing.T) {
 		res.join(' ') === 'not the record forged http://h/q http://h/q true TypeError TypeError TypeError TypeError TypeError TypeError TypeError TypeError true http://r/ http://h/p ws://other/changed?b b= http://x/?c c= RangeError http://x/?c' ? 'ok' : res.join(' ') }`)
 
 	// A VM is one realm: a URL of one VM is not a value of another.
-	other, err := NewVM()
+	other, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

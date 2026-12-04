@@ -406,14 +406,10 @@ func TestV8Suite(t *testing.T) {
 // v8Library runs the suite in a VM of the library, each file a global
 // script, as compare/engines runs it, and returns each benchmark's result.
 func v8Library(t *testing.T) map[string]string {
-	vm, err := beastjs.NewVM()
-	if err != nil {
-		t.Fatal(err)
-	}
 	// No limits, as compare/engines sets none: the suite runs longer than the
-	// default eval timeout.
-	vm.SetMemoryLimit(^uintptr(0))
-	if err := vm.SetEvalTimeout(0); err != nil {
+	// default timeout.
+	vm, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: beastjs.NoLimit, Timeout: beastjs.NoLimit})
+	if err != nil {
 		t.Fatal(err)
 	}
 	defer vm.Close()

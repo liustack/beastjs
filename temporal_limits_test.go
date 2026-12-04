@@ -69,7 +69,7 @@ func TestTemporalFormatCachesAfterClose(t *testing.T) {
 			runtime.ReadMemStats(&before)
 			const n = 40
 			for i := range n {
-				vm, err := NewVM()
+				vm, err := NewVM(nil)
 				if err != nil {
 					t.Fatal(err)
 				}

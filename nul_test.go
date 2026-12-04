@@ -27,7 +27,7 @@ func clip(v any) string {
 // a result, an argument of a Go function, a property, the JSON of an object,
 // an error. Strings of one byte and two byte characters, and a rope.
 func TestStringNUL(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

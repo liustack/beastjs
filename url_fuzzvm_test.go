@@ -110,7 +110,7 @@ func FuzzURLVM(f *testing.F) {
 			return
 		}
 		leaked := cengine.Leaked()
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

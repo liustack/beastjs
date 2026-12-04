@@ -196,7 +196,7 @@ const cycles = `globalThis.garbage = n => {
 
 func newGCVM(t *testing.T) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

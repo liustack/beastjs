@@ -52,7 +52,7 @@ const sharedProbe = `JSON.stringify([
 
 func compileShared(t testing.TB) []byte {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 
 	var vms []*VM
 	for range 2 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +103,7 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 	if shared.p == 0 {
 		t.Fatal("Close freed the bytes while VMs that loaded them are open")
 	}
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestSharedBytecodeConcurrent(t *testing.T) {
 	for range 4 {
 		wg.Go(func() {
 			for range 4 {
-				m, err := NewVM()
+				m, err := NewVM(nil)
 				if err != nil {
 					t.Error(err)
 					return
@@ -243,7 +243,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 	}
 	var want string
 	for i := range 3 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -271,7 +271,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 	}
 	defer bad.Close()
 	for i := range 2 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

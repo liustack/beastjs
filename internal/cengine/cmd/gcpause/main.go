@@ -108,13 +108,9 @@ func run(label, name, js string, n int, secs float64, gap time.Duration) error {
 	defer cancel()
 	var wg sync.WaitGroup
 	for i := range vms {
-		m, err := beastjs.NewVM()
-		if err != nil {
-			return err
-		}
 		// The context ends the script, not a limit of the VM.
-		m.SetMemoryLimit(^uintptr(0))
-		if err := m.SetEvalTimeout(0); err != nil {
+		m, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: beastjs.NoLimit, Timeout: beastjs.NoLimit})
+		if err != nil {
 			return err
 		}
 		vms[i] = m

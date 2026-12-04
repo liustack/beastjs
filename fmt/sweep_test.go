@@ -11,6 +11,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/liustack/beastjs"
 	"github.com/liustack/beastjs/internal/stopsweep"
@@ -68,12 +69,11 @@ func TestLongCallsStopAtEveryTimeout(t *testing.T) {
 			if !stopsweep.Full() && !c.short {
 				t.Skip("not in the short sweep")
 			}
-			vm, err := beastjs.NewVM()
+			// The inputs are longer than the default limit lets a VM hold.
+			vm, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: beastjs.NoLimit})
 			if err != nil {
 				t.Fatal(err)
 			}
-			// The inputs are longer than the default limit lets a VM hold.
-			vm.SetMemoryLimit(^uintptr(0))
 			defer vm.Close()
 			g := vm.GlobalObject()
 			defer g.Free()
@@ -98,4 +98,12 @@ type sweepVM struct{ *beastjs.VM }
 // Interrupted reports whether err is the interrupt of a timeout.
 func (sweepVM) Interrupted(err error) bool {
 	return errors.Is(err, beastjs.ErrInterrupted)
+}
+
+// SetTimeout sets the eval timeout of the VM, 0 or less for none.
+func (s sweepVM) SetTimeout(d time.Duration) error {
+	if d <= 0 {
+		d = beastjs.NoLimit
+	}
+	return s.VM.SetTimeout(d)
 }

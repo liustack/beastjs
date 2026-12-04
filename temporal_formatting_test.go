@@ -63,7 +63,7 @@ func TestTemporalDateTimeFormatTemporal(t *testing.T) {
 // Both first-use orders must share the same private slots.
 func TestTemporalDateTimeFormatTemporalInstallOrder(t *testing.T) {
 	for _, first := range []string{"new Intl.DateTimeFormat('en')", "Temporal.PlainDate.from('2024-01-05')"} {
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

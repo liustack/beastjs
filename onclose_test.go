@@ -17,7 +17,7 @@ import (
 // The functions given to OnClose run when Close runs, once each and in the
 // order given, and at no other time.
 func TestOnClose(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestOnClose(t *testing.T) {
 // OnClose, lets the VM go once it is closed.
 func TestOnCloseFreesTheVM(t *testing.T) {
 	var table sync.Map
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

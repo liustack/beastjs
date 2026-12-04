@@ -19,6 +19,7 @@ package pages
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"time"
 
@@ -117,41 +118,50 @@ func (s Setup) Describe(limit uintptr, timeout time.Duration) string {
 	}
 }
 
+// memoryLimit is limit, 0 for none, as Options.MemoryLimit takes it. A VM takes
+// at least 128 KiB.
+func memoryLimit(limit uintptr) int64 {
+	if limit == 0 {
+		return beastjs.NoLimit
+	}
+	return int64(min(max(limit, 128<<10), math.MaxInt64))
+}
+
+// evalTimeout is timeout, 0 or less for none, as Options.Timeout takes it.
+func evalTimeout(timeout time.Duration) time.Duration {
+	if timeout <= 0 {
+		return beastjs.NoLimit
+	}
+	return timeout
+}
+
 // NewVM makes a VM of the setup, ready for its preludes and its bundle: limit is the memory
 // limit (0 for none), timeout the eval timeout of the tifa mode.
 func (s Setup) NewVM(limit uintptr, timeout time.Duration) (vm *beastjs.VM, err error) {
-	vm, err = beastjs.NewVM()
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if err != nil {
-			vm.Close()
-			vm = nil
-		}
-	}()
-	// limit 0 is none, which is set: a new VM has a limit of its own.
-	if limit == 0 {
-		limit = ^uintptr(0)
-	}
+	opts := beastjs.Options{MemoryLimit: memoryLimit(limit), Timeout: beastjs.NoLimit}
 	switch s.Mode {
 	case Tifa:
-		vm.SetMemoryLimit(limit)
-		vm.SetMaxStackSize(stackDepth)
-		if err := vm.SetEvalTimeout(timeout); err != nil {
+		opts.StackDepth = stackDepth
+		opts.Timeout = evalTimeout(timeout)
+		vm, err = beastjs.NewVM(&opts)
+		if err != nil {
 			return nil, err
 		}
 		if !s.Bare {
-			return vm, tifa.Register(vm)
+			if err = tifa.Register(vm); err != nil {
+				vm.Close()
+				return nil, err
+			}
 		}
 		return vm, nil
 	case StandIn:
-		vm.SetMemoryLimit(limit)
-		if err := vm.SetEvalTimeout(0); err != nil {
+		vm, err = beastjs.NewVM(&opts)
+		if err != nil {
 			return nil, err
 		}
 		for _, h := range s.Registered() {
 			if err := tifa.RegisterHook(vm, h); err != nil {
+				vm.Close()
 				return nil, err
 			}
 		}

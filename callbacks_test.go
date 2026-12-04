@@ -55,7 +55,7 @@ func TestRegisteredFuncReleased(t *testing.T) {
 // still reach it or not: of RegisterFunc, and the handlers of Then on a
 // promise that never settles.
 func TestCloseReleasesFuncs(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

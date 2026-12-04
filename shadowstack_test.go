@@ -106,7 +106,7 @@ var recursions = []recursion{
 // shadowRun runs one recursion at a depth limit in a new VM.
 func shadowRun(t *testing.T, r recursion, limit uintptr) (reached int, used uintptr, rangeError bool) {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestShadowStackInternalDepth(t *testing.T) {
 		// by the square of its length.
 		{"bound_chain", `let f = function () {}; for (let i = 0; i < 4000; i++) f = f.bind(null); f()`},
 	} {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -291,7 +291,7 @@ func TestCCallDepth(t *testing.T) {
 			for _, locals := range []int{0, 100, 200, 250, 300} {
 				var got [2]string
 				for i, on := range []bool{true, false} {
-					m, err := NewVM()
+					m, err := NewVM(nil)
 					if err != nil {
 						t.Fatal(err)
 					}

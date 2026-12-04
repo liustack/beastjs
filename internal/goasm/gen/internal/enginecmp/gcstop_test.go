@@ -30,7 +30,7 @@ func TestGCStopsJSLoop(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	for i := 0; i < n; i++ {
-		m, err := beastjs.NewVM()
+		m, err := beastjs.NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

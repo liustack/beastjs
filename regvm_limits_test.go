@@ -171,7 +171,7 @@ func TestRegvmGoPanic(t *testing.T) {
 // closures, classes, exceptions and Go calls each time, the same result
 // every time, and Close frees everything.
 func TestRegvmPooledRenders(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestRegvmSharedBytecodeVMs(t *testing.T) {
 	results := make([][]any, 6)
 	for g := range 6 {
 		wg.Go(func() {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Error(err)
 				return

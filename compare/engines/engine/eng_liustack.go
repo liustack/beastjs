@@ -51,11 +51,16 @@ func (v *liustackVM) ctx() (context.Context, func()) {
 	return ctx, func() { v.cancel.Store(nil); cancel() }
 }
 
-// noLimits takes off the memory limit and the eval timeout a new VM has, as
-// the other engines have none: the harness stops a run with Interrupt.
-func noLimits(vm *beastjs.VM) {
-	vm.SetMemoryLimit(^uintptr(0))
-	vm.SetEvalTimeout(0)
+// newBeastVM makes a VM with no memory limit and no timeout, as the other
+// engines have none: the harness stops a run with Interrupt. memory is the
+// memory limit in bytes when above 0, and at least 128 KiB, the least a VM
+// takes.
+func newBeastVM(memory int64) (*beastjs.VM, error) {
+	limit := int64(beastjs.NoLimit)
+	if memory > 0 {
+		limit = max(memory, 128<<10)
+	}
+	return beastjs.NewVM(&beastjs.Options{MemoryLimit: limit, Timeout: beastjs.NoLimit})
 }
 
 // compileVM is the VM that compiles shared programs. Bytecode is
@@ -65,10 +70,9 @@ var compileVM *beastjs.VM
 func compileLiustack(name, src string) (Program, error) {
 	if compileVM == nil {
 		var err error
-		if compileVM, err = beastjs.NewVM(); err != nil {
+		if compileVM, err = newBeastVM(0); err != nil {
 			return nil, err
 		}
-		noLimits(compileVM)
 	}
 	b, err := compileVM.Compile(context.Background(), src, beastjs.EvalGlobal)
 	if err != nil {
@@ -78,13 +82,9 @@ func compileLiustack(name, src string) (Program, error) {
 }
 
 func newLiustack(o Options) (VM, error) {
-	vm, err := beastjs.NewVM()
+	vm, err := newBeastVM(o.MemoryLimit)
 	if err != nil {
 		return nil, err
-	}
-	noLimits(vm)
-	if o.MemoryLimit > 0 {
-		vm.SetMemoryLimit(uintptr(o.MemoryLimit))
 	}
 	pr := o.Print
 	if err := vm.RegisterFunc("__jsbench_print", func(s string) {

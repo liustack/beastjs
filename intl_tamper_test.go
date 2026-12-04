@@ -36,7 +36,7 @@ func TestIntlTamper(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	plain, err := NewVM()
+	plain, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

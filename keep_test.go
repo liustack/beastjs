@@ -19,7 +19,7 @@ import (
 func TestKeepWithinLimit(t *testing.T) {
 	const size = 4 << 20
 	held := hostmem.Blocks()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestKeepWithinLimit(t *testing.T) {
 // first panic and lose the block.
 func TestKeepInEngineFault(t *testing.T) {
 	held := hostmem.Blocks()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

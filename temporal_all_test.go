@@ -18,7 +18,7 @@ import (
 // one is given.
 func newTemporalVM(tb testing.TB, clock ...func() time.Time) *VM {
 	tb.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestTemporalLocaleListFunction(t *testing.T) {
 // DefaultTimeZone, while Date's local time stays UTC, and an Instant's
 // toLocaleString formats in Intl's zone, as a Date's does.
 func TestTemporalDefaultZone(t *testing.T) {
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

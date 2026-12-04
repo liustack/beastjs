@@ -17,7 +17,7 @@ import "testing"
 // Node 24's.
 func TestArrayToLocaleStringArguments(t *testing.T) {
 	for _, ecma402 := range []bool{false, true} {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -29,7 +29,7 @@ func TestCallReportsFunctionLookupException(t *testing.T) {
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

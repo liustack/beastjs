@@ -86,7 +86,7 @@ func TestGCFinalizerStops(t *testing.T) {
 // GC of a closed VM returns ErrClosed, and of a killed one ErrBroken, with
 // no panic.
 func TestGCClosedOrBroken(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestGCClosedOrBroken(t *testing.T) {
 // A fault of the engine in the collection is an error that matches
 // ErrBroken, and Close frees the VM after it.
 func TestGCFault(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

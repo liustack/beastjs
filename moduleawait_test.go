@@ -16,7 +16,7 @@ import (
 // that compiled it would find the compiled module, not a new one.
 func moduleBytecode(t *testing.T, src string) []byte {
 	t.Helper()
-	c, err := NewVM()
+	c, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

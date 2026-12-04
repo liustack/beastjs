@@ -28,7 +28,7 @@ func TestCloseSharedDropPanics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

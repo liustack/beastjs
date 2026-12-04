@@ -71,7 +71,7 @@ type fuzzVM struct {
 // fuzzLimits[limit%len].
 func newFuzzVM(t *testing.T, limit int) *fuzzVM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

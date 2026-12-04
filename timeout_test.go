@@ -129,7 +129,7 @@ var nestedEntries = map[string]func(m *VM) error{
 		return err
 	},
 	"EvalBytecode of a module": func(m *VM) error {
-		c, err := NewVM()
+		c, err := NewVM(nil)
 		if err != nil {
 			return err
 		}

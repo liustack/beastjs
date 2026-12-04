@@ -30,7 +30,7 @@ func jsUnits(u []uint16) string {
 // each lone surrogate, as Go's utf16.Decode, Node's Buffer and TextEncoder
 // make it, and pairs and other characters are as they were.
 func TestLoneSurrogatesBecomeReplacementCharacters(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

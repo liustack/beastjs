@@ -232,7 +232,7 @@ func TestMemoryFree(t *testing.T) {
 // call after a full collection of the store pages (about 6000 blocks) 100 to
 // 400, as the arenas are no longer in the cache.
 func BenchmarkMemoryFree(b *testing.B) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		b.Fatal(err)
 	}

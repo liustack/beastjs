@@ -24,7 +24,7 @@ func asyncContextVM(t *testing.T) *VM {
 // openAsyncContextVM is asyncContextVM, but the test closes the VM.
 func openAsyncContextVM(t *testing.T) *VM {
 	t.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

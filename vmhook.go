@@ -11,6 +11,7 @@ import (
 
 	"github.com/liustack/beastjs/internal/hostmem"
 	"github.com/liustack/beastjs/internal/vmhook"
+	"github.com/liustack/beastjs/internal/vmtune"
 )
 
 // The functions of internal/vmhook, with which the Go functions of Intl,
@@ -175,4 +176,10 @@ func hookArgs(args any) Args {
 	a := args.(Args)
 	hookVM(a.vm)
 	return a
+}
+
+// The functions of internal/vmtune, with which the programs of this module
+// change the limits of a VM they tune while it runs.
+func init() {
+	vmtune.MemoryLimit = func(vm any, limit uintptr) { vm.(*VM).setMemoryLimit(limit) }
 }

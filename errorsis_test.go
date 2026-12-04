@@ -68,7 +68,7 @@ func TestErrorsIs(t *testing.T) {
 // A closed VM returns ErrClosed from each method that returns an error, and
 // its memory reads are 0.
 func TestClosedVM(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestClosedVM(t *testing.T) {
 // and unwraps to the fault, and every call after returns ErrBroken. Close
 // frees the VM.
 func TestFaultIsAnError(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestFaultIsAnError(t *testing.T) {
 // A fault of the engine as Close frees the VM is the error of Close, not a
 // panic, and the next Close frees what is left.
 func TestCloseFaultIsAnError(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

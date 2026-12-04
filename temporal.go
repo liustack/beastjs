@@ -19,7 +19,7 @@ package beastjs
 // private field no page can reach.
 //
 // Temporal.Now reads VM.Now, the clock of VM.SetClock. Its timeZoneId() is
-// the VM's default time zone (VM.SetTimeZone), ECMA-402's DefaultTimeZone,
+// the VM's default time zone (Options.TimeZone), ECMA-402's DefaultTimeZone,
 // and the Now methods called without a zone use it too. The engine's Date
 // does not follow it: its local time is UTC in every VM.
 //

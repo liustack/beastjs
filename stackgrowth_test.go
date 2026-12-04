@@ -28,7 +28,7 @@ func stackAddress() uintptr {
 // function (Array.prototype.map) are covered.
 func TestStackGrowthInDeepRecursion(t *testing.T) {
 	const depth = 1500
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

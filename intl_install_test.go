@@ -33,7 +33,7 @@ var hostFuncsSeen = globalsSeen()
 
 // globalsSeen is hostFuncsSeen for a VM that also has the globals own.
 func globalsSeen(own ...string) string {
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		panic(err)
 	}
@@ -227,7 +227,7 @@ func TestIntlInstallInterrupted(t *testing.T) {
 	defer func() { intlBridge[1] = format }()
 
 	for k := 0; k <= period; k += step {
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

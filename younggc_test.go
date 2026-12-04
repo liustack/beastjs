@@ -84,7 +84,7 @@ func youngEval(t *testing.T, m *VM, js string) string {
 
 func youngVM(t *testing.T, setup string) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

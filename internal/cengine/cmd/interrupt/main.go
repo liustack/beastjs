@@ -75,13 +75,9 @@ func main() {
 		var times []float64
 		killed := 0
 		for trial := range *n {
-			m, err := beastjs.NewVM()
-			if err != nil {
-				fail(err)
-			}
 			// The context ends the script, not a limit of the VM.
-			m.SetMemoryLimit(^uintptr(0))
-			if err := m.SetEvalTimeout(0); err != nil {
+			m, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: beastjs.NoLimit, Timeout: beastjs.NoLimit})
+			if err != nil {
 				fail(err)
 			}
 			done := make(chan error, 1)

@@ -99,7 +99,7 @@ import (
 //     Args.String or Args.WTF8 directly (TestIntlDoorIsTheOnlyWayIn, and see
 //     builtin_door.go).
 //   - The default locale and time zone come from the request, as _zone,
-//     the zone of SetTimeZone that intl.js gets, does for DateTimeFormat, never from
+//     the zone of Options.TimeZone that intl.js gets, does for DateTimeFormat, never from
 //     gointl.HostLocale or gointl.HostTimeZone, which read the machine the
 //     process runs on.
 //   - Strings go to javascript through emitString or EmitStrings, which

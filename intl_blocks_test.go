@@ -56,7 +56,7 @@ func TestIntlLongCallsUseBlocks(t *testing.T) {
 	for _, c := range blockCalls {
 		t.Run(c.name, func(t *testing.T) {
 			held := hostmem.Blocks()
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

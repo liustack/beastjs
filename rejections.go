@@ -10,7 +10,7 @@ import (
 	"unsafe"
 )
 
-// MaxTrackedRejections is the most rejections [VM.TrackRejections] keeps. A
+// MaxTrackedRejections is the most rejections [Options.TrackRejections] keeps. A
 // host logs the few a script and its jobs left, and a read holds up to five
 // texts of 8 KiB of each in Go (see [VM.UnhandledRejections]).
 const MaxTrackedRejections = 1024
@@ -117,7 +117,7 @@ func (m *VM) trackRejections(max int) (err error) {
 }
 
 // UnhandledRejections takes the rejections m kept when it is called (see
-// [VM.TrackRejections]), oldest first, at most MaxTrackedRejections, and
+// [Options.TrackRejections]), oldest first, at most MaxTrackedRejections, and
 // forgets them. Each reason is read as the error of a call that threw it is:
 // an Error gives its Name, Message and Stack, any other value its text. Each
 // text is cut to its first 8 KiB of UTF-8, or up to three bytes fewer so
@@ -135,7 +135,7 @@ func (m *VM) trackRejections(max int) (err error) {
 // and the rejections after the one it was reading stay kept.
 //
 // What Go allocates for the reasons is taken from the room m has under its
-// memory limit (see [VM.SetMemoryLimit]): before each reason, the most it
+// memory limit (see [Options.MemoryLimit]): before each reason, the most it
 // may take, about 50 KiB, and then each text before it is copied, after the
 // getters that ran before it. When the room left is less, UnhandledRejections
 // returns the reasons read before and the out of memory error, and the
@@ -149,8 +149,7 @@ func (m *VM) trackRejections(max int) (err error) {
 // returns is bounded. The errors of the other calls are not cut.
 //
 // A read is the only one on m while it runs: called from javascript it runs,
-// UnhandledRejections returns an error and takes nothing, as TrackRejections
-// does.
+// UnhandledRejections returns an error and takes nothing.
 func (m *VM) UnhandledRejections() (reasons []*Error, dropped int, err error) {
 	if err = m.enter(); err != nil {
 		return nil, 0, err

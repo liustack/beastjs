@@ -37,7 +37,7 @@ func TestVMClockTimeout(t *testing.T) {
 func TestVMClockReleasesCallback(t *testing.T) {
 	for _, how := range []string{"reset", "replace", "close"} {
 		t.Run(how, func(t *testing.T) {
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

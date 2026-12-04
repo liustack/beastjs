@@ -19,7 +19,7 @@ import (
 // test of a limit sets its own.
 func newURLVM(t testing.TB) *VM {
 	t.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

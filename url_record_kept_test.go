@@ -77,7 +77,7 @@ func keptPerVM(t *testing.T, js string) int64 {
 	}()
 	before := heapAfterGC()
 	for range n {
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

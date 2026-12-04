@@ -155,19 +155,11 @@ func sum(b []byte) string {
 
 // compile is Compile of tifa's renderer.go, for the script form of a bundle.
 func compile(src string, limit uintptr, timeout time.Duration) (*beastjs.SharedBytecode, error) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: memoryLimit(limit), Timeout: evalTimeout(timeout)})
 	if err != nil {
 		return nil, err
 	}
 	defer vm.Close()
-	if limit > 0 {
-		vm.SetMemoryLimit(limit)
-	} else {
-		vm.SetMemoryLimit(^uintptr(0))
-	}
-	if err := vm.SetEvalTimeout(timeout); err != nil {
-		return nil, err
-	}
 	code, err := vm.Compile(context.Background(), src, beastjs.EvalGlobal)
 	if err != nil {
 		return nil, err
@@ -244,7 +236,7 @@ func (r *Runner) renderVM(input string) (string, error) {
 		if left <= 0 {
 			return fmt.Errorf("pages: the render took more than -timeout %v (any timeout above 0 does the same work, so raise it under callgrind)", r.o.Timeout)
 		}
-		return r.vm.SetEvalTimeout(left)
+		return r.vm.SetTimeout(left)
 	}
 	if r.o.React {
 		if err := budget(); err != nil {

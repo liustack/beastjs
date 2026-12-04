@@ -72,7 +72,7 @@ func wholeAfterStop(t *testing.T, m *VM, what string) {
 
 func TestAfterStopWhatIsSafe(t *testing.T) {
 	t.Run("stop", func(t *testing.T) {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -93,7 +93,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		wholeAfterStop(t, m, "stop")
 	})
 	t.Run("out of memory", func(t *testing.T) {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -109,7 +109,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		wholeAfterStop(t, m, "out of memory")
 	})
 	t.Run("kill", func(t *testing.T) {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -122,14 +122,14 @@ func timeouts(whole time.Duration) []time.Duration {
 // grace after (see the package comment), or ended with another error than
 // the interrupt. A function reads vmhook.Stop at least every piece units of
 // each pass.
-// A VM is what a sweep asks of the VM of a test: the Eval and SetEvalTimeout
-// of a *beastjs.VM, and Interrupted, whether an error of Eval is the
-// interrupt (an *beastjs.Error whose Interrupted is set). It is an interface so
+// A VM is what a sweep asks of the VM of a test: its Eval, SetTimeout, which
+// sets the eval timeout, 0 or less for none, and Interrupted, whether an error
+// of Eval is the interrupt (one that matches beastjs.ErrInterrupted). It is an interface so
 // that the tests of package beastjs, which this package cannot import, use it
 // too.
 type VM interface {
 	Eval(ctx context.Context, javascript string, flags int) (any, error)
-	SetEvalTimeout(d time.Duration) error
+	SetTimeout(d time.Duration) error
 	Interrupted(err error) bool
 }
 
@@ -156,7 +156,7 @@ func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 		over := time.Hour
 		var tries []string
 		for try := 0; try < 3 && over > grace; try++ {
-			if err := vm.SetEvalTimeout(timeout); err != nil {
+			if err := vm.SetTimeout(timeout); err != nil {
 				t.Fatal(err)
 			}
 			w := watch(timeout + grace)
@@ -164,7 +164,7 @@ func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 			_, err := vm.Eval(context.Background(), call, 0)
 			took := time.Since(start)
 			tries = append(tries, fmt.Sprintf("try %d: %v, %s", try+1, round(took), w.end()))
-			if err := vm.SetEvalTimeout(0); err != nil {
+			if err := vm.SetTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			if err == nil && took <= timeout {

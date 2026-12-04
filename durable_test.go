@@ -495,7 +495,7 @@ func TestDurableAsyncArgPanic(t *testing.T) {
 // calls still return on their goroutines.
 func TestDurableCloseAfterStop(t *testing.T) {
 	for range 20 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

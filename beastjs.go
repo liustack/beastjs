@@ -15,7 +15,7 @@
 // Every VM has Intl, in every locale Chromium has, Temporal, URL and
 // URLSearchParams, each made the first time a script uses it, and toLocale*
 // and localeCompare use Intl. Without a locale they use en-US, and without a
-// timeZone UTC, or the zone of [VM.SetTimeZone]. The time zone data is built
+// timeZone UTC, or the zone of [Options.TimeZone]. The time zone data is built
 // in: the zoneinfo of the host is never read. A build with the tag
 // beastjs_nointl leaves Intl and Temporal, their code and their data, out of
 // the binary: its VMs have URL only, and a toLocale* method given a locale or
@@ -96,7 +96,11 @@ func Version() string { return engineVersion }
 // [VM.NewAtom]). It is a uint32.
 type Atom = uint32
 
-// Strip says what the functions a VM compiles leave out (see [VM.SetStrip]).
+// Strip says what the functions a VM compiles leave out (see [Options.Strip]):
+// those of the Eval methods and Compile, and those of a script's own eval and
+// new Function. The bytecode of [VM.Compile] keeps what it left out in every VM
+// that loads it. Compiled on a VM of its own with both, a polyfill looks like a
+// built-in function.
 type Strip int
 
 const (
@@ -121,24 +125,22 @@ const (
 const evalTypeMask = 3
 
 // DefaultMemoryLimit is the memory limit of a new VM, in bytes, and
-// DefaultEvalTimeout its eval timeout (see [VM.SetMemoryLimit] and
-// [VM.SetEvalTimeout]): a script that allocates or runs without end stops
+// DefaultTimeout its timeout (see [Options.MemoryLimit] and
+// [Options.Timeout]): a script that allocates or runs without end stops
 // there, whatever it catches.
 const (
 	DefaultMemoryLimit = 128 << 20
-	DefaultEvalTimeout = 10 * time.Second
+	DefaultTimeout     = 10 * time.Second
 )
 
-// DefaultShapeCache is how many shapes a new VM keeps (see
-// [VM.SetShapeCache]).
-const DefaultShapeCache = 2048
+// defaultShapeCache is how many shapes a new VM keeps (see setShapeCache).
+const defaultShapeCache = 2048
 
-// DefaultRegExpCache and DefaultRegExpCacheBytes are how many compiled
-// regexps a new VM keeps at most, and in how many bytes (see
-// [VM.SetRegExpCache]).
+// defaultRegExpCache and defaultRegExpCacheBytes are how many compiled
+// regexps a new VM keeps at most, and in how many bytes (see setRegExpCache).
 const (
-	DefaultRegExpCache      = 512
-	DefaultRegExpCacheBytes = 1 << 20
+	defaultRegExpCache      = 512
+	defaultRegExpCacheBytes = 1 << 20
 )
 
 // UndefinedValue is javascript's undefined as a [Value]. It belongs to no VM,

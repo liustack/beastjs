@@ -130,7 +130,7 @@ type Args struct {
 
 // VM returns the VM that called the Builtin. The Builtin may evaluate more
 // javascript on it, which runs inside the time left to the call that got
-// there (see [VM.SetEvalTimeout]).
+// there (see [Options.Timeout]).
 func (a Args) VM() *VM { return a.vm }
 
 // Len returns the number of arguments of the call.

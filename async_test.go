@@ -265,7 +265,7 @@ func TestAwaitInsideCall(t *testing.T) {
 // Await of a closed VM returns ErrClosed as every call of one does, whatever
 // v is.
 func TestAwaitClosed(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -554,7 +554,7 @@ func TestAsyncResultMemoryLimit(t *testing.T) {
 // Close cancels the context of the calls in flight, and their results are
 // dropped.
 func TestAsyncClose(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -639,7 +639,7 @@ func TestAsyncConcurrentVMs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Error(err)
 				return
@@ -776,7 +776,7 @@ func TestAsyncArgsHeldFromEngine(t *testing.T) {
 // Close frees the promises of the calls not applied, finished or still
 // running: the runtime is freed whole.
 func TestAsyncCloseLeaksNothing(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

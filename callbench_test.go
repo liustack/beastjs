@@ -34,7 +34,7 @@ var callKinds = []struct {
 // newCallVM returns a VM with a global loop(n) that makes n calls of kind.
 func newCallVM(tb testing.TB, setup, call string) *VM {
 	tb.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func outerCtxs(tb testing.TB) []struct {
 // error, and the context of the call, one that can end too, is kept in a
 // slice the host reuses.
 func TestOuterCallAllocs(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestOuterCallAllocs(t *testing.T) {
 // BenchmarkOuterCall times an outermost call of an empty function with each
 // kind of context.
 func BenchmarkOuterCall(b *testing.B) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		b.Fatal(err)
 	}

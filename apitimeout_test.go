@@ -189,7 +189,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -260,7 +260,7 @@ func atomOrFatal(t *testing.T, m *VM, s string) Atom {
 // called from a script, where the outer call's time runs, the interrupt
 // also ends the script.
 func TestErrorFromValueTimeout(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ import (
 // BenchmarkURLShop is what a page of a shop does for each link, in a VM: a
 // relative path against the origin, and the parts a router reads.
 func BenchmarkURLShop(b *testing.B) {
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		b.Fatal(err)
 	}

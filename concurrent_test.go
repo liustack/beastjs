@@ -250,7 +250,7 @@ func TestGoFunctionReturnsWhileLent(t *testing.T) {
 	}
 	for _, how := range []string{"return", "MarshalJSON"} {
 		t.Run(how, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -313,7 +313,7 @@ func isOverlap(p any) bool {
 // the overlap of that VM is one.
 func TestCaughtOverlapPanicAgain(t *testing.T) {
 	for _, again := range []any{&overlapError{}, overlapMessage} {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -340,7 +340,7 @@ func (f marshalFunc) MarshalJSON() ([]byte, error) {
 // A Close of another goroutine while Close runs the functions of OnClose, and
 // a Close from one of them, return nil: the VM is closed. Neither races.
 func TestCloseDuringOnClose(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestCloseDuringOnClose(t *testing.T) {
 // is written: Close never frees the function it is writing.
 func TestCompileAndClose(t *testing.T) {
 	for range 200 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

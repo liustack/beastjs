@@ -88,7 +88,7 @@ func TestCompileOutOfMemoryFine(t *testing.T) {
 // takes the error out of the context and leaves the VM working.
 func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 
 	failed := 0
 	for room := uintptr(0); room <= 1<<20; room += 2048 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +152,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 		m.Close()
 
 		if err == nil {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

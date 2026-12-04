@@ -533,7 +533,7 @@ func (m *VM) jsGetMemoryFree() (r uintptr) {
 	return r
 }
 
-// The call depths of SetMaxStackSize (JS_DEFAULT_MAX_CALL_DEPTH and
+// The call depths of Options.StackDepth (JS_DEFAULT_MAX_CALL_DEPTH and
 // JS_MAX_CALL_DEPTH_LIMIT of engine/quickjs.h).
 const (
 	defaultMaxCallDepth = 5000

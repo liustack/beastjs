@@ -30,7 +30,7 @@ func unitBytes(ch string) uintptr {
 // leaves room for 'room' bytes more.
 func newStringOOMVM(t *testing.T, ch string, room uintptr) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestHostFuncArgumentOutOfMemory(t *testing.T) {
 // Reading a thrown value whose toString throws must not leave that second
 // exception pending.
 func TestErrorFromValueToStringThrows(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestBigIntToStringThrows(t *testing.T) {
 		{"call", `BigInt.prototype.toString = function() { throw new Error("from toString") }`, "from toString"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -302,7 +302,7 @@ func TestErrorFromValueGoPanic(t *testing.T) {
 func TestErrorFromValueGetterThrows(t *testing.T) {
 	for _, prop := range []string{"stack", "lineNumber"} {
 		t.Run(prop, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -328,7 +328,7 @@ func TestErrorFromValueGetterThrows(t *testing.T) {
 // reading them must not leave an exception in the context. Near the memory
 // limit the engine throws null.
 func TestThrownPrimitiveLeavesNoException(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

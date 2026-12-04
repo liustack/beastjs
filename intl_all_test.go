@@ -21,7 +21,7 @@ import (
 // limit sets its own.
 func newIntlVM(tb testing.TB, zone ...string) *VM {
 	tb.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -278,7 +278,7 @@ func TestIntlDefaultTimeZone(t *testing.T) {
 // a page renders the same wherever the server runs.
 func TestIntlUTCByDefault(t *testing.T) {
 	t.Setenv("TZ", "Asia/Tokyo")
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,7 +391,7 @@ func TestIntlConcurrentVMs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				errs[g] = err
 				return
@@ -451,17 +451,13 @@ func BenchmarkIntlNewDateTimeFormat(b *testing.B) {
 	benchmarkLoop(b, "", "new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'})")
 }
 
-func ExampleVM_SetTimeZone() {
-	vm, err := NewVM()
+func ExampleOptions_timeZone() {
+	vm, err := NewVM(&Options{TimeZone: "Europe/Prague"})
 	if err != nil {
 		panic(err)
 	}
 
 	defer vm.Close()
-
-	if err := vm.setTimeZone("Europe/Prague"); err != nil {
-		panic(err)
-	}
 
 	for _, src := range []string{
 		"new Intl.DateTimeFormat('en-US', {dateStyle: 'long', timeStyle: 'short', timeZone: 'America/New_York'}).format(new Date(0))",

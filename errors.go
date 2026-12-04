@@ -70,10 +70,10 @@ type Error struct {
 // throws matches any of them, whatever its name and message.
 var (
 	// ErrOutOfMemory matches the error of a call that would have passed the
-	// memory limit of the VM ([VM.SetMemoryLimit]). The VM takes more calls.
+	// memory limit of the VM ([Options.MemoryLimit]). The VM takes more calls.
 	ErrOutOfMemory = errors.New("beastjs: out of memory")
 	// ErrInterrupted matches the error of a call a stop ended: its context
-	// ended, or the eval timeout came ([VM.SetEvalTimeout]). The error also
+	// ended, or the eval timeout came ([Options.Timeout]). The error also
 	// matches what stopped it: ctx.Err(), or [context.DeadlineExceeded] for
 	// the eval timeout. The VM takes more calls, unless the error matches
 	// [ErrBroken] too.
@@ -125,7 +125,7 @@ func (e *Error) Is(target error) bool {
 // ErrorFromValue reads the error value v, such as an exception a script
 // caught, as the error of a call is read. It borrows v. Reading it runs
 // javascript, a getter of its message or a toString of the page, inside the
-// eval timeout (see [VM.SetEvalTimeout]). A field it cannot read stays
+// eval timeout (see [Options.Timeout]). A field it cannot read stays
 // empty. It panics when v belongs to no VM, and on a VM a kill left good only
 // for Close.
 func ErrorFromValue(v Value) *Error {

@@ -17,7 +17,7 @@ func BenchmarkEphemeronGC(b *testing.B) {
 			b.Run(fmt.Sprintf("%s/%d", kind, count), func(b *testing.B) {
 				for i := 0; i < b.N; i++ {
 					b.StopTimer()
-					vm, err := NewVM()
+					vm, err := NewVM(nil)
 					if err != nil {
 						b.Fatal(err)
 					}

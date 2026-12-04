@@ -24,7 +24,7 @@ func countLoads(t *testing.T) *int {
 // registered is a fresh VM with no limits.
 func registered(t *testing.T) *VM {
 	t.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func TestURLFirstUseInterrupted(t *testing.T) {
 	cut := 0
 	for k := 0; k <= period; k += step {
 		loads := countLoads(t)
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

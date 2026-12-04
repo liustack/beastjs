@@ -40,7 +40,7 @@ func TestArrayBufferMoveStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			vm := func() *VM {
-				m, err := NewVM()
+				m, err := NewVM(nil)
 				if err != nil {
 					t.Fatal(err)
 				}

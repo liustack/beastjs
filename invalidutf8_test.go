@@ -43,7 +43,7 @@ var invalidUTF8 = []string{
 // "\xc0\x80" made a single U+FFFD. It took the three-byte form of a surrogate
 // as that surrogate, so two of them made an emoji.
 func TestGoInvalidUTF8(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

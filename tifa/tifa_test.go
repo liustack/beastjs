@@ -22,14 +22,11 @@ import (
 
 func newVM(t testing.TB) *beastjs.VM {
 	t.Helper()
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(&beastjs.Options{Timeout: time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { vm.Close() })
-	if err := vm.SetEvalTimeout(time.Minute); err != nil {
-		t.Fatal(err)
-	}
 	return vm
 }
 

@@ -9,11 +9,12 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 )
 
 func newHookVM(t *testing.T) *VM {
 	t.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,3 +113,6 @@ func (sweepVM) Interrupted(err error) bool {
 	var e *Error
 	return errors.As(err, &e) && e.interrupted
 }
+
+// SetTimeout sets the eval timeout of the VM, 0 or less for none.
+func (s sweepVM) SetTimeout(d time.Duration) error { return s.setEvalTimeout(d) }

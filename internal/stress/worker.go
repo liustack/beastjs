@@ -21,6 +21,7 @@ import (
 
 	"github.com/liustack/beastjs"
 	"github.com/liustack/beastjs/internal/gohost"
+	"github.com/liustack/beastjs/internal/vmtune"
 )
 
 // op is what a step does to a render.
@@ -329,7 +330,7 @@ func (w *worker) step(i int) (keep bool) {
 	case opOOM:
 		// From what the VM holds to a quarter past what a render takes with
 		// no collection: most stop at a random point, some fit.
-		v.SetMemoryLimit(v.MemorySize() + uintptr(w.rng.Int64N(int64(p.grows+p.grows/4)+1)))
+		vmtune.MemoryLimit(v.VM, v.MemorySize()+uintptr(w.rng.Int64N(int64(p.grows+p.grows/4)+1)))
 	case opTimeout:
 		timeout = max(50*time.Microsecond, w.randDur(p.took*3/2))
 	case opInterrupt:
@@ -426,7 +427,7 @@ func (w *worker) step(i int) (keep bool) {
 		return false
 	}
 	if o == opOOM {
-		v.SetMemoryLimit(vmMemory)
+		vmtune.MemoryLimit(v.VM, vmMemory)
 	}
 	stopped := out != outHTML
 	if stopped {
@@ -542,8 +543,8 @@ func (w *worker) checkKilled(v *pvm, o op, p *page) {
 // is interrupted or out of memory) nothing of the stopped call is left for
 // the next: no job, and the async context the call started with, none.
 func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
-	if err := v.SetEvalTimeout(w.s.cfg.renderTimeout); err != nil {
-		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("SetEvalTimeout after a stop: %v", err))
+	if err := v.SetTimeout(w.s.cfg.renderTimeout); err != nil {
+		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("SetTimeout after a stop: %v", err))
 		return
 	}
 	if out == outInterrupted || out == outOOM {

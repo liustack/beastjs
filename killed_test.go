@@ -139,7 +139,7 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 // the Go functions it held, of a handler of Then too, which never runs.
 func TestKilledVM(t *testing.T) {
 	// Closed by the test, which a second Close would not take.
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

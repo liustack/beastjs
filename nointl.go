@@ -21,8 +21,17 @@ type intlVM struct{}
 // setTimeZone sets the default time zone of m, of Intl and Temporal, which a
 // build with the tag beastjs_nointl does not have: it returns an error.
 func (m *VM) setTimeZone(name string) error {
-	return errors.New("beastjs: SetTimeZone in a build with the tag beastjs_nointl, which has no Intl and no Temporal")
+	return errors.New("beastjs: setTimeZone in a build with the tag beastjs_nointl, which has no Intl and no Temporal")
 }
 
 // installIntl puts nothing on m.
 func (m *VM) installIntl(Value) error { return nil }
+
+// checkTimeZone returns the error of any Options.TimeZone but "": a build
+// with the tag beastjs_nointl has no zone to set.
+func checkTimeZone(name string) error {
+	if name != "" {
+		return errors.New("beastjs: Options.TimeZone in a build with the tag beastjs_nointl, which has no Intl and no Temporal: leave it empty")
+	}
+	return nil
+}
