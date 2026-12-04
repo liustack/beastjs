@@ -263,6 +263,25 @@ func TestCtxInnerCall(t *testing.T) {
 		t.Fatalf("the inner call with a done context ran: %v", got)
 	}
 
+	// The Go function ignores the error of the inner call and the script
+	// ends right after it: the outer call stops all the same, and drops its
+	// jobs, as when the context ends during the inner call. A catch of the
+	// script does not see the stop.
+	for _, src := range []string{
+		`globalThis.j = 0; Promise.resolve().then(() => { j++ }); inner('1'); 'went on'`,
+		`globalThis.j = 0; Promise.resolve().then(() => { j++ }); try { inner('1') } catch { } 'went on'`,
+	} {
+		got, err := m.Eval(bg, src, EvalGlobal)
+		wantCause(t, "the inner call with a done context", innerErr, context.Canceled)
+		if err == nil {
+			t.Fatalf("%s: the outer call returned %v, want the stop of the inner context", src, got)
+		}
+		wantCause(t, "the outer call of an inner call with a done context that ends at once", err, context.Canceled)
+		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+			t.Fatalf("%s: %d jobs ran after the stop, %v, want them dropped", src, n, err)
+		}
+	}
+
 	late, cancelLate := context.WithCancel(context.Background())
 	inner = late
 	if got, err := m.Eval(bg, `inner('1'); 'went on'`, EvalGlobal); err != nil || got != "went on" || innerErr != nil {

@@ -103,7 +103,14 @@ func (m *VM) enterFor(ctx context.Context, inner bool) error {
 	if cause := m.h.EnterCall(m.timeout, ctx); cause != nil {
 		// A ctx that ended already: no javascript runs.
 		if m.entered != 0 {
+			// The outermost call stops as when ctx ends during this call:
+			// the uncatchable exception a poll throws is left pending for
+			// when the Go function returns, whatever it does with the
+			// error, so the script stops before its next statement.
 			m.h.Stop(cause)
+			if m.host != 0 {
+				m.goStop()
+			}
 			m.unclaim(from)
 			return stoppedError(cause)
 		}
