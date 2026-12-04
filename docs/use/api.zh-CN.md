@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 6e37c72575e6
+translatedFrom: e9b156818e44
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -18,7 +18,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 停下一次调用
 
-- **每个运行 JavaScript 的方法，第一个参数都是 `context.Context`**（未发布）：`Eval` 和它的各个变体、`Compile`、`Call`、`CallValue`、`Value.Call`、`Value.CallValue`、`ExecutePendingJobs`、`Await` 和 `GC`。调用在 `ctx` 的截止时间和 eval 超时两者中较早的那个停下，`ctx` 被取消时也停下。已经结束的 `ctx` 在任何 JavaScript 运行之前就返回它的错误，这同样算一次停下。这种停下和 eval 超时一样：`catch` 看不到它，还在队列里的任务被丢掉（见[错误](#错误)），VM 接着接受下一次调用。调用返回之后才结束的 `ctx` 什么也不会停下。`context.Background()` 没有开销，能取消的 `ctx` 也不让调用多分配内存：引擎在读 eval 超时的地方顺带读它的 done 通道。`Interrupt` 去掉了：改为取消这次调用的 `ctx`。[entry.go](../../entry.go)
+- **每个执行脚本或调用函数的方法，第一个参数都是 `context.Context`**（未发布）：`Eval` 和它的各个变体、`Compile`、`Call`、`CallValue`、`Value.Call`、`Value.CallValue`、`ExecutePendingJobs`、`Await` 和 `GC`。`GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue`、`Value.Property`、`Value.Any`、`Value.MarshalJSON`、`Value.Then`、`ErrorFromValue`、`TrackRejections` 和 `UnhandledRejections` 不带 `ctx`：它们运行的 getter、setter、proxy trap 或 `toJSON` 只在 eval 超时时停下。调用在 `ctx` 的截止时间和 eval 超时两者中较早的那个停下，`ctx` 被取消时也停下。已经结束的 `ctx` 在任何 JavaScript 运行之前就返回它的错误，这同样算一次停下。这种停下和 eval 超时一样：`catch` 看不到它，还在队列里的任务被丢掉（见[错误](#错误)），VM 接着接受下一次调用。调用返回之后才结束的 `ctx` 什么也不会停下。停下的错误能匹配 `ctx.Err()`，匹配不了传给 `context.WithCancelCause` 的原因：要读原因，用 `context.Cause(ctx)`。`context.Background()` 没有开销，能取消的 `ctx` 也不让调用自己多分配内存：引擎在读 eval 超时的地方顺带读它的 done 通道。新建的 `context.WithCancel` 在第一次 `Done` 时才建这个通道，这是 context 包里的一次分配，任何监听取消的做法都免不掉。`Interrupt` 去掉了：改为取消这次调用的 `ctx`。[entry.go](../../entry.go)
 - **eval 超时按每次最外层调用计**（未发布）：JavaScript 调用的 Go 函数里再发起的调用，和外面那次调用共用剩下的时间，`Await` 等另一个 goroutine 上的 Go 函数的时间不计在内。`ctx` 的截止时间计的是全部时间，等待也算。[vm.go](../../vm.go)
 
 ## 从 JavaScript 调用 Go
@@ -28,7 +28,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`Args.StringLen(i)`**（v0.30.3）：字符串参数的长度，按 JavaScript 的算法以 UTF-16 码元计，读的时候既不转换也不拼接字符串，所以 Builtin 可以在读任何内容之前，就拒绝对它来说太长的字符串。不管字符串多长，它花的时间都一样，也不分配内存。[详情](../internals/changes/go-api.md#argsstringlen-reads-the-length-of-a-string-in-place)
 - **`VM.NewArray(vals...)`**（v0.26.17）：用 Go 里的值创建一个数组，创建方式和数组字面量一样，所以页面放在 `Array.prototype` 上的 setter 永远不会运行。[详情](../internals/changes/go-api.md#newarray)
 - **`GetAsyncContext` 和 `SetAsyncContext`**（v0.28.5）：两个 Builtin，读取和设置 promise 任务随身带着的一个对象。`then` 或 `await` 运行时，带的是它注册时设置的那个对象，所以基于它们写的 `AsyncLocalStorage` 在 `await` 之后也能找到自己的 store，和 Node 一样。从不设置这个对象的 VM，运行 promise 和以前一样。[详情](../internals/changes/go-api.md#the-async-context-of-promise-jobs)
-- **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，`f` 返回时、VM 关闭时，以及一次停下结束对 VM 的调用时，`ctx` 都会被取消，停下会丢掉还在进行的调用。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。`Await` 的 `ctx` 两者都限制：它结束时，JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
+- **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，`f` 返回时、VM 关闭时，以及一次停下结束对 VM 的调用时，`ctx` 都会被取消，停下会丢掉还在进行的调用。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。`Await` 的 `ctx` 两者都限制：它结束时，JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。`f` 拿到的 `ctx` 从 `context.Background()` 派生，不是从发起它的那次调用的 `ctx` 派生，所以那个 `ctx` 里的值到不了 `f`：`f` 需要的东西作为参数传进去。[async.go](../../async.go)
 - **`ErrNeverSettles`**（v0.33.10）：用 `errors.Is(err, beastjs.ErrNeverSettles)` 能认出 `Await` 的这种错误：promise 永远不会有结果，因为没有待办的任务，也没有进行中的异步 Go 函数调用。它和 promise 被拒绝或停下的错误都区分得开。[async.go](../../async.go)
 
 ## 错误

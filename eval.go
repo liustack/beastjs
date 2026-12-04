@@ -37,7 +37,8 @@ import (
 // flags are given to the engine as they are, so other flag bits of QuickJS
 // work too.
 //
-// ctx is the context of the call, as for every method that runs javascript.
+// ctx is the context of the call, as for every method that evaluates a
+// script or calls a function.
 // When it is done already, the method runs no javascript and returns the
 // error of a stop, which drops the jobs queued as any stop does. When it
 // ends during the call, javascript stops at its next poll. Its deadline
