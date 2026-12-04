@@ -63,11 +63,13 @@ It scores 1.85 times C QuickJS and 1.20 times moejs, and is ahead of each of the
 go get github.com/liustack/beastjs
 ```
 
-Go 1.26.6 or later, up to Go 1.27. No cgo and no C compiler: it builds with `CGO_ENABLED=0` and cross-compiles like any Go code. The Go assembly of the engine was checked against every patch release from Go 1.26.6 to 1.27.4, and a new patch release is checked every week. It leans on how Go starts a function and handles a fault, so a newer Go stops the build until liustack/beastjs has been checked with it and moves its limit in a patch release. `-tags beastjs_anygo` builds anyway (see [Moving to a newer Go](docs/internals/upgrading.md#moving-to-a-newer-go)).
+Supports Go 1.26.6 through all Go 1.27 patch releases, with every patch release tested and new patches checked daily. No cgo and no C compiler: it builds with `CGO_ENABLED=0` and cross-compiles like ordinary Go code.
+
+Patch releases (such as 1.27.5 or 1.27.6) work as soon as they come out. Only a new Go minor release (Go 1.28 next, released twice a year in February and August) stops the build until checked. Checking starts at RC, and a patch release adding support follows within 1 to 2 days of Go's release. If you need to build before then, `-tags beastjs_anygo` builds anyway (at your own risk). See [Go versions](docs/use/index.md#go-versions) for why and how updates work.
 
 ## Platforms
 
-linux, darwin and windows, on amd64 and arm64. A build for any other target stops with an error that names them.
+linux, darwin (macOS), and windows, on amd64 and arm64 (6 targets). A build for any other target stops at compile time and lists the supported targets.
 
 ## A first VM
 

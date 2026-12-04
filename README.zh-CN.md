@@ -63,11 +63,13 @@ tifa 几个应用的服务端代码渲染一次的 CPU 时间，跑在一个核�
 go get github.com/liustack/beastjs
 ```
 
-需要 Go 1.26.6 或更新，最高到 Go 1.27。不用 cgo，也不用 C 编译器：`CGO_ENABLED=0` 就能构建，和普通 Go 代码一样交叉编译。引擎的 Go 汇编对 Go 1.26.6 到 1.27.4 的每个补丁版本都核对过，新的补丁版本每周核对一次。它依赖 Go 怎么开始一个函数、怎么处理出错，所以用更新的 Go 构建会直接报错，等 liustack/beastjs 用新版核对过、在补丁版本里放开上限再用。加 `-tags beastjs_anygo` 可以照样构建（见[换用更新的 Go](docs/internals/upgrading.md#moving-to-a-newer-go)）。
+支持 Go 1.26.6 到 Go 1.27 的所有补丁版本，每个补丁版本都实际跑过测试，新补丁每天核对。不需要 cgo，也不用 C 编译器，`CGO_ENABLED=0` 就能构建，和普通 Go 代码一样交叉编译。
+
+补丁版本（如 1.27.5、1.27.6）出来就能直接用。只有 Go 的新小版本（下一个是 Go 1.28，Go 每年 2 月和 8 月各发一次）在核对完成前会挡住构建。核对从 RC 阶段就开始，Go 正式发布后 1 到 2 天内会发补丁版支持。如果等不及，加 `-tags beastjs_anygo` 也能构建（风险自担）。原因和更新方式见 [Go 版本](docs/use/index.zh-CN.md#go-版本)。
 
 ## 支持的平台
 
-linux、darwin 和 windows，各自的 amd64 与 arm64。在其他平台上构建会马上报错，错误里写明支持的平台。
+linux、darwin（macOS）和 windows，各自的 amd64 和 arm64（共 6 个目标）。在其他目标上构建会在编译时停下，并列出支持的平台。
 
 ## 第一个 VM
 
