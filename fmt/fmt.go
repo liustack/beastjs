@@ -77,7 +77,10 @@ func budget(n, more int64) int64 {
 // the VM allows, or more than 16 MiB in a VM with no limit, ends the call
 // with the out of memory error.
 //
-// Register borrows obj: it stays the caller's.
+// Register borrows obj: it stays the caller's. It takes an object, where
+// [github.com/liustack/beastjs/tifa.Register] takes a VM, because fmt is a
+// namespace a program puts where it wants it, such as on an object of its
+// own, while tifa sets up the globals of a whole VM.
 func Register(obj beastjs.Value, opts ...Option) error {
 	o := options{}
 	for _, f := range opts {

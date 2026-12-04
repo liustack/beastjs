@@ -94,7 +94,10 @@ func Hooks() []string {
 // globals of [Hooks], in their order. Call it before the bundle runs.
 //
 // Register is for a new VM, once. When a global fails, vm keeps those
-// defined before it: close it.
+// defined before it: close it. It takes a VM, where
+// [github.com/liustack/beastjs/fmt.Register] takes an object to put fmt on,
+// because tifa's bundles look for these functions on the global object
+// alone.
 func Register(vm *beastjs.VM) error {
 	for _, h := range hooks {
 		if err := h.register(vm); err != nil {
