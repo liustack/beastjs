@@ -112,7 +112,7 @@ func TestMapRefusedSweep(t *testing.T) {
 	// How many chunks does a clean run ask for?
 	m := plainVM(t)
 	r.arm(1<<30, 0, 0)
-	if _, err := m.Eval(growScript, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, growScript, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	total := int(r.seen.Load())
@@ -130,7 +130,7 @@ func TestMapRefusedSweep(t *testing.T) {
 		for n := 1; n <= total+2; n++ {
 			m := plainVM(t)
 			r.arm(int64(n), mode.count, 0)
-			out, err := m.Eval(growScript, EvalGlobal)
+			out, err := m.Eval(bg, growScript, EvalGlobal)
 			refused := r.refused.Load()
 			r.disarm()
 			var e *Error
@@ -143,12 +143,12 @@ func TestMapRefusedSweep(t *testing.T) {
 				if out != 600 {
 					t.Errorf("%s n=%d: result %v", mode.name, n, out)
 				}
-			case errors.As(err, &e) && e.OutOfMemory:
+			case errors.As(err, &e) && e.oom:
 				oom++
 				if refused == 0 {
 					t.Errorf("%s n=%d: out of memory with no chunk refused", mode.name, n)
 				}
-				if v, err2 := m.Eval(`1 + 1`, EvalGlobal); err2 == nil && v == 2 {
+				if v, err2 := m.Eval(bg, `1 + 1`, EvalGlobal); err2 == nil && v == 2 {
 					stillWorks++
 				}
 			default:
@@ -160,7 +160,7 @@ func TestMapRefusedSweep(t *testing.T) {
 			noLeftovers(t)
 			// A VM made after the refusal is as good as new.
 			m2 := plainVM(t)
-			if v, err := m2.Eval(growScript, EvalGlobal); err != nil || v != 600 {
+			if v, err := m2.Eval(bg, growScript, EvalGlobal); err != nil || v != 600 {
 				t.Errorf("%s n=%d: the next VM: %v, %v", mode.name, n, v, err)
 			}
 			m2.Close()
@@ -208,12 +208,12 @@ func TestMapRefusedAmongVMs(t *testing.T) {
 					time.Sleep(5 * time.Millisecond)
 					continue
 				}
-				v, err := m.Eval(growScript, EvalGlobal)
+				v, err := m.Eval(bg, growScript, EvalGlobal)
 				var e *Error
 				switch {
 				case err == nil && v == 600:
 					c.renders.Add(1)
-				case errors.As(err, &e) && e.OutOfMemory:
+				case errors.As(err, &e) && e.oom:
 					c.oom.Add(1)
 				default:
 					c.wrong.Add(1)
@@ -279,7 +279,7 @@ func TestReleaseRefused(t *testing.T) {
 	r := &refusal{call: "release"}
 	r.install(t)
 	m := plainVM(t)
-	if _, err := m.Eval(growScript, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, growScript, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	m.RunGC()
@@ -287,7 +287,7 @@ func TestReleaseRefused(t *testing.T) {
 	given, err := m.ReleaseMemory(0)
 	r.disarm()
 	t.Logf("with every release refused (%d of them): ReleaseMemory gave back %d bytes, error %v", r.refused.Load(), given, err)
-	if v, err := m.Eval(growScript, EvalGlobal); err != nil || v != 600 {
+	if v, err := m.Eval(bg, growScript, EvalGlobal); err != nil || v != 600 {
 		t.Fatalf("after the refused release: %v, %v", v, err)
 	}
 	m.RunGC()
@@ -310,7 +310,7 @@ func TestRemapRefused(t *testing.T) {
 	const script = `(() => { let s = ''; for (let i = 0; i < 200; i++) s += 'y'.repeat(100000); const a = []; for (let i = 0; i < 2e6; i++) a.push(i); return s.length + a.length })()`
 	m := plainVM(t)
 	r.arm(1<<30, 0, 0)
-	want, err := m.Eval(script, EvalGlobal)
+	want, err := m.Eval(bg, script, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,10 +321,10 @@ func TestRemapRefused(t *testing.T) {
 	for n := int64(1); n <= min(total, 40); n++ {
 		m := plainVM(t)
 		r.arm(n, 0, 0)
-		v, err := m.Eval(script, EvalGlobal)
+		v, err := m.Eval(bg, script, EvalGlobal)
 		r.disarm()
 		var e *Error
-		if err != nil && !(errors.As(err, &e) && e.OutOfMemory) {
+		if err != nil && !(errors.As(err, &e) && e.oom) {
 			t.Errorf("n=%d: %v", n, err)
 		}
 		if err == nil && fmt.Sprint(v) != fmt.Sprint(want) {

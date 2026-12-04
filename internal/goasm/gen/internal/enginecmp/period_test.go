@@ -3,6 +3,7 @@
 package enginecmp
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ func TestLoopPeriod(t *testing.T) {
 	best := time.Duration(1 << 62)
 	for r := 0; r < 5; r++ {
 		t0 := time.Now()
-		if _, err := m.Eval(fmt.Sprintf(`{ let acc = 0; for (let i = 0; i < %d; i++) { acc += i * i } }`, n), beastjs.EvalGlobal); err != nil {
+		if _, err := m.Eval(context.Background(), fmt.Sprintf(`{ let acc = 0; for (let i = 0; i < %d; i++) { acc += i * i } }`, n), beastjs.EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		if d := time.Since(t0); d < best {

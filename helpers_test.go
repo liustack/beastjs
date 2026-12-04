@@ -8,10 +8,26 @@ package beastjs // import "github.com/liustack/beastjs"
 // Helpers of the tests that both engines run.
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
 )
+
+// bg is the context of the calls of the tests that need no other.
+var bg = context.Background()
+
+// interrupt asks the call that runs in m to stop at its next poll, from any
+// goroutine, as a context canceled under it would, but with no cause, so
+// that the tests of stops at given places need no context of their own.
+// It does nothing between calls: the next outermost call starts afresh.
+func (m *VM) interrupt() {
+	m.intr.h.Interrupt()
+	if s := m.intr.async.Load(); s != nil {
+		// An Await that waits looks again.
+		s.poke()
+	}
+}
 
 // uncatchableCases run fail(), which throws an error page code must not be
 // able to catch, inside the constructs that catch an exception or run code
@@ -59,18 +75,18 @@ func runUncatchable(t *testing.T, m *VM, js string) (error, string) {
 // has returned, before it calls into m again.
 func runUncatchableThen(t *testing.T, m *VM, js string, after func()) (error, string) {
 	t.Helper()
-	_, err := m.Eval(js, EvalGlobal)
+	_, err := m.Eval(bg, js, EvalGlobal)
 	after()
 	if err == nil {
-		_, err = m.ExecutePendingJobs()
+		_, err = m.ExecutePendingJobs(bg)
 	}
 	m.SetMemoryLimit(^uintptr(0))
 	m.SetEvalTimeout(0)
 	// Nothing page code queued may run later either.
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Logf("later jobs: %v", err)
 	}
-	seen, err2 := m.Eval(`seen.join()`, EvalGlobal)
+	seen, err2 := m.Eval(bg, `seen.join()`, EvalGlobal)
 	if err2 != nil {
 		t.Fatalf("reading seen: %v", err2)
 	}
@@ -99,9 +115,9 @@ func wantKind(t *testing.T, err error, kind errorKind) {
 	if !errors.As(err, &e) {
 		t.Fatalf("got error %v (%T), want an *Error", err, err)
 	}
-	want := Error{Uncatchable: kind != thrown, OutOfMemory: kind == outOfMemory, Interrupted: kind == interrupted}
-	if e.Uncatchable != want.Uncatchable || e.OutOfMemory != want.OutOfMemory || e.Interrupted != want.Interrupted {
-		t.Fatalf("%v: got Uncatchable %v, OutOfMemory %v, Interrupted %v, want %v", err, e.Uncatchable, e.OutOfMemory, e.Interrupted, kind)
+	want := Error{uncatchable: kind != thrown, oom: kind == outOfMemory, interrupted: kind == interrupted}
+	if e.uncatchable != want.uncatchable || e.oom != want.oom || e.interrupted != want.interrupted {
+		t.Fatalf("%v: got Uncatchable %v, OutOfMemory %v, Interrupted %v, want %v", err, e.uncatchable, e.oom, e.interrupted, kind)
 	}
 }
 
@@ -116,10 +132,19 @@ func wantError(t *testing.T, err error, name, message string) {
 // growForever is a fail() that runs out of memory.
 const growForever = `globalThis.fail = () => { const a = []; for (;;) a.push('x'.repeat(256) + a.length) }`
 
-// evalRecover evaluates js and returns what it panicked with.
+// evalRecover evaluates js and returns what it panicked with, or the panic of
+// the fault of the engine the outermost call returns as its error
+// (faultError).
 func evalRecover(m *VM, js string) (p any) {
-	defer func() { p = recover() }()
-	m.Eval(js, EvalGlobal)
+	defer func() {
+		if r := recover(); r != nil {
+			p = r
+		}
+	}()
+	_, err := m.Eval(bg, js, EvalGlobal)
+	if f, ok := err.(*faultError); ok {
+		return f.p
+	}
 	return nil
 }
 
@@ -131,7 +156,7 @@ func wantTimeoutWorks(t *testing.T, m *VM) {
 	defer m.SetEvalTimeout(0)
 	done := make(chan error, 1)
 	go func() {
-		_, err := m.Eval(`for (;;);`, EvalGlobal)
+		_, err := m.Eval(bg, `for (;;);`, EvalGlobal)
 		done <- err
 	}()
 	select {
@@ -176,7 +201,7 @@ func newGCVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { m.Close() })
-	if _, err := m.Eval(cycles, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, cycles, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	return m

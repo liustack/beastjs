@@ -8,7 +8,10 @@ package beastjs // import "github.com/liustack/beastjs"
 // Value, a javascript value held from Go, its properties, and the
 // constructors of values.
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 // Value is a javascript value that Go holds a reference to. The value lives as
 // long as a reference to it does, and the javascript GC frees it once none
@@ -153,7 +156,7 @@ var errCallNoVM = errors.New("cannot call a Value not associated with a VM")
 // err.Error(). A Value that a function of [VM.RegisterFunc] gets, such as the
 // resolve of a promise, is valid only during the call it got it in: to call
 // it later, keep a Dup and free it when done.
-func (v Value) Call(this Value, args ...any) (r any, err error) {
+func (v Value) Call(ctx context.Context, this Value, args ...any) (r any, err error) {
 	m := v.vm
 	if m == nil {
 		return nil, errCallNoVM
@@ -161,7 +164,7 @@ func (v Value) Call(this Value, args ...any) (r any, err error) {
 	if m.foreign(this) {
 		return nil, errForeignValue
 	}
-	if err = m.enter(); err != nil {
+	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
@@ -170,7 +173,7 @@ func (v Value) Call(this Value, args ...any) (r any, err error) {
 
 // CallValue is [Value.Call] that returns the value as a [Value], which the
 // caller frees.
-func (v Value) CallValue(this Value, args ...any) (r Value, err error) {
+func (v Value) CallValue(ctx context.Context, this Value, args ...any) (r Value, err error) {
 	m := v.vm
 	if m == nil {
 		return r, errCallNoVM
@@ -178,7 +181,7 @@ func (v Value) CallValue(this Value, args ...any) (r Value, err error) {
 	if m.foreign(this) {
 		return r, errForeignValue
 	}
-	if err = m.enter(); err != nil {
+	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
@@ -189,7 +192,7 @@ func (v Value) CallValue(this Value, args ...any) (r Value, err error) {
 // name by, the same for the same name. Invalid UTF-8 in s is U+FFFD a byte.
 // An atom is never freed.
 func (m *VM) NewAtom(s string) (r Atom, err error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err = m.usable(); err != nil {
 		return atomNull, err
 	}
@@ -280,10 +283,10 @@ func (m *VM) NewFloat64(n float64) Value {
 
 // NewString returns the string s, with U+FFFD for each byte of invalid UTF-8,
 // which the caller frees. In a Go function that javascript called, a long
-// string stops at Interrupt, the eval timeout or an uncatchable error of the
+// string stops once the context of the call ends, at the eval timeout or an uncatchable error of the
 // call, and NewString returns that error, as a loop of the engine stops.
 func (m *VM) NewString(s string) (r Value, err error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	v, err := m.newString(s)
 	if err != nil {
 		return r, err
@@ -315,7 +318,7 @@ func (m *VM) goString(v jsValue) (string, error) {
 
 // NewObjectValue returns a new empty object, which the caller frees.
 func (m *VM) NewObjectValue() (r Value, err error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err = m.usable(); err != nil {
 		return r, err
 	}

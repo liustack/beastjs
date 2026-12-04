@@ -38,7 +38,7 @@ func newMurmur2VM(t *testing.T) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(string(src), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, string(src), EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	return m
@@ -59,7 +59,7 @@ func TestMurmur2(t *testing.T) {
 		{`[undefined, null, 1, true, {}, ['a'], new String('abc'), {toString: () => 'abc'}, Symbol()].every((v) => h(v) === undefined) && h() === undefined`, true},
 		{`h.name + ' ' + h.length + ' ' + typeof h.prototype`, "murmur2 1 undefined"},
 	} {
-		got, err := m.Eval(c.js, EvalGlobal)
+		got, err := m.Eval(bg, c.js, EvalGlobal)
 		if err != nil {
 			t.Fatalf("%s: %v", c.js, err)
 		}
@@ -81,12 +81,12 @@ func TestMurmur2Stops(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			m := newMurmur2VM(t)
 			m.SetMemoryLimit(^uintptr(0))
-			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			m.SetEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
-			_, err := m.Eval(c.run, EvalGlobal)
+			_, err := m.Eval(bg, c.run, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), stopPolls, "")
 		})
 	}

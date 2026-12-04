@@ -11,6 +11,7 @@ package main
 // engine/pgo/pages.
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -137,7 +138,7 @@ func compile(src string) (*beastjs.SharedBytecode, error) {
 	if err := vm.SetEvalTimeout(startTimeout); err != nil {
 		return nil, err
 	}
-	code, err := vm.Compile(src, beastjs.EvalGlobal)
+	code, err := vm.Compile(context.Background(), src, beastjs.EvalGlobal)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +161,7 @@ type pvm struct {
 	young                 int
 	renders               int
 	// stops counts the calls of its renders that a stop ended, after which
-	// it went on: an Interrupt, the eval timeout or the memory limit.
+	// it went on: a canceled context, the eval timeout or the memory limit.
 	stops int
 	// steady says it is never killed and goes on after every stop, until a
 	// render fails after one: it lives the whole run otherwise.
@@ -198,14 +199,14 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 		return v, err
 	}
 	vm.SetClock(func() time.Time { return fixedNow })
-	if _, err := vm.EvalSharedBytecode(b.code); err != nil {
+	if _, err := vm.EvalSharedBytecode(context.Background(), b.code); err != nil {
 		return v, err
 	}
 	for _, t := range []struct {
 		v   *beastjs.Value
 		src string
 	}{{&v.global, "globalThis"}, {&v.reset, resetResult}, {&v.start, "globalThis.startRender"}, {&v.read, readResult}} {
-		if *t.v, err = vm.EvalValue(t.src, beastjs.EvalGlobal); err != nil {
+		if *t.v, err = vm.EvalValue(context.Background(), t.src, beastjs.EvalGlobal); err != nil {
 			return v, err
 		}
 	}
@@ -264,7 +265,7 @@ func (e *resultError) Error() string {
 
 // render is RenderVM of tifa's renderer.go: each call gets what is left of
 // the timeout, and the microtasks run once.
-func (v *pvm) render(input string, timeout time.Duration) (string, error) {
+func (v *pvm) render(ctx context.Context, input string, timeout time.Duration) (string, error) {
 	deadline := time.Now().Add(timeout)
 	budget := func() error {
 		left := time.Until(deadline)
@@ -274,10 +275,10 @@ func (v *pvm) render(input string, timeout time.Duration) (string, error) {
 		return v.SetEvalTimeout(left)
 	}
 	steps := []func() (any, error){
-		func() (any, error) { return v.reset.Call(beastjs.UndefinedValue) },
-		func() (any, error) { return v.start.Call(v.global, input) },
-		func() (any, error) { return v.ExecutePendingJobs() },
-		func() (any, error) { return v.read.Call(beastjs.UndefinedValue) },
+		func() (any, error) { return v.reset.Call(ctx, beastjs.UndefinedValue) },
+		func() (any, error) { return v.start.Call(ctx, v.global, input) },
+		func() (any, error) { return v.ExecutePendingJobs(ctx) },
+		func() (any, error) { return v.read.Call(ctx, beastjs.UndefinedValue) },
 	}
 	var value any
 	for _, step := range steps {
@@ -361,7 +362,7 @@ func (v *pvm) finalize(timeout time.Duration) error {
 	if err := v.SetEvalTimeout(timeout); err != nil {
 		return err
 	}
-	_, err := v.ExecutePendingJobs()
+	_, err := v.ExecutePendingJobs(context.Background())
 	return err
 }
 
@@ -376,7 +377,7 @@ const countPushJS = `(() => {
 // killJS wraps Array.prototype.push so that its call number %d runs
 // lastIndexOf over an array-like object of 2^31-1 elements, a loop of the
 // engine that never reads the interrupt flag and takes minutes: once the
-// eval timeout or an Interrupt asks the render to stop, a poll kills it,
+// eval timeout or a canceled context asks the render to stop, a poll kills it,
 // deep inside React's stack.
 const killJS = `(() => {
   const push = Array.prototype.push, lastIndexOf = Array.prototype.lastIndexOf, a = { length: 2 ** 31 - 1 }
@@ -400,7 +401,7 @@ func reference(b *bundle, timeout time.Duration) error {
 	for _, p := range b.pages {
 		for i := range 3 {
 			t, n := time.Now(), polls(v.VM)
-			html, err := v.render(p.input, timeout)
+			html, err := v.render(context.Background(), p.input, timeout)
 			d, n := time.Since(t), polls(v.VM)-n
 			if err != nil {
 				return fmt.Errorf("%s: reference render: %w", p.name, err)
@@ -427,7 +428,7 @@ func reference(b *bundle, timeout time.Duration) error {
 		}
 		before := v.MemorySize()
 		v.SetGCThreshold(^uintptr(0))
-		if _, err := v.render(p.input, timeout); err != nil {
+		if _, err := v.render(context.Background(), p.input, timeout); err != nil {
 			return fmt.Errorf("%s: render with the collector off: %w", p.name, err)
 		}
 		after := v.MemorySize()
@@ -442,21 +443,21 @@ func reference(b *bundle, timeout time.Duration) error {
 	}
 	// what a VM that rendered every page and never stopped keeps
 	b.clean = int64(v.MemorySize() - v.MemoryFree())
-	if _, err := v.Eval(countPushJS, beastjs.EvalGlobal); err != nil {
+	if _, err := v.Eval(context.Background(), countPushJS, beastjs.EvalGlobal); err != nil {
 		return err
 	}
 	for _, p := range b.pages {
-		if _, err := v.Eval(`globalThis.__stress_pushes = 0`, beastjs.EvalGlobal); err != nil {
+		if _, err := v.Eval(context.Background(), `globalThis.__stress_pushes = 0`, beastjs.EvalGlobal); err != nil {
 			return err
 		}
-		html, err := v.render(p.input, timeout)
+		html, err := v.render(context.Background(), p.input, timeout)
 		if err != nil {
 			return fmt.Errorf("%s: render with push counted: %w", p.name, err)
 		}
 		if sha256.Sum256([]byte(html)) != p.hash {
 			return fmt.Errorf("%s: a render with push wrapped gave other HTML", p.name)
 		}
-		n, err := v.Eval(`globalThis.__stress_pushes`, beastjs.EvalGlobal)
+		n, err := v.Eval(context.Background(), `globalThis.__stress_pushes`, beastjs.EvalGlobal)
 		if err != nil {
 			return err
 		}
@@ -483,6 +484,6 @@ func loadShared() (err error) {
 	if err := tifa.Register(vm); err != nil {
 		return err
 	}
-	_, err = vm.Eval(`new URL('https://a.test/?q'); new Intl.NumberFormat('en').format(1); Temporal.Now.instant(); 0`, beastjs.EvalGlobal)
+	_, err = vm.Eval(context.Background(), `new URL('https://a.test/?q'); new Intl.NumberFormat('en').format(1); Temporal.Now.instant(); 0`, beastjs.EvalGlobal)
 	return err
 }

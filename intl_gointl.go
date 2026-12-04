@@ -59,7 +59,7 @@ func goMatcher(s gointl.Service) (*gointl.LocaleMatcher, error) {
 // goLocales is CanonicalizeLocaleList for tags, which javascript has already
 // made strings: each in canonical form, once. A tag that is not one is a
 // RangeError. It is for a Builtin of vm, which a long list stops at the
-// eval timeout or Interrupt (see tagTurns). units are the lengths of the tags
+// eval timeout or the end of the context of the call (see tagTurns). units are the lengths of the tags
 // the locales come from, for the pieces of the work on them (see pieceEnd).
 func goLocales(vm *VM, tags []string) (r []gointl.Locale, units []int, err error) {
 	c, err := goCanonicalizer()

@@ -27,7 +27,7 @@ func TestRunGC(t *testing.T) {
 		t.Fatalf("MemorySize %d, malloc_size %d", live, mallocSize(m))
 	}
 
-	if _, err := m.Eval("garbage(20000)", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "garbage(20000)", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	grown := m.MemorySize()
@@ -82,7 +82,7 @@ func TestGCThreshold(t *testing.T) {
 		t.Fatalf("GCThreshold %d, SetGCThreshold set %d", got, set)
 	}
 	// No object, no GC.
-	if _, err := m.Eval("1 + 1", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if got := m.GCThreshold(); got != set {
@@ -97,7 +97,7 @@ func TestGCThreshold(t *testing.T) {
 	m.RunGC()
 	live = collectable(m)
 	m.SetGCThreshold(set)
-	if _, err := m.Eval("garbage(100000)", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "garbage(100000)", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	got := m.GCThreshold()
@@ -109,17 +109,13 @@ func TestGCThreshold(t *testing.T) {
 	}
 }
 
-// TestGCAfterClose pins that the GC methods, like SetGCThreshold, panic after
-// Close.
+// TestGCAfterClose pins that RunGC panics after Close.
 func TestGCAfterClose(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		call func(*VM)
 	}{
 		{"RunGC", (*VM).RunGC},
-		{"MemorySize", func(m *VM) { m.MemorySize() }},
-		{"GCThreshold", func(m *VM) { m.GCThreshold() }},
-		{"SetGCThreshold", func(m *VM) { m.SetGCThreshold(1 << 20) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m, err := NewVM()

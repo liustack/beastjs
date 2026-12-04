@@ -20,6 +20,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"math"
@@ -103,13 +104,15 @@ func main() {
 func run(label, name, js string, n int, secs float64, gap time.Duration) error {
 	vms := make([]*beastjs.VM, n)
 	results := make([]error, n)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	var wg sync.WaitGroup
 	for i := range vms {
 		m, err := beastjs.NewVM()
 		if err != nil {
 			return err
 		}
-		// Interrupt ends the script, not a limit of the VM.
+		// The context ends the script, not a limit of the VM.
 		m.SetMemoryLimit(^uintptr(0))
 		if err := m.SetEvalTimeout(0); err != nil {
 			return err
@@ -118,7 +121,7 @@ func run(label, name, js string, n int, secs float64, gap time.Duration) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, results[i] = m.Eval(js, beastjs.EvalGlobal)
+			_, results[i] = m.Eval(ctx, js, beastjs.EvalGlobal)
 		}()
 	}
 	// Let the scripts get to their long operation.
@@ -134,14 +137,12 @@ func run(label, name, js string, n int, secs float64, gap time.Duration) error {
 	stop1, total1 := read("/sched/pauses/stopping/gc:seconds"), read("/sched/pauses/total/gc:seconds")
 	begin := time.Now()
 	done := make(chan struct{})
-	for _, m := range vms {
-		m.Interrupt()
-	}
+	cancel()
 	go func() { wg.Wait(); close(done) }()
 	select {
 	case <-done:
 	case <-time.After(time.Minute):
-		return fmt.Errorf("the scripts did not stop a minute after Interrupt")
+		return fmt.Errorf("the scripts did not stop a minute after the cancel")
 	}
 	interrupt := time.Since(begin)
 	for i, err := range results {

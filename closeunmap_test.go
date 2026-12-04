@@ -29,7 +29,7 @@ func TestCloseUnmapRefusedThenRetried(t *testing.T) {
 	}
 	ran := 0
 	m.OnClose(func() { ran++ })
-	if _, err := m.Eval(`1 + 1`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	before := len(gohost.Leftovers())
@@ -77,7 +77,7 @@ func TestCloseUnmapRefusedThenRetried(t *testing.T) {
 	if ran != 1 {
 		t.Fatalf("OnClose ran %d times, want 1", ran)
 	}
-	if v, err := other.Eval(`answer()`, EvalGlobal); err != nil || v != int64(42) && v != 42 {
+	if v, err := other.Eval(bg, `answer()`, EvalGlobal); err != nil || v != int64(42) && v != 42 {
 		t.Fatalf("the other VM gives %v, %v", v, err)
 	}
 }

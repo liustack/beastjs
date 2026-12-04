@@ -46,7 +46,7 @@ func TestDefaultStackLimit(t *testing.T) {
 
 	m := newTestVM(t)
 	for _, js := range recursionCases {
-		v, err := m.Eval(`try { `+js+`; 'no error' } catch (e) { (e instanceof RangeError) + ' ' + e }`, EvalGlobal)
+		v, err := m.Eval(bg, `try { `+js+`; 'no error' } catch (e) { (e instanceof RangeError) + ' ' + e }`, EvalGlobal)
 		if err != nil || v != "true "+stackOverflow {
 			t.Fatalf("%s: got %v, %v, want %s", js, v, err, stackOverflow)
 		}
@@ -63,20 +63,20 @@ func TestDefaultStackLimit(t *testing.T) {
 		`JSON.parse('{"a":'.repeat(1e6))`: jsonTooDeep,
 		`let a = []; for (let i = 0; i < 1e5; i++) a = [a]; JSON.stringify(a)`: jsonTooDeep,
 	} {
-		v, err := m.Eval(`try { `+js+`; 'no error' } catch (e) { (e instanceof RangeError) + ' ' + e }`, EvalGlobal)
+		v, err := m.Eval(bg, `try { `+js+`; 'no error' } catch (e) { (e instanceof RangeError) + ' ' + e }`, EvalGlobal)
 		if err != nil || v != "true "+want {
 			t.Fatalf("%s: got %v, %v, want %s", js, v, err, want)
 		}
 	}
 
 	// The regexp compiler still reports it as its own syntax error.
-	v, err := m.Eval(`try { new RegExp('(?:'.repeat(1e6)); 'no error' } catch (e) { String(e) }`, EvalGlobal)
+	v, err := m.Eval(bg, `try { new RegExp('(?:'.repeat(1e6)); 'no error' } catch (e) { String(e) }`, EvalGlobal)
 	if err != nil || v != "SyntaxError: stack overflow" {
 		t.Fatalf("a regexp nested too deep: got %v, %v, want the syntax error", v, err)
 	}
 
 	// Deep recursion that ends still works: React renders nest deep.
-	v, err = m.Eval(fmt.Sprintf(`function d(n) { return n ? d(n - 1) + 1 : 0 } d(%d)`, deepRecursion), EvalGlobal)
+	v, err = m.Eval(bg, fmt.Sprintf(`function d(n) { return n ? d(n - 1) + 1 : 0 } d(%d)`, deepRecursion), EvalGlobal)
 	if err != nil || v != deepRecursion {
 		t.Fatalf("recursing %d deep: %v, %v", deepRecursion, v, err)
 	}

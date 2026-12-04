@@ -205,8 +205,8 @@ func (m *VM) argBlock(v jsValue, wtf8 bool) (s string, give func(), ok bool) {
 // stringStep is how many characters, or bytes of UTF-8, a conversion of a
 // string between Go and the engine takes between two reads of whether the
 // call is to stop (convStop). No poll runs while Go converts, so a string a
-// script made long, up to stringLenMax characters, would hold off Interrupt
-// and the eval timeout until it is done (a string of 16 Mi CJK characters
+// script made long, up to stringLenMax characters, would hold off a stop
+// by the context of the call and the eval timeout until it is done (a string of 16 Mi CJK characters
 // took 55 ms to read and 145 ms to make on an M-series Mac). A piece takes
 // at most 1.6 ms on an amd64 server (EPYC, t2d) and 2.7 ms on an Apple M4,
 // far below the grace of 50 ms after which a VM is killed
@@ -258,13 +258,13 @@ func (m *VM) atomOf(s string) (uint32, error) {
 
 // convStop reports whether a conversion of a long string is to stop, and
 // then leaves the uncatchable "interrupted" pending, as NewArray does
-// (goStop): at Interrupt, the eval timeout or an uncatchable error of a
+// (goStop): once the context of the call ends, at the eval timeout or an uncatchable error of a
 // call into m. That holds at the top level of a call too, where Eval or
 // Call converts the string a script returned or threw: how long that
 // string is, and so how long its conversion takes, is up to the script.
 // The caller then takes the interrupt as the error of the call. Outside a
-// call into m, as NewString converts first, it reads nothing: an Interrupt
-// then is for no call. m is nil for a conversion that never stops.
+// call into m, as NewString converts first, it reads nothing: a stop then
+// is for no call. m is nil for a conversion that never stops.
 func (m *VM) convStop() bool {
 	if stringStepHook != nil {
 		stringStepHook()
@@ -1069,7 +1069,7 @@ func maxRune(a, b rune) rune {
 // with [Args.Latin1] returns what it made of it this way, as one copy. It
 // ends at the limits of the call as NewString does.
 func (m *VM) NewStringLatin1(b []byte) (Value, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}
@@ -1098,7 +1098,7 @@ func (m *VM) NewStringLatin1(b []byte) (Value, error) {
 // [Args.UTF16] returns what it made of it this way, as one copy. It ends at
 // the limits of the call as NewString does.
 func (m *VM) NewStringUTF16(u []uint16) (Value, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}

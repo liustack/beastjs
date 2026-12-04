@@ -37,7 +37,7 @@ func newCallVM(tb testing.TB, setup, call string) *VM {
 		tb.Fatal(err)
 	}
 	tb.Cleanup(func() { m.Close() })
-	if _, err := m.Eval(`globalThis.loop = (() => { `+setup+`; return function (n) { for (let i = 0; i < n; i++) `+call+` } })()`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.loop = (() => { `+setup+`; return function (n) { for (let i = 0; i < n; i++) `+call+` } })()`, EvalGlobal); err != nil {
 		tb.Fatal(err)
 	}
 	return m
@@ -51,7 +51,7 @@ func BenchmarkCall(b *testing.B) {
 			m := newCallVM(b, k.setup, k.call)
 			b.ReportAllocs()
 			b.ResetTimer()
-			if _, err := m.Call("loop", b.N); err != nil {
+			if _, err := m.Call(bg, "loop", b.N); err != nil {
 				b.Fatal(err)
 			}
 		})
@@ -66,13 +66,13 @@ func TestOuterCallAllocs(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	f, err := m.EvalValue("(function () {})", EvalGlobal)
+	f, err := m.EvalValue(bg, "(function () {})", EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Free()
 	if n := testing.AllocsPerRun(100, func() {
-		if _, err := f.Call(UndefinedValue); err != nil {
+		if _, err := f.Call(bg, UndefinedValue); err != nil {
 			t.Fatal(err)
 		}
 	}); n != 0 {
@@ -87,7 +87,7 @@ func TestCallAllocs(t *testing.T) {
 		m := newCallVM(t, k.setup, k.call)
 		run := func(n int) float64 {
 			return testing.AllocsPerRun(20, func() {
-				if _, err := m.Call("loop", n); err != nil {
+				if _, err := m.Call(bg, "loop", n); err != nil {
 					t.Fatal(err)
 				}
 			})

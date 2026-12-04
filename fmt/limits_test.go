@@ -6,6 +6,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -57,10 +58,9 @@ func TestOutputLimit(t *testing.T) {
 			runtime.GC()
 			var before, after runtime.MemStats
 			runtime.ReadMemStats(&before)
-			_, err := vm.Eval(`var r = "ok"; try { `+js+` } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
+			_, err := vm.Eval(context.Background(), `var r = "ok"; try { `+js+` } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
 			runtime.ReadMemStats(&after)
-			var e *beastjs.Error
-			if !errors.As(err, &e) || !e.Uncatchable || !e.OutOfMemory {
+			if !errors.Is(err, beastjs.ErrOutOfMemory) {
 				t.Fatalf("got %v, want the uncatchable out of memory error", err)
 			}
 			if alloc := after.TotalAlloc - before.TotalAlloc; alloc > 64<<20 {
@@ -68,7 +68,7 @@ func TestOutputLimit(t *testing.T) {
 			}
 		})
 	}
-	if got, err := vm.Eval(`fmt.sprintf("%d %d %5.2f|%-4s|", 42, "x".repeat(1 << 20).length, Math.PI, "ab")`, beastjs.EvalGlobal); err != nil || got != "42 1048576  3.14|ab  |" {
+	if got, err := vm.Eval(context.Background(), `fmt.sprintf("%d %d %5.2f|%-4s|", 42, "x".repeat(1 << 20).length, Math.PI, "ab")`, beastjs.EvalGlobal); err != nil || got != "42 1048576  3.14|ab  |" {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
@@ -104,7 +104,7 @@ func TestSizeAtLeastOutput(t *testing.T) {
 // every type the VM gives a Go function.
 func cases(t *testing.T) (formats []string, tuples [][]any) {
 	vm := newVM(t)
-	obj, err := vm.Eval(`({a: "\x01\u00ff\ud800", b: [1, 2.5, null]})`, beastjs.EvalGlobal)
+	obj, err := vm.Eval(context.Background(), `({a: "\x01\u00ff\ud800", b: [1, 2.5, null]})`, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestUnclosedIndexes(t *testing.T) {
 	vm.SetMemoryLimit(2 << 30)
 	vm.SetEvalTimeout(10 * time.Second)
 	start := time.Now()
-	got, err := vm.Eval(`fmt.sprintf("%[x".repeat(1000000))`, beastjs.EvalGlobal)
+	got, err := vm.Eval(context.Background(), `fmt.sprintf("%[x".repeat(1000000))`, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,13 +160,12 @@ func TestUnclosedIndexes(t *testing.T) {
 // with the out of memory error before Go makes that format.
 func TestUnclosedIndexesRoom(t *testing.T) {
 	vm := newVM(t)
-	if _, err := vm.Eval(`var f = "%[x".repeat(1 << 20); 1`, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), `var f = "%[x".repeat(1 << 20); 1`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	vm.SetMemoryLimit(vm.MemorySize() + 1<<20)
-	_, err := vm.Eval(`var r = "ok"; try { fmt.sprintf(f) } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
-	var e *beastjs.Error
-	if !errors.As(err, &e) || !e.Uncatchable || !e.OutOfMemory {
+	_, err := vm.Eval(context.Background(), `var r = "ok"; try { fmt.sprintf(f) } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
+	if !errors.Is(err, beastjs.ErrOutOfMemory) {
 		t.Fatalf("got %v, want the uncatchable out of memory error", err)
 	}
 	if _, _, ok := sizePrintf("%[x%[x", nil, 6); ok {
@@ -443,7 +442,7 @@ func TestShortFormats(t *testing.T) {
 // write is in it.
 func TestTypeAndPointer(t *testing.T) {
 	vm := newVM(t)
-	if _, err := vm.Eval(`var s = "x".repeat(1 << 20), o = {a: s}, b = 1n << 1048000n; 1`, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), `var s = "x".repeat(1 << 20), o = {a: s}, b = 1n << 1048000n; 1`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	vm.SetMemoryLimit(vm.MemorySize() + 2<<20)
@@ -456,13 +455,13 @@ func TestTypeAndPointer(t *testing.T) {
 		{`fmt.sprintf("%.1000000T", 0)`, "int"},
 		{`fmt.sprintf("%.*T|%-*.*T|", 1000000, s, 6, 1000000, b)`, "string|*big.Int|"},
 	} {
-		got, err := vm.Eval(c.js, beastjs.EvalGlobal)
+		got, err := vm.Eval(context.Background(), c.js, beastjs.EvalGlobal)
 		if err != nil || fmt.Sprint(got) != c.want {
 			t.Errorf("%s: got %v, %v, want %q", c.js, got, err, c.want)
 		}
 	}
 	s := strings.Repeat("x", 1<<20)
-	obj, err := vm.Eval(`({a: 1})`, beastjs.EvalGlobal)
+	obj, err := vm.Eval(context.Background(), `({a: 1})`, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -490,7 +489,7 @@ func TestTypeAndPointer(t *testing.T) {
 // limit, the short outputs are made, and the long ones end the call.
 func TestPrecision(t *testing.T) {
 	vm := newVM(t)
-	obj, err := vm.Eval(`({a: "b"})`, beastjs.EvalGlobal)
+	obj, err := vm.Eval(context.Background(), `({a: "b"})`, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -517,7 +516,7 @@ func TestPrecision(t *testing.T) {
 			}
 		}
 	}
-	if _, err := vm.Eval(`var b = 5n, o = {a: "b"}; 1`, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), `var b = 5n, o = {a: "b"}; 1`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	vm.SetMemoryLimit(vm.MemorySize() + 2<<20)
@@ -533,7 +532,7 @@ func TestPrecision(t *testing.T) {
 		{`fmt.sprintf("%.1000000c|%.1000000t", b, null)`, "%!c(big.Int=5)|%!t(<nil>)"},
 		{`fmt.sprintf("%.1000000v|%.1000000d", undefined, undefined)`, "undefined|{}"},
 	} {
-		got, err := vm.Eval(c.js, beastjs.EvalGlobal)
+		got, err := vm.Eval(context.Background(), c.js, beastjs.EvalGlobal)
 		if err != nil || fmt.Sprint(got) != c.want {
 			t.Errorf("%s: got %v, %v, want %q", c.js, got, err, c.want)
 		}
@@ -549,9 +548,8 @@ func TestPrecision(t *testing.T) {
 		`fmt.sprintf("%.1000000s", b)`,
 		`fmt.sprintf("%.1000000p", o)`,
 	} {
-		_, err := vm.Eval(`var r = "ok"; try { `+js+` } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
-		var e *beastjs.Error
-		if !errors.As(err, &e) || !e.Uncatchable || !e.OutOfMemory {
+		_, err := vm.Eval(context.Background(), `var r = "ok"; try { `+js+` } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
+		if !errors.Is(err, beastjs.ErrOutOfMemory) {
 			t.Errorf("%s: got %v, want the uncatchable out of memory error", js, err)
 		}
 	}

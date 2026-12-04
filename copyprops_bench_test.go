@@ -157,7 +157,7 @@ func BenchmarkCopyProps(b *testing.B) {
 					if native {
 						tifa = "__copy"
 					}
-					if _, err := m.Eval(copyPropsBenchSource+`
+					if _, err := m.Eval(bg, copyPropsBenchSource+`
 var tifaCopyProps = `+tifa+`;
 function empty(a, b) { return b }
 function f() {}
@@ -168,7 +168,7 @@ function loop(n) { for (var i = 0; i < n; i++) `+call+` }
 						b.Fatal(err)
 					}
 					b.ResetTimer()
-					if _, err := m.Call("loop", b.N); err != nil {
+					if _, err := m.Call(bg, "loop", b.N); err != nil {
 						b.Fatal(err)
 					}
 				})

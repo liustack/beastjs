@@ -23,21 +23,21 @@ func TestPanicInConversionLeaksNothing(t *testing.T) {
 		run  func(t *testing.T, m *VM)
 	}{
 		{"no conversion", func(t *testing.T, m *VM) {
-			m.Eval(`boom()`, EvalGlobal)
+			m.Eval(bg, `boom()`, EvalGlobal)
 		}},
 		{"result toJSON", func(t *testing.T, m *VM) {
-			m.Eval(`({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } })`, EvalGlobal)
+			m.Eval(bg, `({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } })`, EvalGlobal)
 		}},
 		{"result of Call", func(t *testing.T, m *VM) {
-			m.Call(`(() => ({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } }))`)
+			m.Call(bg, `(() => ({ payload: new ArrayBuffer(1 << 20), toJSON() { boom() } }))`)
 		}},
 		{"BigInt toString", func(t *testing.T, m *VM) {
-			m.Eval(`BigInt.prototype.toString = function () { return { payload: new ArrayBuffer(1 << 20), toString() { boom() } } }; 1n`, EvalGlobal)
+			m.Eval(bg, `BigInt.prototype.toString = function () { return { payload: new ArrayBuffer(1 << 20), toString() { boom() } } }; 1n`, EvalGlobal)
 		}},
 		{"arguments", func(t *testing.T, m *VM) {
 			large := evalValueOrFatal(t, m, `new ArrayBuffer(1 << 20)`)
 			defer large.Free()
-			m.Call(`(function (a, b) {})`, large, "a string of its own", panicJSON{})
+			m.Call(bg, `(function (a, b) {})`, large, "a string of its own", panicJSON{})
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

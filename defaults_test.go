@@ -30,7 +30,7 @@ func TestNewVMDefaultsOff(t *testing.T) {
 		t.Errorf("memory limit %d after SetMemoryLimit(^uintptr(0)), want none (-1)", got)
 	}
 	// More than the default limit.
-	if v, err := m.Eval(`'x'.repeat(160 << 20).length`, EvalGlobal); err != nil || v != 160<<20 {
+	if v, err := m.Eval(bg, `'x'.repeat(160 << 20).length`, EvalGlobal); err != nil || v != 160<<20 {
 		t.Errorf("a string of 160 MiB with no limit: %v, %v", v, err)
 	}
 	for _, d := range []time.Duration{0, -time.Second} {
@@ -47,12 +47,12 @@ func TestNewVMDefaultsOff(t *testing.T) {
 // default limit, whatever the script catches, and stays good for more calls.
 func TestDefaultMemoryLimitStops(t *testing.T) {
 	m := newTestVM(t)
-	_, err := m.Eval(`try { const a = []; for (;;) a.push('x'.repeat(1 << 20) + a.length) } catch (e) { 'caught' }`, EvalGlobal)
+	_, err := m.Eval(bg, `try { const a = []; for (;;) a.push('x'.repeat(1 << 20) + a.length) } catch (e) { 'caught' }`, EvalGlobal)
 	var e *Error
-	if !errors.As(err, &e) || !e.OutOfMemory || !e.Uncatchable {
+	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
-	if v, err := m.Eval(`6 * 7`, EvalGlobal); err != nil || v != 42 {
+	if v, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || v != 42 {
 		t.Fatalf("Eval after: %v, %v", v, err)
 	}
 }
@@ -66,10 +66,10 @@ func TestDefaultEvalTimeoutStops(t *testing.T) {
 	t.Parallel()
 	m := newTestVM(t)
 	start := time.Now()
-	_, err := m.Eval(`try { for (;;) {} } catch (e) { 'caught' }`, EvalGlobal)
+	_, err := m.Eval(bg, `try { for (;;) {} } catch (e) { 'caught' }`, EvalGlobal)
 	took := time.Since(start)
 	var e *Error
-	if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+	if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable interrupted error", err)
 	}
 	if took < DefaultEvalTimeout || took > 3*DefaultEvalTimeout {

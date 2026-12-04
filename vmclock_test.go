@@ -25,7 +25,7 @@ func TestVMClockTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := time.Now()
-	_, err := vm.Eval(`for (;;) { Date.now(); }`, EvalGlobal)
+	_, err := vm.Eval(bg, `for (;;) { Date.now(); }`, EvalGlobal)
 	wantError(t, err, "InternalError", "interrupted")
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("fixed clock delayed timeout: %s", elapsed)
@@ -88,7 +88,7 @@ func TestVMClockBeforeEpoch(t *testing.T) {
 		vm.SetClock(func() time.Time { return at })
 		want := at.UnixMilli()
 		for _, js := range []string{`Date.now()`, `new Date().getTime()`} {
-			got, err := vm.Eval(fmt.Sprintf("String(%s)", js), EvalGlobal)
+			got, err := vm.Eval(bg, fmt.Sprintf("String(%s)", js), EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}

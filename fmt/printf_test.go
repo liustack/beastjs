@@ -6,6 +6,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"context"
 	"fmt"
 	"math/big"
 	"strings"
@@ -75,7 +76,7 @@ func FuzzPrintfAsGo(f *testing.F) {
 		f.Fatal(err)
 	}
 	defer vm.Close()
-	if _, err := vm.Eval(`function obj(s) { return {s} }`, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), `function obj(s) { return {s} }`, beastjs.EvalGlobal); err != nil {
 		f.Fatal(err)
 	}
 	for _, seed := range []string{"%v", "%#q", "%+q", "% #x", "%-12.3s", "%*d", "%[2]v %[1]q", "%.[3]*v", "%#v", "%d", "%#w", "%5[", "%x %X %q"} {
@@ -85,7 +86,7 @@ func FuzzPrintfAsGo(f *testing.F) {
 		if len(format) > 64 || len(s) > 256 {
 			return
 		}
-		o, err := vm.Call("obj", s)
+		o, err := vm.Call(context.Background(), "obj", s)
 		if err != nil {
 			t.Fatal(err)
 		}

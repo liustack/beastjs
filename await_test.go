@@ -98,13 +98,13 @@ Promise.all(runs.map(r => r.pr.then(v => v, e => 'rejected ' + e.name)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(c.js, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.js, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
 			wantEval(t, m, `out.join('\n')`, c.want)

@@ -58,7 +58,7 @@ func (pc *PromiseCapability) Dup() *PromiseCapability {
 // Only a function that returns pc.Promise.Dup(), and so keeps the promise,
 // frees pc.Promise too.
 func (m *VM) NewPromiseCapability() (*PromiseCapability, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return nil, err
 	}

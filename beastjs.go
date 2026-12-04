@@ -42,7 +42,6 @@ package beastjs // import "github.com/liustack/beastjs"
 
 import (
 	"encoding/json"
-	"errors"
 	"time"
 )
 
@@ -146,11 +145,6 @@ const (
 // so every VM takes it, it holds no reference, and freeing it does nothing.
 // The zero Value is undefined too.
 var UndefinedValue = Value{v: undefined}
-
-// ErrKilled matches the error of a call whose script did not stop in time
-// after the eval timeout or [VM.Interrupt] and was killed, with
-// [errors.Is]. Such a VM is good only for [VM.Close].
-var ErrKilled = errors.New("beastjs: the script did not stop in time and was killed")
 
 // HostFunc is a Go function for [VM.RegisterHostFunc]: it gets the arguments
 // of the call as Go values, and returns the one value of the call, or an

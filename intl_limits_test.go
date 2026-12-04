@@ -40,7 +40,7 @@ func evalGuarded(t *testing.T, vm *VM, src string, deadline time.Duration) (res 
 			o.pan = recover()
 			ch <- o
 		}()
-		o.res, o.err = vm.Eval(src, EvalGlobal)
+		o.res, o.err = vm.Eval(bg, src, EvalGlobal)
 	}()
 	select {
 	case o := <-ch:
@@ -56,7 +56,7 @@ func evalGuarded(t *testing.T, vm *VM, src string, deadline time.Duration) (res 
 func wantUncatchable(t *testing.T, err error, interrupted bool) {
 	t.Helper()
 	var e *Error
-	if !errors.As(err, &e) || !e.Uncatchable || e.Interrupted != interrupted || e.OutOfMemory == interrupted {
+	if !errors.As(err, &e) || !e.uncatchable || e.interrupted != interrupted || e.oom == interrupted {
 		t.Fatalf("got %v (%#v), want the uncatchable error of %s", err, e, map[bool]string{false: "running out of memory", true: "an interrupt"}[interrupted])
 	}
 }
@@ -132,14 +132,14 @@ func TestIntlLongListTimeout(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				n, err := vm.Call("(f => f.name)", f)
+				n, err := vm.Call(bg, "(f => f.name)", f)
 				if err != nil {
 					t.Fatal(err)
 				}
 				fns[n.(string)] = b
 				f.Free()
 			}
-			set, err := vm.EvalValue(`(name, f) => { (globalThis.bridge ??= {})[name] = f }`, EvalGlobal)
+			set, err := vm.EvalValue(bg, `(name, f) => { (globalThis.bridge ??= {})[name] = f }`, EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -149,13 +149,13 @@ func TestIntlLongListTimeout(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, err = set.Call(UndefinedValue, n, f)
+				_, err = set.Call(bg, UndefinedValue, n, f)
 				f.Free()
 				if err != nil {
 					t.Fatal(err)
 				}
 			}
-			if _, err := set.Call(UndefinedValue, "_list", list.String()); err != nil {
+			if _, err := set.Call(bg, UndefinedValue, "_list", list.String()); err != nil {
 				t.Fatal(err)
 			}
 			js := c.js
@@ -226,7 +226,7 @@ func TestIntlLongListFirstCheck(t *testing.T) {
 			vm := newIntlVM(t)
 			var tags []string
 			b := newCheckedBuiltin("work", 0, func(a Args) (Value, error) {
-				a.VM().Interrupt()
+				a.VM().interrupt()
 				return UndefinedValue, fn(a.VM(), tags)
 			})
 			f, err := vm.NewBuiltinFunction(b)
@@ -238,7 +238,7 @@ func TestIntlLongListFirstCheck(t *testing.T) {
 				tags = l
 				var before, after runtime.MemStats
 				runtime.ReadMemStats(&before)
-				_, err := vm.Call("f => f()", f)
+				_, err := vm.Call(bg, "f => f()", f)
 				runtime.ReadMemStats(&after)
 				wantUncatchable(t, err, true)
 				return after.TotalAlloc - before.TotalAlloc

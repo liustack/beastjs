@@ -32,7 +32,7 @@ func TestTemporalStringArgumentOutOfMemory(t *testing.T) {
 			vm := newTemporalVM(t)
 			temporalEval(t, vm, `Temporal.PlainDate.from('2024-01-05').toLocaleString('en'); JSON`)
 			vm.SetMemoryLimit(16 << 20)
-			got, err := vm.Eval(`
+			got, err := vm.Eval(bg, `
 				var r = "ok";
 				try {
 					let s = "1".repeat(1024);
@@ -44,9 +44,9 @@ func TestTemporalStringArgumentOutOfMemory(t *testing.T) {
 				t.Fatalf("got %v, %v, want a RangeError", got, err)
 			}
 			vm.SetMemoryLimit(vm.MemorySize() + 16<<10)
-			_, err = vm.Eval(`var s = "1".repeat(100); try { `+js+` } catch (e) { "caught " + e }`, EvalGlobal)
+			_, err = vm.Eval(bg, `var s = "1".repeat(100); try { `+js+` } catch (e) { "caught " + e }`, EvalGlobal)
 			var e *Error
-			if !errors.As(err, &e) || !e.Uncatchable || !e.OutOfMemory {
+			if !errors.As(err, &e) || !e.uncatchable || !e.oom {
 				t.Fatalf("got %v, want the uncatchable out of memory error", err)
 			}
 		})
@@ -73,7 +73,7 @@ func TestTemporalFormatCachesAfterClose(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, err = vm.Eval(fmt.Sprintf(c.js, i), EvalGlobal)
+				_, err = vm.Eval(bg, fmt.Sprintf(c.js, i), EvalGlobal)
 				vm.Close()
 				if err != nil {
 					t.Fatal(err)
@@ -112,7 +112,7 @@ func TestTemporalToStringBounded(t *testing.T) {
 		`Temporal.PlainYearMonth.from({year: 275700, month: 13, calendar: 'ethiopic'}).toString({calendarName: 'critical'})`,
 		`Temporal.PlainDate.from('+275760-09-13').toLocaleString('hi-u-nu-adlm', {era: 'long', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', calendar: 'ethiopic'})`,
 	} {
-		got, err := vm.Eval(js, EvalGlobal)
+		got, err := vm.Eval(bg, js, EvalGlobal)
 		if err != nil {
 			t.Errorf("%s: %v", js, err)
 			continue
@@ -163,9 +163,9 @@ func TestTemporalRoomCoversGo(t *testing.T) {
 			room := vmhook.Room
 			vmhook.Room = func(any) int64 { return took - 1 }
 			defer func() { vmhook.Room = room }()
-			_, err := vm.Eval(src, EvalGlobal)
+			_, err := vm.Eval(bg, src, EvalGlobal)
 			var e *Error
-			if !errors.As(err, &e) || !e.OutOfMemory {
+			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("Go took %d bytes, and with one less of room the call gave %v, want the out of memory error", took, err)
 			}
 		})

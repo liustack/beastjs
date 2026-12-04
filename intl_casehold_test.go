@@ -141,9 +141,9 @@ func TestIntlCaseWithinMemoryLimit(t *testing.T) {
 			vm := newIntlVM(t)
 			setUp(t, vm, c.setup+`; var want = `+c.call, n)
 			vm.SetMemoryLimit(vm.MemorySize() + n/2)
-			_, err := vm.Eval(`var got = `+c.call+`; 0`, EvalGlobal)
+			_, err := vm.Eval(bg, `var got = `+c.call+`; 0`, EvalGlobal)
 			var e *Error
-			if !errors.As(err, &e) || !e.OutOfMemory {
+			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("with %d bytes of room for an output of %d units: %v, want the out of memory error", n/2, n, err)
 			}
 			vm.SetMemoryLimit(vm.MemorySize() + 64*n)

@@ -19,11 +19,11 @@ func TestSharedBytecodeSameAsCopy(t *testing.T) {
 	defer shared.Close()
 
 	copied := newTestVM(t)
-	if _, err := copied.EvalBytecode(code); err != nil {
+	if _, err := copied.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(shared); err != nil {
+	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 
@@ -54,11 +54,11 @@ func TestSharedBytecodeModule(t *testing.T) {
 	defer shared.Close()
 
 	copied := newTestVM(t)
-	if _, err := copied.EvalBytecode(code); err != nil {
+	if _, err := copied.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(shared); err != nil {
+	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 

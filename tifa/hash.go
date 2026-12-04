@@ -5,7 +5,10 @@
 
 package tifa
 
-import "github.com/liustack/beastjs"
+import (
+	"context"
+	"github.com/liustack/beastjs"
+)
 
 // The hash of @emotion/hash (MurmurHash2 of the low bytes of the UTF-16 code units of a string,
 // in base 36), which emotion takes of every style it serializes. MUI's styles are long, and the
@@ -25,7 +28,7 @@ const murmur2Hook = `(hash) => {
 }`
 
 func registerHash(vm *beastjs.VM) error {
-	define, err := vm.EvalValue(murmur2Hook, beastjs.EvalGlobal)
+	define, err := vm.EvalValue(context.Background(), murmur2Hook, beastjs.EvalGlobal)
 	if err != nil {
 		return err
 	}
@@ -35,7 +38,7 @@ func registerHash(vm *beastjs.VM) error {
 		return err
 	}
 	defer h.Free()
-	r, err := define.CallValue(beastjs.UndefinedValue, h)
+	r, err := define.CallValue(context.Background(), beastjs.UndefinedValue, h)
 	if err != nil {
 		return err
 	}

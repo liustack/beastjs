@@ -36,8 +36,22 @@ import (
 //
 // flags are given to the engine as they are, so other flag bits of QuickJS
 // work too.
-func (m *VM) Eval(javascript string, flags int) (r any, err error) {
-	if err = m.enter(); err != nil {
+//
+// ctx is the context of the call, as for every method that runs javascript.
+// When it is done already, the method runs nothing and returns the error of
+// a stop, and m stays as it was. When it ends during the call, javascript
+// stops at its next poll. Its deadline stops the call as the eval timeout
+// does ([VM.SetEvalTimeout]), whichever comes first. Once the call has
+// returned, the end of ctx changes nothing, so a context canceled late
+// never stops a later call. The error of a stop matches ctx.Err(), or
+// [context.DeadlineExceeded] for the eval timeout, with [errors.Is]. A stop
+// leaves nothing of the call's async work to the next call (see
+// docs/use/api.md). In a Go function that javascript called, ctx can only
+// bring the stop of the outermost call nearer: when it ends, that call
+// stops too. A ctx that can never end, as context.Background(), costs
+// nothing.
+func (m *VM) Eval(ctx context.Context, javascript string, flags int) (r any, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
@@ -50,8 +64,8 @@ func (m *VM) Eval(javascript string, flags int) (r any, err error) {
 
 // EvalValue is [VM.Eval] that returns the value as a [Value], which the caller
 // frees.
-func (m *VM) EvalValue(javascript string, flags int) (r Value, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) EvalValue(ctx context.Context, javascript string, flags int) (r Value, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
@@ -72,12 +86,12 @@ func (m *VM) EvalValue(javascript string, flags int) (r Value, err error) {
 // The name of a module is what tells it apart, so a module name the cleaning
 // would change is an error, and nothing runs. Two modules of the same name
 // both run, and import.meta and an import of that name find the first.
-func (m *VM) EvalFile(name, javascript string, flags int) (r Value, err error) {
+func (m *VM) EvalFile(ctx context.Context, name, javascript string, flags int) (r Value, err error) {
 	clean := cleanEvalName(name)
 	if flags&evalTypeMask == EvalModule && name != "" && clean != name {
 		return r, fmt.Errorf("beastjs: EvalFile: the module name %.64q is not usable: %s", name, evalNameFault(name))
 	}
-	if err = m.enter(); err != nil {
+	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
@@ -99,11 +113,11 @@ func (m *VM) evalValue(name, javascript string, flags int) (Value, error) {
 // EvalThis is [VM.Eval] with obj as this. It takes obj and frees it when it
 // returns, whatever happens. A Value of another VM is an error, and is
 // neither used nor freed.
-func (m *VM) EvalThis(obj Value, javascript string, flags int) (r any, err error) {
+func (m *VM) EvalThis(ctx context.Context, obj Value, javascript string, flags int) (r any, err error) {
 	if m.foreign(obj) {
 		return nil, errForeignValue
 	}
-	if err = m.enter(); err != nil {
+	if err = m.enterCtx(ctx); err != nil {
 		obj.Free()
 		return nil, err
 	}
@@ -119,11 +133,11 @@ func (m *VM) EvalThis(obj Value, javascript string, flags int) (r any, err error
 
 // EvalThisValue is [VM.EvalThis] that returns the value as a [Value], which
 // the caller frees. It takes obj as EvalThis does.
-func (m *VM) EvalThisValue(obj Value, javascript string, flags int) (r Value, err error) {
+func (m *VM) EvalThisValue(ctx context.Context, obj Value, javascript string, flags int) (r Value, err error) {
 	if m.foreign(obj) {
 		return r, errForeignValue
 	}
-	if err = m.enter(); err != nil {
+	if err = m.enterCtx(ctx); err != nil {
 		obj.Free()
 		return r, err
 	}
@@ -148,8 +162,8 @@ func (m *VM) EvalThisValue(obj Value, javascript string, flags int) (r Value, er
 // The format of bytecode belongs to the release of QuickJS the engine is, and
 // nothing in it is checked: never load bytecode from a source you do not
 // trust.
-func (m *VM) EvalBytecode(bytecode []byte) (r any, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) EvalBytecode(ctx context.Context, bytecode []byte) (r any, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
@@ -162,8 +176,8 @@ func (m *VM) EvalBytecode(bytecode []byte) (r any, err error) {
 
 // EvalBytecodeValue is [VM.EvalBytecode] that returns the value as a
 // [Value], which the caller frees.
-func (m *VM) EvalBytecodeValue(bytecode []byte) (r Value, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) EvalBytecodeValue(ctx context.Context, bytecode []byte) (r Value, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
@@ -289,10 +303,10 @@ func (m *VM) await(v jsValue, ctx context.Context) (jsValue, error) {
 // bytecode, which [VM.EvalBytecode] or [VM.EvalBytecodeValue] runs. The
 // format of the bytecode belongs to the release of QuickJS the engine is.
 // Compiling is inside the eval timeout.
-func (m *VM) Compile(javascript string, flags int) (b []byte, err error) {
+func (m *VM) Compile(ctx context.Context, javascript string, flags int) (b []byte, err error) {
 	// m stays entered until the bytecode is written and the function freed:
 	// the call of eval is one inside it.
-	if err = m.enter(); err != nil {
+	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
@@ -311,7 +325,7 @@ func (m *VM) Compile(javascript string, flags int) (b []byte, err error) {
 // returns its value, the exception marker when it threw. inner is set when
 // the code of the package calls it inside a call (enterFor).
 func (m *VM) eval(javascript string, flags int, inner bool) (r jsValue, err error) {
-	if err = m.enterFor(inner); err != nil {
+	if err = m.enterFor(nil, inner); err != nil {
 		return exception, err
 	}
 	defer m.leave(&err)
@@ -342,12 +356,12 @@ const maxPendingJobs = 1 << 20
 // A job that throws does not stop the others, and the first such exception
 // is the error. A throw in a then callback is no such job: it rejects the
 // promise then returned. An uncatchable error ends the call at once: after
-// a stop, the eval timeout, Interrupt or running out of memory, the jobs
+// a stop, the eval timeout, the end of the context of the call or running out of memory, the jobs
 // after it are dropped, as at the end of any call a stop ends (see
 // docs/use/api.md), and after the panic of a Go function they stay queued. A
 // queue that keeps feeding itself is cut after 1,048,576 jobs, with an error.
-func (m *VM) ExecutePendingJobs() (n int, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) ExecutePendingJobs(ctx context.Context) (n int, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return 0, err
 	}
 	defer m.leave(&err)

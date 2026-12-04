@@ -26,14 +26,14 @@ import (
 // than KillPolls polls after its stop.
 func TestCompileMarkCleared(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(`var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 13) + '})'; 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 13) + '})'; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	h := m.h
 	wantClear := func(what string, err error) {
 		t.Helper()
 		var e *Error
-		if errors.Is(err, ErrKilled) || err != nil && !errors.As(err, &e) {
+		if errors.Is(err, ErrBroken) || err != nil && !errors.As(err, &e) {
 			t.Fatalf("%s: got %v", what, err)
 		}
 		if n := h.FreeingCode(); n != 0 {
@@ -49,14 +49,14 @@ func TestCompileMarkCleared(t *testing.T) {
 		{"a module of 800 imports", importsModule(800), EvalModule},
 	} {
 		before := h.Polls()
-		if _, err := m.Eval(c.call, c.flags); err != nil {
+		if _, err := m.Eval(bg, c.call, c.flags); err != nil {
 			t.Fatal(err)
 		}
 		span := h.Polls() - before
 		stopped := 0
 		for at := int64(1); at <= span; at++ {
 			h.InterruptAtPoll(h.Polls() + at)
-			_, err := m.Eval(c.call, c.flags)
+			_, err := m.Eval(bg, c.call, c.flags)
 			h.InterruptAtPoll(0)
 			if err != nil {
 				stopped++
@@ -66,7 +66,7 @@ func TestCompileMarkCleared(t *testing.T) {
 		t.Logf("%s: %d of %d stops ended the call", c.name, stopped, span)
 	}
 	before := h.Polls()
-	if _, err := m.Eval(`(0, eval)(s); 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `(0, eval)(s); 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	mid := (h.Polls() - before) / 2
@@ -76,14 +76,14 @@ func TestCompileMarkCleared(t *testing.T) {
 		// polls, so the stop is armed after it
 		m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
 		h.InterruptAtPoll(h.Polls() + mid)
-		_, err := m.Eval(`(0, eval)(s); 0`, EvalGlobal)
+		_, err := m.Eval(bg, `(0, eval)(s); 0`, EvalGlobal)
 		m.SetMemoryLimit(^uintptr(0))
 		h.InterruptAtPoll(0)
 		var e *Error
 		switch {
 		case err == nil:
 			ends["ran"]++
-		case errors.As(err, &e) && e.Interrupted:
+		case errors.As(err, &e) && e.interrupted:
 			ends["interrupted"]++
 		default:
 			ends[err.Error()]++
@@ -118,11 +118,11 @@ const compileStopPolls = 16
 // (wantKillWhileFreeing), so the end of the compile cleared the mark.
 func TestStoppedCompileFreeNotKilled(t *testing.T) {
 	m := newUnlimitedVM(t)
-	if _, err := m.Eval(`var a = 0, f, g, s = '(function(){' + 'a=a+1;'.repeat(1400000) + '})'; 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var a = 0, f, g, s = '(function(){' + 'a=a+1;'.repeat(1400000) + '})'; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	wantStopsNotKilled(t, m, `f = (0, eval)(s); 0`, `g = (0, eval)(s); 0`, EvalGlobal)
-	if _, err := m.Eval(`f = null; 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `f = null; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	wantKillWhileFreeing(t, m, "after the stopped compiles")
@@ -154,7 +154,7 @@ func TestStoppedResolveFreeNotKilled(t *testing.T) {
 	m := newUnlimitedVM(t)
 	h := m.h
 	for i := 0; i < 2000; i++ {
-		if _, err := m.EvalFile(fmt.Sprintf("m%d", i), "export var x;", EvalModule); err != nil {
+		if _, err := m.EvalFile(bg, fmt.Sprintf("m%d", i), "export var x;", EvalModule); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -195,13 +195,13 @@ func TestStoppedResolveFreeNotKilled(t *testing.T) {
 		what := fmt.Sprintf("stopped at poll %d of the %d of the call", at, span)
 		t.Logf("%s: %d polls counted toward the kill, %d polls in the call", what, counted, h.Polls()-before)
 		var e *Error
-		if errors.Is(err, ErrKilled) || !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
-			t.Fatalf("%s: got %v (killed %v) after %d polls counted toward the kill, want interrupted", what, err, errors.Is(err, ErrKilled), counted)
+		if errors.Is(err, ErrBroken) || !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
+			t.Fatalf("%s: got %v (killed %v) after %d polls counted toward the kill, want interrupted", what, err, errors.Is(err, ErrBroken), counted)
 		}
 		if counted > compileStopPolls {
 			t.Errorf("%s: %d polls counted toward the kill, want at most %d", what, counted, compileStopPolls)
 		}
-		if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 			t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 		}
 	}
@@ -236,12 +236,12 @@ func wantStopsNotKilled(t *testing.T, m *VM, whole, stopped string, flags int) {
 	t.Helper()
 	h := m.h
 	m.SetGCThreshold(^uintptr(0))
-	if _, err := m.Eval(whole, flags); err != nil {
+	if _, err := m.Eval(bg, whole, flags); err != nil {
 		t.Fatal(err)
 	}
 	m.RunGC()
 	before := h.Polls()
-	if _, err := m.Eval(whole, flags); err != nil {
+	if _, err := m.Eval(bg, whole, flags); err != nil {
 		t.Fatal(err)
 	}
 	span := h.Polls() - before
@@ -251,19 +251,19 @@ func wantStopsNotKilled(t *testing.T, m *VM, whole, stopped string, flags int) {
 		m.RunGC()
 		before := h.Polls()
 		h.InterruptAtPoll(before + at)
-		_, err := m.Eval(stopped, flags)
+		_, err := m.Eval(bg, stopped, flags)
 		h.InterruptAtPoll(0)
 		polls, counted := h.Polls()-before, h.StopPolls()
 		what := fmt.Sprintf("stopped at poll %d of the %d of the compile", at, span)
 		t.Logf("%s: %d polls counted toward the kill, %d polls in the call", what, counted, polls)
 		var e *Error
-		if errors.Is(err, ErrKilled) || !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
-			t.Fatalf("%s: got %v (killed %v) after %d polls counted toward the kill, want interrupted", what, err, errors.Is(err, ErrKilled), counted)
+		if errors.Is(err, ErrBroken) || !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
+			t.Fatalf("%s: got %v (killed %v) after %d polls counted toward the kill, want interrupted", what, err, errors.Is(err, ErrBroken), counted)
 		}
 		if counted > compileStopPolls {
 			t.Errorf("%s: %d polls counted toward the kill, want at most %d", what, counted, compileStopPolls)
 		}
-		if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 			t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 		}
 	}
@@ -298,16 +298,16 @@ func TestModuleCompileStops(t *testing.T) {
 	b.WriteString("if (globalThis.spin) for (;;) {}")
 	src := b.String()
 	m.SetGCThreshold(^uintptr(0))
-	if _, err := m.Eval(src, EvalModule); err != nil {
+	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
 	m.RunGC()
 	before := h.Polls()
-	if _, err := m.Eval(src, EvalModule); err != nil {
+	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
 	span := h.Polls() - before
-	if _, err := m.Eval(`globalThis.spin = true`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.spin = true`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	var worst int64
@@ -315,11 +315,11 @@ func TestModuleCompileStops(t *testing.T) {
 	for at := int64(1); at <= span; at++ {
 		m.RunGC()
 		h.InterruptAtPoll(h.Polls() + at)
-		_, err := m.Eval(src, EvalModule)
+		_, err := m.Eval(bg, src, EvalModule)
 		h.InterruptAtPoll(0)
 		what := fmt.Sprintf("the stop at poll %d of %d", at, span)
 		var e *Error
-		if errors.Is(err, ErrKilled) || !errors.As(err, &e) || !e.Interrupted {
+		if errors.Is(err, ErrBroken) || !errors.As(err, &e) || !e.interrupted {
 			t.Fatalf("%s: got %v, want the error interrupted", what, err)
 		}
 		if n := h.StopPolls(); n > worst {
@@ -370,21 +370,21 @@ func TestModuleLinkStops(t *testing.T) {
 	m := newTestVM(t)
 	h := m.h
 	const n = 2000
-	if _, err := m.Eval(exportsModule(n), EvalModule); err != nil {
+	if _, err := m.Eval(bg, exportsModule(n), EvalModule); err != nil {
 		t.Fatal(err)
 	}
 	src := importerModule(n)
 	m.SetGCThreshold(^uintptr(0))
-	if _, err := m.Eval(src, EvalModule); err != nil {
+	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
 	m.RunGC()
 	before := h.Polls()
-	if _, err := m.Eval(src, EvalModule); err != nil {
+	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
 	span := h.Polls() - before
-	if _, err := m.Eval(`globalThis.spin = true`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.spin = true`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	h.SetKillGrace(0)
@@ -393,11 +393,11 @@ func TestModuleLinkStops(t *testing.T) {
 	for at := int64(1); at <= span; at++ {
 		m.RunGC()
 		h.InterruptAtPoll(h.Polls() + at)
-		_, err := m.Eval(src, EvalModule)
+		_, err := m.Eval(bg, src, EvalModule)
 		h.InterruptAtPoll(0)
 		what := fmt.Sprintf("the stop at poll %d of %d", at, span)
 		var e *Error
-		if errors.Is(err, ErrKilled) || !errors.As(err, &e) || !e.Interrupted {
+		if errors.Is(err, ErrBroken) || !errors.As(err, &e) || !e.interrupted {
 			t.Fatalf("%s: got %v, want the error interrupted", what, err)
 		}
 		if n := h.StopPolls(); n > worst {
@@ -422,7 +422,7 @@ func TestStoppedLinkNotKilled(t *testing.T) {
 	src := importerModule(n)
 	setup := func() *VM {
 		m := newTestVM(t)
-		if _, err := m.Eval(exportsModule(n), EvalModule); err != nil {
+		if _, err := m.Eval(bg, exportsModule(n), EvalModule); err != nil {
 			t.Fatal(err)
 		}
 		m.SetGCThreshold(^uintptr(0))
@@ -431,7 +431,7 @@ func TestStoppedLinkNotKilled(t *testing.T) {
 	}
 	m := setup()
 	before := m.h.Polls()
-	if _, err := m.Eval(src, EvalModule); err != nil {
+	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
 	span := m.h.Polls() - before
@@ -442,19 +442,19 @@ func TestStoppedLinkNotKilled(t *testing.T) {
 		at := span * part / 10
 		before := h.Polls()
 		h.InterruptAtPoll(before + at)
-		_, err := m.Eval(src, EvalModule)
+		_, err := m.Eval(bg, src, EvalModule)
 		h.InterruptAtPoll(0)
 		polls, counted := h.Polls()-before, h.StopPolls()
 		what := fmt.Sprintf("stopped at poll %d of the %d of the call", at, span)
 		t.Logf("%s: %d polls counted toward the kill, %d polls in the call", what, counted, polls)
 		var e *Error
-		if errors.Is(err, ErrKilled) || !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
-			t.Fatalf("%s: got %v (killed %v) after %d polls counted toward the kill, want interrupted", what, err, errors.Is(err, ErrKilled), counted)
+		if errors.Is(err, ErrBroken) || !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
+			t.Fatalf("%s: got %v (killed %v) after %d polls counted toward the kill, want interrupted", what, err, errors.Is(err, ErrBroken), counted)
 		}
 		if counted > compileStopPolls {
 			t.Errorf("%s: %d polls counted toward the kill, want at most %d", what, counted, compileStopPolls)
 		}
-		if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 			t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 		}
 	}

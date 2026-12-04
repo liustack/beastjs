@@ -46,7 +46,7 @@ const (
 	outInterrupted                // *Error with Interrupted, not a kill
 	outOOM                        // *Error with OutOfMemory
 	outBudget                     // the time ran out between two calls of the render
-	outKilled                     // *Error that matches ErrKilled
+	outKilled                     // *Error that matches ErrBroken
 	outAborted                    // the panic of an abort of the engine
 	outThrown                     // an exception the page threw: catchable, not uncatchable
 	outUnresolved                 // no result once no job was left
@@ -134,19 +134,21 @@ func classify(p *page, html string, err error) (outcome, string) {
 		return outUnresolved, ""
 	case errors.As(err, &re):
 		return outResult, re.Error()
+	case errors.Is(err, gohost.ErrAbort):
+		return outAborted, ""
 	case !errors.As(err, &e):
 		return outOther, fmt.Sprintf("%T: %v", err, err)
-	case errors.Is(err, beastjs.ErrKilled):
-		if !e.Interrupted || !e.Uncatchable || e.OutOfMemory || err.Error() != "InternalError: interrupted" {
+	case errors.Is(err, beastjs.ErrBroken):
+		if !errors.Is(err, beastjs.ErrInterrupted) || errors.Is(err, beastjs.ErrOutOfMemory) || err.Error() != "InternalError: interrupted" {
 			return outOther, fmt.Sprintf("a kill with the error %#v", e)
 		}
 		return outKilled, ""
-	case e.Uncatchable && e.Interrupted && !e.OutOfMemory:
+	case errors.Is(err, beastjs.ErrInterrupted) && !errors.Is(err, beastjs.ErrOutOfMemory):
 		return outInterrupted, e.Stack
-	case e.Uncatchable && e.OutOfMemory && !e.Interrupted:
+	case errors.Is(err, beastjs.ErrOutOfMemory) && !errors.Is(err, beastjs.ErrInterrupted):
 		return outOOM, ""
-	case e.Uncatchable:
-		return outOther, fmt.Sprintf("uncatchable, neither interrupted nor out of memory: %v\n%s", err, e.Stack)
+	case errors.Is(err, beastjs.ErrOutOfMemory):
+		return outOther, fmt.Sprintf("interrupted and out of memory: %v\n%s", err, e.Stack)
 	}
 	return outThrown, fmt.Sprintf("%v\n%s", err, e.Stack)
 }
@@ -189,22 +191,25 @@ func (w *worker) pickOp(v *pvm) op {
 	return opNormal
 }
 
-// interrupter calls Interrupt on a VM after a while, from a goroutine of its
-// own, unless it is ended first.
+// interrupter cancels the context of a render after a while, from a
+// goroutine of its own, unless it is ended first.
 type interrupter struct {
+	ctx        context.Context
+	cancel     context.CancelFunc
 	stop, done chan struct{}
 	once       sync.Once
 }
 
-func (s *stress) interruptAfter(vm *beastjs.VM, d time.Duration) *interrupter {
-	it := &interrupter{stop: make(chan struct{}), done: make(chan struct{})}
+func (s *stress) interruptAfter(d time.Duration) *interrupter {
+	ctx, cancel := context.WithCancel(context.Background())
+	it := &interrupter{ctx: ctx, cancel: cancel, stop: make(chan struct{}), done: make(chan struct{})}
 	go func() {
 		defer close(it.done)
 		t := time.NewTimer(d)
 		defer t.Stop()
 		select {
 		case <-t.C:
-			vm.Interrupt()
+			it.cancel()
 			s.interrupts.Add(1)
 		case <-it.stop:
 		}
@@ -212,8 +217,9 @@ func (s *stress) interruptAfter(vm *beastjs.VM, d time.Duration) *interrupter {
 	return it
 }
 
-// end stops the interrupter, and returns once its goroutine has. Calling
-// it again does nothing.
+// end stops the interrupter, and returns once its goroutine has, and
+// cancels its context, which ends no later call. Calling it again does
+// nothing.
 func (it *interrupter) end() {
 	if it == nil {
 		return
@@ -221,6 +227,7 @@ func (it *interrupter) end() {
 	it.once.Do(func() {
 		close(it.stop)
 		<-it.done
+		it.cancel()
 	})
 }
 
@@ -270,8 +277,7 @@ var errRefused = errors.New("stress: the OS refused the memory (-refuse)")
 // isRefusal says that err is what a map -refuse refused leads to: that error,
 // or running out of memory.
 func isRefusal(err error) bool {
-	var e *beastjs.Error
-	return errors.Is(err, errRefused) || errors.As(err, &e) && e.OutOfMemory
+	return errors.Is(err, errRefused) || errors.Is(err, beastjs.ErrOutOfMemory)
 }
 
 // closeVM closes v, which must free all and return no error.
@@ -327,11 +333,11 @@ func (w *worker) step(i int) (keep bool) {
 	case opTimeout:
 		timeout = max(50*time.Microsecond, w.randDur(p.took*3/2))
 	case opInterrupt:
-		it = w.s.interruptAfter(v.VM, w.randDur(p.took*3/2))
+		it = w.s.interruptAfter(w.randDur(p.took * 3 / 2))
 	case opKill:
 		if p.push == 0 {
 			o = opInterrupt
-			it = w.s.interruptAfter(v.VM, w.randDur(p.took*3/2))
+			it = w.s.interruptAfter(w.randDur(p.took * 3 / 2))
 			break
 		}
 		// The wrapped push may come after the render ends, which then
@@ -339,7 +345,7 @@ func (w *worker) step(i int) (keep bool) {
 		// timeout or the Interrupt stops the render: the loop never reads
 		// the flag, so a poll kills it 50 ms and 1000 polls later.
 		n := 1 + w.rng.IntN(p.push+p.push/4)
-		if _, err := v.Eval(fmt.Sprintf(killJS, n), beastjs.EvalGlobal); err != nil {
+		if _, err := v.Eval(context.Background(), fmt.Sprintf(killJS, n), beastjs.EvalGlobal); err != nil {
 			w.s.unexpected(w.id, v.id, "kill setup", p.name, err.Error())
 			w.closeVM(v, "after its kill setup failed")
 			return false
@@ -347,12 +353,12 @@ func (w *worker) step(i int) (keep bool) {
 		v.pushes = true
 		timeout = time.Millisecond + w.randDur(2*p.took)
 		if w.rng.IntN(2) == 0 {
-			it = w.s.interruptAfter(v.VM, w.randDur(2*p.took))
+			it = w.s.interruptAfter(w.randDur(2 * p.took))
 		}
 	case opAbort:
 		if p.polls == 0 {
 			o = opInterrupt
-			it = w.s.interruptAfter(v.VM, w.randDur(p.took*3/2))
+			it = w.s.interruptAfter(w.randDur(p.took * 3 / 2))
 			break
 		}
 		// The poll may come after the render ends, which then gives its
@@ -361,15 +367,19 @@ func (w *worker) step(i int) (keep bool) {
 	}
 
 	reused := v.stops > 0
+	ctx := context.Background()
+	if it != nil {
+		ctx = it.ctx
+	}
 	var html string
 	var err error
 	if w.s.cfg.cpuprofile != "" {
 		// the labels pick the renders of one VM out of the profile:
 		// go tool pprof -tagfocus 'vm=^ID$'
 		labels := pprof.Labels("worker", strconv.Itoa(w.id), "vm", strconv.Itoa(v.id), "op", opNames[o], "page", p.name)
-		pprof.Do(context.Background(), labels, func(context.Context) { html, err = v.render(p.input, timeout) })
+		pprof.Do(context.Background(), labels, func(context.Context) { html, err = v.render(ctx, p.input, timeout) })
 	} else {
-		html, err = v.render(p.input, timeout)
+		html, err = v.render(ctx, p.input, timeout)
 	}
 	if o == opAbort {
 		abortAfterPolls(v.VM, 0)
@@ -377,6 +387,17 @@ func (w *worker) step(i int) (keep bool) {
 	v.renders++
 	out, detail := classify(p, html, err)
 	w.s.counts.add(reused, o, out)
+	if out == outAborted {
+		// An abort of the engine leaves the VM good only for Close, which
+		// must free it all, and the other VMs go on: the renders after it
+		// are counted.
+		w.s.aborts.Add(1)
+		if !allowed(o, out) {
+			w.s.unexpected(w.id, v.id, opNames[o], p.name, "the engine aborted")
+		}
+		w.closeVM(v, "after an abort")
+		return false
+	}
 	if out == outHTML && w.s.aborts.Load() > 0 {
 		w.s.htmlAfterAbort.Add(1)
 	}
@@ -508,21 +529,20 @@ func (w *worker) between(v *pvm, o op, p *page) bool {
 	return true
 }
 
-// checkKilled holds a killed VM to docs/use/api.md: Interrupt, MemorySize,
-// MemoryFree and GCThreshold still work, and a method that returns an error
-// returns one that matches ErrKilled.
+// checkKilled holds a killed VM to docs/use/api.md: MemorySize, MemoryFree
+// and GCThreshold still work, and a method that returns an error
+// returns one that matches ErrBroken.
 func (w *worker) checkKilled(v *pvm, o op, p *page) {
-	v.Interrupt()
 	size, free := v.MemorySize(), v.MemoryFree()
 	_ = v.GCThreshold()
 	if size == 0 || free > size {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("after a kill MemorySize %d and MemoryFree %d", size, free))
 	}
-	if _, err := v.Eval(`1`, beastjs.EvalGlobal); !errors.Is(err, beastjs.ErrKilled) {
-		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a kill gave %v, want ErrKilled", err))
+	if _, err := v.Eval(context.Background(), `1`, beastjs.EvalGlobal); !errors.Is(err, beastjs.ErrBroken) {
+		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a kill gave %v, want ErrBroken", err))
 	}
-	if _, err := v.ExecutePendingJobs(); !errors.Is(err, beastjs.ErrKilled) {
-		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("ExecutePendingJobs after a kill gave %v, want ErrKilled", err))
+	if _, err := v.ExecutePendingJobs(context.Background()); !errors.Is(err, beastjs.ErrBroken) {
+		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("ExecutePendingJobs after a kill gave %v, want ErrBroken", err))
 	}
 }
 
@@ -536,16 +556,16 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		return
 	}
 	if out == outInterrupted || out == outOOM {
-		if n, err := v.ExecutePendingJobs(); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
+		if n, err := v.ExecutePendingJobs(context.Background()); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("%d jobs left after a stop (%s), which ran with %v", n, outcomeNames[out], err))
 		}
-		c, err := v.asyncContext.CallValue(beastjs.UndefinedValue)
+		c, err := v.asyncContext.CallValue(context.Background(), beastjs.UndefinedValue)
 		if (err != nil || !c.IsUndefined()) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an async context left after a stop (%s): %v", outcomeNames[out], err))
 		}
 		c.Free()
 	}
-	r, err := v.Eval(`6 * 7`, beastjs.EvalGlobal)
+	r, err := v.Eval(context.Background(), `6 * 7`, beastjs.EvalGlobal)
 	if (err != nil || r != 42) && !(w.s.refusing && isRefusal(err)) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a stop gave %v, %v", r, err))
 	}

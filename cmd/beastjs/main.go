@@ -23,6 +23,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -262,43 +263,33 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 		vm.SetMemoryLimit(uintptr(limit))
 	}
 
-	// The timeout is for the whole run: each call into the VM gets the
-	// time that is left.
-	deadline := time.Now().Add(timeout)
-	arm := func() error {
-		if timeout == 0 {
-			return vm.SetEvalTimeout(0)
-		}
-		return vm.SetEvalTimeout(max(time.Until(deadline), time.Nanosecond))
+	// The timeout is for the whole run: the deadline of the context of every
+	// call into the VM.
+	ctx := context.Background()
+	if timeout != 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
 	}
 
 	argsJSON, err := json.Marshal(args)
 	if err != nil {
 		return failed(err, exitException)
 	}
-	if err = arm(); err == nil {
+	if err = vm.SetEvalTimeout(0); err == nil {
 		err = register(vm)
 	}
 	if err == nil {
-		err = arm()
-	}
-	if err == nil {
-		err = define(vm, string(argsJSON))
-	}
-	if err == nil {
-		err = arm()
+		err = define(ctx, vm, string(argsJSON))
 	}
 	if err == nil {
 		var v beastjs.Value
-		if v, err = vm.EvalFile(name, src, beastjs.EvalGlobal); err == nil {
+		if v, err = vm.EvalFile(ctx, name, src, beastjs.EvalGlobal); err == nil {
 			v.Free()
 		}
 	}
 	if err == nil {
-		err = arm()
-	}
-	if err == nil {
-		_, err = vm.ExecutePendingJobs()
+		_, err = vm.ExecutePendingJobs(ctx)
 	}
 	if err == nil {
 		return exitOK
@@ -306,11 +297,11 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 
 	var e *beastjs.Error
 	switch {
-	case errors.As(err, &e) && e.Interrupted:
+	case errors.Is(err, context.DeadlineExceeded):
 		return failed(fmt.Errorf("the run did not end within its timeout of %v (--timeout)", timeout), exitTimeout)
-	case errors.As(err, &e) && e.OutOfMemory:
+	case errors.Is(err, beastjs.ErrOutOfMemory):
 		return failed(fmt.Errorf("the script ran out of memory under its limit of %s (--memory-limit)", limitText), exitMemory)
-	case errors.As(err, &e) && !e.Uncatchable:
+	case errors.As(err, &e) && !errors.Is(err, beastjs.ErrInterrupted):
 		out[1].Flush()
 		msg := e.Error()
 		if e.Stack != "" {
@@ -335,8 +326,8 @@ func register(vm *beastjs.VM) error {
 }
 
 // define runs setup with the write Builtin and the script arguments.
-func define(vm *beastjs.VM, argsJSON string) error {
-	f, err := vm.EvalValue(setup, beastjs.EvalGlobal)
+func define(ctx context.Context, vm *beastjs.VM, argsJSON string) error {
+	f, err := vm.EvalValue(ctx, setup, beastjs.EvalGlobal)
 	if err != nil {
 		return err
 	}
@@ -346,7 +337,7 @@ func define(vm *beastjs.VM, argsJSON string) error {
 		return err
 	}
 	defer w.Free()
-	r, err := f.CallValue(beastjs.UndefinedValue, w, argsJSON)
+	r, err := f.CallValue(ctx, beastjs.UndefinedValue, w, argsJSON)
 	if err == nil {
 		r.Free()
 	}

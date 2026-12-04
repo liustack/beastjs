@@ -422,11 +422,11 @@ func v8Library(t *testing.T) map[string]string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := vm.Eval(string(src), beastjs.EvalGlobal); err != nil {
+		if _, err := vm.Eval(context.Background(), string(src), beastjs.EvalGlobal); err != nil {
 			t.Fatalf("%s: %v", f, err)
 		}
 	}
-	out, err := vm.Eval(`var res = {};
+	out, err := vm.Eval(context.Background(), `var res = {};
 BenchmarkSuite.RunSuites({
   NotifyResult: function (name, result) { res[name] = String(result) },
   NotifyError: function (name, error) { res[name] = "error: " + error },

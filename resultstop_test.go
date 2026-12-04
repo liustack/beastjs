@@ -72,7 +72,7 @@ func TestResultConversionStops(t *testing.T) {
 		stop  func(m *VM)
 		end   func(m *VM)
 	}{
-		{"interrupt", func(m *VM) {}, func(m *VM) { m.Interrupt() }, func(m *VM) {}},
+		{"interrupt", func(m *VM) {}, func(m *VM) { m.interrupt() }, func(m *VM) {}},
 		{"timeout", func(m *VM) {
 			if err := m.SetEvalTimeout(5 * time.Millisecond); err != nil {
 				t.Fatal(err)
@@ -102,7 +102,7 @@ func TestResultConversionStops(t *testing.T) {
 				stop.setup(m)
 				// The length is all the script does after the call, and it
 				// reads no interrupt flag before the end.
-				r, err := m.Eval(`(r => Array.isArray(r) ? r.length : Object.keys(r).length)(f_`+c.name+`())`, EvalGlobal)
+				r, err := m.Eval(bg, `(r => Array.isArray(r) ? r.length : Object.keys(r).length)(f_`+c.name+`())`, EvalGlobal)
 				stop.end(m)
 				if stop.name == "none" {
 					if err != nil || r != c.n {
@@ -132,7 +132,7 @@ func TestResultConversionStopsMidway(t *testing.T) {
 		if reads == 1 {
 			done := make(chan struct{})
 			go func() {
-				m.Interrupt()
+				m.interrupt()
 				close(done)
 			}()
 			<-done
@@ -144,7 +144,7 @@ func TestResultConversionStopsMidway(t *testing.T) {
 			t.Fatal(err)
 		}
 		reads = 0
-		_, err := m.Eval(`f_`+c.name+`().length`, EvalGlobal)
+		_, err := m.Eval(bg, `f_`+c.name+`().length`, EvalGlobal)
 		if reads != 1 {
 			t.Errorf("f_%s: %d reads of the stop, want a stop at the first", c.name, reads)
 		}
@@ -243,12 +243,12 @@ func TestResultLongKeys(t *testing.T) {
 	t.Cleanup(func() { stringStepHook = nil })
 	long := strings.Repeat("中", 1<<24)
 	if err := m.RegisterFunc("longKey", func() map[string]int {
-		m.Interrupt()
+		m.interrupt()
 		return map[string]int{long: 1}
 	}, false); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(`longKey()`, EvalGlobal)
+	_, err := m.Eval(bg, `longKey()`, EvalGlobal)
 	if reads != 1 {
 		t.Errorf("%d reads of the stop, want a stop at the first", reads)
 	}
@@ -264,7 +264,7 @@ func TestRegisterFuncStringStops(t *testing.T) {
 	stringStepHook = func() {
 		reads++
 		if reads == 1 {
-			m.Interrupt()
+			m.interrupt()
 		}
 	}
 	t.Cleanup(func() { stringStepHook = nil })
@@ -275,17 +275,17 @@ func TestRegisterFuncStringStops(t *testing.T) {
 	if err := m.RegisterFunc("gives", func() string { return strings.Repeat("中", 1<<24) }, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`globalThis.s = '中'.repeat(1 << 24); undefined`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.s = '中'.repeat(1 << 24); undefined`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	reads = 0
-	_, err := m.Eval(`takes(s)`, EvalGlobal)
+	_, err := m.Eval(bg, `takes(s)`, EvalGlobal)
 	if ran || reads != 1 {
 		t.Errorf("takes: ran %v, %d reads of the stop, want a stop at the first", ran, reads)
 	}
 	wantStopped(t, "takes", err)
 	reads = 0
-	_, err = m.Eval(`gives().length`, EvalGlobal)
+	_, err = m.Eval(bg, `gives().length`, EvalGlobal)
 	if reads != 1 {
 		t.Errorf("gives: %d reads of the stop, want a stop at the first", reads)
 	}

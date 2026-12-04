@@ -26,7 +26,7 @@ func TestNumberToStringNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	got, err := m.Eval(string(src), EvalGlobal)
+	got, err := m.Eval(bg, string(src), EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestNumberToStringFormat(t *testing.T) {
 func TestNumberToStringShortest(t *testing.T) {
 	const n = 200000
 	m := newTestVM(t)
-	got, err := m.Eval(`(function () {
+	got, err := m.Eval(bg, `(function () {
   var dv = new DataView(new ArrayBuffer(8)), out = [], a = 2463534242, b = 88675123;
   function next(s) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s >>> 0; }
   for (var i = 0; i < `+strconv.Itoa(n)+`; i++) {

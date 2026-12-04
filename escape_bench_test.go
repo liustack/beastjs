@@ -55,7 +55,7 @@ func BenchmarkEscapeText(b *testing.B) {
 				if err := m.RegisterEscapeText("esc"); err != nil {
 					b.Fatal(err)
 				}
-				if _, err := m.Eval(escapeReference+tifaFallback+`
+				if _, err := m.Eval(bg, escapeReference+tifaFallback+`
 function empty(t) { return t }
 var input = `+in.js+`;
 function loop(n, f) { for (var i = 0; i < n; i++) f(input) }
@@ -71,7 +71,7 @@ function loopEsc(n) { loop(n, esc) }
 					b.SetBytes(4096)
 				}
 				b.ResetTimer()
-				if _, err := m.Call(name, b.N); err != nil {
+				if _, err := m.Call(bg, name, b.N); err != nil {
 					b.Fatal(err)
 				}
 			})

@@ -31,10 +31,10 @@ function make(n) {
 // them, and after SetRegExpCache(0, 0) the memory they took is free again.
 func TestRegExpCache(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(makeRegExps, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, makeRegExps, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Call("make", 1000); err != nil {
+	if _, err := m.Call(bg, "make", 1000); err != nil {
 		t.Fatal(err)
 	}
 	with := vmMemory(m).Fmalloc_size
@@ -56,7 +56,7 @@ func TestRegExpCache(t *testing.T) {
 		if err := m.SetRegExpCache(c[0], c[1]); err != nil {
 			t.Fatal(err)
 		}
-		v, err := m.Call("make", 300)
+		v, err := m.Call(bg, "make", 300)
 		if err != nil || fmt.Sprint(v) != "1200" {
 			t.Errorf("cache %v: %v, %v", c, v, err)
 		}
@@ -75,23 +75,23 @@ func TestRegExpCacheMemoryLimit(t *testing.T) {
 	for _, room := range []uintptr{200 << 10, 256 << 10, 260 << 10, 300 << 10} {
 		t.Run(fmt.Sprint(room>>10, "KiB"), func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(makeRegExps, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, makeRegExps, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Call("make", 300); err != nil {
+			if _, err := m.Call(bg, "make", 300); err != nil {
 				t.Fatal(err)
 			}
 			m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
-			_, err := m.Eval(`var a = []; for (;;) { try { a.push(new RegExp('z' + a.length + '+', 'g'), 'x'.repeat(64) + a.length) } catch (e) { a.push(e) } }`, EvalGlobal)
+			_, err := m.Eval(bg, `var a = []; for (;;) { try { a.push(new RegExp('z' + a.length + '+', 'g'), 'x'.repeat(64) + a.length) } catch (e) { a.push(e) } }`, EvalGlobal)
 			var e *Error
-			if !errors.As(err, &e) || !e.OutOfMemory || !e.Uncatchable {
+			if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 				t.Fatalf("got %v, want an uncatchable out of memory error", err)
 			}
 			m.SetMemoryLimit(^uintptr(0))
-			if _, err := m.Eval(`a = null`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `a = null`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if v, err := m.Call("make", 300); err != nil || fmt.Sprint(v) != "1200" {
+			if v, err := m.Call(bg, "make", 300); err != nil || fmt.Sprint(v) != "1200" {
 				t.Errorf("after: %v, %v", v, err)
 			}
 		})
@@ -151,12 +151,12 @@ func TestRegExpCacheStops(t *testing.T) {
 				// than the default limit of 128 MiB: on a fast machine a
 				// late request found the script out of memory.
 				m := newUnlimitedVM(t)
-				if _, err := m.Eval(`var p = '(a|b|c)+d'.repeat(200), q = []; for (let i = 0; i < 32; i++) { let s = 'x'.repeat(1 << 15); for (let j = 0; j < 5; j++) s += i >> j & 1 ? 'b\u00f9' : 'a\u0200'; q.push(s) } q = q.join('|'); 0`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `var p = '(a|b|c)+d'.repeat(200), q = []; for (let i = 0; i < 32; i++) { let s = 'x'.repeat(1 << 15); for (let j = 0; j < 5; j++) s += i >> j & 1 ? 'b\u00f9' : 'a\u0200'; q.push(s) } q = q.join('|'); 0`, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 				defer c.arm(m)()
 				start := time.Now()
-				_, err := m.Eval(js, EvalGlobal)
+				_, err := m.Eval(bg, js, EvalGlobal)
 				took := time.Since(start)
 				if e := (*Error)(nil); !errors.As(err, &e) || e.Message != "interrupted" {
 					t.Fatalf("%s: got %v, want interrupted", js, err)

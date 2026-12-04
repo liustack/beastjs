@@ -32,7 +32,7 @@ func BenchmarkRegexColors(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			m := newCallVM(b, colors+` const re = new RegExp('(' + colors.join('|') + ')(?!\\w)', 'g'); const s = '`+c.s+`'`, `s.replace(re, 'x')`)
 			b.ResetTimer()
-			if _, err := m.Call("loop", b.N); err != nil {
+			if _, err := m.Call(bg, "loop", b.N); err != nil {
 				b.Fatal(err)
 			}
 		})
@@ -61,7 +61,7 @@ func BenchmarkRegexShapes(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			m := newCallVM(b, c.setup, c.call)
 			b.ResetTimer()
-			if _, err := m.Call("loop", b.N); err != nil {
+			if _, err := m.Call(bg, "loop", b.N); err != nil {
 				b.Fatal(err)
 			}
 		})

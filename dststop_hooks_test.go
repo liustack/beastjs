@@ -87,16 +87,16 @@ function warm() {}; 0`
 	for _, how := range []string{"timeout", "Interrupt"} {
 		for k := 0; k < 8; k++ {
 			m := newTestVM(t)
-			if _, err := m.Eval(setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			// what a call converts besides its function: the second call
 			// of warm converts only that
-			if _, err := m.Call("warm"); err != nil {
+			if _, err := m.Call(bg, "warm"); err != nil {
 				t.Fatal(err)
 			}
 			converted := regvmStat(m, 0)
-			if _, err := m.Call("warm"); err != nil {
+			if _, err := m.Call(bg, "warm"); err != nil {
 				t.Fatal(err)
 			}
 			per := regvmStat(m, 0) - converted
@@ -117,7 +117,7 @@ function warm() {}; 0`
 				stop = interruptAfter(m, d)
 			}
 			start := time.Now()
-			_, err := m.Call("go")
+			_, err := m.Call(bg, "go")
 			took := time.Since(start)
 			stop()
 			m.h.SetStopTrace(nil)
@@ -131,7 +131,7 @@ function warm() {}; 0`
 			if n := regvmStat(m, 0) - converted - per; n != 1 || regvmStat(m, 1) != 0 {
 				t.Errorf("the call of go converted %d functions of its own and %d were refused, want go converted: it did not run in the register loop", n, regvmStat(m, 1))
 			}
-			if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 				t.Errorf("the VM after the stop: 1+1 got %v, %v", v, err)
 			}
 		}

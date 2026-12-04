@@ -7,7 +7,11 @@
 // TestLinkedData to look at which of go-intl's packs it links.
 package main
 
-import "github.com/liustack/beastjs"
+import (
+	"context"
+
+	"github.com/liustack/beastjs"
+)
 
 func main() {
 	vm, err := beastjs.NewVM()
@@ -15,7 +19,7 @@ func main() {
 		panic(err)
 	}
 	defer vm.Close()
-	if _, err := vm.Eval(`[
+	if _, err := vm.Eval(context.Background(), `[
 		new Date(0).toLocaleString('de', {timeZone: 'Europe/Berlin', timeZoneName: 'long'}),
 		new Intl.NumberFormat('ja', {style: 'currency', currency: 'JPY'}).format(1),
 		new Intl.PluralRules('ar').select(3),

@@ -6,6 +6,7 @@
 package enginecmp
 
 import (
+	"context"
 	"fmt"
 	"runtime"
 	"runtime/metrics"
@@ -26,6 +27,8 @@ func TestGCStopsJSLoop(t *testing.T) {
 	}
 	var vms []*beastjs.VM
 	var wg sync.WaitGroup
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	for i := 0; i < n; i++ {
 		m, err := beastjs.NewVM()
 		if err != nil {
@@ -35,7 +38,7 @@ func TestGCStopsJSLoop(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			m.Eval(`let acc = 0; for (let i = 0; ; i++) { acc += i * i }`, beastjs.EvalGlobal)
+			m.Eval(ctx, `let acc = 0; for (let i = 0; ; i++) { acc += i * i }`, beastjs.EvalGlobal)
 		}()
 	}
 	read := func() *metrics.Float64Histogram {
@@ -50,9 +53,7 @@ func TestGCStopsJSLoop(t *testing.T) {
 		time.Sleep(2 * time.Millisecond)
 	}
 	after := read()
-	for _, m := range vms {
-		m.Interrupt()
-	}
+	cancel()
 	wg.Wait()
 	for _, m := range vms {
 		m.Close()

@@ -41,6 +41,7 @@ package beastjs
 // options. docs/internals/changes/time-and-intl.md has the timings.
 
 import (
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -98,7 +99,7 @@ type intlVM struct {
 // follow it. [VM.SetClock] sets the time that Date, Intl and Temporal.Now
 // read.
 func (m *VM) SetTimeZone(name string) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -157,7 +158,7 @@ func installStub(m *VM, global Value, s *builtinScript, install *Builtin, state 
 		return err
 	}
 	defer fn.Free()
-	_, err = f.Call(global, fn, state)
+	_, err = f.Call(context.Background(), global, fn, state)
 	return err
 }
 
@@ -217,7 +218,7 @@ var intlInstallBuiltin = newCheckedBuiltin("install", 3, func(a Args) (Value, er
 
 	defer freeValues(args[4:])
 
-	return g.CallValue(UndefinedValue, args...)
+	return g.CallValue(context.Background(), UndefinedValue, args...)
 })
 
 // freeValues frees the Values in l.

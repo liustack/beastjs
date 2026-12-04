@@ -321,7 +321,8 @@ func (m *VM) closeEngine() (err error) {
 	cvm := m.cvm
 	done := false
 	defer func() {
-		// Interrupt keeps the host: it must not keep what the clock holds.
+		// The VM keeps the host after Close: it must not keep what the clock
+		// holds.
 		m.h.SetClock(nil)
 		m.vmState = vmState{}
 		if !done || err != nil {

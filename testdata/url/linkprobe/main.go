@@ -8,7 +8,11 @@
 // go-intl, and that its VMs have no Intl and no Temporal.
 package main
 
-import "github.com/liustack/beastjs"
+import (
+	"context"
+
+	"github.com/liustack/beastjs"
+)
 
 func main() {
 	vm, err := beastjs.NewVM()
@@ -16,7 +20,7 @@ func main() {
 		panic(err)
 	}
 	defer vm.Close()
-	v, err := vm.Eval(`[new URL('http://Bücher.example/').host, typeof Intl, typeof Temporal].join()`, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), `[new URL('http://Bücher.example/').host, typeof Intl, typeof Temporal].join()`, beastjs.EvalGlobal)
 	if err != nil {
 		panic(err)
 	}

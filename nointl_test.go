@@ -21,7 +21,7 @@ func TestNoIntlBuild(t *testing.T) {
 	if got := evalString(t, m, `[typeof URL, typeof URLSearchParams, typeof Intl, typeof Temporal, new URL('b', 'https://a/').href].join()`); got != "function,function,undefined,undefined,https://a/b" {
 		t.Fatalf("got %s", got)
 	}
-	_, err := m.Eval(`(1.5).toLocaleString('de')`, EvalGlobal)
+	_, err := m.Eval(bg, `(1.5).toLocaleString('de')`, EvalGlobal)
 	var e *Error
 	if !errors.As(err, &e) || e.Name != "TypeError" || !strings.Contains(e.Message, "beastjs_nointl") {
 		t.Fatalf("toLocaleString('de'): got %v, want a TypeError that names the tag", err)

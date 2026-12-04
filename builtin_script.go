@@ -6,6 +6,7 @@
 package beastjs
 
 import (
+	"context"
 	"sync"
 )
 
@@ -40,7 +41,7 @@ func (s *builtinScript) Bytecode() (*SharedBytecode, error) {
 	}
 	defer vm.Close()
 	vm.SetStrip(StripDebug)
-	b, err := vm.Compile(*s.Src, EvalGlobal)
+	b, err := vm.Compile(context.Background(), *s.Src, EvalGlobal)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +59,7 @@ func (s *builtinScript) Load(vm *VM) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	return vm.EvalSharedBytecodeValue(code)
+	return vm.EvalSharedBytecodeValue(context.Background(), code)
 }
 
 // Forget drops the compiled script, so that the next load compiles it

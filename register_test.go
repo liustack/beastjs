@@ -85,7 +85,7 @@ func testRegisterExistingName(t *testing.T) {
 
 	eval := func(js string) any {
 		t.Helper()
-		v, err := m.Eval(js, EvalGlobal)
+		v, err := m.Eval(bg, js, EvalGlobal)
 		if err != nil {
 			t.Fatalf("%s: %v", js, err)
 		}
@@ -263,7 +263,7 @@ func TestFailedResultLeaksNothing(t *testing.T) {
 			}
 			run := func(n int) {
 				for range n {
-					if _, err := m.Eval(`try { bad(); throw 0 } catch (e) { if (!(e instanceof TypeError)) throw e }`, EvalGlobal); err != nil {
+					if _, err := m.Eval(bg, `try { bad(); throw 0 } catch (e) { if (!(e instanceof TypeError)) throw e }`, EvalGlobal); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -319,7 +319,7 @@ const s = setter()
 delete Object.prototype.k;
 [hit, Object.keys(s).join(), s.k].join()`, `0,k,1`},
 	} {
-		r, err := m.Eval(c.js, EvalGlobal)
+		r, err := m.Eval(bg, c.js, EvalGlobal)
 		if err != nil || r != c.want {
 			t.Errorf("%s: got %v, %v, want %s", c.js, r, err, c.want)
 		}
@@ -351,7 +351,7 @@ func TestResultValueTaken(t *testing.T) {
 	} {
 		run := func(n int) {
 			for range n {
-				if r, err := m.Eval(js, EvalGlobal); err != nil || r != true {
+				if r, err := m.Eval(bg, js, EvalGlobal); err != nil || r != true {
 					t.Fatalf("%s: got %v, %v", js, r, err)
 				}
 			}
@@ -378,19 +378,19 @@ func TestRegisterFuncArgsRoom(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Arguments that fit convert as before.
-	got, err := m.Eval(`count(...Array(4).fill("x".repeat(4 << 20)))`, EvalGlobal)
+	got, err := m.Eval(bg, `count(...Array(4).fill("x".repeat(4 << 20)))`, EvalGlobal)
 	if err != nil || got != 4 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
-	_, err = m.Eval(`count(...Array(100).fill("x".repeat(4 << 20)))`, EvalGlobal)
+	_, err = m.Eval(bg, `count(...Array(100).fill("x".repeat(4 << 20)))`, EvalGlobal)
 	runtime.ReadMemStats(&after)
 	wantKind(t, err, outOfMemory)
 	if got := after.TotalAlloc - before.TotalAlloc; got > 96<<20 {
 		t.Fatalf("the call allocated %d MiB in Go before it ran out of memory", got>>20)
 	}
-	if got, err := m.Eval(`count("a", "b")`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `count("a", "b")`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("after: got %v, %v", got, err)
 	}
 }

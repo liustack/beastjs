@@ -43,7 +43,7 @@ func TestRegisterHostFunc(t *testing.T) {
 	wantEval(t, m, `Array.isArray(join("a"))`, false)
 	wantEval(t, m, `sum(1, 2, 3.5)`, 6.5)
 	wantEval(t, m, `try { boom(); 'no throw' } catch (e) { e.message.includes('kaboom') }`, true)
-	if _, err := m.Eval(`boom()`, EvalGlobal); err == nil || !strings.Contains(err.Error(), "kaboom") {
+	if _, err := m.Eval(bg, `boom()`, EvalGlobal); err == nil || !strings.Contains(err.Error(), "kaboom") {
 		t.Errorf("boom() uncaught: %v", err)
 	}
 	wantEval(t, m, `nada() == null`, true)
@@ -81,7 +81,7 @@ func TestThrowMessage(t *testing.T) {
 	} {
 		m := newTestVM(t)
 		mustHost(t, m, "boom", func([]any) (any, error) { return nil, errors.New(msg) })
-		_, err := m.Eval(`boom()`, EvalGlobal)
+		_, err := m.Eval(bg, `boom()`, EvalGlobal)
 		if err == nil || err.Error() != "TypeError: "+msg {
 			t.Errorf("%q: got %v", msg, err)
 		}

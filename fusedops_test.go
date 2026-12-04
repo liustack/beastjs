@@ -38,13 +38,13 @@ func TestFusedOps(t *testing.T) {
 			if err := m.RegisterFunc("gc", func() { m.RunGC() }, false); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(string(src), EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, string(src), EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
-			got, err := m.Eval(`out.join("\n")`, EvalGlobal)
+			got, err := m.Eval(bg, `out.join("\n")`, EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}

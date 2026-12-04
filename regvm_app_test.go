@@ -42,7 +42,7 @@ func regvmApp(t *testing.T, n int, app string) {
 		}
 	}
 	for _, p := range []string{"prelude/fakeintl.js", app + "/bundles/" + app + ".js"} {
-		if _, err := m.Eval(read(p), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, read(p), EvalGlobal); err != nil {
 			t.Fatalf("%s: %v", p, err)
 		}
 	}
@@ -71,10 +71,10 @@ func regvmApp(t *testing.T, n int, app string) {
 	render := func() string {
 		var all strings.Builder
 		for _, json := range inputs {
-			if _, err := start.Call(g, json); err != nil {
+			if _, err := start.Call(bg, g, json); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
 			r, err := g.Property(rr)

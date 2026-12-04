@@ -189,7 +189,7 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 			}
 		}
 	}
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 		function showShape(f, way) {
 			let r;
 			try {
@@ -229,7 +229,7 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 	out := map[string]string{}
 	for i, name := range names {
 		for j, way := range ways {
-			r, err := m.Eval(fmt.Sprintf("showShape(shape%d_%d, %d)", i, j, j), EvalGlobal)
+			r, err := m.Eval(bg, fmt.Sprintf("showShape(shape%d_%d, %d)", i, j, j), EvalGlobal)
 			if err != nil {
 				t.Fatalf("%s %s: %v", name, way, err)
 			}

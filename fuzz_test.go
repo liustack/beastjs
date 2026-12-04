@@ -105,7 +105,7 @@ func (f *fuzzVM) call(what string, fn func() error) (ok bool) {
 		f.noException(what)
 		return true
 	}
-	if errors.Is(err, ErrKilled) {
+	if errors.Is(err, ErrBroken) {
 		f.killed = true
 		return false
 	}
@@ -114,7 +114,7 @@ func (f *fuzzVM) call(what string, fn func() error) (ok bool) {
 		if e.Name == fuzzContract {
 			f.t.Fatalf("%s: %s", what, e.Message)
 		}
-		return !e.Uncatchable
+		return !e.uncatchable
 	}
 	if fuzzReasoned(err) {
 		return true
@@ -153,7 +153,7 @@ func (f *fuzzVM) noException(what string) {
 func (f *fuzzVM) eval(what, js string, flags int) bool {
 	f.t.Helper()
 	return f.call(what, func() error {
-		v, err := f.EvalValue(js, flags)
+		v, err := f.EvalValue(bg, js, flags)
 		if err == nil {
 			v.Free()
 		}
@@ -165,7 +165,7 @@ func (f *fuzzVM) eval(what, js string, flags int) bool {
 func (f *fuzzVM) jobs() bool {
 	f.t.Helper()
 	return f.call("ExecutePendingJobs", func() error {
-		_, err := f.ExecutePendingJobs()
+		_, err := f.ExecutePendingJobs(bg)
 		return err
 	})
 }
@@ -181,7 +181,7 @@ func (f *fuzzVM) set(name, s string) {
 	}
 	if err := f.SetProperty(g, a, s); err != nil {
 		var e *Error
-		if errors.As(err, &e) && e.OutOfMemory {
+		if errors.As(err, &e) && e.oom {
 			f.t.Skip("no room for the input under the memory limit")
 		}
 		f.t.Fatal(err)
@@ -338,11 +338,11 @@ func FuzzEval(f *testing.F) {
 		m.SetStrip(strip)
 		var code []byte
 		if m.call("Compile", func() (err error) {
-			code, err = m.Compile(src, flags)
+			code, err = m.Compile(bg, src, flags)
 			return err
 		}) && code != nil {
 			ran := m.call("EvalBytecode", func() error {
-				v, err := m.EvalBytecodeValue(code)
+				v, err := m.EvalBytecodeValue(bg, code)
 				if err == nil {
 					v.Free()
 				}

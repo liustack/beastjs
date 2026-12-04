@@ -18,7 +18,7 @@ func TestHugeEvalTimeout(t *testing.T) {
 	for _, d := range []time.Duration{math.MaxInt64, math.MaxInt64 - time.Second, 290 * 365 * 24 * time.Hour} {
 		m := newTestVM(t)
 		m.SetEvalTimeout(d)
-		if _, err := m.Eval(`let s = 0; for (let i = 0; i < 1e6; i++) s += i; s`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `let s = 0; for (let i = 0; i < 1e6; i++) s += i; s`, EvalGlobal); err != nil {
 			t.Fatalf("timeout %v: %v", d, err)
 		}
 	}
@@ -35,7 +35,7 @@ func BenchmarkClock(b *testing.B) {
 			m := newCallVM(b, "", c.call)
 			b.ReportAllocs()
 			b.ResetTimer()
-			if _, err := m.Call("loop", b.N); err != nil {
+			if _, err := m.Call(bg, "loop", b.N); err != nil {
 				b.Fatal(err)
 			}
 		})

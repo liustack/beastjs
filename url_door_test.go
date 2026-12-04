@@ -354,12 +354,12 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer f.Free()
-		set, err := vm.EvalValue(`(name, f) => { globalThis[name] = f }`, EvalGlobal)
+		set, err := vm.EvalValue(bg, `(name, f) => { globalThis[name] = f }`, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer set.Free()
-		if _, err := set.Call(UndefinedValue, name, f); err != nil {
+		if _, err := set.Call(bg, UndefinedValue, name, f); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -395,12 +395,12 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	set, err := vm.EvalValue(`(f) => { globalThis.sum = f }`, EvalGlobal)
+	set, err := vm.EvalValue(bg, `(f) => { globalThis.sum = f }`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer set.Free()
-	if _, err := set.Call(UndefinedValue, f); err != nil {
+	if _, err := set.Call(bg, UndefinedValue, f); err != nil {
 		t.Fatal(err)
 	}
 	half := strconv.Itoa(whatwgurl.MaxUnits / 2)
@@ -410,7 +410,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		`sum("v".repeat(2 * ` + half + `), "a".repeat(` + half + `), "b".repeat(` + half + `))`: admitted,
 		`sum("", "a".repeat(2 * ` + half + ` + 1), "")`:                                         urlTooLong,
 	} {
-		v, err := vm.Eval(js, EvalGlobal)
+		v, err := vm.Eval(bg, js, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}

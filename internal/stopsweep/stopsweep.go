@@ -39,6 +39,7 @@
 package stopsweep // import "github.com/liustack/beastjs/internal/stopsweep"
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"runtime"
@@ -127,7 +128,7 @@ func timeouts(whole time.Duration) []time.Duration {
 // that the tests of package beastjs, which this package cannot import, use it
 // too.
 type VM interface {
-	Eval(javascript string, flags int) (any, error)
+	Eval(ctx context.Context, javascript string, flags int) (any, error)
 	SetEvalTimeout(d time.Duration) error
 	Interrupted(err error) bool
 }
@@ -140,7 +141,7 @@ func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 	whole := time.Hour
 	for i := range 3 {
 		start := time.Now()
-		if _, err := vm.Eval(call, 0); err != nil {
+		if _, err := vm.Eval(context.Background(), call, 0); err != nil {
 			t.Fatalf("%s: %v", call, err)
 		}
 		if i > 0 {
@@ -160,7 +161,7 @@ func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 			}
 			w := watch(timeout + grace)
 			start := time.Now()
-			_, err := vm.Eval(call, 0)
+			_, err := vm.Eval(context.Background(), call, 0)
 			took := time.Since(start)
 			tries = append(tries, fmt.Sprintf("try %d: %v, %s", try+1, round(took), w.end()))
 			if err := vm.SetEvalTimeout(0); err != nil {
@@ -187,7 +188,7 @@ func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 	if len(late) > 0 {
 		t.Errorf("%s, of %v whole with a grace of %v, stopped\n\t%s", call, round(whole), round(grace), strings.Join(late, "\n\t"))
 	}
-	if v, err := vm.Eval(`1+1`, 0); err != nil || v != 2 {
+	if v, err := vm.Eval(context.Background(), `1+1`, 0); err != nil || v != 2 {
 		t.Fatalf("the VM after the sweep: 1+1 got %v, %v", v, err)
 	}
 }

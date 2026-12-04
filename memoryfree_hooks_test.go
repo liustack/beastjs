@@ -41,7 +41,7 @@ func inEngineFunc(name string) bool {
 func drainVM(t *testing.T, at, after func(m *VM)) *VM {
 	t.Helper()
 	m := newTestVM(t)
-	if _, err := m.Eval(`globalThis.junk = function () {
+	if _, err := m.Eval(bg, `globalThis.junk = function () {
 	for (let i = 0; i < 3000; i++) { const o = { i, s: 'v' + i, a: new Array(100 + i % 300).fill(i) } }
 }`, EvalGlobal); err != nil {
 		t.Fatal(err)
@@ -77,7 +77,7 @@ func TestMemoryFreeKilledInDrain(t *testing.T) {
 		m.h.SetStopTrace(nil)
 		used = m.MemorySize() - m.MemoryFree()
 	})
-	if _, err := m.Eval(`junk(); drain(); for (;;) {}`, EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, `junk(); drain(); for (;;) {}`, EvalGlobal); err == nil {
 		t.Fatal("the run that finds the polls was not interrupted")
 	}
 	if len(polls) < 10 {
@@ -98,7 +98,7 @@ func TestMemoryFreeKilledInDrain(t *testing.T) {
 				}
 			})
 		}, func(m *VM) {})
-		if _, err := m.Eval(`junk(); drain(); for (;;) {}`, EvalGlobal); !errors.Is(err, ErrKilled) {
+		if _, err := m.Eval(bg, `junk(); drain(); for (;;) {}`, EvalGlobal); !errors.Is(err, ErrBroken) {
 			t.Fatalf("kill at poll %d: got %v", p, err)
 		}
 		if !inDrain {

@@ -22,75 +22,75 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 		do   func(t *testing.T, m *VM) error
 	}{
 		{"Eval", func(t *testing.T, m *VM) error {
-			_, err := m.Eval(`run()`, EvalGlobal)
+			_, err := m.Eval(bg, `run()`, EvalGlobal)
 			return err
 		}},
 		{"EvalValue", func(t *testing.T, m *VM) error {
-			v, err := m.EvalValue(`run()`, EvalGlobal)
+			v, err := m.EvalValue(bg, `run()`, EvalGlobal)
 			if err == nil {
 				v.Free()
 			}
 			return err
 		}},
 		{"EvalThis", func(t *testing.T, m *VM) error {
-			this, err := m.EvalValue(`({})`, EvalGlobal)
+			this, err := m.EvalValue(bg, `({})`, EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = m.EvalThis(this, `run()`, EvalGlobal)
+			_, err = m.EvalThis(bg, this, `run()`, EvalGlobal)
 			return err
 		}},
 		{"EvalBytecode", func(t *testing.T, m *VM) error {
-			code, err := m.Compile(`run()`, EvalGlobal)
+			code, err := m.Compile(bg, `run()`, EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}
 			m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-			_, err = m.EvalBytecode(code)
+			_, err = m.EvalBytecode(bg, code)
 			return err
 		}},
 		{"Call", func(t *testing.T, m *VM) error {
-			_, err := m.Call(`run`)
+			_, err := m.Call(bg, `run`)
 			return err
 		}},
 		{"CallValue", func(t *testing.T, m *VM) error {
-			v, err := m.CallValue(`run`)
+			v, err := m.CallValue(bg, `run`)
 			if err == nil {
 				v.Free()
 			}
 			return err
 		}},
 		{"Value.Call", func(t *testing.T, m *VM) error {
-			f, err := m.EvalValue(`run`, EvalGlobal)
+			f, err := m.EvalValue(bg, `run`, EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer f.Free()
 			m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-			_, err = f.Call(Value{})
+			_, err = f.Call(bg, Value{})
 			return err
 		}},
 		{"job after await", func(t *testing.T, m *VM) error {
-			if _, err := m.Eval(`(async () => { await 0; run() })()`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `(async () => { await 0; run() })()`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-			_, err := m.ExecutePendingJobs()
+			_, err := m.ExecutePendingJobs(bg)
 			return err
 		}},
 		{"job of then", func(t *testing.T, m *VM) error {
-			if _, err := m.Eval(`Promise.resolve().then(run)`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `Promise.resolve().then(run)`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-			_, err := m.ExecutePendingJobs()
+			_, err := m.ExecutePendingJobs(bg)
 			return err
 		}},
 	}
 	for _, c := range calls {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			// Twice: the second run shows that the first left nothing
@@ -103,10 +103,10 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 				wantNoPendingException(t, m)
 
 				m.SetMemoryLimit(^uintptr(0))
-				if _, err := m.ExecutePendingJobs(); err != nil {
+				if _, err := m.ExecutePendingJobs(bg); err != nil {
 					t.Fatalf("run %d: later jobs: %v", i, err)
 				}
-				v, err := m.Eval(`seen.join() + ':' + (1 + 1)`, EvalGlobal)
+				v, err := m.Eval(bg, `seen.join() + ':' + (1 + 1)`, EvalGlobal)
 				if err != nil || v != ":2" {
 					t.Fatalf("run %d: after the error got %v, %v: page code saw the error or the VM is not usable", i, v, err)
 				}
@@ -137,7 +137,7 @@ func TestUncatchablePendingEndsLoop(t *testing.T) {
 					mustHost(t, m, "boom", func([]any) (any, error) { panic("boom") })
 					fail = `globalThis.fail = () => boom()`
 				}
-				if _, err := m.Eval(fail, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, fail, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 
@@ -149,7 +149,7 @@ func TestUncatchablePendingEndsLoop(t *testing.T) {
 					case <-done:
 						stopped <- false
 					case <-time.After(bound):
-						m.Interrupt()
+						m.interrupt()
 						stopped <- true
 					}
 				}()
@@ -159,7 +159,7 @@ func TestUncatchablePendingEndsLoop(t *testing.T) {
 					p = evalRecover(m, c.js)
 				} else {
 					m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-					_, err = m.Eval(c.js, EvalGlobal)
+					_, err = m.Eval(bg, c.js, EvalGlobal)
 					m.SetMemoryLimit(^uintptr(0))
 				}
 				close(done)
@@ -175,7 +175,7 @@ func TestUncatchablePendingEndsLoop(t *testing.T) {
 					wantKind(t, err, outOfMemory)
 				}
 				wantNoPendingException(t, m)
-				if v, err := m.Eval(`let n = 0; for (let k = 0; k < 1000; k++) n += k; String(n)`, EvalGlobal); err != nil || v != "499500" {
+				if v, err := m.Eval(bg, `let n = 0; for (let k = 0; k < 1000; k++) n += k; String(n)`, EvalGlobal); err != nil || v != "499500" {
 					t.Fatalf("a loop after the error: %v, %v", v, err)
 				}
 			})

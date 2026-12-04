@@ -21,7 +21,7 @@ func moduleBytecode(t *testing.T, src string) []byte {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	code, err := c.Compile(src, EvalModule)
+	code, err := c.Compile(bg, src, EvalModule)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func moduleBytecode(t *testing.T, src string) []byte {
 // wantEval checks that javascript evaluates to want.
 func wantEval(t *testing.T, m *VM, javascript string, want any) {
 	t.Helper()
-	if v, err := m.Eval(javascript, EvalGlobal); err != nil || v != want {
+	if v, err := m.Eval(bg, javascript, EvalGlobal); err != nil || v != want {
 		t.Fatalf("%s: got %v, %v, want %v", javascript, v, err, want)
 	}
 }
@@ -57,7 +57,7 @@ P.resolve(1).then(() => {});
 func TestModuleAwaitPending(t *testing.T) {
 	code := moduleBytecode(t, "await new Promise(() => {})\n")
 	m := newTestVM(t)
-	if _, err := m.EvalBytecode(code); !errors.Is(err, errAwaitPending) {
+	if _, err := m.EvalBytecode(bg, code); !errors.Is(err, errAwaitPending) {
 		t.Fatalf("got %v, want errAwaitPending", err)
 	}
 
@@ -81,16 +81,16 @@ func TestModuleAwaitGoResolves(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := m.EvalBytecode(code); !errors.Is(err, errAwaitPending) {
+	if _, err := m.EvalBytecode(bg, code); !errors.Is(err, errAwaitPending) {
 		t.Fatalf("got %v, want errAwaitPending", err)
 	}
 
-	if _, err := pc.Resolve.Call(UndefinedValue, "from Go"); err != nil {
+	if _, err := pc.Resolve.Call(bg, UndefinedValue, "from Go"); err != nil {
 		t.Fatal(err)
 	}
 	pc.Resolve.Free()
 	pc.Reject.Free()
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
 
@@ -105,7 +105,7 @@ await null;
 globalThis.done = await new Promise(r => Promise.resolve().then(() => r('done')));
 `)
 	m := newTestVM(t)
-	if _, err := m.EvalBytecode(code); err != nil {
+	if _, err := m.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
 
@@ -117,7 +117,7 @@ globalThis.done = await new Promise(r => Promise.resolve().then(() => r('done'))
 func TestModuleAwaitRejects(t *testing.T) {
 	code := moduleBytecode(t, "await null; throw new TypeError('late')\n")
 	m := newTestVM(t)
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	wantError(t, err, "TypeError", "late")
 }
 
@@ -127,11 +127,11 @@ func TestModuleAwaitRejects(t *testing.T) {
 func TestModuleAwaitJobThrows(t *testing.T) {
 	code := moduleBytecode(t, throwingJob+"globalThis.steps = []; await null; steps.push('a'); await null; steps.push('b')\n")
 	m := newTestVM(t)
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	wantError(t, err, "TypeError", "resolve throws")
 	wantKind(t, err, thrown)
 	wantEval(t, m, "steps.join()", "a,b")
-	if n, err := m.ExecutePendingJobs(); n != 0 || err != nil {
+	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
 		t.Fatalf("jobs left: %d, %v", n, err)
 	}
 }
@@ -141,7 +141,7 @@ func TestModuleAwaitJobThrows(t *testing.T) {
 func TestModuleAwaitRejectionWins(t *testing.T) {
 	code := moduleBytecode(t, throwingJob+"await null; await null; throw new RangeError('module')\n")
 	m := newTestVM(t)
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	wantError(t, err, "RangeError", "module")
 }
 
@@ -150,7 +150,7 @@ func TestModuleAwaitRejectionWins(t *testing.T) {
 func TestModuleAwaitJobThrowsPending(t *testing.T) {
 	code := moduleBytecode(t, throwingJob+"await new Promise(() => {})\n")
 	m := newTestVM(t)
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	if !errors.Is(err, errAwaitPending) {
 		t.Fatalf("got %v, want errAwaitPending", err)
 	}
@@ -167,7 +167,7 @@ func TestModuleAwaitTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
 	if err := m.SetEvalTimeout(0); err != nil {
 		t.Fatal(err)
@@ -187,10 +187,10 @@ func TestModuleTimeoutBeforeAwait(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := m.Eval(src, EvalModule)
+	_, err := m.Eval(bg, src, EvalModule)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
-	_, err = m.EvalBytecode(code)
+	_, err = m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
 	if err := m.SetEvalTimeout(0); err != nil {
@@ -205,11 +205,11 @@ func TestModuleAwaitInterrupt(t *testing.T) {
 	code := moduleBytecode(t, "await null; stop(); for (;;) {}\n")
 	m := newTestVM(t)
 	mustHost(t, m, "stop", func([]any) (any, error) {
-		m.Interrupt()
+		m.interrupt()
 		return nil, nil
 	})
 
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
 	wantEval(t, m, "1 + 1", 2)
 }
@@ -229,7 +229,7 @@ globalThis.after = true;
 		t.Fatal(err)
 	}
 
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
 	if err := m.SetEvalTimeout(0); err != nil {
@@ -248,7 +248,7 @@ func TestModuleAwaitPanic(t *testing.T) {
 
 	p := func() (p any) {
 		defer func() { p = recover() }()
-		m.EvalBytecode(code)
+		m.EvalBytecode(bg, code)
 		return nil
 	}()
 	if p != "boom" {
@@ -263,12 +263,12 @@ func TestModuleAwaitPanic(t *testing.T) {
 func TestModuleAwaitOutOfMemory(t *testing.T) {
 	code := moduleBytecode(t, "await null; fail()\n")
 	m := newTestVM(t)
-	if _, err := m.Eval(growForever, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, growForever, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 
 	m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-	_, err := m.EvalBytecode(code)
+	_, err := m.EvalBytecode(bg, code)
 	m.SetMemoryLimit(^uintptr(0))
 	wantError(t, err, "InternalError", "out of memory")
 	wantKind(t, err, outOfMemory)

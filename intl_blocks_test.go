@@ -102,7 +102,7 @@ func TestIntlStoppedCallsGiveBlocks(t *testing.T) {
 				if err := vm.SetEvalTimeout(time.Duration(f * float64(whole))); err != nil {
 					t.Fatal(err)
 				}
-				_, err := vm.Eval(c.call, EvalGlobal)
+				_, err := vm.Eval(bg, c.call, EvalGlobal)
 				if err := vm.SetEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}

@@ -8,7 +8,9 @@
 package engine
 
 import (
+	"context"
 	"errors"
+	"sync/atomic"
 	"time"
 
 	"github.com/liustack/beastjs"
@@ -34,7 +36,20 @@ func init() {
 	})
 }
 
-type liustackVM struct{ vm *beastjs.VM }
+// liustackVM is a VM, and the cancel of the context of the call it runs, which
+// Interrupt calls from another goroutine.
+type liustackVM struct {
+	vm     *beastjs.VM
+	cancel atomic.Pointer[context.CancelFunc]
+}
+
+// ctx returns the context of the next call, which Interrupt cancels, and
+// the function that ends it once the call returns.
+func (v *liustackVM) ctx() (context.Context, func()) {
+	ctx, cancel := context.WithCancel(context.Background())
+	v.cancel.Store(&cancel)
+	return ctx, func() { v.cancel.Store(nil); cancel() }
+}
 
 // noLimits takes off the memory limit and the eval timeout a new VM has, as
 // the other engines have none: the harness stops a run with Interrupt.
@@ -55,7 +70,7 @@ func compileLiustack(name, src string) (Program, error) {
 		}
 		noLimits(compileVM)
 	}
-	b, err := compileVM.Compile(src, beastjs.EvalGlobal)
+	b, err := compileVM.Compile(context.Background(), src, beastjs.EvalGlobal)
 	if err != nil {
 		return nil, qjsErr(err, true)
 	}
@@ -80,7 +95,7 @@ func newLiustack(o Options) (VM, error) {
 		vm.Close()
 		return nil, err
 	}
-	if _, err := vm.Eval(PrintShim, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), PrintShim, beastjs.EvalGlobal); err != nil {
 		vm.Close()
 		return nil, err
 	}
@@ -100,7 +115,7 @@ func newLiustack(o Options) (VM, error) {
 		}
 	}
 	// liustack-beastjs loads no modules: an import of o.ModuleDir fails.
-	return &liustackVM{vm}, nil
+	return &liustackVM{vm: vm}, nil
 }
 
 func qjsErr(err error, compile bool) error {
@@ -112,7 +127,9 @@ func qjsErr(err error, compile bool) error {
 }
 
 func (v *liustackVM) Eval(name, src string) (string, error) {
-	r, err := v.vm.Eval(src, beastjs.EvalGlobal)
+	ctx, done := v.ctx()
+	defer done()
+	r, err := v.vm.Eval(ctx, src, beastjs.EvalGlobal)
 	if err != nil {
 		return "", qjsErr(err, false)
 	}
@@ -120,7 +137,9 @@ func (v *liustackVM) Eval(name, src string) (string, error) {
 }
 
 func (v *liustackVM) Compile(name, src string) (Program, error) {
-	b, err := v.vm.Compile(src, beastjs.EvalGlobal)
+	ctx, done := v.ctx()
+	defer done()
+	b, err := v.vm.Compile(ctx, src, beastjs.EvalGlobal)
 	if err != nil {
 		return nil, qjsErr(err, true)
 	}
@@ -128,7 +147,9 @@ func (v *liustackVM) Compile(name, src string) (Program, error) {
 }
 
 func (v *liustackVM) Run(p Program) (string, error) {
-	r, err := v.vm.EvalBytecode(p.([]byte))
+	ctx, done := v.ctx()
+	defer done()
+	r, err := v.vm.EvalBytecode(ctx, p.([]byte))
 	if err != nil {
 		return "", qjsErr(err, false)
 	}
@@ -136,7 +157,9 @@ func (v *liustackVM) Run(p Program) (string, error) {
 }
 
 func (v *liustackVM) Call(fn string) (string, error) {
-	r, err := v.vm.Call(fn)
+	ctx, done := v.ctx()
+	defer done()
+	r, err := v.vm.Call(ctx, fn)
 	if err != nil {
 		return "", qjsErr(err, false)
 	}
@@ -144,7 +167,9 @@ func (v *liustackVM) Call(fn string) (string, error) {
 }
 
 func (v *liustackVM) RunJobs() error {
-	_, err := v.vm.ExecutePendingJobs()
+	ctx, done := v.ctx()
+	defer done()
+	_, err := v.vm.ExecutePendingJobs(ctx)
 	if err != nil {
 		return qjsErr(err, false)
 	}
@@ -152,16 +177,22 @@ func (v *liustackVM) RunJobs() error {
 }
 
 func (v *liustackVM) EvalModule(name, src string) error {
-	_, err := v.vm.Eval(src, beastjs.EvalModule)
+	ctx, done := v.ctx()
+	defer done()
+	_, err := v.vm.Eval(ctx, src, beastjs.EvalModule)
 	if err != nil {
 		return qjsErr(err, false)
 	}
-	_, err = v.vm.ExecutePendingJobs()
+	_, err = v.vm.ExecutePendingJobs(ctx)
 	if err != nil {
 		return qjsErr(err, false)
 	}
 	return nil
 }
 
-func (v *liustackVM) Interrupt() { v.vm.Interrupt() }
-func (v *liustackVM) Close()     { v.vm.Close() }
+func (v *liustackVM) Interrupt() {
+	if c := v.cancel.Load(); c != nil {
+		(*c)()
+	}
+}
+func (v *liustackVM) Close() { v.vm.Close() }

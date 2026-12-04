@@ -5,7 +5,10 @@
 
 package tifa
 
-import "github.com/liustack/beastjs"
+import (
+	"context"
+	"github.com/liustack/beastjs"
+)
 
 // The async context of the VM is the object promise jobs carry (see beastjs.GetAsyncContext):
 // the AsyncLocalStorage of tifa's host script keeps its stores in it. The host takes the two
@@ -16,7 +19,7 @@ const asyncContextHook = `(get, set) => {
 }`
 
 func registerAsyncContext(vm *beastjs.VM) error {
-	define, err := vm.EvalValue(asyncContextHook, beastjs.EvalGlobal)
+	define, err := vm.EvalValue(context.Background(), asyncContextHook, beastjs.EvalGlobal)
 	if err != nil {
 		return err
 	}
@@ -31,7 +34,7 @@ func registerAsyncContext(vm *beastjs.VM) error {
 		return err
 	}
 	defer set.Free()
-	r, err := define.CallValue(beastjs.UndefinedValue, get, set)
+	r, err := define.CallValue(context.Background(), beastjs.UndefinedValue, get, set)
 	if err != nil {
 		return err
 	}

@@ -83,7 +83,7 @@ func TestRegisterTags(t *testing.T) {
 			if got := evalString(t, other, `typeof __f`); got != "undefined" {
 				t.Fatalf("another VM has __f: %s", got)
 			}
-			if _, err := m.Eval(`var first = __f`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `var first = __f`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			if err := c.register(m, "__f"); err != nil {
@@ -94,7 +94,7 @@ func TestRegisterTags(t *testing.T) {
 			}
 
 			// it replaces what a script assigned, and keeps what cannot be replaced
-			if _, err := m.Eval(`globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			if err := c.register(m, "assigned"); err != nil {
@@ -197,12 +197,12 @@ func TestTagsStop(t *testing.T) {
 				t.Fatal(err)
 			}
 			setup := `var hop = Object.prototype.hasOwnProperty, d = {}, fc = { viewTransition: null }; ` + c.setup + `; 0`
-			if _, err := m.Eval(setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			m.SetEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
-			_, err := m.Eval(c.loop, EvalGlobal)
+			_, err := m.Eval(bg, c.loop, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), c.limit, "")
 		})
 	}
@@ -217,7 +217,7 @@ func TestStartTagTooLong(t *testing.T) {
 	if err := m.RegisterStartTag("st"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`var s = 'a'.repeat(178955605)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var s = 'a'.repeat(178955605)`, EvalGlobal); err != nil {
 		if strings.Contains(err.Error(), "out of memory") {
 			t.Skip("no memory for a string of 178955605 units")
 		}
@@ -263,7 +263,7 @@ func TestTagsMemoryLimit(t *testing.T) {
 	if err := m.RegisterEndTag("et"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 	  var hop = Object.prototype.hasOwnProperty, d = {}, fc = { viewTransition: null }, T = ['x'];
 	  var P = [], E = [];
 	  for (var i = 0; i < 250; i++) { P.push({ ['data-n' + i]: 'v', style: { ['w' + i]: 1 } }); E.push('t' + i) }
@@ -286,9 +286,9 @@ func TestTagsMemoryLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.SetMemoryLimit(m.MemorySize() + 4096)
-	_, err := m.Eval(`run()`, EvalGlobal)
+	_, err := m.Eval(bg, `run()`, EvalGlobal)
 	var e *Error
-	if !errors.As(err, &e) || !e.OutOfMemory || !e.Uncatchable {
+	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
 	m.SetMemoryLimit(^uintptr(0))

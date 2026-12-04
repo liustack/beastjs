@@ -25,7 +25,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}, false); err != nil {
 			t.Fatal(err)
 		}
-		p, err := m.EvalValue(`goDelayed().then(v => 'ok: ' + v)`, EvalGlobal)
+		p, err := m.EvalValue(bg, `goDelayed().then(v => 'ok: ' + v)`, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -42,12 +42,12 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 			t.Fatal(err)
 		}
 		r.Free()
-		if _, err := pc.Resolve.Call(UndefinedValue, "from Go func"); err != nil {
+		if _, err := pc.Resolve.Call(bg, UndefinedValue, "from Go func"); err != nil {
 			t.Fatal(err)
 		}
 		pc.Resolve.Free()
 		pc.Reject.Free()
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(got, []string{"ok: from Go func"}) {
@@ -62,7 +62,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := pc.Resolve.Call(UndefinedValue, "immediate"); err != nil {
+			if _, err := pc.Resolve.Call(bg, UndefinedValue, "immediate"); err != nil {
 				t.Fatal(err)
 			}
 			pc.Resolve.Free()
@@ -71,10 +71,10 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}, false); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(`goNow().then(v => { globalThis.out = 'ok: ' + v })`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `goNow().then(v => { globalThis.out = 'ok: ' + v })`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `out`, "ok: immediate")
@@ -93,14 +93,14 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}, false); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(`(async () => { globalThis.out = 'ok: ' + await goAwaited() })()`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `(async () => { globalThis.out = 'ok: ' + await goAwaited() })()`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pc.Resolve.Call(UndefinedValue, "awaited"); err != nil {
+		if _, err := pc.Resolve.Call(bg, UndefinedValue, "awaited"); err != nil {
 			t.Fatal(err)
 		}
 		pc.Free()
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `out`, "ok: awaited")
@@ -119,23 +119,23 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}, false); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(`globalThis.results = [];
+		if _, err := m.Eval(bg, `globalThis.results = [];
 			goNext().then(v => results.push('p1:' + v));
 			goNext().then(v => results.push('p2:' + v));
 			goNext().then(v => results.push('p3:' + v));`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		for i, pc := range pcs {
-			if _, err := pc.Resolve.Call(UndefinedValue, i); err != nil {
+			if _, err := pc.Resolve.Call(bg, UndefinedValue, i); err != nil {
 				t.Fatal(err)
 			}
 			pc.Resolve.Free()
 			pc.Reject.Free()
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
-		r, err := m.Eval(`results`, EvalGlobal)
+		r, err := m.Eval(bg, `results`, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -164,8 +164,8 @@ func TestThen(t *testing.T) {
 		settle func(pc *PromiseCapability) (any, error)
 		want   []string
 	}{
-		{"fulfilled", func(pc *PromiseCapability) (any, error) { return pc.Resolve.Call(UndefinedValue, "good") }, []string{"fulfilled:good"}},
-		{"rejected", func(pc *PromiseCapability) (any, error) { return pc.Reject.Call(UndefinedValue, "fail") }, []string{"rejected:fail"}},
+		{"fulfilled", func(pc *PromiseCapability) (any, error) { return pc.Resolve.Call(bg, UndefinedValue, "good") }, []string{"fulfilled:good"}},
+		{"rejected", func(pc *PromiseCapability) (any, error) { return pc.Reject.Call(bg, UndefinedValue, "fail") }, []string{"rejected:fail"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
@@ -179,7 +179,7 @@ func TestThen(t *testing.T) {
 			if _, err := c.settle(pc); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
 			if !slices.Equal(got, c.want) {
@@ -195,10 +195,10 @@ func TestThen(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer r.Free()
-		if _, err := pc.Resolve.Call(UndefinedValue, 1); err != nil {
+		if _, err := pc.Resolve.Call(bg, UndefinedValue, 1); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -224,10 +224,10 @@ func TestThenLeak(t *testing.T) {
 			t.Fatalf("call %d: %v", i, err)
 		}
 		r.Free()
-		if _, err := pc.Resolve.Call(UndefinedValue, i); err != nil {
+		if _, err := pc.Resolve.Call(bg, UndefinedValue, i); err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
 		pc.Free()
@@ -251,10 +251,10 @@ func TestThenReleasesHandlers(t *testing.T) {
 		if got := heldFuncs(m); got != n+2 {
 			t.Fatalf("after Then %d Go functions are held, want %d", got, n+2)
 		}
-		if _, err := pc.Resolve.Call(UndefinedValue, 1); err != nil {
+		if _, err := pc.Resolve.Call(bg, UndefinedValue, 1); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 		if got := heldFuncs(m); got != n {

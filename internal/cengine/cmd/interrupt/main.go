@@ -3,7 +3,7 @@
 // Use of this source code is governed by the MIT license in LICENSE at the
 // root of this repository.
 
-// Command interrupt times how long a script takes to stop after Interrupt,
+// Command interrupt times how long a script takes to stop after its context is canceled,
 // for the scripts of package scenarios, each of which stays inside one long
 // operation of the engine.
 //
@@ -19,6 +19,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -78,14 +79,15 @@ func main() {
 			if err != nil {
 				fail(err)
 			}
-			// Interrupt ends the script, not a limit of the VM.
+			// The context ends the script, not a limit of the VM.
 			m.SetMemoryLimit(^uintptr(0))
 			if err := m.SetEvalTimeout(0); err != nil {
 				fail(err)
 			}
 			done := make(chan error, 1)
+			ctx, cancel := context.WithCancel(context.Background())
 			go func() {
-				_, err := m.Eval(sc.JS, beastjs.EvalGlobal)
+				_, err := m.Eval(ctx, sc.JS, beastjs.EvalGlobal)
 				done <- err
 			}()
 			time.Sleep(*warm + time.Duration(rand.Int64N(int64(*spread)+1)))
@@ -100,12 +102,12 @@ func main() {
 				}
 			}
 			begin := time.Now()
-			m.Interrupt()
+			cancel()
 			var err2 error
 			select {
 			case err2 = <-done:
 			case <-time.After(time.Minute):
-				fail(fmt.Errorf("%s: the script did not stop a minute after Interrupt", sc.Name))
+				fail(fmt.Errorf("%s: the script did not stop a minute after the cancel", sc.Name))
 			}
 			times = append(times, float64(time.Since(begin))/1e6)
 			if prof != nil {
@@ -115,7 +117,7 @@ func main() {
 			if err2 == nil {
 				fail(fmt.Errorf("%s: the script ended without an error", sc.Name))
 			}
-			if errors.Is(err2, beastjs.ErrKilled) {
+			if errors.Is(err2, beastjs.ErrBroken) {
 				killed++
 			}
 			if err := m.Close(); err != nil {

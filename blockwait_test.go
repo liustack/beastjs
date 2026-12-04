@@ -19,7 +19,7 @@ import (
 // block of the next call fits once the cycles it made before are freed.
 func TestBlockWaitEndsWithTheCall(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 function cyc(n) { for (var i = 0; i < n; i++) { var a = {i: i}; a.self = a } }
 function near(k) { for (var i = 0; i < k; i++) 'x'.repeat(6000) }
 function first(k) { near(k); return 'x'.repeat(1 << 20).length }
@@ -28,13 +28,13 @@ function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.leng
 	}
 	// the bytes of one cycle, with the collections of the threshold off and
 	// what the first call makes once made
-	if _, err := m.Call("cyc", 1000); err != nil {
+	if _, err := m.Call(bg, "cyc", 1000); err != nil {
 		t.Fatal(err)
 	}
 	m.RunGC()
 	m.SetGCThreshold(1 << 40)
 	before := m.MemorySize()
-	if _, err := m.Call("cyc", 1000); err != nil {
+	if _, err := m.Call(bg, "cyc", 1000); err != nil {
 		t.Fatal(err)
 	}
 	per := (m.MemorySize() - before) / 1000
@@ -48,9 +48,9 @@ function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.leng
 	// in one, with out of memory at a block that does not fit.
 	m.SetMemoryLimit(m.MemorySize() + 12000)
 	m.SetGCThreshold(1 << 40)
-	_, err := m.Call("first", 100)
+	_, err := m.Call(bg, "first", 100)
 	var e *Error
-	if !errors.As(err, &e) || !e.OutOfMemory {
+	if !errors.As(err, &e) || !e.oom {
 		t.Fatalf("the first call returned %v, want out of memory", err)
 	}
 
@@ -60,7 +60,7 @@ function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.leng
 	// 250 KiB of cycles and a block of 150 KiB, 300 KiB under the limit:
 	// the block fits once the cycles are collected, and only then
 	m.SetMemoryLimit(m.MemorySize() + 300<<10)
-	if r, err := m.Call("second", int((250<<10)/per)); err != nil {
+	if r, err := m.Call(bg, "second", int((250<<10)/per)); err != nil {
 		t.Fatalf("the call after the one that ran out of memory: %v", err)
 	} else if fmt.Sprint(r) != "153600" {
 		t.Fatalf("the call after the one that ran out of memory returned %v", r)

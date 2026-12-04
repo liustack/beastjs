@@ -22,7 +22,7 @@ func TestModuleFreesItsTopLevel(t *testing.T) {
 	} {
 		code := moduleBytecode(t, src)
 		m := newTestVM(t)
-		if _, err := m.EvalBytecode(code); err != nil {
+		if _, err := m.EvalBytecode(bg, code); err != nil {
 			t.Fatal(err)
 		}
 		m.RunGC()

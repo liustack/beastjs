@@ -32,7 +32,7 @@ func init() {
 // defines nothing, when obj is not an ordinary extensible object or already
 // has name.
 func (m *VM) defineLazy(obj Value, name string, make Value) (bool, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return false, err
 	}

@@ -70,14 +70,14 @@ func TestParseStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newUnlimitedVM(t)
-			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			const caught = `try { %s } catch (e) { if (!(e instanceof SyntaxError || e instanceof ReferenceError)) throw e }`
 			// one call, then a stop at each sixth of it: the scan, the
 			// atom, the code and the error after it each read the flag
 			start := time.Now()
-			if _, err := m.Eval(fmt.Sprintf(caught, c.call), EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, fmt.Sprintf(caught, c.call), EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			call := time.Since(start)
@@ -86,13 +86,13 @@ func TestParseStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				start := time.Now()
-				_, err := m.Eval(`for (;;) `+fmt.Sprintf(caught, c.call), EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) `+fmt.Sprintf(caught, c.call), EvalGlobal)
 				took := time.Since(start)
-				if errors.Is(err, ErrKilled) {
+				if errors.Is(err, ErrBroken) {
 					t.Fatalf("killed after %v of a call of %v, want the interrupt", took, call)
 				}
 				var e *Error
-				if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+				if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 					t.Fatalf("got %v after %v, want interrupted", err, took)
 				}
 				if n := m.h.StopPolls(); n > parseStopPolls {
@@ -102,7 +102,7 @@ func TestParseStops(t *testing.T) {
 				if err := m.SetEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
-				if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 			}
@@ -114,7 +114,7 @@ func TestParseStops(t *testing.T) {
 // short tokens with the interrupt, wherever in the call it comes, and the VM
 // goes on. The parser read the flag only in the scans of long tokens and the
 // compile passes read none, so a timeout in the compile of these sources saw
-// more than 1000 polls and killed the VM (ErrKilled). Where in the call the
+// more than 1000 polls and killed the VM (ErrBroken). Where in the call the
 // clock stops it depends on the machine, and so do the polls counted: few in
 // the compile, whose freeing does not count (TestStoppedCompileFreeNotKilled
 // asserts that number), and more in the run of the code made, where the
@@ -130,12 +130,12 @@ func TestCompileStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newUnlimitedVM(t)
-			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			const call = `(0, eval)(s); 0`
 			start := time.Now()
-			if _, err := m.Eval(call, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, call, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			whole := time.Since(start)
@@ -145,20 +145,20 @@ func TestCompileStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				start := time.Now()
-				_, err := m.Eval(`for (;;) `+call, EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) `+call, EvalGlobal)
 				took := time.Since(start)
-				if errors.Is(err, ErrKilled) {
+				if errors.Is(err, ErrBroken) {
 					t.Fatalf("killed after %v of a call of %v, want the interrupt", took, whole)
 				}
 				var e *Error
-				if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+				if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 					t.Fatalf("got %v after %v, want interrupted", err, took)
 				}
 				worst = max(worst, m.h.StopPolls())
 				if err := m.SetEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
-				if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 			}
@@ -216,7 +216,7 @@ func TestParseLongResults(t *testing.T) {
 		{`(0, eval)('async \\u{' + '0'.repeat(200000) + '61} => 17')(0) instanceof Promise`, `true`},
 		{`(0, eval)('#!' + 'aé'.repeat(100000) + '\n18')`, `18`},
 	} {
-		v, err := m.Eval(`String(`+c.expr+`)`, EvalGlobal)
+		v, err := m.Eval(bg, `String(`+c.expr+`)`, EvalGlobal)
 		if err != nil {
 			t.Errorf("%s: %v", c.expr, err)
 			continue
@@ -243,7 +243,7 @@ func TestParseLongRawBytes(t *testing.T) {
 		{100, 300000, `1`},
 	} {
 		src := "(function f() {/*" + strings.Repeat("a", c.pre) + strings.Repeat("\x80", c.run) + "*/}).toString().split('\\uFFFD').length - 1"
-		v, err := m.Eval(`String(`+src+`)`, EvalGlobal)
+		v, err := m.Eval(bg, `String(`+src+`)`, EvalGlobal)
 		if err != nil || v != c.want {
 			t.Errorf("U+FFFD in the source of a function with %d bytes 0x80 after %d: got %v, %v, want %s", c.run, c.pre, v, err, c.want)
 		}

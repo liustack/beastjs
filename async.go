@@ -63,14 +63,14 @@ var awaitWaitHook func()
 // arguments, also reject it: the call itself throws nothing.
 //
 // ctx is canceled when f returns, when the VM closes, and when a stop (the
-// eval timeout, Interrupt or running out of memory) ends a call into the
-// VM: a stop drops every call in flight, and what f returns after it, or
-// after Close, is dropped, a panic too, and its promise stays pending. A
-// dropped call keeps its place among the 1,024, and its charge, until f
-// returns. Await does not cancel a call otherwise: a call goes on when the
-// Await that waits for it ends early with ctx done, and what it returns
-// waits for the next Await, of whatever goroutine uses the VM then. A VM
-// goes back to a pool with its calls in flight unless the program closes it.
+// eval timeout, the context of the call, an Await included, or running out
+// of memory) ends a call into the VM: a stop drops every call in flight, and
+// what f returns after it, or after Close, is dropped, a panic too, and its
+// promise stays pending. A dropped call keeps its place among the 1,024, and
+// its charge, until f returns. A call that ends with no stop leaves the
+// calls in flight, for the next Await, of whatever goroutine uses the VM
+// then: a VM goes back to a pool with its calls in flight unless the
+// program closes it.
 //
 // f must not use the VM, its Values included: it runs while the goroutine of
 // the VM runs other calls. A use while Await waits panics as a call of
@@ -92,7 +92,7 @@ var awaitWaitHook func()
 // By itself it gives javascript nothing outside the VM: javascript reaches
 // only what f does.
 func (m *VM) RegisterAsyncFunc(name string, f any) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -142,14 +142,12 @@ func newAsyncFunc(name string, f any) (*goFunc, int32, error) {
 }
 
 // asyncState is what the async functions of a VM share with the goroutines
-// of their calls. It stays after Close, for the calls still in flight and for
-// Interrupt.
+// of their calls. It stays after Close, for the calls still in flight.
 type asyncState struct {
 	// ctx is the context of every call, which close cancels.
 	ctx    context.Context
 	cancel context.CancelFunc
-	// wake has a token once a call finished or Interrupt was called since an
-	// Await last looked.
+	// wake has a token once a call finished since an Await last looked.
 	wake chan struct{}
 
 	mu   sync.Mutex
@@ -479,18 +477,18 @@ func (m *VM) settle(fn, v jsValue) bool {
 // rejection is the error, as [VM.Eval] gives an exception.
 //
 // When no job is left and v is still pending, Await waits for the next call
-// in flight to finish, until ctx is done: it then returns ctx.Err(), wrapped,
-// and the calls go on. When nothing is in flight either, v can never settle,
-// and Await returns an error at once, which [ErrNeverSettles] matches. The results of calls apply one at a
-// time, each followed by the jobs it queued, in the order the calls finished.
+// in flight to finish. When nothing is in flight either, v can never settle,
+// and Await returns an error at once, which [ErrNeverSettles] matches. The
+// results of calls apply one at a time, each followed by the jobs it queued, in the order the calls finished.
 // Only Await applies them: Eval, Call and ExecutePendingJobs leave them for
 // it.
 //
-// The eval timeout counts the time javascript runs inside Await, and not the
-// wait. ctx bounds the wait. Interrupt ends both: javascript at its next
-// poll, and a wait at once, with the same interrupted error, and as any stop
-// it drops the calls in flight (see [VM.RegisterAsyncFunc]). The VM is good
-// after any of these.
+// ctx bounds Await as it bounds any call (see [VM.Eval]): once it is done,
+// javascript stops at its next poll and a wait ends at once, with the same
+// error of a stop, which matches ctx.Err(). The eval timeout counts the time
+// javascript runs inside Await, and not the wait, while the deadline of ctx
+// counts both. As any stop, it drops the calls in flight (see
+// [VM.RegisterAsyncFunc]), and the VM is good after it.
 //
 // Await is for the Go code that uses m, not for a Go function that
 // javascript called: there it returns an error.
@@ -501,7 +499,7 @@ func (m *VM) Await(ctx context.Context, v Value) (r Value, err error) {
 	if m.foreign(v) {
 		return r, errForeignValue
 	}
-	if err = m.enter(); err != nil {
+	if err = m.enterFor(ctx, false); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
@@ -520,8 +518,8 @@ func (m *VM) Await(ctx context.Context, v Value) (r Value, err error) {
 
 // nextResult applies the result of the call that finished first, inside
 // Await, waiting for one while calls are in flight and ctx allows. It is
-// false when nothing is in flight, and an error when ctx is done, at an
-// Interrupt and when the result ends the call.
+// false when nothing is in flight, and an error when ctx is done, at
+// another stop and when the result ends the call.
 func (m *VM) nextResult(ctx context.Context) (bool, error) {
 	s := m.intr.async.Load()
 	if s == nil || m.asyncCalls == 0 {
@@ -533,8 +531,8 @@ func (m *VM) nextResult(ctx context.Context) (bool, error) {
 			m.endJob()
 			return true, m.applyAsync(c)
 		}
-		if m.h.Interrupted() {
-			return false, interruptedError()
+		if m.h.Stopping() {
+			return false, stoppedError(m.h.Cause())
 		}
 		if awaitWaitHook != nil {
 			awaitWaitHook()
@@ -544,17 +542,12 @@ func (m *VM) nextResult(ctx context.Context) (bool, error) {
 		case <-s.wake:
 		case <-ctx.Done():
 			m.h.Waited(time.Since(start))
-			return false, fmt.Errorf("beastjs: Await: %w", ctx.Err())
+			// A stop as any other: it drops the calls in flight (endCall).
+			m.h.Stop(ctx.Err())
+			return false, stoppedError(m.h.Cause())
 		}
 		m.h.Waited(time.Since(start))
 	}
-}
-
-// interruptedError is the error of an Await that Interrupt ended while it
-// waited, the one of an interrupted script.
-func interruptedError() *Error {
-	return &Error{engine: true, raw: "InternalError: interrupted", Name: "InternalError", Message: "interrupted",
-		Uncatchable: true, Interrupted: true}
 }
 
 // applyAsync settles the promise of c, a call that finished, with what it
@@ -601,7 +594,7 @@ func (m *VM) applyAsync(c *asyncCall) error {
 	if c.info.nout == 2 {
 		var err error
 		if v, err = m.oneResult(c.info, c.out[:1]); err != nil {
-			if e := (*Error)(nil); errors.As(err, &e) && e.Uncatchable {
+			if e := (*Error)(nil); errors.As(err, &e) && e.uncatchable {
 				return err
 			}
 			m.throwType(fmt.Sprintf("%s: cannot convert value: %v", c.info.name, err))

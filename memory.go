@@ -53,10 +53,13 @@ type MemoryUsage struct {
 // walks every object, so it is for measurements, not for a hot path. Run
 // [VM.RunGC] first to leave out what javascript can no longer reach.
 //
-// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]),
-// and a call after Close panics.
+// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]).
+// After Close it is the zero MemoryUsage.
 func (m *VM) MemoryUsage() MemoryUsage {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
+	if m.h == nil {
+		return MemoryUsage{}
+	}
 	return m.memoryUsage()
 }
 
@@ -70,7 +73,7 @@ func (m *VM) MemoryUsage() MemoryUsage {
 // javascript called. As with SetGCThreshold, no other goroutine may use m
 // meanwhile (see [VM]).
 func (m *VM) ReleaseMemory(keep uintptr) (uintptr, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return 0, err
 	}

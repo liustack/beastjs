@@ -28,7 +28,7 @@ func openAsyncContextVM(t *testing.T) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	define, err := vm.EvalValue(`(get, set) => {
+	define, err := vm.EvalValue(bg, `(get, set) => {
   globalThis.get = get
   globalThis.set = set
   globalThis.run = (value, fn) => {
@@ -55,7 +55,7 @@ func openAsyncContextVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer set.Free()
-	r, err := define.CallValue(UndefinedValue, get, set)
+	r, err := define.CallValue(bg, UndefinedValue, get, set)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,13 +67,13 @@ func openAsyncContextVM(t *testing.T) *VM {
 // global log joined by spaces.
 func asyncContextLog(t *testing.T, vm *VM, script string) string {
 	t.Helper()
-	if _, err := vm.Eval("globalThis.log = []\n"+script, EvalGlobal); err != nil {
+	if _, err := vm.Eval(bg, "globalThis.log = []\n"+script, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.ExecutePendingJobs(); err != nil {
+	if _, err := vm.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
-	got, err := vm.Eval("log.join(' ')", EvalGlobal)
+	got, err := vm.Eval(bg, "log.join(' ')", EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ log.push(String(get()))`)
 // pending, and what they hold is freed: memgrind counts it.
 func TestAsyncContextClose(t *testing.T) {
 	vm := openAsyncContextVM(t)
-	if _, err := vm.Eval(`globalThis.pending = new Promise(() => {})
+	if _, err := vm.Eval(bg, `globalThis.pending = new Promise(() => {})
 run({ big: new Array(1e5).fill(1) }, () => pending.then(() => {}))
 set({ n: 'left' })`, EvalGlobal); err != nil {
 		t.Fatal(err)
@@ -192,10 +192,10 @@ func TestAsyncContextIsFreed(t *testing.T) {
 	vm := asyncContextVM(t)
 	vm.RunGC()
 	before := vm.MemorySize()
-	if _, err := vm.Eval(`run({ big: new Array(1e6).fill(1) }, () => Promise.resolve().then(() => {}))`, EvalGlobal); err != nil {
+	if _, err := vm.Eval(bg, `run({ big: new Array(1e6).fill(1) }, () => Promise.resolve().then(() => {}))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.ExecutePendingJobs(); err != nil {
+	if _, err := vm.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
 	vm.RunGC()

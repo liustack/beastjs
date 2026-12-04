@@ -35,7 +35,7 @@ func BenchmarkEphemeronGC(b *testing.B) {
 					if kind == "live-chain" {
 						body = `globalThis.wm=new WeakMap();(()=>{let keys=Array.from({length:N+1},()=>({}));globalThis.key=keys[0];for(let i=N-1;i>=0;i--)wm.set(keys[i],keys[i+1]);})();`
 					}
-					if _, err = vm.Eval(fmt.Sprintf("const N=%d;", count)+body+`void 0`, EvalGlobal); err != nil {
+					if _, err = vm.Eval(bg, fmt.Sprintf("const N=%d;", count)+body+`void 0`, EvalGlobal); err != nil {
 						b.Fatal(err)
 					}
 					b.StartTimer()

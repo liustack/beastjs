@@ -40,7 +40,7 @@ func newIntlVM(tb testing.TB, zone ...string) *VM {
 // eval is what src gives on vm, evaluated as a global script.
 func eval(tb testing.TB, vm *VM, src string) any {
 	tb.Helper()
-	v, err := vm.Eval(src, EvalGlobal)
+	v, err := vm.Eval(bg, src, EvalGlobal)
 	if err != nil {
 		tb.Fatalf("%s: %v", src, err)
 	}
@@ -52,7 +52,7 @@ func eval(tb testing.TB, vm *VM, src string) any {
 func evalTests(t *testing.T, vm *VM, tests [][2]string) {
 	t.Helper()
 	for _, tc := range tests {
-		v, err := vm.Eval(tc[0], EvalGlobal)
+		v, err := vm.Eval(bg, tc[0], EvalGlobal)
 		if err != nil {
 			t.Errorf("%s: %v", tc[0], err)
 			continue
@@ -400,7 +400,7 @@ func TestIntlConcurrentVMs(t *testing.T) {
 			defer vm.Close()
 
 			for _, src := range concurrentExprs {
-				v, err := vm.Eval(src, EvalGlobal)
+				v, err := vm.Eval(bg, src, EvalGlobal)
 				if err != nil {
 					errs[g] = fmt.Errorf("%s: %w", src, err)
 					return
@@ -469,7 +469,7 @@ func ExampleVM_SetTimeZone() {
 		"Intl.DateTimeFormat().resolvedOptions().timeZone",
 		"new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(1234.5)",
 	} {
-		v, err := vm.Eval(src, EvalGlobal)
+		v, err := vm.Eval(bg, src, EvalGlobal)
 		if err != nil {
 			panic(err)
 		}

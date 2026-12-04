@@ -32,7 +32,7 @@ func TestCloseSharedDropPanics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.EvalSharedBytecode(b); err != nil {
+	if _, err := m.EvalSharedBytecode(bg, b); err != nil {
 		t.Fatal(err)
 	}
 	b.Close() // m holds the last hold

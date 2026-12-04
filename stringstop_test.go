@@ -48,7 +48,7 @@ var conversionStops = []struct {
 	stop  func(a Args)              // in the Go function, before the conversion
 	end   func(t *testing.T, m *VM) // after the call
 }{
-	{"interrupt", func(m *VM) {}, func(a Args) { a.VM().Interrupt() }, func(t *testing.T, m *VM) {}},
+	{"interrupt", func(m *VM) {}, func(a Args) { a.VM().interrupt() }, func(t *testing.T, m *VM) {}},
 	{"timeout", func(m *VM) {
 		if err := m.SetEvalTimeout(5 * time.Millisecond); err != nil {
 			panic(err)
@@ -68,7 +68,7 @@ var conversionStops = []struct {
 func wantStopped(t *testing.T, what string, err error) {
 	t.Helper()
 	var e *Error
-	if !errors.As(err, &e) || !e.Uncatchable || !e.Interrupted || errors.Is(err, ErrKilled) {
+	if !errors.As(err, &e) || !e.uncatchable || !e.interrupted || errors.Is(err, ErrBroken) {
 		t.Errorf("%s: %v, want the interrupt", what, err)
 	}
 }
@@ -97,13 +97,13 @@ func TestArgStringStops(t *testing.T) {
 			defineBuiltin(t, m, "readString", NewBuiltin("readString", 1, read(false)))
 			defineBuiltin(t, m, "readWTF8", NewBuiltin("readWTF8", 1, read(true)))
 			for _, c := range longJSStrings {
-				if _, err := m.Eval(`globalThis.s = `+c.js, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `globalThis.s = `+c.js, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 				for _, f := range []string{"readString", "readWTF8"} {
 					got, ok = "", true
 					stop.setup(m)
-					_, err := m.Eval(f+`(s)`, EvalGlobal)
+					_, err := m.Eval(bg, f+`(s)`, EvalGlobal)
 					stop.end(t, m)
 					if ok || got != "" {
 						t.Errorf("%s(%s): %d bytes, ok %v, want no string", f, c.name, len(got), ok)
@@ -138,7 +138,7 @@ func TestNewStringStops(t *testing.T) {
 			for _, c := range long {
 				s = c.s
 				stop.setup(m)
-				_, err := m.Eval(`make()`, EvalGlobal)
+				_, err := m.Eval(bg, `make()`, EvalGlobal)
 				stop.end(t, m)
 				if got != (Value{}) {
 					t.Errorf("NewString(%s): a string, want none", c.name)
@@ -152,7 +152,7 @@ func TestNewStringStops(t *testing.T) {
 	for _, idle := range []bool{false, true} {
 		for _, c := range long {
 			if idle {
-				m.Interrupt()
+				m.interrupt()
 			}
 			v, err := m.NewString(c.s)
 			if err != nil {
@@ -178,7 +178,7 @@ func TestConversionStopsMidway(t *testing.T) {
 		if reads == 1 {
 			done := make(chan struct{})
 			go func() {
-				m.Interrupt()
+				m.interrupt()
 				close(done)
 			}()
 			<-done
@@ -198,11 +198,11 @@ func TestConversionStopsMidway(t *testing.T) {
 		return v, gotErr
 	}))
 	for _, c := range longJSStrings {
-		if _, err := m.Eval(`globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		reads, ok = 0, true
-		_, err := m.Eval(`read(s)`, EvalGlobal)
+		_, err := m.Eval(bg, `read(s)`, EvalGlobal)
 		if ok || reads != 1 {
 			t.Errorf("read(%s): ok %v after %d reads of the stop, want a stop at the first", c.name, ok, reads)
 		}
@@ -210,7 +210,7 @@ func TestConversionStopsMidway(t *testing.T) {
 	}
 	for _, c := range longGoStrings() {
 		s, reads = c.s, 0
-		_, err := m.Eval(`make()`, EvalGlobal)
+		_, err := m.Eval(bg, `make()`, EvalGlobal)
 		if reads != 1 {
 			t.Errorf("NewString(%s): %d reads of the stop, want a stop at the first", c.name, reads)
 		}
@@ -244,7 +244,7 @@ func TestTopLevelConversionStops(t *testing.T) {
 		{"interrupt", func() {}, func() {
 			done := make(chan struct{})
 			go func() {
-				m.Interrupt()
+				m.interrupt()
 				close(done)
 			}()
 			<-done
@@ -265,19 +265,19 @@ func TestTopLevelConversionStops(t *testing.T) {
 			if err := m.SetEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(`globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			for _, src := range []string{`s`, `throw new Error(s)`, `throw { toString() { return s } }`} {
 				st.setup()
 				reads = 0
-				r, err := m.Eval(src, EvalGlobal)
+				r, err := m.Eval(bg, src, EvalGlobal)
 				what := fmt.Sprintf("%s: Eval(%s) of %s", st.name, src, c.name)
 				// The engine may see the deadline before the conversion does.
 				if (r != nil && r != "") || reads > 1 || (reads == 0 && st.name == "interrupt") {
 					t.Errorf("%s: a %T after %d reads of the stop, want none at the first", what, r, reads)
 				}
-				if e := (*Error)(nil); !errors.As(err, &e) || !e.Uncatchable || !e.Interrupted || errors.Is(err, ErrKilled) {
+				if e := (*Error)(nil); !errors.As(err, &e) || !e.uncatchable || !e.interrupted || errors.Is(err, ErrBroken) {
 					t.Errorf("%s: an error of %d bytes, want the interrupt", what, len(fmt.Sprint(err)))
 				}
 				if err := m.SetEvalTimeout(0); err != nil {
@@ -386,7 +386,7 @@ func TestNewStringCharsStops(t *testing.T) {
 			for _, c := range makers {
 				maker = c.make
 				stop.setup(m)
-				_, err := m.Eval(`make()`, EvalGlobal)
+				_, err := m.Eval(bg, `make()`, EvalGlobal)
 				stop.end(t, m)
 				if got != (Value{}) {
 					t.Errorf("NewString%s: a string, want none", c.name)
@@ -397,7 +397,7 @@ func TestNewStringCharsStops(t *testing.T) {
 		})
 	}
 	m := newTestVM(t)
-	m.Interrupt()
+	m.interrupt()
 	for _, c := range makers {
 		v, err := c.make(m)
 		if err != nil {
@@ -423,7 +423,7 @@ func TestArgStringStopsBeforeAllocation(t *testing.T) {
 		// The reads of the count come between its pieces, and the one
 		// before the allocation after them.
 		if reads == pieces {
-			m.Interrupt()
+			m.interrupt()
 		}
 	}
 	t.Cleanup(func() { stringStepHook = nil })
@@ -445,11 +445,11 @@ func TestArgStringStopsBeforeAllocation(t *testing.T) {
 	} {
 		// undefined: a string returned would be read at the top level, where
 		// the hook stops it too.
-		if _, err := m.Eval(`globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		reads, ok = 0, true
-		_, err := m.Eval(`read(s)`, EvalGlobal)
+		_, err := m.Eval(bg, `read(s)`, EvalGlobal)
 		if ok || reads != pieces || allocated > n/4 {
 			t.Errorf("%s: ok %v after %d reads of the stop, %d bytes allocated, want a stop at read %d and less than %d bytes", c.name, ok, reads, allocated, pieces, n/4)
 		}

@@ -102,7 +102,7 @@ func goStringCases() []string {
 // them.
 func TestNewStringSameAsEngine(t *testing.T) {
 	m := newTestVM(t)
-	eq, err := m.EvalValue(`(a, b) => a === b`, EvalGlobal)
+	eq, err := m.EvalValue(bg, `(a, b) => a === b`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestNewStringSameAsEngine(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := Value{vm: m, v: v}
-		same, err := eq.Call(UndefinedValue, got, want)
+		same, err := eq.Call(bg, UndefinedValue, got, want)
 		if err != nil {
 			t.Fatal(err)
 		}
