@@ -121,7 +121,7 @@ func TestValueGetSetThrows(t *testing.T) {
 // string, and a long name works.
 func TestValueGetSetNames(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.NewObjectValue()
+	obj, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestValueGetSetNames(t *testing.T) {
 // names leaves no atom behind.
 func TestValueGetSetFreesNames(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.NewObjectValue()
+	obj, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,12 +180,12 @@ func TestValueGetSetMisuse(t *testing.T) {
 	if err := UndefinedValue.Set("x", 1); err == nil {
 		t.Error("Set of UndefinedValue: no error")
 	}
-	obj, err := m.NewObjectValue()
+	obj, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Close frees obj.
-	foreign, err := other.NewObjectValue()
+	foreign, err := other.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}

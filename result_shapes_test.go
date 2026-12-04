@@ -149,7 +149,7 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 	valueType := reflect.TypeFor[Value]()
 	anyType := reflect.TypeFor[any]()
 	obj := func() reflect.Value {
-		v, err := m.NewObjectValue()
+		v, err := m.NewObject()
 		if err != nil {
 			panic(err)
 		}

@@ -162,7 +162,7 @@ func TestHostLowFaultBreaksVM(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "inner", NewBuiltin("inner", 0, func(a Args) (Value, error) {
 		m := a.VM()
-		withoutContext(m, func() { m.NewObjectValue() })
+		withoutContext(m, func() { m.NewObject() })
 		return m.NewInt(0), nil
 	}))
 	lowFault(t, evalRecover(m, `inner()`))
@@ -228,11 +228,11 @@ func TestHostLowFaultRecoveredRefusesEngine(t *testing.T) {
 		m := a.VM()
 		withoutContext(m, func() {
 			defer func() { fault = recover() }()
-			m.NewObjectValue()
+			m.NewObject()
 		})
 		func() {
 			defer func() { again = recover() }()
-			m.NewObjectValue()
+			m.NewObject()
 		}()
 		calls = m.inEngine
 		return m.NewInt(0), nil

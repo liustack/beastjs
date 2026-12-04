@@ -735,13 +735,13 @@ func TestNewValues(t *testing.T) {
 	if got, err := s.Any(); err != nil || got != "a�b" {
 		t.Errorf("NewString: %q, %v", got, err)
 	}
-	o, err := m.NewObjectValue()
+	o, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer o.Free()
 	if b, err := o.MarshalJSON(); err != nil || string(b) != "{}" {
-		t.Errorf("NewObjectValue: %s, %v", b, err)
+		t.Errorf("NewObject: %s, %v", b, err)
 	}
 	g := m.GlobalObject()
 	defer g.Free()

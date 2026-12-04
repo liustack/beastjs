@@ -123,7 +123,7 @@ func TestKeepInEngineFault(t *testing.T) {
 			return m.NewInt(0), nil
 		}
 		defer give()
-		withoutContext(m, func() { m.NewObjectValue() })
+		withoutContext(m, func() { m.NewObject() })
 		return m.NewInt(0), nil
 	}))
 	lowFault(t, evalRecover(m, `inner()`))

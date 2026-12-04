@@ -91,7 +91,7 @@ func TestClosedVM(t *testing.T) {
 		"RunUntilIdle":    func() error { return m.RunUntilIdle(bg) },
 		"Await":           func() error { _, err := m.Await(bg, UndefinedValue); return err },
 		"NewString":       func() error { _, err := m.NewString("s"); return err },
-		"NewObjectValue":  func() error { _, err := m.NewObjectValue(); return err },
+		"NewObject":       func() error { _, err := m.NewObject(); return err },
 		"NewArray":        func() error { _, err := m.NewArray(); return err },
 		"SetGlobal":       func() error { return m.SetGlobal("f", func() {}) },
 		"SetGlobal Async": func() error { return m.SetGlobal("g", Async(func(context.Context) error { return nil })) },

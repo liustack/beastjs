@@ -43,7 +43,7 @@ type Value struct {
 }
 
 // VM returns the VM of v, nil for UndefinedValue and the zero Value.
-func (v *Value) VM() *VM { return v.vm }
+func (v Value) VM() *VM { return v.vm }
 
 // MarshalJSON returns the JSON of v, as JSON.stringify makes it, so that
 // encoding/json writes a Value as the javascript value. For a value
@@ -290,8 +290,8 @@ func (m *VM) goString(v jsValue) (string, error) {
 	return s, nil
 }
 
-// NewObjectValue returns a new empty object, which the caller frees.
-func (m *VM) NewObjectValue() (r Value, err error) {
+// NewObject returns a new empty object, which the caller frees.
+func (m *VM) NewObject() (r Value, err error) {
 	defer m.unclaim(m.holdOpen())
 	if err = m.usable(); err != nil {
 		return r, err

@@ -99,7 +99,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"Now", func(m *VM, v Value) { m.Now() }},
 		{"OnClose", func(m *VM, v Value) { m.OnClose(func() {}) }},
 		{"NewString", func(m *VM, v Value) { m.NewString("x") }},
-		{"NewObjectValue", func(m *VM, v Value) { m.NewObjectValue() }},
+		{"NewObject", func(m *VM, v Value) { m.NewObject() }},
 		{"GlobalObject", func(m *VM, v Value) { m.GlobalObject() }},
 		{"SetGlobal", func(m *VM, v Value) { m.SetGlobal("f", func() {}) }},
 		{"TrackRejections", func(m *VM, v Value) { m.trackRejections(1) }},

@@ -87,7 +87,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 	}
 
 	vm := obj.VM()
-	ns, err := vm.NewObjectValue()
+	ns, err := vm.NewObject()
 	if err != nil {
 		return err
 	}

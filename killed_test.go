@@ -169,7 +169,7 @@ func TestKilledVM(t *testing.T) {
 		"NewString":         func() error { _, err := m.NewString("s"); return err },
 		"NewStringLatin1":   func() error { _, err := m.NewStringLatin1([]byte("s")); return err },
 		"NewStringUTF16":    func() error { _, err := m.NewStringUTF16([]uint16{'s'}); return err },
-		"NewObjectValue":    func() error { _, err := m.NewObjectValue(); return err },
+		"NewObject":         func() error { _, err := m.NewObject(); return err },
 		"NewArray":          func() error { _, err := m.NewArray(); return err },
 		"builtinValue":      func() error { _, err := m.builtinValue(testBuiltin); return err },
 		"SetGlobal":         func() error { return m.SetGlobal("f", func() {}) },

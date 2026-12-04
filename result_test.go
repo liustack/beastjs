@@ -187,7 +187,7 @@ func TestResultReferences(t *testing.T) {
 			}
 			t.Run(c.name+"/"+how, func(t *testing.T) {
 				m := newTestVM(t)
-				obj, err := m.NewObjectValue()
+				obj, err := m.NewObject()
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -259,7 +259,7 @@ func TestResultsReferences(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			obj, err := m.NewObjectValue()
+			obj, err := m.NewObject()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -298,11 +298,11 @@ func wantTestReferences(t *testing.T, m *VM, obj Value) {
 // take.
 func TestResultReferencesNested(t *testing.T) {
 	m := newTestVM(t)
-	outer, err := m.NewObjectValue()
+	outer, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
-	inner, err := m.NewObjectValue()
+	inner, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -337,7 +337,7 @@ func TestResultReferencesNested(t *testing.T) {
 func TestResultChangedDuringConversion(t *testing.T) {
 	m := newTestVM(t)
 	other := newTestVM(t)
-	theirs, err := other.NewObjectValue()
+	theirs, err := other.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,7 +363,7 @@ func TestResultChangedDuringConversion(t *testing.T) {
 // reference before any of that ran, so each is freed once.
 func TestResultExceptionMovesValue(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.NewObjectValue()
+	obj, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,7 +417,7 @@ func TestResultErrorKeepsItsValues(t *testing.T) {
 	for _, how := range []string{"any", "any and error", "an error with it"} {
 		t.Run(how, func(t *testing.T) {
 			m := newTestVM(t)
-			obj, err := m.NewObjectValue()
+			obj, err := m.NewObject()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -483,7 +483,7 @@ func TestHoldsRefs(t *testing.T) {
 // call that returns 40 Values allocates as much as one that returns 2.
 func TestResultWalkAllocs(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.NewObjectValue()
+	obj, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -621,7 +621,7 @@ func (g *resultGen) value(depth int) any {
 // exactly the references they hold.
 func TestResultReferencesRandom(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.NewObjectValue()
+	obj, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}

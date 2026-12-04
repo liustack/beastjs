@@ -116,7 +116,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 			_, err := m.Call(bg, "String", big)
 			return Value{}, err
 		},
-		"NewObjectValue": func(m *VM) (Value, error) {
+		"NewObject": func(m *VM) (Value, error) {
 			// Fill the memory, so that an object fails.
 			var kept []Value
 			defer func() {
@@ -125,7 +125,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 				}
 			}()
 			for range 1 << 20 {
-				v, err := m.NewObjectValue()
+				v, err := m.NewObject()
 				if err != nil || isException(v.v) {
 					return v, err
 				}
