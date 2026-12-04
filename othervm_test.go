@@ -94,9 +94,9 @@ func TestValueOfAnotherVM(t *testing.T) {
 	}
 }
 
-// TestValueOfNoVM gives UndefinedValue and the zero Value, which belong to
-// no VM, to the entries that take a Value. Each is javascript's undefined
-// there, as for a Builtin: an argument, a property value, the this of a call
+// TestValueOfNoVM gives the zero Value, which belongs to no VM, and an
+// undefined of no VM that the package can make, to the entries that take a
+// Value. Each is javascript's undefined there, as for a Builtin: an argument, a property value, the this of a call
 // and the result of a Go function, alone or in a slice.
 func TestValueOfNoVM(t *testing.T) {
 	m := newTestVM(t)
@@ -113,7 +113,7 @@ func TestValueOfNoVM(t *testing.T) {
 	if err := m.SetGlobal("host", hostFunc(func([]any) (any, error) { return v, nil })); err != nil {
 		t.Fatal(err)
 	}
-	for name, val := range map[string]Value{"UndefinedValue": UndefinedValue, "the zero Value": {}} {
+	for name, val := range map[string]Value{"undefined of no VM": {v: undefined}, "the zero Value": {}} {
 		t.Run(name, func(t *testing.T) {
 			v = val
 			typeOf := func(what string, r any, err error) {

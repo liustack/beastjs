@@ -164,7 +164,7 @@ func TestURLStateIsUnreachable(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer get.Free()
-	if got, err := get.Call(bg, UndefinedValue, u); err == nil {
+	if got, err := get.Call(bg, Value{}, u); err == nil {
 		t.Errorf("a URL of another VM: %v, want an error", got)
 	}
 }

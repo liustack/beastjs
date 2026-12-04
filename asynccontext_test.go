@@ -59,7 +59,7 @@ func openAsyncContextVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer set.Free()
-	r, err := define.CallValue(bg, UndefinedValue, get, set)
+	r, err := define.CallValue(bg, Value{}, get, set)
 	if err != nil {
 		t.Fatal(err)
 	}

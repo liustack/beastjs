@@ -57,7 +57,7 @@ func newForgingVM(t *testing.T) *VM {
 		}
 		defer v.Free()
 		if i == 1 { // set
-			if v, err = wrap.CallValue(bg, UndefinedValue, v); err != nil {
+			if v, err = wrap.CallValue(bg, Value{}, v); err != nil {
 				t.Fatal(err)
 			}
 			defer v.Free()
@@ -69,7 +69,7 @@ func newForgingVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer bind.Free()
-	load, err := bind.CallValue(bg, UndefinedValue, args...)
+	load, err := bind.CallValue(bg, Value{}, args...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func newForgingVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer put.Free()
-	if _, err := put.Call(bg, UndefinedValue, global, fns); err != nil {
+	if _, err := put.Call(bg, Value{}, global, fns); err != nil {
 		t.Fatal(err)
 	}
 	return vm

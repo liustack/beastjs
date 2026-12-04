@@ -31,7 +31,7 @@ func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 
 	defer set.Free()
 
-	if _, err := set.Call(bg, UndefinedValue, name, f); err != nil {
+	if _, err := set.Call(bg, Value{}, name, f); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -48,7 +48,7 @@ func evalString(t testing.TB, m *VM, js string) string {
 }
 
 var (
-	builtinNothing = NewBuiltin("frob", 2, func(a Args) (Value, error) { return UndefinedValue, nil })
+	builtinNothing = NewBuiltin("frob", 2, func(a Args) (Value, error) { return Value{}, nil })
 
 	// builtinEcho returns its argument i, borrowed, as it is: a Builtin owns
 	// what it returns, so it returns a copy.
@@ -114,7 +114,7 @@ func TestBuiltinShape(t *testing.T) {
 	}
 	// The anonymous ones, like the bound format of ECMA-402, have the empty
 	// name.
-	defineBuiltin(t, m, "anon", NewBuiltin("", 1, func(Args) (Value, error) { return UndefinedValue, nil }))
+	defineBuiltin(t, m, "anon", NewBuiltin("", 1, func(Args) (Value, error) { return Value{}, nil }))
 	if got := evalString(t, m, `JSON.stringify([anon.name, anon.length, String(anon)])`); got != `["",1,"function () {\n    [native code]\n}"]` {
 		t.Errorf("got %s", got)
 	}
@@ -393,7 +393,7 @@ func TestBuiltinUncatchable(t *testing.T) {
 }
 
 func TestNewBuiltinPanics(t *testing.T) {
-	ok := func(Args) (Value, error) { return UndefinedValue, nil }
+	ok := func(Args) (Value, error) { return Value{}, nil }
 	for _, c := range []struct {
 		name   string
 		length int
@@ -491,7 +491,7 @@ func TestNewArray(t *testing.T) {
 
 		defer vy.Free()
 
-		return a.VM().NewArray(vx, vy, a.Value(1), UndefinedValue)
+		return a.VM().NewArray(vx, vy, a.Value(1), Value{})
 	}))
 	defineBuiltin(t, m, "empty", NewBuiltin("empty", 0, func(a Args) (Value, error) { return a.VM().NewArray() }))
 	defineBuiltin(t, m, "zeros", NewBuiltin("zeros", 0, func(a Args) (Value, error) { return a.VM().NewArray(Value{}, a.VM().NewInt(0)) }))

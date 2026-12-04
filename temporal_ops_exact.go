@@ -113,7 +113,7 @@ var zonedOps = []op{
 			return Value{}, err
 		}
 		_, err = d.Zones.ParseZonedDateTime(c.bytes())
-		return UndefinedValue, err
+		return Value{}, err
 	}},
 	{"zFromString", func(c *args) (Value, error) {
 		d, err := data()
@@ -287,7 +287,7 @@ var zonedOps = []op{
 			return Value{}, err
 		}
 		if !ok {
-			return UndefinedValue, nil
+			return Value{}, nil
 		}
 		return ret(c).zonedFull(out).array()
 	}},

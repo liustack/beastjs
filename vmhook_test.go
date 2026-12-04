@@ -25,7 +25,7 @@ var loopBuiltin = NewBuiltin("loop", 0, func(a Args) (Value, error) {
 			return a.VM().NewString("stopped")
 		}
 	}
-	return UndefinedValue, nil
+	return Value{}, nil
 })
 
 // roomBuiltin returns vmhook.Room.

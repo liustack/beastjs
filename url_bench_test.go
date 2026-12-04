@@ -29,7 +29,7 @@ func BenchmarkURLShop(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		if _, err := f.Call(bg, UndefinedValue, "/products/some-product-name?page=2&sort=price"); err != nil {
+		if _, err := f.Call(bg, Value{}, "/products/some-product-name?page=2&sort=price"); err != nil {
 			b.Fatal(err)
 		}
 	}

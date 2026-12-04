@@ -243,7 +243,7 @@ var parseBuiltin = newBuiltin("parse", 2, func(a Args) (Value, error) {
 	st := stateOf(a.VM())
 	u, ok := parseArgs(a, &st.base)
 	if !ok {
-		return UndefinedValue, nil
+		return Value{}, nil
 	}
 	return parts(a.VM(), u, st)
 })
@@ -298,7 +298,7 @@ func set(a Args) (Value, error) {
 	case v == notParts:
 		return Value{}, errNotParts
 	case v != admitted:
-		return UndefinedValue, nil
+		return Value{}, nil
 	}
 	for _, ok := range present[:9] {
 		if !ok {
@@ -362,7 +362,7 @@ var formDecodeBuiltin = newBuiltin("formDecode", 1, func(a Args) (Value, error) 
 	case v == urlTooLong:
 		return Value{}, errTooLong
 	case v != admitted || !present[0]:
-		return UndefinedValue, nil
+		return Value{}, nil
 	}
 	return emit(a.VM(), whatwgurl.FormDecode(in[0]))
 })
@@ -375,7 +375,7 @@ var formEncodeBuiltin = newBuiltin("formEncode", 1, func(a Args) (Value, error) 
 	case v == urlTooLong:
 		return Value{}, errTooLong
 	case v != admitted || !present[0]:
-		return UndefinedValue, nil
+		return Value{}, nil
 	}
 	out, err := whatwgurl.FormEncode(in[0])
 	if err != nil {

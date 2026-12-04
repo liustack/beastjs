@@ -346,7 +346,7 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 	define := func(name string, idx ...int) {
 		b := newBuiltin(name, len(idx), func(a Args) (Value, error) {
 			admit(a, 0, 0, idx...)
-			return UndefinedValue, nil
+			return Value{}, nil
 		})
 		f, err := vm.builtinValue(b)
 		if err != nil {
@@ -358,7 +358,7 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer set.Free()
-		if _, err := set.Call(bg, UndefinedValue, name, f); err != nil {
+		if _, err := set.Call(bg, Value{}, name, f); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -399,7 +399,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer set.Free()
-	if _, err := set.Call(bg, UndefinedValue, f); err != nil {
+	if _, err := set.Call(bg, Value{}, f); err != nil {
 		t.Fatal(err)
 	}
 	half := strconv.Itoa(whatwgurl.MaxUnits / 2)

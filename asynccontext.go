@@ -11,7 +11,7 @@ var (
 	})
 	setAsyncContext = NewBuiltin("setAsyncContext", 1, func(a Args) (Value, error) {
 		a.vm.jsSetAsyncContext(a.arg(0))
-		return UndefinedValue, nil
+		return Value{}, nil
 	})
 )
 

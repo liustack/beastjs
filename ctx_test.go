@@ -69,10 +69,10 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 		"Compile":         func() error { _, err := m.Compile(done, "", `ran++`); return err },
 		"Call":            func() error { _, err := m.Call(done, "f"); return err },
 		"CallValue":       func() error { _, err := m.CallValue(done, "f"); return err },
-		"Value.Call":      func() error { _, err := f.Call(done, UndefinedValue); return err },
-		"Value.CallValue": func() error { _, err := f.CallValue(done, UndefinedValue); return err },
+		"Value.Call":      func() error { _, err := f.Call(done, Value{}); return err },
+		"Value.CallValue": func() error { _, err := f.CallValue(done, Value{}); return err },
 		"RunUntilIdle":    func() error { return m.RunUntilIdle(done) },
-		"Await":           func() error { _, err := m.Await(done, UndefinedValue); return err },
+		"Await":           func() error { _, err := m.Await(done, Value{}); return err },
 		"GC":              func() error { return m.GC(done, FullGC) },
 	} {
 		if _, err := m.Eval(bg, `Promise.resolve().then(() => { jobs++ })`); err != nil {

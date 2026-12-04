@@ -189,7 +189,7 @@ func TestConversionStopsMidway(t *testing.T) {
 	var gotErr error
 	defineBuiltin(t, m, "read", NewBuiltin("read", 1, func(a Args) (Value, error) {
 		_, ok = a.String(0)
-		return UndefinedValue, nil
+		return Value{}, nil
 	}))
 	var s string
 	defineBuiltin(t, m, "make", NewBuiltin("make", 0, func(a Args) (Value, error) {
@@ -435,7 +435,7 @@ func TestArgStringStopsBeforeAllocation(t *testing.T) {
 		_, ok = a.String(0)
 		runtime.ReadMemStats(&after)
 		allocated = after.TotalAlloc - before.TotalAlloc
-		return UndefinedValue, nil
+		return Value{}, nil
 	}))
 	for _, c := range []struct{ name, js string }{
 		{"ascii", `'a'.repeat(1 << 24)`},

@@ -185,8 +185,8 @@ func TestKilledVM(t *testing.T) {
 		"Value.Set":         func() error { return v.Set("a", 1) },
 		"Value.Any":         func() error { _, err := v.Any(); return err },
 		"Value.MarshalJSON": func() error { _, err := v.MarshalJSON(); return err },
-		"Value.Call":        func() error { _, err := v.Call(bg, UndefinedValue); return err },
-		"Value.CallValue":   func() error { _, err := v.CallValue(bg, UndefinedValue); return err },
+		"Value.Call":        func() error { _, err := v.Call(bg, Value{}); return err },
+		"Value.CallValue":   func() error { _, err := v.CallValue(bg, Value{}); return err },
 	} {
 		if err := call(); !errors.Is(err, ErrBroken) {
 			t.Errorf("%s after a kill: %v, want an error that matches ErrBroken", name, err)
@@ -209,7 +209,7 @@ func TestKilledVM(t *testing.T) {
 }
 
 // testBuiltin is a Builtin that returns undefined.
-var testBuiltin = NewBuiltin("testBuiltin", 0, func(a Args) (Value, error) { return UndefinedValue, nil })
+var testBuiltin = NewBuiltin("testBuiltin", 0, func(a Args) (Value, error) { return Value{}, nil })
 
 // panicked runs f and returns what it panicked with, or nil.
 func panicked(f func()) (r any) {

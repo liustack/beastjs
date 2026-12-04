@@ -162,7 +162,7 @@ func TestNumberSmallParamNoAlloc(t *testing.T) {
 	}
 	defer loop.Free()
 	n := testing.AllocsPerRun(20, func() {
-		if _, err := loop.Call(bg, UndefinedValue); err != nil {
+		if _, err := loop.Call(bg, Value{}); err != nil {
 			t.Fatal(err)
 		}
 	})

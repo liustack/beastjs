@@ -177,17 +177,17 @@ func TestValueCallRearmsEvalTimeout(t *testing.T) {
 		m.setEvalTimeout(10 * time.Second)
 	}
 	stale()
-	if _, err := quick.Call(bg, UndefinedValue); err != nil {
+	if _, err := quick.Call(bg, Value{}); err != nil {
 		t.Fatalf("Value.Call after an idle time: %v", err)
 	}
 	stale()
-	v, err := quick.CallValue(bg, UndefinedValue)
+	v, err := quick.CallValue(bg, Value{})
 	if err != nil {
 		t.Fatalf("Value.CallValue after an idle time: %v", err)
 	}
 	v.Free()
 	m.setEvalTimeout(50 * time.Millisecond)
-	if _, err := runaway.Call(bg, UndefinedValue); err == nil {
+	if _, err := runaway.Call(bg, Value{}); err == nil {
 		t.Fatal("a call that runs forever returned")
 	}
 }

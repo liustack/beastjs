@@ -144,8 +144,3 @@ const (
 	defaultRegExpCache      = 512
 	defaultRegExpCacheBytes = 1 << 20
 )
-
-// UndefinedValue is javascript's undefined as a [Value]. It belongs to no VM,
-// so every VM takes it, it holds no reference, and freeing it does nothing.
-// The zero Value is undefined too.
-var UndefinedValue = Value{v: undefined}

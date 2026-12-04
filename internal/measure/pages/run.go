@@ -249,10 +249,10 @@ func (r *Runner) renderVM(input string) (string, error) {
 		return s, nil
 	}
 	steps := []func() (any, error){
-		func() (any, error) { return r.reset.Call(context.Background(), beastjs.UndefinedValue) },
+		func() (any, error) { return r.reset.Call(context.Background(), beastjs.Value{}) },
 		func() (any, error) { return r.start.Call(context.Background(), r.global, input) },
 		func() (any, error) { return nil, r.vm.RunUntilIdle(context.Background()) },
-		func() (any, error) { return r.read.Call(context.Background(), beastjs.UndefinedValue) },
+		func() (any, error) { return r.read.Call(context.Background(), beastjs.Value{}) },
 	}
 	var value any
 	for _, step := range steps {

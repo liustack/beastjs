@@ -259,7 +259,7 @@ func (r *results) num(f float64) *results {
 func (r *results) int(n int) *results { return r.num(float64(n)) }
 
 func (r *results) undefined() *results {
-	r.vals = append(r.vals, UndefinedValue)
+	r.vals = append(r.vals, Value{})
 	return r
 }
 
@@ -305,7 +305,7 @@ func (r *results) duration(d temporal.Duration) *results {
 func (r *results) array() (Value, error) {
 	defer func() {
 		for i := range r.vals {
-			// UndefinedValue belongs to no VM, and undefined needs no
+			// The zero Value belongs to no VM, and undefined needs no
 			// freeing.
 			if !r.vals[i].IsUndefined() {
 				r.vals[i].Free()

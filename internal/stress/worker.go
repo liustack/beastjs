@@ -551,7 +551,7 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		if n, err := vmtune.PendingJobs(v.VM); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("%d jobs left after a stop (%s), which ran with %v", n, outcomeNames[out], err))
 		}
-		c, err := v.asyncContext.CallValue(context.Background(), beastjs.UndefinedValue)
+		c, err := v.asyncContext.CallValue(context.Background(), beastjs.Value{})
 		if (err != nil || !c.IsUndefined()) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an async context left after a stop (%s): %v", outcomeNames[out], err))
 		}

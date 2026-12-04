@@ -118,7 +118,7 @@ func TestNewStringSameAsEngine(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := Value{vm: m, v: v}
-		same, err := eq.Call(bg, UndefinedValue, got, want)
+		same, err := eq.Call(bg, Value{}, got, want)
 		if err != nil {
 			t.Fatal(err)
 		}

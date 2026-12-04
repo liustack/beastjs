@@ -175,7 +175,7 @@ var segBreaks = newCheckedBuiltin("breaks", 4, func(a Args) (Value, error) {
 	if c == nil || c.n != int(have) {
 		s, ok, err := formatterOf[*segmenter](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		door := openDoor(a)

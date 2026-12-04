@@ -56,8 +56,8 @@ var builtins struct {
 // whose length property is length.
 //
 // fn owns the Value it returns, which goes to javascript: a Value fn did not
-// make itself, such as an argument, is returned as its Dup. UndefinedValue
-// and the zero Value return undefined. A Value of another VM is neither
+// make itself, such as an argument, is returned as its Dup. The zero Value
+// returns undefined. A Value of another VM is neither
 // returned nor freed: the call throws a TypeError.
 //
 // A non-nil error is thrown instead, and a Value of the VM returned with it

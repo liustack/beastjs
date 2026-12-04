@@ -94,7 +94,7 @@ func TestScriptForget(t *testing.T) {
 	defer f.Free()
 	code := s.code
 	s.Forget()
-	if got, err := f.Call(bg, UndefinedValue); err != nil || got != "made" {
+	if got, err := f.Call(bg, Value{}); err != nil || got != "made" {
 		t.Fatalf("a function of a forgotten script gave %v, %v", got, err)
 	}
 	if err := loadScript(newHookVM(t), s); err != nil {

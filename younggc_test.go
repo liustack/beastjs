@@ -399,7 +399,7 @@ func TestYoungGCWeakRecordsOutside(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r, err := get.Call(bg, UndefinedValue, key); err != nil || r != true {
+		if r, err := get.Call(bg, Value{}, key); err != nil || r != true {
 			t.Fatalf("the value of the key the host holds: %v %v", r, err)
 		}
 		get.Free()

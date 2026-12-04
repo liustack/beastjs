@@ -429,7 +429,7 @@ func TestRejectionsStopBetween(t *testing.T) {
 	defineBuiltin(t, m, "readAll", NewBuiltin("readAll", 0, func(a Args) (Value, error) {
 		a.VM().interrupt()
 		reasons, _, readErr = a.VM().UnhandledRejections()
-		return UndefinedValue, nil
+		return Value{}, nil
 	}))
 	if _, err := m.Eval(bg, `for (var i = 0; i < 8; i++) Promise.reject("r" + i)`); err != nil {
 		t.Fatal(err)
@@ -460,7 +460,7 @@ func TestRejectionsReadAlone(t *testing.T) {
 		nestedReasons, _, nestedRead = a.VM().UnhandledRejections()
 		track0 = a.VM().trackRejections(0)
 		track1 = a.VM().trackRejections(1)
-		return UndefinedValue, nil
+		return Value{}, nil
 	}))
 	if _, err := m.Eval(bg, `
 Promise.reject({ get message() { nested(); return "outer" } });
@@ -633,7 +633,7 @@ func TestRejectionsInterruptGetter(t *testing.T) {
 	ready := make(chan struct{})
 	defineBuiltin(t, m, "ready", NewBuiltin("ready", 0, func(a Args) (Value, error) {
 		close(ready)
-		return UndefinedValue, nil
+		return Value{}, nil
 	}))
 	if _, err := m.Eval(bg, `
 Promise.reject({ get message() { ready(); for (;;) {} } });

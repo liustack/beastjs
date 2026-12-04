@@ -172,14 +172,14 @@ func TestValueGetSetFreesNames(t *testing.T) {
 func TestValueGetSetMisuse(t *testing.T) {
 	m := newTestVM(t)
 	other := newTestVM(t)
-	if _, err := UndefinedValue.Get("x"); err == nil {
-		t.Error("Get of UndefinedValue: no error")
+	if _, err := (Value{}).Get("x"); err == nil {
+		t.Error("Get of Value{}: no error")
 	}
 	if _, err := (Value{}).GetValue("x"); err == nil {
 		t.Error("GetValue of the zero Value: no error")
 	}
-	if err := UndefinedValue.Set("x", 1); err == nil {
-		t.Error("Set of UndefinedValue: no error")
+	if err := (Value{}).Set("x", 1); err == nil {
+		t.Error("Set of Value{}: no error")
 	}
 	obj, err := m.NewObject()
 	if err != nil {
@@ -219,7 +219,7 @@ func TestValueSetNamesGoFunctions(t *testing.T) {
 	if err := obj.Set("load", Async(func(ctx context.Context) (int, error) { return 1, nil })); err != nil {
 		t.Fatal(err)
 	}
-	if err := obj.Set("é\xff", func(a Args) (Value, error) { return UndefinedValue, nil }); err != nil {
+	if err := obj.Set("é\xff", func(a Args) (Value, error) { return Value{}, nil }); err != nil {
 		t.Fatal(err)
 	}
 	got, err := m.Call(bg, `o => [o.fail.name, o.load.name, o['é�'].name].join()`, obj)
