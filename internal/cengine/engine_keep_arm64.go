@@ -71,7 +71,7 @@ var goasmKeep = []any{
 	JS_EvalFunction,
 	JS_EvalFunctionInternal,
 	JS_EvalObject,
-	JS_EvalThis_block,
+	JS_EvalThis,
 	JS_ExecutePendingJob,
 	JS_FlattenIntoArray,
 	JS_FreeAtom,

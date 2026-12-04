@@ -11,13 +11,12 @@ import (
 )
 
 // TestValueOfAnotherVM gives a string and an object of VM b to every entry of
-// VM a that takes a Value: as the value and the receiver of the property
-// methods, as the this of EvalThis, as an argument and the this of a call, to
-// NewArray, and as the result of a Go function, alone, in a slice, in a map
-// and among several results. Each refuses it before it reaches the engine:
-// a method with an error, a Go function by throwing a TypeError. b's values
-// stay b's, with their counts as they were, so b frees them and closes with
-// nothing of a in it, and a closes with nothing of b.
+// VM a that takes a Value: as the value of a property, as an argument and
+// the this of a call, to NewArray, and as the result of a Go function, alone,
+// in a slice, in a map and among several results. Each refuses it before it
+// reaches the engine: a method with an error, a Go function by throwing a
+// TypeError. b's values stay b's, with their counts as they were, so b frees
+// them and closes with nothing of a in it, and a closes with nothing of b.
 func TestValueOfAnotherVM(t *testing.T) {
 	a := newTestVM(t)
 	b := newTestVM(t)
@@ -42,8 +41,6 @@ func TestValueOfAnotherVM(t *testing.T) {
 		run  func() error
 	}{
 		{"Value.Set of its value", func() error { return mine.Set("p", str) }},
-		{"EvalThis", func() error { _, err := a.EvalThis(bg, obj, `this.p`, EvalGlobal); return err }},
-		{"EvalThisValue", func() error { _, err := a.EvalThisValue(bg, obj, `this.p`, EvalGlobal); return err }},
 		{"Call", func() error { _, err := a.Call(bg, `(x => x)`, str); return err }},
 		{"Value.Call of its this", func() error {
 			f := evalValueOrFatal(t, a, `(function () { return this })`)
@@ -134,7 +131,7 @@ func TestValueOfNoVM(t *testing.T) {
 			if err := obj.Set("p", v); err != nil {
 				t.Fatal(err)
 			}
-			r, err = m.EvalThis(bg, obj.Dup(), `typeof this.p`, EvalGlobal)
+			r, err = m.Call(bg, `o => typeof o.p`, obj)
 			typeOf("Value.Set", r, err)
 
 			f := evalValueOrFatal(t, m, `(function () { 'use strict'; return typeof this })`)

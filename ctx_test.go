@@ -69,8 +69,6 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 		"Eval":                    func() error { _, err := m.Eval(done, `ran++`, EvalGlobal); return err },
 		"EvalValue":               func() error { _, err := m.EvalValue(done, `ran++`, EvalGlobal); return err },
 		"EvalFile":                func() error { _, err := m.EvalFile(done, "a.js", `ran++`, EvalGlobal); return err },
-		"EvalThis":                func() error { _, err := m.EvalThis(done, m.GlobalObject(), `ran++`, EvalGlobal); return err },
-		"EvalThisValue":           func() error { _, err := m.EvalThisValue(done, m.GlobalObject(), `ran++`, EvalGlobal); return err },
 		"EvalBytecode":            func() error { _, err := m.EvalBytecode(done, code); return err },
 		"EvalBytecodeValue":       func() error { _, err := m.EvalBytecodeValue(done, code); return err },
 		"EvalSharedBytecode":      func() error { _, err := m.EvalSharedBytecode(done, shared); return err },

@@ -21805,7 +21805,7 @@ TEXT ·JS_Invoke(SB), $136-16
 	WORD $0x17ffffb5
 	RET
 
-TEXT ·JS_EvalThis_block(SB), $88-32
+TEXT ·JS_EvalThis(SB), $88-16
 	NO_LOCAL_POINTERS
 	MOVD a0+0(FP), R20
 	MOVD a1+8(FP), R21
@@ -21911,8 +21911,6 @@ TEXT ·JS_EvalThis_block(SB), $88-32
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
 	WORD $0x17ffffc2
-	MOVD R0, r0+16(FP)
-	MOVD R1, r1+24(FP)
 	RET
 
 TEXT ·JS_WriteObject2(SB), $232-16

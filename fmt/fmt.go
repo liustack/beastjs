@@ -8,7 +8,6 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"math"
@@ -87,12 +86,17 @@ func Register(obj beastjs.Value, opts ...Option) error {
 		f(&o)
 	}
 
-	// EvalThis takes over the value it is given as this: each call gets a
-	// reference of its own.
 	vm := obj.VM()
-	if _, err := vm.EvalThis(context.Background(), obj.Dup(), "this.fmt = {}", beastjs.EvalGlobal); err != nil {
+	ns, err := vm.NewObjectValue()
+	if err != nil {
 		return err
 	}
+	defer ns.Free()
+	if err := obj.Set("fmt", ns); err != nil {
+		return err
+	}
+	global := vm.GlobalObject()
+	defer global.Free()
 
 	w := func() io.Writer {
 		if o.w != nil {
@@ -138,12 +142,17 @@ func Register(obj beastjs.Value, opts ...Option) error {
 		}},
 	}
 	for _, f := range funcs {
-		global := "__fmt_" + f.name + "__"
-		if err := vm.SetGlobal(global, f.f); err != nil {
+		name := "__fmt_" + f.name + "__"
+		if err := vm.SetGlobal(name, f.f); err != nil {
 			return err
 		}
-
-		if _, err := vm.EvalThis(context.Background(), obj.Dup(), "this.fmt."+f.name+" = "+global, beastjs.EvalGlobal); err != nil {
+		fn, err := global.GetValue(name)
+		if err != nil {
+			return err
+		}
+		err = ns.Set(f.name, fn)
+		fn.Free()
+		if err != nil {
 			return err
 		}
 	}

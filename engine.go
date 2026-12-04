@@ -1036,23 +1036,6 @@ func (m *VM) jsEval(name, src string, flags int32) (r jsValue, err error) {
 	return r, nil
 }
 
-// jsEvalThis is JS_EvalThis, as jsEval with the file name evalName.
-func (m *VM) jsEvalThis(this jsValue, src string, flags int32) (r jsValue, err error) {
-	if m.entered == 0 {
-		m.outer(func() { r, err = m.jsEvalThis(this, src, flags) })
-		return r, err
-	}
-	p, sp, heap := m.evalSource(evalName, src)
-	if p == 0 {
-		return jsValue{}, m.tmpError()
-	}
-	m.toEngine()
-	r = val(cengine.JS_EvalThis(sp, m.ctx, this.u, this.tag, p+uintptr(len(evalName)+1), uintptr(len(src)), p, uintptr(flags)))
-	m.inEngine--
-	m.tmpFree(p, heap)
-	return r, nil
-}
-
 func (m *VM) jsEvalFunction(v jsValue) (r jsValue) {
 	if m.entered == 0 {
 		m.outer(func() { r = m.jsEvalFunction(v) })

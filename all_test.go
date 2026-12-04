@@ -852,30 +852,3 @@ func TestGlobalObject(t *testing.T) {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
-
-// EvalThis runs with this set to obj, and takes obj.
-func TestEvalThis(t *testing.T) {
-	m := newTestVM(t)
-	obj := evalValueOrFatal(t, m, `({a: 5})`)
-	if got, err := m.EvalThis(bg, obj, `this.a`, EvalGlobal); err != nil || got != 5.0 {
-		t.Fatalf("EvalThis: %v, %v", got, err)
-	}
-	obj = evalValueOrFatal(t, m, `({a: 6})`)
-	v, err := m.EvalThisValue(bg, obj, `this`, EvalGlobal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer v.Free()
-	if got, err := v.Any(); err != nil || got.(*Object).json != `{"a":6}` {
-		t.Fatalf("EvalThisValue: %v, %v", got, err)
-	}
-	other := newTestVM(t)
-	foreign := evalValueOrFatal(t, other, `({})`)
-	defer foreign.Free()
-	if _, err := m.EvalThis(bg, foreign, `1`, EvalGlobal); !errors.Is(err, errForeignValue) {
-		t.Fatalf("EvalThis of a Value of another VM: %v", err)
-	}
-	if _, err := m.EvalThisValue(bg, foreign, `1`, EvalGlobal); !errors.Is(err, errForeignValue) {
-		t.Fatalf("EvalThisValue of a Value of another VM: %v", err)
-	}
-}

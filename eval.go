@@ -109,50 +109,6 @@ func (m *VM) evalValue(name, javascript string, flags int) (Value, error) {
 	return Value{vm: m, v: v}, nil
 }
 
-// EvalThis is [VM.Eval] with obj as this. It takes obj and frees it when it
-// returns, whatever happens. A Value of another VM is an error, and is
-// neither used nor freed.
-func (m *VM) EvalThis(ctx context.Context, obj Value, javascript string, flags int) (r any, err error) {
-	if m.foreign(obj) {
-		return nil, errForeignValue
-	}
-	if err = m.enterCtx(ctx); err != nil {
-		obj.Free()
-		return nil, err
-	}
-	defer m.leave(&err)
-	// Freed inside the call, before leave gives m back.
-	defer m.jsFreeValue(obj.jsValue())
-	v, err := m.jsEvalThis(obj.jsValue(), javascript, int32(flags))
-	if err != nil {
-		return nil, err
-	}
-	return m.value(m.settled(v), true)
-}
-
-// EvalThisValue is [VM.EvalThis] that returns the value as a [Value], which
-// the caller frees. It takes obj as EvalThis does.
-func (m *VM) EvalThisValue(ctx context.Context, obj Value, javascript string, flags int) (r Value, err error) {
-	if m.foreign(obj) {
-		return r, errForeignValue
-	}
-	if err = m.enterCtx(ctx); err != nil {
-		obj.Free()
-		return r, err
-	}
-	defer m.leave(&err)
-	// Freed inside the call, before leave gives m back.
-	defer m.jsFreeValue(obj.jsValue())
-	v, err := m.jsEvalThis(obj.jsValue(), javascript, int32(flags))
-	if err != nil {
-		return r, err
-	}
-	if v = m.settled(v); isException(v) {
-		return r, m.errFromException()
-	}
-	return Value{vm: m, v: v}, nil
-}
-
 // EvalBytecode loads bytecode that [VM.Compile] made, runs it and returns its
 // value as [VM.Eval] does. this is the global object. A module's top-level
 // await is waited for. Loading, running and converting the value are one

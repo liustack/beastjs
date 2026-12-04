@@ -32,14 +32,6 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 			}
 			return err
 		}},
-		{"EvalThis", func(t *testing.T, m *VM) error {
-			this, err := m.EvalValue(bg, `({})`, EvalGlobal)
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, err = m.EvalThis(bg, this, `run()`, EvalGlobal)
-			return err
-		}},
 		{"EvalBytecode", func(t *testing.T, m *VM) error {
 			code, err := m.Compile(bg, `run()`, EvalGlobal)
 			if err != nil {
