@@ -27,7 +27,7 @@ beastjs repro.js
 For a problem of the Go API (a call from Go, a Value, a Builtin, a limit set from Go), give the Go program instead, cut down the same way.
 
 ```go
-vm, _ := beastjs.NewVM()
+vm, _ := beastjs.NewVM(nil)
 defer vm.Close()
 v, err := vm.Eval(`...`, beastjs.EvalGlobal)
 ```

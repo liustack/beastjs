@@ -84,7 +84,7 @@ import (
 )
 
 func main() {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		panic(err)
 	}
@@ -94,7 +94,7 @@ func main() {
 	v, err := vm.Eval(ctx, `new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
 	fmt.Println(v, err) // 1970/1/1 08:00:00 <nil>
 
-	// 一个调用在它的 ctx 结束、跑满 10 秒或用到 128 MiB 时结束，后两个用 SetEvalTimeout 和 SetMemoryLimit 改
+	// 一个调用在它的 ctx 结束、跑满 10 秒或用到 128 MiB 时结束，后两个用 Options.Timeout 和 Options.MemoryLimit 改
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	_, err = vm.Eval(ctx, `try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)

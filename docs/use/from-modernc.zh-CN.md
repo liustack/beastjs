@@ -5,7 +5,7 @@ read_when:
   - 核对哪些 API 或行为和 modernc.org/quickjs v0.25.0 不同
 audience: user
 order: 5
-translatedFrom: 446c8ac27dfb
+translatedFrom: 2102581656d5
 ---
 
 # 从 modernc.org/quickjs 迁移
@@ -24,10 +24,10 @@ translatedFrom: 446c8ac27dfb
 
 ## 行为上的变化
 
-- **本地时间是 UTC。** 不管进程里的 `TZ` 设成什么，每个 VM 里脚本看到的本地时间都是 UTC。要显示别的时区，向 `Intl` 指明时区名，或者用 `VM.SetTimeZone` 给 VM 设一个（[详情](../internals/changes/time-and-intl.md#local-time-is-utc-in-every-vm)）。
+- **本地时间是 UTC。** 不管进程里的 `TZ` 设成什么，每个 VM 里脚本看到的本地时间都是 UTC。要显示别的时区，向 `Intl` 指明时区名，或者用 `Options.TimeZone` 给 VM 设一个（[详情](../internals/changes/time-and-intl.md#local-time-is-utc-in-every-vm)）。
 - **所有语言环境的 Intl。** 每个 VM 都带支持 Chromium 每一种语言环境的 `Intl`，而 `modernc.org/quickjs` 只格式化 en-US。程序会把语言环境数据和对应的许可声明编进去，用标签 `beastjs_nointl` 构建时除外（[详情](../internals/changes/time-and-intl.md#intl-in-every-locale-chromium-has)）。
 - **语言环境要有 Intl。** 用标签 `beastjs_nointl` 构建时，`toLocaleString` 和其他接受语言环境或选项的方法收到其中任何一样就抛 `TypeError`，而 `modernc.org/quickjs` 会忽略它们，按 en-US 格式化。
-- **新建的 VM 带着上限。** `NewVM` 给 VM 设 128 MiB 的内存上限和 10 秒的 eval 超时（`DefaultMemoryLimit`、`DefaultEvalTimeout`），而 `modernc.org/quickjs` 什么都不设。需要更多的程序调用 `SetMemoryLimit` 和 `SetEvalTimeout`，`SetMemoryLimit(^uintptr(0))` 和 `SetEvalTimeout(0)` 去掉这两个上限。
+- **新建的 VM 带着上限。** `NewVM` 给 VM 设 128 MiB 的内存上限和 10 秒的 eval 超时（`DefaultMemoryLimit`、`DefaultTimeout`），而 `modernc.org/quickjs` 什么都不设。需要更多的程序给 `NewVM` 一个 `Options`，写上别的 `MemoryLimit` 和 `Timeout`，用 `NoLimit` 去掉其中一个上限。之后要改时限，用 `SetTimeout`。
 - **上限到了就结束调用。** 调用的 `ctx` 结束、eval 超时和内存耗尽都不能再被脚本捕获，不管是靠 `catch`、promise、迭代器还是 Go 函数（[详情](../internals/changes/uncatchable.md)）。
 - **错误给出的信息更多。** 用 `errors.Is` 对 `ErrOutOfMemory`、`ErrInterrupted`、`ErrBroken` 和 `ErrClosed` 判断调用为什么结束（[详情](api.zh-CN.md#错误)）。无法转换的字符串会返回错误，不再返回 `""`。在 Go 里创建的 `*Error`，它的 `Error()` 返回 `Name: Message`，不再是空字符串（[详情](../internals/changes/go-api.md#error-of-an-error-made-in-go)）。
 - **字符串。** 从 JavaScript 拿到的 Go 字符串总是合法的 UTF-8，从 Go 传入的非法 UTF-8 每个字节会变成一个 U+FFFD（[详情](../internals/changes/go-api.md#valid-utf-8-for-lone-surrogates)）。

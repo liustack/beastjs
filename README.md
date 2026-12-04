@@ -84,7 +84,7 @@ import (
 )
 
 func main() {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		panic(err)
 	}
@@ -94,7 +94,7 @@ func main() {
 	v, err := vm.Eval(ctx, `new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
 	fmt.Println(v, err) // 1970/1/1 08:00:00 <nil>
 
-	// A call ends with its ctx, or after 10 s or at 128 MiB: SetEvalTimeout and SetMemoryLimit change those.
+	// A call ends with its ctx, or after 10 s or at 128 MiB: Options.Timeout and Options.MemoryLimit change those.
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	_, err = vm.Eval(ctx, `try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
