@@ -120,7 +120,7 @@ func (m *VM) evalValue(name, javascript string) (Value, error) {
 func (m *VM) EvalModule(ctx context.Context, name, javascript string) (err error) {
 	clean := cleanEvalName(name)
 	if name != "" && clean != name {
-		return fmt.Errorf("beastjs: evalModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
+		return fmt.Errorf("beastjs: EvalModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
 	}
 	if err = m.enterCtx(ctx); err != nil {
 		return err

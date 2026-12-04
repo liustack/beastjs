@@ -103,7 +103,7 @@ func TestEvalModuleCancel(t *testing.T) {
 		cancel()
 	}()
 	err := m.EvalModule(ctx, "m.js", `globalThis.got = await slow()`)
-	wantCause(t, "evalModule canceled while it waits", err, context.Canceled)
+	wantCause(t, "EvalModule canceled while it waits", err, context.Canceled)
 	close(release)
 	waitDropped(t, m)
 	if err := m.RunUntilIdle(bg); err != nil {
