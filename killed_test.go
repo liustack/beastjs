@@ -136,7 +136,7 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 
 // After a kill the methods that return an error return one that matches
 // ErrBroken, those that do not panic, and Close closes the VM and lets go of
-// the Go functions it held, of a handler of Then too, which never runs.
+// the Go functions it held, of a reaction too, which never runs.
 func TestKilledVM(t *testing.T) {
 	// Closed by the test, which a second Close would not take.
 	m, err := NewVM(nil)
@@ -147,55 +147,46 @@ func TestKilledVM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A handler of Then on a promise resolved before the kill, whose job
-	// never runs.
-	pc, err := m.NewPromiseCapability()
-	if err != nil {
+	// A Go function as the reaction to a promise resolved before the kill,
+	// whose job never runs.
+	if err := m.SetGlobal("reaction", func() { t.Error("a reaction ran after the kill") }); err != nil {
 		t.Fatal(err)
 	}
-	res, err := pc.Promise.Then(func(Value) { t.Error("a handler ran after the kill") }, nil)
-	if err != nil {
+	if _, err := m.Eval(bg, `Promise.resolve(1).then(reaction); delete globalThis.reaction`); err != nil {
 		t.Fatal(err)
 	}
-	res.Free()
-	if _, err := pc.Resolve.Call(bg, UndefinedValue, 1); err != nil {
-		t.Fatal(err)
-	}
-	pc.Free()
 	h := m.h
 	if _, err := killedVMWith(t, m, nestedEntries["Eval"]); !errors.Is(err, ErrBroken) {
 		t.Fatalf("the killed call got %v", err)
 	}
 	for name, call := range map[string]func() error{
-		"Eval":                 func() error { _, err := m.Eval(bg, `1`); return err },
-		"EvalValue":            func() error { _, err := m.EvalValue(bg, `1`); return err },
-		"Call":                 func() error { _, err := m.Call(bg, "loop"); return err },
-		"Compile":              func() error { _, err := m.Compile(bg, "", `1`); return err },
-		"EvalBytecode":         func() error { _, err := m.EvalBytecode(bg, junkBytecode(t)); return err },
-		"RunUntilIdle":         func() error { return m.RunUntilIdle(bg) },
-		"NewString":            func() error { _, err := m.NewString("s"); return err },
-		"NewStringLatin1":      func() error { _, err := m.NewStringLatin1([]byte("s")); return err },
-		"NewStringUTF16":       func() error { _, err := m.NewStringUTF16([]uint16{'s'}); return err },
-		"NewObjectValue":       func() error { _, err := m.NewObjectValue(); return err },
-		"NewArray":             func() error { _, err := m.NewArray(); return err },
-		"NewPromiseCapability": func() error { _, err := m.NewPromiseCapability(); return err },
-		"builtinValue":         func() error { _, err := m.builtinValue(testBuiltin); return err },
-		"SetGlobal":            func() error { return m.SetGlobal("f", func() {}) },
-		"SetGlobal host":       func() error { return m.SetGlobal("h", hostFunc(func([]any) (any, error) { return nil, nil })) },
-		"ReleaseMemory":        func() error { _, err := m.ReleaseMemory(); return err },
-		"GC FullGC":            func() error { return m.GC(bg, FullGC) },
-		"GC YoungGC":           func() error { return m.GC(bg, YoungGC) },
-		"SetShapeCache":        func() error { return m.setShapeCache(1) },
-		"SetRegExpCache":       func() error { return m.setRegExpCache(1, 1<<10) },
-		"SetEvalTimeout":       func() error { return m.setEvalTimeout(time.Second) },
-		"Value.Get":            func() error { _, err := v.Get("a"); return err },
-		"Value.GetValue":       func() error { _, err := v.GetValue("a"); return err },
-		"Value.Set":            func() error { return v.Set("a", 1) },
-		"Value.Any":            func() error { _, err := v.Any(); return err },
-		"Value.MarshalJSON":    func() error { _, err := v.MarshalJSON(); return err },
-		"Value.Call":           func() error { _, err := v.Call(bg, UndefinedValue); return err },
-		"Value.CallValue":      func() error { _, err := v.CallValue(bg, UndefinedValue); return err },
-		"Value.Then":           func() error { _, err := v.Then(func(Value) {}, nil); return err },
+		"Eval":              func() error { _, err := m.Eval(bg, `1`); return err },
+		"EvalValue":         func() error { _, err := m.EvalValue(bg, `1`); return err },
+		"Call":              func() error { _, err := m.Call(bg, "loop"); return err },
+		"Compile":           func() error { _, err := m.Compile(bg, "", `1`); return err },
+		"EvalBytecode":      func() error { _, err := m.EvalBytecode(bg, junkBytecode(t)); return err },
+		"RunUntilIdle":      func() error { return m.RunUntilIdle(bg) },
+		"NewString":         func() error { _, err := m.NewString("s"); return err },
+		"NewStringLatin1":   func() error { _, err := m.NewStringLatin1([]byte("s")); return err },
+		"NewStringUTF16":    func() error { _, err := m.NewStringUTF16([]uint16{'s'}); return err },
+		"NewObjectValue":    func() error { _, err := m.NewObjectValue(); return err },
+		"NewArray":          func() error { _, err := m.NewArray(); return err },
+		"builtinValue":      func() error { _, err := m.builtinValue(testBuiltin); return err },
+		"SetGlobal":         func() error { return m.SetGlobal("f", func() {}) },
+		"SetGlobal host":    func() error { return m.SetGlobal("h", hostFunc(func([]any) (any, error) { return nil, nil })) },
+		"ReleaseMemory":     func() error { _, err := m.ReleaseMemory(); return err },
+		"GC FullGC":         func() error { return m.GC(bg, FullGC) },
+		"GC YoungGC":        func() error { return m.GC(bg, YoungGC) },
+		"SetShapeCache":     func() error { return m.setShapeCache(1) },
+		"SetRegExpCache":    func() error { return m.setRegExpCache(1, 1<<10) },
+		"SetEvalTimeout":    func() error { return m.setEvalTimeout(time.Second) },
+		"Value.Get":         func() error { _, err := v.Get("a"); return err },
+		"Value.GetValue":    func() error { _, err := v.GetValue("a"); return err },
+		"Value.Set":         func() error { return v.Set("a", 1) },
+		"Value.Any":         func() error { _, err := v.Any(); return err },
+		"Value.MarshalJSON": func() error { _, err := v.MarshalJSON(); return err },
+		"Value.Call":        func() error { _, err := v.Call(bg, UndefinedValue); return err },
+		"Value.CallValue":   func() error { _, err := v.CallValue(bg, UndefinedValue); return err },
 	} {
 		if err := call(); !errors.Is(err, ErrBroken) {
 			t.Errorf("%s after a kill: %v, want an error that matches ErrBroken", name, err)

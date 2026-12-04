@@ -80,7 +80,7 @@ func freeBlocks(m *VM, blocks []uintptr) {
 	}
 }
 
-// heldFuncs returns how many Go functions of SetGlobal and Then the host
+// heldFuncs returns how many Go functions of SetGlobal the host
 // of m holds for it, until the engine releases them or m closes.
 func heldFuncs(m *VM) int {
 	return m.h.Handles()

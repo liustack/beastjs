@@ -67,20 +67,14 @@ func TestModuleAwaitPending(t *testing.T) {
 	wantEval(t, m, "1 + 1", 2)
 }
 
-// TestModuleAwaitGoResolves evaluates a module that waits for a promise a Go
-// function returned. EvalBytecode returns errAwaitPending, and once Go
-// resolves it, RunUntilIdle runs the rest of the module.
+// TestModuleAwaitGoResolves evaluates a module that waits for a promise that
+// Go resolves later, through a function the script gave it. EvalBytecode
+// returns errAwaitPending, and once Go resolves it, RunUntilIdle runs the
+// rest of the module.
 func TestModuleAwaitGoResolves(t *testing.T) {
 	code := moduleBytecode(t, "globalThis.got = await later()\n")
 	m := newTestVM(t)
-	var pc *PromiseCapability
-	if err := m.SetGlobal("later", func() Value {
-		var err error
-		if pc, err = m.NewPromiseCapability(); err != nil {
-			t.Fatal(err)
-		}
-		return pc.Promise
-	}); err != nil {
+	if _, err := m.Eval(bg, `globalThis.later = () => new Promise(r => { globalThis.resolveLater = r })`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -88,11 +82,9 @@ func TestModuleAwaitGoResolves(t *testing.T) {
 		t.Fatalf("got %v, want errAwaitPending", err)
 	}
 
-	if _, err := pc.Resolve.Call(bg, UndefinedValue, "from Go"); err != nil {
+	if _, err := m.Call(bg, "resolveLater", "from Go"); err != nil {
 		t.Fatal(err)
 	}
-	pc.Resolve.Free()
-	pc.Reject.Free()
 	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}

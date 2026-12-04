@@ -278,3 +278,33 @@ func junkBytecode(t *testing.T) *SharedBytecode {
 	t.Cleanup(func() { b.Close() })
 	return b
 }
+
+// newTestVM returns a new VM that the end of the test closes.
+func newTestVM(t *testing.T) *VM {
+	t.Helper()
+	m, err := NewVM(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		// Every call the test made gave the VM back (claim in entry.go).
+		if s := m.use.Load(); s != useIdle {
+			t.Errorf("the VM is in state %d after the test, want idle", s)
+		}
+		m.Close()
+	})
+	return m
+}
+
+// newBareTestVM returns a VM without Intl, Temporal and URL, the engine as
+// newBareVM makes it, that the end of the test closes: for the tests of what
+// the engine alone keeps and counts.
+func newBareTestVM(t *testing.T) *VM {
+	t.Helper()
+	m, err := newBareVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.Close() })
+	return m
+}

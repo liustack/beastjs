@@ -51,8 +51,8 @@ func TestRegisteredFuncReleased(t *testing.T) {
 }
 
 // Close lets go of every Go function the VM held, whether javascript could
-// still reach it or not: of SetGlobal, and the handlers of Then on a
-// promise that never settles.
+// still reach it or not: of SetGlobal, and the reactions to a promise that
+// never settles.
 func TestCloseReleasesFuncs(t *testing.T) {
 	m, err := NewVM(nil)
 	if err != nil {
@@ -67,16 +67,15 @@ func TestCloseReleasesFuncs(t *testing.T) {
 	if _, err := m.Eval(bg, "globalThis.kept = [a, b]; delete globalThis.c"); err != nil {
 		t.Fatal(err)
 	}
-	p, err := m.EvalValue(bg, "globalThis.p = new Promise(() => {})")
-	if err != nil {
+	if err := m.SetGlobal("onFulfilled", func() { t.Error("onFulfilled ran") }); err != nil {
 		t.Fatal(err)
 	}
-	res, err := p.Then(func(Value) { t.Error("onFulfilled ran") }, func(Value) { t.Error("onRejected ran") })
-	if err != nil {
+	if err := m.SetGlobal("onRejected", func() { t.Error("onRejected ran") }); err != nil {
 		t.Fatal(err)
 	}
-	res.Free()
-	p.Free()
+	if _, err := m.Eval(bg, "globalThis.p = new Promise(() => {}); p.then(onFulfilled, onRejected); delete globalThis.onFulfilled; delete globalThis.onRejected"); err != nil {
+		t.Fatal(err)
+	}
 	if got := h.Handles(); got != 4 {
 		t.Fatalf("%d Go functions held, want 4", got)
 	}

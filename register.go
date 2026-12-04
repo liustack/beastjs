@@ -6,7 +6,7 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 // Go functions that javascript calls through reflection: those of SetGlobal
-// and Async, and the handlers of Then.
+// and Async.
 
 import (
 	"fmt"
@@ -96,12 +96,6 @@ func (m *VM) defineGlobal(name string, f jsValue) error {
 		return m.errFromException()
 	}
 	return nil
-}
-
-// callbackFunc is the goFunc of fn, a handler of Then named name: one
-// argument, a Value valid during the call, and no result.
-func callbackFunc(m *VM, name string, fn func(Value)) *goFunc {
-	return &goFunc{name: name, fn: reflect.ValueOf(fn), in: []reflect.Type{rvt}, min: 1, max: 1}
 }
 
 // throwType throws a TypeError of msg and returns the exception.

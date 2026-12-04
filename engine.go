@@ -63,7 +63,6 @@ const (
 	atomStack        = cengine.AtomStack
 	atomName         = cengine.AtomName
 	atomToString     = cengine.AtomToString
-	atomThen         = cengine.AtomThen
 )
 
 // Flags of the engine's functions (engine/quickjs.h).
