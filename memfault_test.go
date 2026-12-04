@@ -282,16 +282,16 @@ func TestReleaseRefused(t *testing.T) {
 	if _, err := m.Eval(bg, growScript, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	r.arm(1, 0, 0)
-	given, err := m.ReleaseMemory(0)
+	given, err := m.ReleaseMemory()
 	r.disarm()
 	t.Logf("with every release refused (%d of them): ReleaseMemory gave back %d bytes, error %v", r.refused.Load(), given, err)
 	if v, err := m.Eval(bg, growScript, EvalGlobal); err != nil || v != 600 {
 		t.Fatalf("after the refused release: %v, %v", v, err)
 	}
-	m.RunGC()
-	given, err = m.ReleaseMemory(0)
+	m.GC(bg, FullGC)
+	given, err = m.ReleaseMemory()
 	if err != nil {
 		t.Fatal(err)
 	}

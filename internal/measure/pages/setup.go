@@ -33,7 +33,7 @@ const (
 	// Tifa is a VM set up as tifa's internal/ssr sets up each VM of its pool (Load and RenderVM of
 	// renderer.go, the collections of pool.go): the memory limit, a call depth of 10000, the eval
 	// timeout, tifa.Register, the bundle loaded as shared bytecode, a render as RenderVM makes it,
-	// and after each collection outside a render the jobs it queued (runFinalizers).
+	// and after each collection outside a render the jobs it queued.
 	Tifa Mode = "tifa"
 	// StandIn is the program that measured the pages of v0.31.1 and before: a VM with the memory
 	// limit and no other, __tifa_murmur2__ and the four functions of the engine but not the random

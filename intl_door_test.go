@@ -362,10 +362,10 @@ func TestIntlEmittedArraysFreeTheirElements(t *testing.T) {
 			vm := newIntlVM(t)
 			run := `for (let i = 0; i < 2000; i++) ` + js + `; 0`
 			eval(t, vm, run)
-			vm.RunGC()
+			vm.GC(bg, FullGC)
 			before := vm.MemoryUsage()
 			eval(t, vm, run)
-			vm.RunGC()
+			vm.GC(bg, FullGC)
 			after := vm.MemoryUsage()
 			if d := after.MallocCount - before.MallocCount; d > 0 {
 				t.Errorf("%d blocks more after 2,000 calls", d)

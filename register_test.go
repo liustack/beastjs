@@ -269,10 +269,10 @@ func TestFailedResultLeaksNothing(t *testing.T) {
 				}
 			}
 			run(10)
-			m.RunGC()
+			m.GC(bg, FullGC)
 			before := m.MemorySize()
 			run(500)
-			m.RunGC()
+			m.GC(bg, FullGC)
 			if grew := int(m.MemorySize()) - int(before); grew > 100<<10 {
 				t.Fatalf("500 failed calls left %d bytes in the VM after a GC", grew)
 			}
@@ -357,10 +357,10 @@ func TestResultValueTaken(t *testing.T) {
 			}
 		}
 		run(10)
-		m.RunGC()
+		m.GC(bg, FullGC)
 		before := m.MemorySize()
 		run(500)
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if grew := int(m.MemorySize()) - int(before); grew > 100<<10 {
 			t.Errorf("%s: 500 calls left %d bytes in the VM after a GC", js, grew)
 		}

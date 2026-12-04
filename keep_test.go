@@ -82,7 +82,7 @@ func TestKeepWithinLimit(t *testing.T) {
 	if _, err := m.Eval(bg, `delete globalThis.s; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 
 	// A limit the block no longer fits under gives it back.
 	take()

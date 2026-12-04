@@ -37,8 +37,8 @@ func TestSharedBytecodeSameAsCopy(t *testing.T) {
 		}
 	}
 
-	copied.RunGC()
-	m.RunGC()
+	copied.GC(bg, FullGC)
+	m.GC(bg, FullGC)
 	if saved := int(copied.MemorySize()) - int(m.MemorySize()); saved < sharedPad {
 		t.Errorf("a VM of shared bytecode holds %d bytes less than one of a copy, want at least %d", saved, sharedPad)
 	}
@@ -72,8 +72,8 @@ func TestSharedBytecodeModule(t *testing.T) {
 		}
 	}
 
-	copied.RunGC()
-	m.RunGC()
+	copied.GC(bg, FullGC)
+	m.GC(bg, FullGC)
 	if saved := int(copied.MemorySize()) - int(m.MemorySize()); saved < sharedPad {
 		t.Errorf("a VM of shared bytecode holds %d bytes less than one of a copy, want at least %d", saved, sharedPad)
 	}

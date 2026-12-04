@@ -21,7 +21,7 @@ func TestRunGC(t *testing.T) {
 	m := newGCVM(t)
 	off := ^uintptr(0) // no GC but the one RunGC runs, and RunGC keeps it so
 	m.SetGCThreshold(off)
-	m.RunGC()
+	m.GC(bg, FullGC)
 	live := m.MemorySize()
 	if live == 0 || live != mallocSize(m) {
 		t.Fatalf("MemorySize %d, malloc_size %d", live, mallocSize(m))
@@ -38,7 +38,7 @@ func TestRunGC(t *testing.T) {
 		t.Fatalf("20000 cycles took %d bytes, expected at least 1 MiB", grown-live)
 	}
 
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if got := m.MemorySize(); got > live+64<<10 {
 		t.Fatalf("after RunGC the runtime takes %d bytes, %d before the cycles", got, live)
 	}
@@ -61,7 +61,7 @@ func TestRunGCSetsTheThreshold(t *testing.T) {
 	m := newGCVM(t)
 	for _, before := range []uintptr{1, 1 << 20, 1 << 40} {
 		m.SetGCThreshold(before)
-		m.RunGC()
+		m.GC(bg, FullGC)
 		live := collectable(m)
 		if got, want := m.GCThreshold(), live+live/2; got != want {
 			t.Fatalf("after RunGC with the threshold at %d: GCThreshold %d, want %d, 1.5 times the %d bytes left", before, got, want, live)
@@ -74,7 +74,7 @@ func TestRunGCSetsTheThreshold(t *testing.T) {
 // the GC left, without the register stack.
 func TestGCThreshold(t *testing.T) {
 	m := newGCVM(t)
-	m.RunGC()
+	m.GC(bg, FullGC)
 	live := m.MemorySize()
 	set := live + 1<<20
 	m.SetGCThreshold(set)
@@ -94,7 +94,7 @@ func TestGCThreshold(t *testing.T) {
 	// taken after a GC: before one, MemorySize also counts the blocks a
 	// script freed into the allocator's front cache, which every GC gives
 	// back (8.8 KB after "1 + 1"), so that a GC may leave less than it.
-	m.RunGC()
+	m.GC(bg, FullGC)
 	live = collectable(m)
 	m.SetGCThreshold(set)
 	if _, err := m.Eval(bg, "garbage(100000)", EvalGlobal); err != nil {
@@ -106,31 +106,5 @@ func TestGCThreshold(t *testing.T) {
 	}
 	if lo, hi := live+live/2, live+live/2+(live+live/2)/4; got < lo || got > hi {
 		t.Fatalf("after the engine's GC the threshold is %d, expected 1.5 times what was left (%d to %d)", got, lo, hi)
-	}
-}
-
-// TestGCAfterClose pins that RunGC panics after Close.
-func TestGCAfterClose(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		call func(*VM)
-	}{
-		{"RunGC", (*VM).RunGC},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			m, err := NewVM()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := m.Close(); err != nil {
-				t.Fatal(err)
-			}
-			defer func() {
-				if recover() == nil {
-					t.Fatalf("%s did not panic after Close", tc.name)
-				}
-			}()
-			tc.call(m)
-		})
 	}
 }

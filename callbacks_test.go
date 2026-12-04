@@ -42,7 +42,7 @@ func TestRegisteredFuncReleased(t *testing.T) {
 	if got := heldFuncs(m); got != n+1 {
 		t.Fatalf("%d Go functions held before the collection of a cycle, want %d", got, n+1)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if got := heldFuncs(m); got != n {
 		t.Fatalf("%d Go functions held after the collection of a cycle, want %d", got, n)
 	}
@@ -130,12 +130,12 @@ for (const name of ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7']) delete glob
 	held(3, "the holder of a WeakRef target dropped")
 	wantEval(t, m, "cy = null; 0", 0)
 	held(3, "a cycle dropped")
-	m.RunGC()
+	m.GC(bg, FullGC)
 	held(2, "the cycle collected")
 	// a young cycle that holds the function, which only an old object held before
 	wantEval(t, m, "globalThis.ycy = { h: keep6.f6 }; ycy.self = [ycy, { x: keep6.f6 }]; keep6 = ycy = null; 0", 0)
 	held(2, "a young cycle dropped")
-	m.RunYoungGC()
+	m.GC(bg, YoungGC)
 	held(1, "the young cycle collected")
 	m.SetMemoryLimit(m.MemorySize() + 256<<10)
 	if _, err := m.Eval(bg, "globalThis.fill = []; for (;;) fill.push({ k: big.k, s: 'v' + fill.length })", EvalGlobal); err == nil {

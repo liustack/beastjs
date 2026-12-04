@@ -66,7 +66,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 				// collect now: the heap the setup grew would have the first
 				// object of the timed eval start a collection, which marks
 				// every element of a large array and reads no flag
-				m.RunGC()
+				m.GC(bg, FullGC)
 				return m
 			}
 			// one call, then a stop at each sixth of it

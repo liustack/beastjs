@@ -35,7 +35,7 @@ func TestFusedOps(t *testing.T) {
 		for _, on := range []bool{true, false} {
 			m := newTestVM(t)
 			fusedOps(m, on)
-			if err := m.RegisterFunc("gc", func() { m.RunGC() }, false); err != nil {
+			if err := m.RegisterFunc("gc", func() { m.collect(bg, FullGC) }, false); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := m.Eval(bg, string(src), EvalGlobal); err != nil {

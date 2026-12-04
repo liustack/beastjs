@@ -81,7 +81,7 @@ func errorStackText(t *testing.T, src string, call bool) string {
 
 	defer m.Close()
 
-	if err := m.RegisterFunc("gc", func() { m.RunGC() }, false); err != nil {
+	if err := m.RegisterFunc("gc", func() { m.collect(bg, FullGC) }, false); err != nil {
 		t.Fatal(err)
 	}
 

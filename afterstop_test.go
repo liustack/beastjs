@@ -50,8 +50,11 @@ func wholeAfterStop(t *testing.T, m *VM, what string) {
 	if m.MemorySize() == 0 || m.MemoryFree() > m.MemorySize() {
 		t.Errorf("%s: MemorySize %d, MemoryFree %d after the stop", what, m.MemorySize(), m.MemoryFree())
 	}
-	m.RunGC()
-	m.RunYoungGC()
+	for _, kind := range []GCKind{FullGC, YoungGC} {
+		if err := m.GC(bg, kind); err != nil {
+			t.Errorf("%s: GC %d after the stop: %v", what, kind, err)
+		}
+	}
 	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Errorf("%s: ExecutePendingJobs after the stop: %v", what, err)
 	}

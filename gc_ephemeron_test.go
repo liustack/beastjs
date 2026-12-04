@@ -21,13 +21,13 @@ func TestRunGCEphemeron(t *testing.T) {
 			if _, err := m.Eval(bg, `globalThis.wm = new WeakMap(); void 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.RunGC()
+			m.GC(bg, FullGC)
 			base := m.MemorySize()
 			if _, err := m.Eval(bg, `(() => { let payload = 'x'.repeat(2*1024*1024); `+tc.body+` })(); void 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			peak := m.MemorySize()
-			m.RunGC()
+			m.GC(bg, FullGC)
 			got := m.MemorySize()
 			t.Logf("base=%d peak=%d after_one_gc=%d", base, peak, got)
 			if peak < base+2<<20 {

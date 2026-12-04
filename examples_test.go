@@ -281,3 +281,56 @@ func ExampleVM_RegisterAsyncFunc() {
 	// Output:
 	// AB <nil>
 }
+
+// A pool of VMs collects between two renders, as tifa's pool does: a young
+// collection after each render, and a full one when the young one leaves
+// 1.5 times what the VM kept after its last full one, every 256 renders, or
+// when the engine collected by itself during the render. The full one gives
+// the free memory back, and a pool gives it back once more when a VM has
+// been idle for a second. The GC threshold of the next render is twice what
+// the VM keeps, or what a render needs when that is more, at most half way
+// from it to the memory limit. GC runs the callbacks of FinalizationRegistry
+// too, under a context of its own.
+func ExampleVM_GC() {
+	m := newVM()
+	defer m.Close()
+	const limit, need = 64 << 20, 4 << 20
+	m.SetMemoryLimit(limit)
+	threshold := func(live uintptr) uintptr { return min(max(2*live, need), live/2+limit/2) }
+	collect := func(kind beastjs.GCKind) {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		if err := m.GC(ctx, kind); err != nil {
+			// A callback threw or did not end: a pool closes the VM.
+			panic(err)
+		}
+	}
+	collect(beastjs.FullGC)
+	live := m.MemorySize()
+	m.SetGCThreshold(threshold(live))
+	young, fulls := 0, 0
+	for range 1000 {
+		set := m.GCThreshold()
+		if _, err := m.Eval(context.Background(), `JSON.stringify(Array.from({length: 1000}, (_, i) => ({i})))`, beastjs.EvalGlobal); err != nil {
+			panic(err)
+		}
+		// The threshold moved: the engine ran a full collection by itself.
+		full := m.GCThreshold() != set
+		if !full && young < 256 {
+			collect(beastjs.YoungGC)
+			young++
+			if m.MemorySize() < live+live/2 {
+				continue
+			}
+		}
+		collect(beastjs.FullGC)
+		young, live = 0, m.MemorySize()
+		fulls++
+		m.SetGCThreshold(threshold(live))
+		if _, err := m.ReleaseMemory(); err != nil {
+			panic(err)
+		}
+	}
+	fmt.Println(fulls > 0 && fulls < 1000)
+	// Output: true
+}

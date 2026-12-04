@@ -235,7 +235,7 @@ func TestEvalFileSameAsEval(t *testing.T) {
 		}
 		result = eval()
 		goAllocs = testing.AllocsPerRun(20, func() { eval() })
-		m.RunGC()
+		m.GC(bg, FullGC)
 		return result, goAllocs, m.MemoryUsage()
 	}
 	r0, a0, u0 := run("")
@@ -334,7 +334,7 @@ func TestEvalFileStops(t *testing.T) {
 	m := newEvalFileVM(t)
 	src := strings.Repeat(" ", tmpMax) + "for (;;) {}"
 	for _, how := range []string{"timeout", "interrupt"} {
-		m.RunGC()
+		m.GC(bg, FullGC)
 		before := m.MemoryUsage()
 		if how == "timeout" {
 			if err := m.SetEvalTimeout(50 * time.Millisecond); err != nil {
@@ -352,7 +352,7 @@ func TestEvalFileStops(t *testing.T) {
 		if !errors.As(err, &e) || !e.interrupted {
 			t.Fatalf("%s: got %v, want interrupted", how, err)
 		}
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if after := m.MemoryUsage(); after.MallocCount != before.MallocCount || after.MallocSize != before.MallocSize {
 			t.Errorf("%s: %d blocks, %d bytes after, %d, %d before", how, after.MallocCount, after.MallocSize, before.MallocCount, before.MallocSize)
 		}

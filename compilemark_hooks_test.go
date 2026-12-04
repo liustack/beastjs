@@ -178,7 +178,7 @@ func TestStoppedResolveFreeNotKilled(t *testing.T) {
 	if err := compile(); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := h.Polls()
 	if err := compile(); err != nil {
 		t.Fatal(err)
@@ -187,7 +187,7 @@ func TestStoppedResolveFreeNotKilled(t *testing.T) {
 	h.SetKillGrace(0)
 	for _, part := range []int64{5, 7, 9} {
 		at := span * part / 10
-		m.RunGC()
+		m.GC(bg, FullGC)
 		before := h.Polls()
 		h.InterruptAtPoll(before + at)
 		err := compile()
@@ -239,7 +239,7 @@ func wantStopsNotKilled(t *testing.T, m *VM, whole, stopped string, flags int) {
 	if _, err := m.Eval(bg, whole, flags); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := h.Polls()
 	if _, err := m.Eval(bg, whole, flags); err != nil {
 		t.Fatal(err)
@@ -248,7 +248,7 @@ func wantStopsNotKilled(t *testing.T, m *VM, whole, stopped string, flags int) {
 	h.SetKillGrace(0)
 	for _, part := range []int64{2, 5, 9} {
 		at := span * part / 10
-		m.RunGC()
+		m.GC(bg, FullGC)
 		before := h.Polls()
 		h.InterruptAtPoll(before + at)
 		_, err := m.Eval(bg, stopped, flags)
@@ -301,7 +301,7 @@ func TestModuleCompileStops(t *testing.T) {
 	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := h.Polls()
 	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
@@ -313,7 +313,7 @@ func TestModuleCompileStops(t *testing.T) {
 	var worst int64
 	var worstAt string
 	for at := int64(1); at <= span; at++ {
-		m.RunGC()
+		m.GC(bg, FullGC)
 		h.InterruptAtPoll(h.Polls() + at)
 		_, err := m.Eval(bg, src, EvalModule)
 		h.InterruptAtPoll(0)
@@ -378,7 +378,7 @@ func TestModuleLinkStops(t *testing.T) {
 	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := h.Polls()
 	if _, err := m.Eval(bg, src, EvalModule); err != nil {
 		t.Fatal(err)
@@ -391,7 +391,7 @@ func TestModuleLinkStops(t *testing.T) {
 	var worst int64
 	var worstAt string
 	for at := int64(1); at <= span; at++ {
-		m.RunGC()
+		m.GC(bg, FullGC)
 		h.InterruptAtPoll(h.Polls() + at)
 		_, err := m.Eval(bg, src, EvalModule)
 		h.InterruptAtPoll(0)
@@ -426,7 +426,7 @@ func TestStoppedLinkNotKilled(t *testing.T) {
 			t.Fatal(err)
 		}
 		m.SetGCThreshold(^uintptr(0))
-		m.RunGC()
+		m.GC(bg, FullGC)
 		return m
 	}
 	m := setup()

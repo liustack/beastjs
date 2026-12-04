@@ -131,18 +131,17 @@ func Open(o Options) (_ *Runner, err error) {
 		memory = defaultMemory
 	}
 	tifaMode := o.Setup.Mode == Tifa
-	r.pool = pool{vm: r.vm, memory: memory, timeout: o.Timeout, give: tifaMode, finalize: tifaMode}
+	r.pool = pool{vm: r.vm, memory: memory, timeout: o.Timeout, give: tifaMode}
 	switch {
 	case o.NoPool || o.Setup.Mode == StandIn && o.React:
 		// The engine's collections only: the stand-in mode ran React's page so, with a young
 		// collection after each render (After).
-		r.vm.RunGC()
-		if err := r.pool.runFinalizers(); err != nil {
+		if err := r.pool.gc(beastjs.FullGC); err != nil {
 			return nil, err
 		}
 	default:
-		// what tifa's Load does once the bundle ran: a full collection, the jobs it queued, the
-		// threshold, and the memory given back (the stand-in mode runs no job and gives none back)
+		// what tifa's Load does once the bundle ran: a full collection with the jobs it queued,
+		// the threshold, and the memory given back (the stand-in mode gives none back)
 		if err := r.pool.load(); err != nil {
 			return nil, err
 		}
@@ -335,16 +334,15 @@ func (r *Runner) renderStandIn(input string) (string, time.Duration, error) {
 	return s, d, nil
 }
 
-// After runs what follows a render, outside its time: tifa's collection between renders and, in
-// the tifa mode, the jobs it queued, none with NoPool, and a young collection for React's page in
-// the stand-in mode.
+// After runs what follows a render, outside its time: tifa's collection between renders with the
+// jobs it queued, none with NoPool, and a young collection for React's page in the stand-in
+// mode.
 func (r *Runner) After() error {
 	switch {
 	case r.o.NoPool:
 		return nil
 	case r.o.Setup.Mode == StandIn && r.o.React:
-		r.vm.RunYoungGC()
-		return nil
+		return r.pool.gc(beastjs.YoungGC)
 	}
 	return r.pool.between()
 }
@@ -366,15 +364,14 @@ func (r *Runner) Close() error {
 
 // pool keeps a VM as tifa's pool does (pooledVM, release, collect, runGC and gcThreshold of
 // internal/ssr/pool.go of tifa): a young collection after each render and a full one now and
-// then. give is whether a full collection gives the memory the VM holds free back, and finalize
-// whether the jobs a collection queued run right after it, as tifa's do and the stand-in mode's
-// do not.
+// then. give is whether a full collection gives the memory the VM holds free back. Each
+// collection runs the jobs it queued (GC), under the timeout.
 type pool struct {
 	vm                            *beastjs.VM
 	memory, live, need, threshold uintptr
 	timeout                       time.Duration
 	young                         int
-	give, finalize                bool
+	give                          bool
 }
 
 // gcThreshold is that of tifa.
@@ -387,18 +384,19 @@ func (p *pool) setThreshold() {
 	p.vm.SetGCThreshold(p.threshold)
 }
 
-// load is what tifa's Load does after the bundle ran: a full collection, the jobs it queued, then
-// the live size and the threshold from what is left, and the memory given back.
+// load is what tifa's Load does after the bundle ran: a full collection with the jobs it queued,
+// then the live size and the threshold from what is left, and the memory given back.
 func (p *pool) load() error {
-	p.vm.RunGC()
-	if err := p.runFinalizers(); err != nil {
+	if err := p.gc(beastjs.FullGC); err != nil {
 		return err
 	}
 	return p.afterFull()
 }
 
 func (p *pool) full() error {
-	p.vm.RunGC()
+	if err := p.gc(beastjs.FullGC); err != nil {
+		return err
+	}
 	return p.afterFull()
 }
 
@@ -407,37 +405,32 @@ func (p *pool) afterFull() error {
 	p.live = p.vm.MemorySize()
 	p.setThreshold()
 	if p.give {
-		if _, err := p.vm.ReleaseMemory(0); err != nil {
+		if _, err := p.vm.ReleaseMemory(); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// runFinalizers is runFinalizers of tifa's renderer.go: the jobs a collection outside a render
-// queued, the callbacks of a FinalizationRegistry whose targets it freed and the jobs they queue,
-// under the whole timeout, until none is left. A callback that throws is an error, as it retires
-// the VM in tifa.
-func (p *pool) runFinalizers() error {
-	if !p.finalize {
-		return nil
+// gc is a collection of tifa's pool: GC, which runs the jobs the collection queued, the
+// callbacks of a FinalizationRegistry whose targets it freed and the jobs they queue, until none
+// is left, under the timeout. A callback that throws is an error, as it retires the VM in tifa.
+func (p *pool) gc(kind beastjs.GCKind) error {
+	ctx := context.Background()
+	if p.timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, p.timeout)
+		defer cancel()
 	}
-	if err := p.vm.SetEvalTimeout(p.timeout); err != nil {
-		return err
-	}
-	if _, err := p.vm.ExecutePendingJobs(context.Background()); err != nil {
-		return fmt.Errorf("pages: FinalizationRegistry callback: %w", err)
+	if err := p.vm.GC(ctx, kind); err != nil {
+		return fmt.Errorf("pages: collection: %w", err)
 	}
 	return nil
 }
 
-// between is release and collect of tifa's pool, after a render: the collection, then the jobs it
-// queued.
+// between is release and collect of tifa's pool, after a render.
 func (p *pool) between() error {
-	if err := p.collect(); err != nil {
-		return err
-	}
-	return p.runFinalizers()
+	return p.collect()
 }
 
 // collect is release and runGC of tifa's pool.
@@ -451,7 +444,9 @@ func (p *pool) collect() error {
 	p.setThreshold()
 	p.young++
 	if !engineGC && p.young < 256 {
-		p.vm.RunYoungGC()
+		if err := p.gc(beastjs.YoungGC); err != nil {
+			return err
+		}
 		if p.vm.MemorySize() < p.live+p.live/2 {
 			return nil
 		}

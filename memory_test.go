@@ -72,9 +72,9 @@ func TestReleaseMemory(t *testing.T) {
 	if _, err := m.Eval(bg, `globalThis.junk = Array.from({ length: 10000 }, (_, i) => ({ i })); junk = null`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := m.MemoryUsage()
-	released, err := m.ReleaseMemory(0)
+	released, err := m.ReleaseMemory()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestReleaseMemory(t *testing.T) {
 
 	var inside error
 	defineBuiltin(t, m, "release", NewBuiltin("release", 0, func(a Args) (Value, error) {
-		_, inside = a.VM().ReleaseMemory(0)
+		_, inside = a.VM().ReleaseMemory()
 		return Value{}, nil
 	}))
 	if _, err := m.Eval(bg, `release()`, EvalGlobal); err != nil {
@@ -171,7 +171,7 @@ func TestMemoryFree(t *testing.T) {
 		}
 		return size, free
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	size0, free0 := check("a new VM")
 	// Make 64000 objects at once and keep one of every 16: the arenas of the
 	// others stay, with holes, as long as one object of each lives. The kept
@@ -187,7 +187,7 @@ func TestMemoryFree(t *testing.T) {
 }`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	size1, free1 := check("one object of 16 kept")
 	if free1-free0 < 256<<10 {
 		t.Errorf("MemoryFree %d to %d with 60000 objects freed among 4000 kept, want 256 KiB more", free0, free1)
@@ -201,11 +201,11 @@ func TestMemoryFree(t *testing.T) {
 	if _, err := m.Eval(bg, `kept = null`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if _, err := m.Eval(bg, `for (let i = 0; i < 64000; i += 16) kept = { i, s: 'v' + i, next: kept }; undefined`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	size2, free2 := check("the kept objects made alone")
 	if used2 := size2 - free2; used2 != used1 {
 		t.Errorf("in use %d with the objects made among garbage, %d made alone", used1, used2)
@@ -246,7 +246,7 @@ func BenchmarkMemoryFree(b *testing.B) {
 }`, EvalGlobal); err != nil {
 		b.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	for b.Loop() {
 		m.MemoryFree()
 	}
@@ -261,12 +261,12 @@ func TestMemoryUsageRegisterCode(t *testing.T) {
 for (let i = 0; i < 50; i++) fs.push(new Function('a', 'b', 'let s = 0; for (let j = a; j < b; j++) s += j * ' + i + '; return s'))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := m.MemoryUsage()
 	if _, err := m.Eval(bg, `for (const f of fs) f(0, 10)`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	after := m.MemoryUsage()
 	if after.RegisterCodeCount-before.RegisterCodeCount < 50 || after.RegisterCodeSize-before.RegisterCodeSize < 50*64 {
 		t.Errorf("register code %d functions, %d bytes, then %d, %d: want 50 functions more, of 64 bytes or more", before.RegisterCodeCount, before.RegisterCodeSize, after.RegisterCodeCount, after.RegisterCodeSize)

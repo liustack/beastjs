@@ -79,12 +79,12 @@ func TestWeakRefKeptReleasedAfterCall(t *testing.T) {
 		wantEval(t, m, `globalThis.big = new WeakRef(new Array(1 << 16).fill(1)); String(big.deref().length)`, "65536")
 	}
 	run()
-	m.RunGC()
+	m.GC(bg, FullGC)
 	base := vmMemory(m).Fmalloc_size
 	for i := 0; i < 200; i++ {
 		run()
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if got := vmMemory(m).Fmalloc_size; got > base+64<<10 {
 		t.Fatalf("after 200 calls the VM holds %d bytes, %d after the first", got, base)
 	}
@@ -105,7 +105,7 @@ func TestWeakRefKeptThroughLoop(t *testing.T) {
 			while (gone.deref() !== undefined && n < 300000) { kept.push({}); n++ }
 			return String(n)
 		})()`, "300000")
-	m.RunGC()
+	m.GC(bg, FullGC)
 	wantEval(t, m, `String(gone.deref())`, "undefined")
 }
 

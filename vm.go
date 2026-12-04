@@ -258,7 +258,10 @@ func (m *VM) SetMemoryLimit(limit uintptr) {
 
 // SetGCThreshold sets how much memory m may take before the engine runs a
 // collection by itself (see [VM.GCThreshold]). ^uintptr(0) keeps the engine
-// from running one. After Close it does nothing.
+// from running one. A pool that collects between renders sets it after each
+// full collection, to twice what the VM keeps or what a render needs when
+// that is more, at most half way to the memory limit, as ExampleVM_GC does.
+// After Close it does nothing.
 func (m *VM) SetGCThreshold(threshold uintptr) {
 	defer m.unclaim(m.holdOpen())
 	if m.h == nil {
@@ -270,7 +273,7 @@ func (m *VM) SetGCThreshold(threshold uintptr) {
 // GCThreshold returns the threshold of the next collection the engine runs by
 // itself. It counts the memory a collection can free: MemorySize without the
 // stack of the register loop. After each full collection, of the engine or of
-// [VM.RunGC], the threshold is 1.5 times what that memory is then, unless it
+// [VM.GC] with FullGC, the threshold is 1.5 times what that memory is then, unless it
 // is ^uintptr(0): so a threshold other than the one SetGCThreshold set says a
 // full collection ran since.
 //
@@ -282,29 +285,6 @@ func (m *VM) GCThreshold() uintptr {
 		return 0
 	}
 	return m.jsGetGCThreshold()
-}
-
-// RunGC frees what javascript can no longer reach, cycles too, and gives the
-// small blocks the runtime keeps for reuse back to its arenas. The GC
-// threshold is then 1.5 times what is left, unless it is ^uintptr(0). It runs
-// no javascript: the callbacks of a FinalizationRegistry are queued for the
-// next [VM.ExecutePendingJobs].
-func (m *VM) RunGC() {
-	defer m.unclaim(m.hold())
-	m.jsRunGC()
-}
-
-// RunYoungGC frees the cycles among the objects made since the last
-// collection, young or full, and makes those it keeps old. It takes time in
-// proportion to the young objects, which suits a run after each render.
-//
-// It frees less than [VM.RunGC]: a cycle through an old object, and the value
-// of a WeakMap entry whose map is reachable or old, wait for the next RunGC,
-// so run RunGC now and then too. It treats weak references and
-// FinalizationRegistry as RunGC does, and leaves the GC threshold as it is.
-func (m *VM) RunYoungGC() {
-	defer m.unclaim(m.hold())
-	m.jsRunYoungGC()
 }
 
 // MemorySize returns the memory m takes, in bytes, as [VM.SetMemoryLimit]
@@ -320,7 +300,7 @@ func (m *VM) MemorySize() uintptr {
 
 // MemoryFree returns the bytes of MemorySize that no block in use holds: holes
 // in the arenas, the free end of an arena, and the free blocks the caches
-// keep. After [VM.RunGC], MemorySize minus MemoryFree is what the objects
+// keep. After a full [VM.GC], MemorySize minus MemoryFree is what the objects
 // javascript reaches and the structures of the runtime take, a figure that
 // stays put while the same objects are kept: it is the one to judge when to
 // replace a VM. It walks the arenas, some tens of microseconds for thousands

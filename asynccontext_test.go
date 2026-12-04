@@ -190,7 +190,7 @@ set({ n: 'left' })`, EvalGlobal); err != nil {
 // A context that no reaction and no slot holds any longer is freed.
 func TestAsyncContextIsFreed(t *testing.T) {
 	vm := asyncContextVM(t)
-	vm.RunGC()
+	vm.GC(bg, FullGC)
 	before := vm.MemorySize()
 	if _, err := vm.Eval(bg, `run({ big: new Array(1e6).fill(1) }, () => Promise.resolve().then(() => {}))`, EvalGlobal); err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestAsyncContextIsFreed(t *testing.T) {
 	if _, err := vm.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
-	vm.RunGC()
+	vm.GC(bg, FullGC)
 	if after := vm.MemorySize(); after > before+1<<20 {
 		t.Errorf("memory %d after the jobs ran, %d before: the context is kept", after, before)
 	}

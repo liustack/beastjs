@@ -178,7 +178,7 @@ func TestURLStringLen(t *testing.T) {
 	}
 	g.Free()
 	urlEvalString(t, vm, urlRopeJS)
-	vm.RunGC()
+	vm.GC(bg, FullGC)
 	vm.SetMemoryLimit(vm.MemorySize() + 64<<20)
 	defer vm.SetMemoryLimit(^uintptr(0))
 	for js, want := range map[string]string{
@@ -277,7 +277,7 @@ func TestURLDoor(t *testing.T) {
 	urlEvalString(t, vm, urlRopeJS)
 	for _, l := range lengths {
 		urlEvalString(t, vm, "var X = "+l.js+"; 'ok'")
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		vm.SetMemoryLimit(vm.MemorySize() + 64<<20)
 		all := doorEntries
 		if l.forms {

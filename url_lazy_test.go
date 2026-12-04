@@ -184,7 +184,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		// What the engine makes on first touch, as JSON, the page has
 		// touched already, as in intl's test of the same.
 		urlEvalString(t, vm, `JSON; ''`)
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		vm.SetMemoryLimit(vm.MemorySize() + limit)
 		v, err := vm.Eval(bg, works, EvalGlobal)
 		got := fmt.Sprint(v)

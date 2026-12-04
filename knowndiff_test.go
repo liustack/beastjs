@@ -72,7 +72,7 @@ func TestMemorySizeBelowPrevious(t *testing.T) {
 		if _, err := m.Eval(bg, c.js, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if got := m.MemorySize(); got > c.previous*c.percent/100 {
 			t.Errorf("%q: MemorySize %d, want below %d%% of the %d of the previous engine", c.js, got, c.percent, c.previous)
 		}

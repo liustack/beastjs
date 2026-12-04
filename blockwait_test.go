@@ -31,14 +31,14 @@ function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.leng
 	if _, err := m.Call(bg, "cyc", 1000); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	m.SetGCThreshold(1 << 40)
 	before := m.MemorySize()
 	if _, err := m.Call(bg, "cyc", 1000); err != nil {
 		t.Fatal(err)
 	}
 	per := (m.MemorySize() - before) / 1000
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if per == 0 {
 		t.Fatal("1000 cycles took no memory")
 	}

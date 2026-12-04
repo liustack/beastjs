@@ -96,7 +96,7 @@ func TestClosedVM(t *testing.T) {
 		"NewAtom":            func() error { _, err := m.NewAtom("a"); return err },
 		"RegisterFunc":       func() error { return m.RegisterFunc("f", func() {}, false) },
 		"RegisterAsyncFunc":  func() error { return m.RegisterAsyncFunc("g", func(context.Context) error { return nil }) },
-		"ReleaseMemory":      func() error { _, err := m.ReleaseMemory(0); return err },
+		"ReleaseMemory":      func() error { _, err := m.ReleaseMemory(); return err },
 		"SetEvalTimeout":     func() error { return m.SetEvalTimeout(time.Second) },
 		"Value.Any":          func() error { _, err := f.Any(); return err },
 	} {

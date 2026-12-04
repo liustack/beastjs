@@ -69,7 +69,7 @@ func TestTemporalDateTimeFormatTemporalInstallOrder(t *testing.T) {
 		}
 		temporalEval(t, vm, first)
 		temporalEval(t, vm, `var f = new Intl.DateTimeFormat('en'); var d = Temporal.PlainDate.from('2024-01-05');`)
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		temporalEvalTests(t, vm, [][2]string{{`f.format(d)`, "1/5/2024"}})
 		if err := vm.Close(); err != nil {
 			t.Fatal(err)

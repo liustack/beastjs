@@ -33,7 +33,7 @@ func TestStateLifetime(t *testing.T) {
 		if _, err := vm.Eval(bg, "globalThis.globalThis = null", EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		state, err = sharedState(vm)
 		if err != nil {
 			t.Fatal(err)

@@ -39,7 +39,7 @@ func BenchmarkEphemeronGC(b *testing.B) {
 						b.Fatal(err)
 					}
 					b.StartTimer()
-					vm.RunGC()
+					vm.GC(bg, FullGC)
 					b.StopTimer()
 					if err = vm.Close(); err != nil {
 						b.Fatal(err)

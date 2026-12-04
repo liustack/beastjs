@@ -170,9 +170,12 @@ type pvm struct {
 	// four, oldest first
 	lastStops []string
 	// pushes says Array.prototype.push is wrapped for a kill (killJS).
-	pushes bool
-	killed bool
-	closed bool
+	// timeout bounds each collection with the callbacks it runs, as the
+	// render timeout of tifa's pool does
+	timeout time.Duration
+	pushes  bool
+	killed  bool
+	closed  bool
 }
 
 // load is Load of tifa's renderer.go: a VM with the memory limit, the call
@@ -183,7 +186,7 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 	if err != nil {
 		return nil, err
 	}
-	v = &pvm{VM: vm, b: b, id: id}
+	v = &pvm{VM: vm, b: b, id: id, timeout: timeout}
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, v.close())
@@ -213,13 +216,12 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 	if v.asyncContext, err = vm.NewBuiltinFunction(beastjs.GetAsyncContext); err != nil {
 		return v, err
 	}
-	vm.RunGC()
-	if err := v.finalize(timeout); err != nil {
+	if err := v.gc(beastjs.FullGC); err != nil {
 		return v, err
 	}
 	v.live = vm.MemorySize()
 	v.setThreshold()
-	if _, err := vm.ReleaseMemory(0); err != nil {
+	if _, err := vm.ReleaseMemory(); err != nil {
 		return v, err
 	}
 	return v, nil
@@ -337,7 +339,9 @@ func (v *pvm) collect() error {
 	v.setThreshold()
 	v.young++
 	if !engineGC && v.young < fullGCEvery {
-		v.RunYoungGC()
+		if err := v.gc(beastjs.YoungGC); err != nil {
+			return err
+		}
 		if v.MemorySize() < v.live+v.live/2 {
 			return nil
 		}
@@ -348,22 +352,22 @@ func (v *pvm) collect() error {
 // full is the full collection of tifa's pool: the live size and threshold
 // from what is left, and the free memory given back.
 func (v *pvm) full() error {
-	v.RunGC()
+	if err := v.gc(beastjs.FullGC); err != nil {
+		return err
+	}
 	v.young = 0
 	v.live = v.MemorySize()
 	v.setThreshold()
-	_, err := v.ReleaseMemory(0)
+	_, err := v.ReleaseMemory()
 	return err
 }
 
-// finalize is runFinalizers of tifa's renderer.go: the jobs a collection
-// outside a render queued, under the whole timeout.
-func (v *pvm) finalize(timeout time.Duration) error {
-	if err := v.SetEvalTimeout(timeout); err != nil {
-		return err
-	}
-	_, err := v.ExecutePendingJobs(context.Background())
-	return err
+// gc is a collection of tifa's pool: GC, which runs the callbacks of
+// FinalizationRegistry too, under a context of the render timeout.
+func (v *pvm) gc(kind beastjs.GCKind) error {
+	ctx, cancel := context.WithTimeout(context.Background(), v.timeout)
+	defer cancel()
+	return v.GC(ctx, kind)
 }
 
 // countPushJS wraps Array.prototype.push to count its calls in
@@ -416,9 +420,6 @@ func reference(b *bundle, timeout time.Duration) error {
 				p.took, p.polls = min(p.took, d), min(p.polls, n)
 			}
 			if err := v.collect(); err != nil {
-				return err
-			}
-			if err := v.finalize(timeout); err != nil {
 				return err
 			}
 		}

@@ -30,7 +30,7 @@ const (
 	opNormal    op = iota // a render as tifa makes it
 	opOOM                 // under a memory limit drawn at random, a little above what the VM holds
 	opTimeout             // under an eval timeout drawn at random, shorter than the render
-	opInterrupt           // Interrupt from another goroutine at a moment drawn at random
+	opInterrupt           // a cancel of the context of the render from another goroutine, at a moment drawn at random
 	opKill                // a stop the engine does not see in time, deep in a render: a kill
 	opAbort               // the engine aborts at a poll drawn at random (-tags testhooks)
 	nOps
@@ -342,7 +342,7 @@ func (w *worker) step(i int) (keep bool) {
 		}
 		// The wrapped push may come after the render ends, which then
 		// gives its HTML. Before it, or once the loop runs, the eval
-		// timeout or the Interrupt stops the render: the loop never reads
+		// timeout or the cancel stops the render: the loop never reads
 		// the flag, so a poll kills it 50 ms and 1000 polls later.
 		n := 1 + w.rng.IntN(p.push+p.push/4)
 		if _, err := v.Eval(context.Background(), fmt.Sprintf(killJS, n), beastjs.EvalGlobal); err != nil {
@@ -470,32 +470,27 @@ func handOver(f func()) {
 	}
 }
 
-// after collects after a render, ends the interrupter, runs the jobs the
-// collection queued and measures a steady VM now and then. It returns false
-// when the VM was closed and is to be replaced.
+// after ends the interrupter, collects after a render, which runs the
+// callbacks of FinalizationRegistry too, and measures a steady VM now and
+// then. It returns false when the VM was closed and is to be replaced.
 func (w *worker) after(v *pvm, o op, p *page, it *interrupter) bool {
-	if !w.between(v, o, p) {
-		w.closeVM(v, "after its collection failed")
-		return false
-	}
+	// A cancel of the render that comes now stops nothing: the collection
+	// runs under a context of its own.
 	it.end()
-	// The jobs the collection queued, with no stop pending: an Interrupt
-	// that came after the render, while the VM collected, is cleared by
-	// this call, the outermost (docs/use/api.md).
-	if err := v.finalize(w.s.cfg.renderTimeout); err != nil {
+	if err := w.between(v); err != nil {
 		fout, detail := classify(p, "", err)
 		switch {
 		case w.s.refusing && fout == outOOM:
-			w.s.finalizeFails.Add(1)
+			w.s.collectFails.Add(1)
 		case v.reusedAfterStop() && pageError(fout):
-			w.s.stale(w.id, v, opNames[o]+" finalize", p.name, fout, detail)
+			w.s.stale(w.id, v, opNames[o]+" collect", p.name, fout, detail)
 		default:
-			w.s.unexpected(w.id, v.id, opNames[o]+" finalize", p.name, fmt.Sprintf("%s: %s", outcomeNames[fout], detail))
+			w.s.unexpected(w.id, v.id, opNames[o]+" collect", p.name, fmt.Sprintf("%s: %s", outcomeNames[fout], detail))
 		}
 		if fout == outKilled {
 			v.killed = true
 		}
-		w.closeVM(v, "after its jobs failed")
+		w.closeVM(v, "after its collection failed")
 		return false
 	}
 	if v.steady && v.renders%w.s.cfg.measureEvery == 0 {
@@ -509,24 +504,20 @@ func (v *pvm) reusedAfterStop() bool { return v.stops > 0 }
 // between collects after a render: tifa's collection most of the time, and
 // at random a full collection, a young one, a full one with the memory given
 // back, or none.
-func (w *worker) between(v *pvm, o op, p *page) bool {
-	var err error
+func (w *worker) between(v *pvm) (err error) {
 	switch n := w.rng.IntN(100); {
 	case n < 70:
 		err = v.collect()
 	case n < 80:
 		err = v.full()
 	case n < 90:
-		v.RunYoungGC()
+		err = v.gc(beastjs.YoungGC)
 	case n < 95:
-		v.RunGC()
-		_, err = v.ReleaseMemory(0)
+		if err = v.gc(beastjs.FullGC); err == nil {
+			_, err = v.ReleaseMemory()
+		}
 	}
-	if err != nil {
-		w.s.unexpected(w.id, v.id, opNames[o]+" collect", p.name, err.Error())
-		return false
-	}
-	return true
+	return err
 }
 
 // checkKilled holds a killed VM to docs/use/api.md: MemorySize, MemoryFree

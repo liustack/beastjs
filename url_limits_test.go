@@ -168,12 +168,12 @@ func TestURLOutOfMemory(t *testing.T) {
 	for _, s := range stuck {
 		t.Run(s.name, func(t *testing.T) {
 			keep := "var keep = []; " + s.hungry
-			vm.RunGC()
+			vm.GC(bg, FullGC)
 			vm.SetMemoryLimit(vm.MemorySize() + 8<<20)
 			_, err := vm.Eval(bg, quiet(keep), EvalGlobal)
 			vm.SetMemoryLimit(^uintptr(0))
 			urlWantUncatchable(t, err, false)
-			vm.RunGC()
+			vm.GC(bg, FullGC)
 			if got := urlEvalString(t, vm, `new URL("/a", "http://h/x").href`); got != "http://h/a" {
 				t.Errorf("after running out of memory: %s", got)
 			}
@@ -187,7 +187,7 @@ func TestURLNoRoomNoRead(t *testing.T) {
 	vm := newURLVM(t)
 	urlEvalString(t, vm, prepare)
 	for _, js := range []string{`new URL(path)`, `URL.canParse("x", path)`, `new URL("http://h/").pathname = wide`, `new URLSearchParams("a=%" + wide)`, `new URLSearchParams([["a", wide]]).toString()`} {
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		vm.SetMemoryLimit(vm.MemorySize() + 1<<20)
 		grown, room, err := measureCalls(t, vm, js)
 		vm.SetMemoryLimit(^uintptr(0))
@@ -209,7 +209,7 @@ func TestURLNoRoomNoRead(t *testing.T) {
 func TestURLCanParseCountsFixedAllocations(t *testing.T) {
 	vm := newURLVM(t)
 	for _, js := range []string{`URL.canParse("")`, `URL.canParse("a:")`, `URL.canParse("http://h/")`, `new URL("http://h/")`} {
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		vm.SetMemoryLimit(vm.MemorySize() + 1000)
 		_, err := vm.Eval(bg, js, EvalGlobal)
 		vm.SetMemoryLimit(^uintptr(0))

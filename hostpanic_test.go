@@ -98,14 +98,14 @@ func TestHostPanicReadingAnException(t *testing.T) {
 	if p := throw(); p != "boom" {
 		t.Fatalf("got the panic %v, want boom", p)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := m.MemorySize()
 	for range 20 {
 		if p := throw(); p != "boom" {
 			t.Fatalf("got the panic %v, want boom", p)
 		}
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if grew := int(m.MemorySize()) - int(before); grew > 1<<20 {
 		t.Fatalf("20 panics left %d bytes in the VM after a GC", grew)
 	}

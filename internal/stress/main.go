@@ -76,7 +76,7 @@ type stress struct {
 
 	ids                                        atomic.Int64
 	loaded, closed, retired, kills, interrupts atomic.Int64
-	finalizeFails                              atomic.Int64
+	collectFails                               atomic.Int64
 	// staleErrors are the page errors of VMs that went on after a stop,
 	// each of which closed its VM (stale)
 	staleErrors atomic.Int64
@@ -403,8 +403,8 @@ func (s *stress) checkFreed(base sample) error {
 func (s *stress) report(took time.Duration, ser *series) {
 	w := s.cfg.log
 	total := s.counts.total()
-	fmt.Fprintf(w, "stress: %d renders in %v (%.1f a second), %d VMs loaded, %d closed after a stop, %d killed, %d contexts canceled, %d failed jobs after a stop\n",
-		total, took.Round(time.Second), float64(total)/took.Seconds(), s.loaded.Load(), s.retired.Load(), s.kills.Load(), s.interrupts.Load(), s.finalizeFails.Load())
+	fmt.Fprintf(w, "stress: %d renders in %v (%.1f a second), %d VMs loaded, %d closed after a stop, %d killed, %d contexts canceled, %d collections out of memory\n",
+		total, took.Round(time.Second), float64(total)/took.Seconds(), s.loaded.Load(), s.retired.Load(), s.kills.Load(), s.interrupts.Load(), s.collectFails.Load())
 	if s.refusing {
 		fmt.Fprintf(w, "stress: the OS refused %d maps, and %d loads failed for it\n", s.refused.Load(), s.loadsRefused.Load())
 	}

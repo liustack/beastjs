@@ -187,7 +187,9 @@ func TestKilledVM(t *testing.T) {
 		"NewBuiltinFunction":   func() error { _, err := m.NewBuiltinFunction(testBuiltin); return err },
 		"RegisterFunc":         func() error { return m.RegisterFunc("f", func() {}, false) },
 		"RegisterHostFunc":     func() error { return m.RegisterHostFunc("h", func([]any) (any, error) { return nil, nil }) },
-		"ReleaseMemory":        func() error { _, err := m.ReleaseMemory(0); return err },
+		"ReleaseMemory":        func() error { _, err := m.ReleaseMemory(); return err },
+		"GC FullGC":            func() error { return m.GC(bg, FullGC) },
+		"GC YoungGC":           func() error { return m.GC(bg, YoungGC) },
 		"SetShapeCache":        func() error { return m.SetShapeCache(1) },
 		"SetRegExpCache":       func() error { return m.SetRegExpCache(1, 1<<10) },
 		"SetEvalTimeout":       func() error { return m.SetEvalTimeout(time.Second) },
@@ -204,14 +206,6 @@ func TestKilledVM(t *testing.T) {
 	} {
 		if err := call(); !errors.Is(err, ErrBroken) {
 			t.Errorf("%s after a kill: %v, want an error that matches ErrBroken", name, err)
-		}
-	}
-	for name, call := range map[string]func(){
-		"RunGC":      func() { m.RunGC() },
-		"RunYoungGC": func() { m.RunYoungGC() },
-	} {
-		if p := panicked(call); p != brokenPanic {
-			t.Errorf("%s after a kill panicked with %v, want %q", name, p, brokenPanic)
 		}
 	}
 	if p := panicked(func() { ErrorFromValue(v) }); p != error(ErrBroken) {

@@ -281,7 +281,7 @@ func TestResultsReferences(t *testing.T) {
 // an abort of the engine on a reference freed twice.
 func wantTestReferences(t *testing.T, m *VM, obj Value) {
 	t.Helper()
-	m.RunGC()
+	m.GC(bg, FullGC)
 	n := *refCount(obj.v)
 	if n != 2 {
 		t.Errorf("the object has %d references, want the test's 2", n)
@@ -441,7 +441,7 @@ func TestResultErrorKeepsItsValues(t *testing.T) {
 			if r, err := m.Eval(bg, `try { JSON.stringify(f()) } catch (e) { e.message }`, EvalGlobal); err != nil || r != want {
 				t.Fatalf("got %v, %v, want %s", r, err, want)
 			}
-			m.RunGC()
+			m.GC(bg, FullGC)
 			if n := *refCount(obj.v); n != 3 {
 				t.Errorf("the object has %d references, want the test's 3", n)
 			}
@@ -659,7 +659,7 @@ func TestResultReferencesRandom(t *testing.T) {
 			t.Fatalf("case %d: got %v, %v, want %s", i, got, err, want)
 		}
 		result = nil
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if n := *refCount(obj.v); n != 2 {
 			t.Fatalf("case %d (%s): the object has %d references, want the test's 2", i, want, n)
 		}

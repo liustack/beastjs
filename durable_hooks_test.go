@@ -73,7 +73,7 @@ func workStopVM(t *testing.T, c workStop) *VM {
 type memNums struct{ used, objs, malloc int64 }
 
 func memOf(m *VM) memNums {
-	m.RunGC()
+	m.GC(bg, FullGC)
 	u := m.MemoryUsage()
 	return memNums{u.MemoryUsedSize, u.ObjCount, u.MallocSize}
 }

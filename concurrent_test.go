@@ -83,8 +83,8 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"Value.Free", func(m *VM, v Value) { v.Free() }},
 		{"Value.Dup", func(m *VM, v Value) { v.Dup() }},
 		{"Value.Property", func(m *VM, v Value) { v.Property(atomName) }},
-		{"RunGC", func(m *VM, v Value) { m.RunGC() }},
-		{"RunYoungGC", func(m *VM, v Value) { m.RunYoungGC() }},
+		{"GC FullGC", func(m *VM, v Value) { m.GC(bg, FullGC) }},
+		{"GC YoungGC", func(m *VM, v Value) { m.GC(bg, YoungGC) }},
 		{"SetEvalTimeout", func(m *VM, v Value) { m.SetEvalTimeout(0) }},
 		{"SetMemoryLimit", func(m *VM, v Value) { m.SetMemoryLimit(^uintptr(0)) }},
 		{"SetGCThreshold", func(m *VM, v Value) { m.SetGCThreshold(1 << 20) }},
@@ -288,7 +288,7 @@ func TestGoFunctionReturnsWhileLent(t *testing.T) {
 			}
 			for name, f := range map[string]func(){
 				"Eval":           func() { m.Eval(bg, `1`, EvalGlobal) },
-				"RunGC":          m.RunGC,
+				"GC":             func() { m.GC(bg, FullGC) },
 				"SetEvalTimeout": func() { m.SetEvalTimeout(0) },
 			} {
 				if p := panicOf(f); !isOverlap(p) {

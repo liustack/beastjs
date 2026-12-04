@@ -49,7 +49,7 @@ func drainVM(t *testing.T, at, after func(m *VM)) *VM {
 	defineBuiltin(t, m, "drain", NewBuiltin("drain", 0, func(a Args) (Value, error) {
 		m.h.SetPollInterval(1)
 		at(m)
-		m.RunGC()
+		m.collect(bg, FullGC)
 		after(m)
 		return Value{}, nil
 	}))

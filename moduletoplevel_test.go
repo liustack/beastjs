@@ -25,7 +25,7 @@ func TestModuleFreesItsTopLevel(t *testing.T) {
 		if _, err := m.EvalBytecode(bg, code); err != nil {
 			t.Fatal(err)
 		}
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if size := m.MemorySize(); size > moduleGarbage/2 {
 			t.Errorf("%q: the VM holds %d bytes after the module ran, want the %d of the array freed", src, size, moduleGarbage)
 		}

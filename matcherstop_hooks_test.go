@@ -74,7 +74,7 @@ func testStops(t *testing.T, cases []stopCase, points, limit int64, cleanup ...s
 			if _, err := m.Eval(bg, c.call+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.RunGC()
+			m.GC(bg, FullGC)
 			before := m.h.Polls()
 			if _, err := m.Eval(bg, c.call+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
@@ -82,7 +82,7 @@ func testStops(t *testing.T, cases []stopCase, points, limit int64, cleanup ...s
 			span := m.h.Polls() - before
 			for k := int64(0); k < points; k++ {
 				at := (2*k + 1) * span / (2 * points)
-				m.RunGC()
+				m.GC(bg, FullGC)
 				var loop int64
 				where := map[string]int{}
 				m.h.SetStopTrace(func() {

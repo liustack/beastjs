@@ -150,12 +150,12 @@ func TestDurableNoStopKeepsJobs(t *testing.T) {
 	}
 }
 
-// TestDurableOutOfMemory: running out of memory is a stop as Interrupt is:
-// the jobs queued are dropped.
+// TestDurableOutOfMemory: running out of memory is a stop as the end of the
+// context of the call is: the jobs queued are dropped.
 func TestDurableOutOfMemory(t *testing.T) {
 	m := durableVM(t)
+	m.GC(bg, FullGC)
 	durableEval(t, m, `globalThis.ran = 0; for (let i = 0; i < 10; i++) Promise.resolve().then(() => ran++); 0`)
-	m.RunGC()
 	m.SetMemoryLimit(m.MemorySize() + 4<<20)
 	_, err := m.Eval(bg, `Promise.resolve().then(() => ran++); const a = []; for (;;) a.push({ x: [1, 2, 3] })`, EvalGlobal)
 	m.SetMemoryLimit(DefaultMemoryLimit)
@@ -205,7 +205,7 @@ run(store, () => { Promise.resolve().then(() => seen.push(name())); stopNow(); s
 		if got := durableEval(t, m, `seen.join()`); got != want {
 			t.Fatalf("outer %s: reactions saw %v, want %v", outer, got, want)
 		}
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if got := durableEval(t, m, `typeof wr.deref()`); got != "undefined" {
 			t.Fatalf("outer %s: the store of the stopped call is kept (%v)", outer, got)
 		}
