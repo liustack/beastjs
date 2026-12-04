@@ -97,9 +97,8 @@ func (m *VM) RegisterAsyncFunc(name string, f any) error {
 		return err
 	}
 	err := m.registerFunc(name, f, func() (*goFunc, int32, error) { return newAsyncFunc(name, f) })
-	if err == nil && m.intr.async.Load() == nil {
-		ctx, cancel := context.WithCancel(context.Background())
-		m.intr.async.Store(&asyncState{ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1)})
+	if err == nil {
+		m.startAsyncState()
 	}
 	return err
 }

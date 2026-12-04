@@ -106,7 +106,7 @@ func (m *VM) registerTagFunc(name string, make func(string) (jsValue, error)) er
 	if err != nil {
 		return fmt.Errorf("cannot register func %s: %w", name, err)
 	}
-	if err := m.defineGlobalFunc(jsName, f); err != nil {
+	if err := m.defineGlobal(jsName, f); err != nil {
 		return fmt.Errorf("cannot register func %s: %w", name, err)
 	}
 	return nil

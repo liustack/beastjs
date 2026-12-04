@@ -229,9 +229,9 @@ func (a Args) UTF16(i int) (u []uint16, ok bool) {
 	return unsafe.Slice((*uint16)(addr(p)), n), true
 }
 
-// builtinFailed is the result of a call of b that returned v with the error
-// err, or a Value v of another VM.
-func (m *VM) builtinFailed(b *Builtin, v Value, err error) jsValue {
+// builtinFailed is the result of a call of the Builtin or the Go function
+// name that returned v with the error err, or a Value v of another VM.
+func (m *VM) builtinFailed(name string, v Value, err error) jsValue {
 	if err != nil {
 		if v.vm == m {
 			v.Free()
@@ -240,7 +240,7 @@ func (m *VM) builtinFailed(b *Builtin, v Value, err error) jsValue {
 	}
 
 	// Freeing it here would use the other VM, maybe on another goroutine.
-	return m.jsThrowError(errorKindType, fmt.Sprintf("Go function %s returned a Value of another VM", b.name))
+	return m.jsThrowError(errorKindType, fmt.Sprintf("Go function %s returned a Value of another VM", name))
 }
 
 // throw throws err in m's context, as NewBuiltin describes, and returns the

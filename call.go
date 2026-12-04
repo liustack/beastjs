@@ -164,6 +164,13 @@ func (m *VM) callArgs(args []any) ([]jsValue, error) {
 
 // callArg converts one argument of a call, or the value of SetProperty.
 func (m *VM) callArg(a any) (jsValue, error) {
+	return m.jsArg(a, "")
+}
+
+// jsArg converts a, an argument of a call, the value of SetProperty or of
+// SetGlobal, to a new javascript value. A func(Args) (Value, error) becomes
+// a function named name.
+func (m *VM) jsArg(a any, name string) (jsValue, error) {
 	switch x := a.(type) {
 	case nil:
 		return null, nil
@@ -205,6 +212,16 @@ func (m *VM) callArg(a any) (jsValue, error) {
 			return null, nil
 		}
 		return m.bigIntValue(x)
+	case *Builtin:
+		if x == nil {
+			return exception, errors.New("a nil *Builtin")
+		}
+		if f := m.newBuiltinFunction(x); !isException(f) {
+			return f, nil
+		}
+		return exception, m.errFromException()
+	case func(Args) (Value, error):
+		return m.directFunction(name, x)
 	}
 	// A MarshalJSON of the program may call m.
 	var b []byte

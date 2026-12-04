@@ -185,6 +185,17 @@ func (m *VM) dropResult(v reflect.Value) {
 	m.releaseSnapshot(s)
 }
 
+// dropResults frees the references out hands over, the results a call does
+// not convert, each place once.
+func (m *VM) dropResults(out []reflect.Value) {
+	s := m.takeSnapshot()
+	w := refWalk{m: m, s: s, max: maxValues}
+	for _, v := range out {
+		w.node(v, false)
+	}
+	m.releaseSnapshot(s)
+}
+
 // refWalk is the walk that takes a snapshot.
 type refWalk struct {
 	m   *VM

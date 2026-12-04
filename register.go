@@ -134,18 +134,23 @@ type goFunc struct {
 	// for no limit.
 	min, max int
 	// wantThis gives the first parameter the this of the call. host is set
-	// for RegisterHostFunc. refs is set when a result can hold a Value, so
-	// that a call takes the snapshot of its results. async is set for
-	// RegisterAsyncFunc: the first parameter is the context.Context of the
-	// call, not an argument, and in has the parameters after it.
-	wantThis, host, refs, async bool
-	nout                        int
+	// for RegisterHostFunc. errOut is set when a non-nil error as the last
+	// result is thrown, not converted. refs is set when a result can hold a
+	// Value, so that a call takes the snapshot of its results. async is set
+	// for an async function: the first parameter is the context.Context of
+	// the call, not an argument, and in has the parameters after it.
+	wantThis, host, errOut, refs, async bool
+	nout                                int
+	// direct is set for a func(Args) (Value, error), which gets the
+	// arguments as they are, as a Builtin does: fn and the fields above are
+	// not used then.
+	direct func(Args) (Value, error)
 }
 
 // register makes the Go function f a global function of m named name, a
 // host function when host is set.
 func (m *VM) register(name string, f any, wantThis, host bool) error {
-	return m.registerFunc(name, f, func() (*goFunc, int32, error) { return newGoFunc(name, f, wantThis, host) })
+	return m.registerFunc(name, f, func() (*goFunc, int32, error) { return newGoFunc(name, f, wantThis, host, false) })
 }
 
 // registerFunc makes the Go function f a global function of m named name.
@@ -184,9 +189,11 @@ func (m *VM) registerFunc(name string, f any, info func() (*goFunc, int32, error
 	return nil
 }
 
-// newGoFunc returns the goFunc of f, a function, for RegisterFunc and
-// RegisterHostFunc, and the length of its function.
-func newGoFunc(name string, f any, wantThis, host bool) (*goFunc, int32, error) {
+// newGoFunc returns the goFunc of f, a function, for RegisterFunc,
+// RegisterHostFunc and SetGlobal, and the length of its function. With
+// throws, a last result of type error is thrown when it is not nil, and the
+// length is the number of parameters, a variadic one left out.
+func newGoFunc(name string, f any, wantThis, host, throws bool) (*goFunc, int32, error) {
 	fv := reflect.ValueOf(f)
 	ft := fv.Type()
 	if wantThis && ft.NumIn() == 0 {
@@ -210,13 +217,17 @@ func newGoFunc(name string, f any, wantThis, host bool) (*goFunc, int32, error) 
 		info.min--
 		info.max = -1
 	}
+	info.errOut = host || throws && info.nout > 0 && ft.Out(info.nout-1) == errorType
 	for i := range info.nout {
-		if host && i == 1 {
+		if info.errOut && i == info.nout-1 {
 			continue
 		}
 		if holdsRefs(ft.Out(i)) {
 			info.refs = true
 		}
+	}
+	if throws {
+		return info, int32(len(info.in)), nil
 	}
 	return info, int32(max(n-1, 0)), nil
 }
@@ -228,17 +239,18 @@ func (m *VM) defineGoFunc(name string, handle, length int32) error {
 	if err != nil {
 		return err
 	}
-	if err := m.defineGlobalFunc(name, f); err != nil {
+	if err := m.defineGlobal(name, f); err != nil {
 		m.goFuncFreed(handle)
 		return err
 	}
 	return nil
 }
 
-// defineGlobalFunc defines the property name of the global object as f, as
+// defineGlobal defines the property name of the global object as f, as
 // Object.defineProperty does: writable, configurable and not enumerable. It
-// takes f, whether it succeeds or not. name is valid UTF-8 with no NUL byte.
-func (m *VM) defineGlobalFunc(name string, f jsValue) error {
+// takes f, whether it succeeds or not. name is valid UTF-8 with no NUL byte
+// (globalName).
+func (m *VM) defineGlobal(name string, f jsValue) error {
 	atom, err := m.jsNewAtom(name)
 	if err != nil {
 		m.jsFreeValue(f)
@@ -410,25 +422,31 @@ func (m *VM) callGoFunc(info *goFunc, this jsValue, argc int32, argv uintptr) js
 	}
 
 	out := info.fn.Call(args)
+	if info.errOut {
+		e := out[len(out)-1]
+		out = out[:len(out)-1]
+		if !e.IsNil() {
+			if info.refs {
+				// Before Error, which may panic: the references go first.
+				m.dropResults(out)
+			}
+			if info.host {
+				return m.throwType(e.Interface().(error).Error())
+			}
+			return m.throw(e.Interface().(error))
+		}
+	}
 
 	var r jsValue
 	var err error
-	switch {
-	case info.host:
-		if e := out[1]; !e.IsNil() {
-			if info.refs {
-				// Before Error, which may panic: the references go first.
-				m.dropResult(out[0])
-			}
-			return m.throwType(e.Interface().(error).Error())
-		}
-		if r, err = m.oneResult(info, out[:1]); err != nil {
-			return m.throwType(fmt.Sprintf("callback %s: %v", info.name, err))
-		}
-	case info.nout == 0:
+	switch len(out) {
+	case 0:
 		return undefined
-	case info.nout == 1:
-		if r, err = m.oneResult(info, out[:1]); err != nil {
+	case 1:
+		if r, err = m.oneResult(info, out); err != nil {
+			if info.host {
+				return m.throwType(fmt.Sprintf("callback %s: %v", info.name, err))
+			}
 			return m.throwType(fmt.Sprintf("cannot convert value: %v", err))
 		}
 	default:
