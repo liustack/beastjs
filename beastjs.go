@@ -67,8 +67,8 @@ var (
 // as a symbol.
 type Unsupported struct{}
 
-// String returns "unsupported Javascript type".
-func (u Unsupported) String() string { return "unsupported Javascript type" }
+// String returns "unsupported javascript type".
+func (u Unsupported) String() string { return "unsupported javascript type" }
 
 // Undefined is the Go value of javascript's undefined. As an argument it is
 // undefined again.

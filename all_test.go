@@ -754,7 +754,7 @@ func TestStaticValues(t *testing.T) {
 	if Version() != engineVersion {
 		t.Errorf("Version is %q", Version())
 	}
-	if (Undefined{}).String() != "undefined" || (Unsupported{}).String() != "unsupported Javascript type" {
+	if (Undefined{}).String() != "undefined" || (Unsupported{}).String() != "unsupported javascript type" {
 		t.Error("the strings of Undefined and Unsupported")
 	}
 	o := &Object{json: `{"a":1}`}
