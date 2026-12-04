@@ -22,9 +22,8 @@ type MemoryUsage struct {
 	// engine's own allocations too.
 	MemoryUsedSize int64
 	// Footprint is the memory the VM took from the system and holds now,
-	// MallocSize and the free memory around it. Released counts the bytes
-	// [VM.ReleaseMemory] has given back to the system so far.
-	Footprint, Released int64
+	// MallocSize and the free memory around it.
+	Footprint int64
 
 	// The objects of javascript, arrays and functions among them, and the
 	// bytes they take.
@@ -53,7 +52,6 @@ func (m *VM) MemoryUsage() MemoryUsage {
 		MallocCount:    e.MallocCount,
 		MemoryUsedSize: e.MemoryUsedSize,
 		Footprint:      e.Footprint,
-		Released:       e.ReleaseCandidate,
 		ObjCount:       e.ObjCount,
 		ObjSize:        e.ObjSize,
 		StrCount:       e.StrCount,

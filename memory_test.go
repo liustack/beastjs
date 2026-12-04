@@ -72,7 +72,7 @@ func TestReleaseMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
-	before := m.MemoryUsage()
+	before, offered := m.MemoryUsage(), m.engineMemory().ReleaseCandidate
 	released, err := m.ReleaseMemory()
 	if err != nil {
 		t.Fatal(err)
@@ -84,9 +84,9 @@ func TestReleaseMemory(t *testing.T) {
 	if after.Footprint > before.Footprint || before.Footprint-after.Footprint > int64(released) {
 		t.Errorf("released %d, footprint %d to %d", released, before.Footprint, after.Footprint)
 	}
-	// ReleaseMemory gave the memory of the junk back, and Released counts it.
-	if after.Released-before.Released < 64<<10 {
-		t.Errorf("Released %d before ReleaseMemory, %d after", before.Released, after.Released)
+	// The engine offered the memory of the junk back.
+	if got := m.engineMemory().ReleaseCandidate - offered; got < 64<<10 {
+		t.Errorf("the engine offered %d bytes back", got)
 	}
 	if got := evalString(t, m, `String(globalThis.junk)`); got != "null" {
 		t.Errorf("after ReleaseMemory: %s", got)
