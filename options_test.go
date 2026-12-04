@@ -152,14 +152,15 @@ func TestOptionsInvalid(t *testing.T) {
 	}
 }
 
-// SetTimeout takes what Options.Timeout takes: 0 is the default, NoLimit is
-// none, and another negative duration is an error that changes nothing.
+// SetTimeout takes a duration above 0, or NoLimit for none. 0 and any other
+// negative duration is an error that changes nothing: a program that sets what
+// is left of a budget must not get the default or no limit when it is used up.
 func TestSetTimeout(t *testing.T) {
 	m := newOptionsVM(t, &Options{Timeout: time.Second})
 	for _, c := range []struct {
 		d    time.Duration
 		want time.Duration
-	}{{5 * time.Second, 5 * time.Second}, {0, DefaultTimeout}, {NoLimit, 0}, {time.Minute, time.Minute}} {
+	}{{5 * time.Second, 5 * time.Second}, {NoLimit, 0}, {time.Minute, time.Minute}} {
 		if err := m.SetTimeout(c.d); err != nil {
 			t.Fatalf("SetTimeout(%v): %v", c.d, err)
 		}
@@ -167,9 +168,11 @@ func TestSetTimeout(t *testing.T) {
 			t.Errorf("timeout %v after SetTimeout(%v), want %v", m.timeout, c.d, c.want)
 		}
 	}
-	err := m.SetTimeout(-time.Second)
-	if err == nil || !strings.Contains(err.Error(), "NoLimit") {
-		t.Errorf("SetTimeout(-1s): %v", err)
+	for _, d := range []time.Duration{0, -time.Second, -2} {
+		err := m.SetTimeout(d)
+		if err == nil || !strings.Contains(err.Error(), "NoLimit") {
+			t.Errorf("SetTimeout(%v): %v", d, err)
+		}
 	}
 	if m.timeout != time.Minute {
 		t.Errorf("timeout %v after a refused SetTimeout, want 1m", m.timeout)

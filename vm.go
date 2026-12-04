@@ -110,7 +110,8 @@ type Options struct {
 	// MemoryLimit is the most memory the VM may take, in bytes, as
 	// [VM.MemorySize] counts it. 0 is [DefaultMemoryLimit] (128 MiB) and
 	// [NoLimit] is none. A limit below 128 KiB is an error, as the VM needs
-	// memory to make the error of running out of it. A call that would pass
+	// memory to make the error of running out of it, and a limit not far above
+	// it is made but fails its first call: a new VM takes about 280 KiB. A call that would pass
 	// the limit ends with an error that matches [ErrOutOfMemory].
 	MemoryLimit int64
 	// Timeout is how long each outermost call into the VM may run
@@ -332,11 +333,13 @@ func (m *VM) setRegExpCache(n, bytes int) error {
 	return nil
 }
 
-// SetTimeout sets the timeout of the calls from the next one on, as
-// [Options.Timeout] sets it when the VM is made: 0 is [DefaultTimeout],
-// [NoLimit] is none, and any other negative d is an error. A pool sets it
-// between two calls into the VM, such as to what is left of the time of a
-// render.
+// SetTimeout sets the timeout of the calls from the next one on: d above 0,
+// or [NoLimit] for none. 0 and any other negative d is an error that changes
+// nothing, where [Options.Timeout] reads 0 as [DefaultTimeout]: a program that
+// sets what is left of a budget must not get the default or no limit when the
+// budget is used up, so it checks that what is left is above 0 first. Use
+// [DefaultTimeout] for the default. A pool sets it between two calls into the
+// VM, such as to what is left of the time of a render.
 //
 // Each outermost call has d from when it starts, on the monotonic clock, so
 // setting the system clock changes nothing. Each outermost call has the whole
@@ -356,15 +359,17 @@ func (m *VM) setRegExpCache(n, bytes int) error {
 // NewObjectValue, has none. A call a Go function makes from javascript, on
 // the same VM, runs in the time left to the outer call.
 func (m *VM) SetTimeout(d time.Duration) error {
-	t, err := timeoutOf(d)
-	if err != nil {
-		return err
+	if d <= 0 && d != NoLimit {
+		return fmt.Errorf("beastjs: SetTimeout(%v): give a duration above 0, DefaultTimeout (%v) for the default, or NoLimit for none (a budget that is used up gives 0 or less: check before setting it)", d, DefaultTimeout)
 	}
-	return m.setEvalTimeout(t)
+	if d == NoLimit {
+		d = 0
+	}
+	return m.setEvalTimeout(d)
 }
 
 // timeoutOf is the timeout of a VM, 0 for none, that d means as Options.Timeout
-// or SetTimeout gives it.
+// gives it.
 func timeoutOf(d time.Duration) (time.Duration, error) {
 	switch {
 	case d == 0:

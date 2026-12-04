@@ -105,7 +105,7 @@ func (m *VM) goRoom() int64 {
 // only when it fits under the limit, and an allocation of the engine that
 // needs the room of the block has it given back first (goPressure). m gives
 // the block back to the OS after keepIdle calls that took none, at
-// SetMemoryLimit when it no longer fits, and at Close.
+// setMemoryLimit when it no longer fits, and at Close.
 const (
 	keepMax  = 32 << 20
 	keepIdle = 16
