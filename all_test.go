@@ -680,16 +680,15 @@ func TestRegisterFuncMapValueResult(t *testing.T) {
 // as this, and to Any and IsUndefined.
 func TestZeroValueIsUndefined(t *testing.T) {
 	m := newTestVM(t)
-	for name, v := range map[string]Value{"zero": {}, "Value{}": Value{}} {
-		if !v.IsUndefined() {
-			t.Errorf("%s: IsUndefined is false", name)
-		}
-		if got, err := v.Any(); err != nil || got != (Undefined{}) {
-			t.Errorf("%s: Any is %v, %v", name, got, err)
-		}
-		if got, err := m.Call(bg, `(function (a) { return a === undefined && this === globalThis })`, v); err != nil || got != true {
-			t.Errorf("%s as an argument: %v, %v", name, got, err)
-		}
+	var v Value
+	if !v.IsUndefined() {
+		t.Error("IsUndefined is false")
+	}
+	if got, err := v.Any(); err != nil || got != (Undefined{}) {
+		t.Errorf("Any is %v, %v", got, err)
+	}
+	if got, err := m.Call(bg, `(function (a) { return a === undefined && this === globalThis })`, v); err != nil || got != true {
+		t.Errorf("as an argument: %v, %v", got, err)
 	}
 	if m.NewInt(0).IsUndefined() {
 		t.Error("the number 0 of a VM is undefined")
@@ -701,16 +700,13 @@ func TestZeroValueIsUndefined(t *testing.T) {
 
 // Dup of a Value of no VM panics: it is most often a Value used after Free.
 func TestDupOfNoVMPanics(t *testing.T) {
-	for _, v := range []Value{{}, Value{}} {
-		func() {
-			defer func() {
-				if recover() == nil {
-					t.Error("Dup of a Value of no VM did not panic")
-				}
-			}()
-			v.Dup()
-		}()
-	}
+	defer func() {
+		if recover() == nil {
+			t.Error("Dup of a Value of no VM did not panic")
+		}
+	}()
+	var v Value
+	v.Dup()
 }
 
 func TestNewValues(t *testing.T) {
