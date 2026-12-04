@@ -31,7 +31,9 @@ const maxAsyncCalls = 1024
 
 // ErrNeverSettles matches, with [errors.Is], the error of a [VM.Await] whose
 // promise is still pending when no job is left and no call of an async Go
-// function is in flight: nothing can settle it any more.
+// function is in flight: nothing can settle it any more. It matches the
+// error of a module whose top-level await is so too, from [VM.EvalModule]
+// and [VM.EvalBytecode].
 var ErrNeverSettles = errors.New("beastjs: Await: the promise is pending, and no job is queued and no async Go function is running that could settle it")
 
 var (

@@ -103,8 +103,9 @@ func (m *VM) evalValue(name, javascript string) (Value, error) {
 // functions ([Async]) it waits for, as [VM.RunUntilIdle] waits for them. What
 // the module throws, or the rejection of an await it does not catch, is the
 // error. A top-level await that nothing can settle any more, with no job left
-// and no async Go function in flight, is an error too. The jobs the module
-// queued and did not wait for stay queued, for RunUntilIdle.
+// and no async Go function in flight, is an error too, which
+// [ErrNeverSettles] matches. The jobs the module queued and did not wait for
+// stay queued, for RunUntilIdle.
 //
 // name is the module's name: another module imports it by that name, and
 // import.meta and import() go by it. Its stack frames and syntax errors show
@@ -221,8 +222,18 @@ func (m *VM) evalBytecode(wait context.Context, obj jsValue) (jsValue, error) {
 }
 
 // errAwaitPending is the error of a module whose top-level await is still
-// pending once no job is left to run.
-var errAwaitPending = errors.New("beastjs: the module's top-level await is still pending and no job is left to run")
+// pending once no job is left to run, which ErrNeverSettles matches.
+var errAwaitPending error = awaitPending{}
+
+// awaitPending is the type of errAwaitPending.
+type awaitPending struct{}
+
+func (awaitPending) Error() string {
+	return "beastjs: the module's top-level await is still pending and no job is left to run"
+}
+
+// Is makes ErrNeverSettles match it.
+func (awaitPending) Is(target error) bool { return target == ErrNeverSettles }
 
 // await runs the jobs of m until the promise v settles, and returns its value
 // or its error. It takes v. The first job that fails is the error, once v is

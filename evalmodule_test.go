@@ -53,12 +53,25 @@ func TestEvalModuleThrows(t *testing.T) {
 }
 
 // A top-level await that nothing can settle is an error, once no job is left
-// and no async Go function runs.
+// and no async Go function runs, which ErrNeverSettles matches: from
+// EvalModule, from a module that imports that one, and from EvalBytecode of
+// a module.
 func TestEvalModuleNeverSettles(t *testing.T) {
 	m := newTestVM(t)
 	err := m.EvalModule(bg, "m.js", `await new Promise(() => {})`)
-	if !errors.Is(err, errAwaitPending) {
-		t.Fatalf("got %v, want the error of a top-level await still pending", err)
+	if !errors.Is(err, errAwaitPending) || !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("got %v, want the error of a top-level await still pending, which ErrNeverSettles matches", err)
+	}
+	err = m.EvalModule(bg, "n.js", `import "m.js"; globalThis.ranN = true`)
+	if !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("a module that imports it: got %v, want ErrNeverSettles", err)
+	}
+	code, err := m.CompileModule(bg, "", `await new Promise(() => {})`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.EvalBytecode(bg, code); !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("EvalBytecode of a module: got %v, want ErrNeverSettles", err)
 	}
 }
 
