@@ -112,7 +112,7 @@ func (m *VM) EvalSharedBytecode(ctx context.Context, b *SharedBytecode) (r any, 
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.runShared(b)
+	v, err := m.runShared(m.asyncWait(ctx), b)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func (m *VM) EvalSharedBytecodeValue(ctx context.Context, b *SharedBytecode) (r 
 		return r, err
 	}
 	defer m.leave(&err)
-	v, err := m.runShared(b)
+	v, err := m.runShared(m.asyncWait(ctx), b)
 	if err != nil {
 		return r, err
 	}
@@ -136,7 +136,7 @@ func (m *VM) EvalSharedBytecodeValue(ctx context.Context, b *SharedBytecode) (r 
 }
 
 // runShared reads b and runs it, inside a call into javascript (enter).
-func (m *VM) runShared(b *SharedBytecode) (jsValue, error) {
+func (m *VM) runShared(wait context.Context, b *SharedBytecode) (jsValue, error) {
 	// The functions read from b point into it until the runtime is freed, also
 	// when the read fails half way, so m keeps its hold until Close: one hold,
 	// however often m loads b.
@@ -156,5 +156,5 @@ func (m *VM) runShared(b *SharedBytecode) (jsValue, error) {
 	if !checked && !isException(v) {
 		b.checked.Store(true)
 	}
-	return m.evalBytecode(v)
+	return m.evalBytecode(wait, v)
 }

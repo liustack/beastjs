@@ -450,7 +450,7 @@ func (m *VM) Await(ctx context.Context, v Value) (r Value, err error) {
 	if v.vm == nil {
 		return UndefinedValue, nil
 	}
-	x, err := m.await(dupValue(v.v), ctx)
+	x, err := m.await(dupValue(v.v), ctx, ErrNeverSettles)
 	if err != nil {
 		return r, err
 	}
