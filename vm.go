@@ -229,7 +229,9 @@ func (m *VM) apply(o *Options) error {
 	if o.StackDepth != 0 {
 		m.setMaxStackSize(uintptr(o.StackDepth))
 	}
-	m.setStrip(o.Strip)
+	if o.Strip != 0 {
+		m.setStrip(o.Strip)
+	}
 	if o.TimeZone != "" {
 		if err := m.setTimeZone(o.TimeZone); err != nil {
 			return err
