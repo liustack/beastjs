@@ -290,7 +290,7 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 	}
 	if err == nil {
 		var v beastjs.Value
-		if v, err = vm.EvalFile(ctx, name, src); err == nil {
+		if v, err = vm.EvalFileValue(ctx, name, src); err == nil {
 			v.Free()
 		}
 	}

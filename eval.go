@@ -67,8 +67,8 @@ func (m *VM) EvalValue(ctx context.Context, javascript string) (r Value, err err
 	return m.evalValue(evalName, javascript)
 }
 
-// EvalFile is [VM.EvalValue] with name as the file of the script: its stack
-// frames and its syntax errors show name where those of the other Eval
+// EvalFileValue is [VM.EvalValue] with name as the file of the script: its
+// stack frames and its syntax errors show name where those of the other Eval
 // methods show <eval>. No file is read. name is cleaned first: to valid
 // UTF-8 of one line, with no control character, U+2028 or U+2029 (each
 // becomes U+FFFD), of at most 1,024 bytes (cut where a character starts). An
@@ -77,7 +77,7 @@ func (m *VM) EvalValue(ctx context.Context, javascript string) (r Value, err err
 // name, as in V8, NAME cleaned the same way, and so does one in the code of
 // eval and new Function. Only the name shown changes: the base of import()
 // goes by name.
-func (m *VM) EvalFile(ctx context.Context, name, javascript string) (r Value, err error) {
+func (m *VM) EvalFileValue(ctx context.Context, name, javascript string) (r Value, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
@@ -109,9 +109,9 @@ func (m *VM) evalValue(name, javascript string) (Value, error) {
 //
 // name is the module's name: another module imports it by that name, and
 // import.meta and import() go by it. Its stack frames and syntax errors show
-// it, as for [VM.EvalFile]. A name EvalFile would clean is an error, and
-// nothing runs: the name is what tells a module apart. An empty name is
-// <eval>. Two modules of the same name both run, and import.meta and an
+// it, as for [VM.EvalFileValue]. A name EvalFileValue would clean is an
+// error, and nothing runs: the name is what tells a module apart. An empty
+// name is <eval>. Two modules of the same name both run, and import.meta and an
 // import of that name find the first.
 //
 // ctx bounds the module and the wait as for any call (see [VM.Eval]). The
@@ -302,7 +302,7 @@ func (m *VM) await(v jsValue, ctx context.Context, pending error) (jsValue, erro
 
 // Compile compiles javascript, a script, to bytecode, which [VM.EvalBytecode]
 // runs on m or on any other VM, as many times as it is loaded. name is the
-// file of the script, as for [VM.EvalFile]. The format of the bytecode
+// file of the script, as for [VM.EvalFileValue]. The format of the bytecode
 // belongs to the release of QuickJS the engine is: [SharedBytecode.Bytes]
 // gives it to store. Compiling is inside the eval timeout.
 func (m *VM) Compile(ctx context.Context, name, javascript string) (*SharedBytecode, error) {

@@ -154,7 +154,7 @@ func TestSourceURLSyntaxError(t *testing.T) {
 }
 
 // TestSourceURLEvalFile: the comment names the frames of a script that
-// EvalFile names, as V8 takes the sourceURL of a script before the name its
+// EvalFileValue names, as V8 takes the sourceURL of a script before the name its
 // host gave (Script::GetNameOrSourceURL). A module keeps its module name:
 // only its frames change.
 func TestSourceURLEvalFile(t *testing.T) {
@@ -163,12 +163,12 @@ func TestSourceURLEvalFile(t *testing.T) {
 	if !strings.Contains(stack, "(comment.js:1:") || strings.Contains(stack, "host.js") {
 		t.Fatalf("stack %q", stack)
 	}
-	_, err := m.EvalFile(bg, "host.js", "var = ;\n//# sourceURL=late.js")
+	_, err := m.EvalFileValue(bg, "host.js", "var = ;\n//# sourceURL=late.js")
 	var e *Error
 	if !errors.As(err, &e) || e.FileName != "host.js" {
 		t.Fatalf("a syntax error before the comment: %v", err)
 	}
-	_, err = m.EvalFile(bg, "host.js", "const [0, //# sourceURL=ahead.js\n x] = []")
+	_, err = m.EvalFileValue(bg, "host.js", "const [0, //# sourceURL=ahead.js\n x] = []")
 	if !errors.As(err, &e) || e.FileName != "host.js" {
 		t.Fatalf("a syntax error before a comment read ahead: %v", err)
 	}
@@ -191,7 +191,7 @@ func TestSourceURLEvalFile(t *testing.T) {
 // TestSourceURLModuleName: the comment changes the name a stack shows, not
 // the name of the module or script, as in V8, where import.meta and the
 // referrer of import() go by the name the host gave: import.meta is that of
-// the module, and import() resolves against the name of EvalFile, of a
+// the module, and import() resolves against the name of EvalFileValue, of a
 // module and of a script. Another module has the name of the comment, so
 // that a lookup by it finds the wrong one.
 func TestSourceURLModuleName(t *testing.T) {
@@ -208,7 +208,7 @@ func TestSourceURLModuleName(t *testing.T) {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 	}
-	v, err := m.EvalFile(bg, "app/script.js", `import("./dep.js").then(n => { globalThis.fromScript = n.x })`+
+	v, err := m.EvalFileValue(bg, "app/script.js", `import("./dep.js").then(n => { globalThis.fromScript = n.x })`+
 		"\n//# sourceURL=display/script.js")
 	if err != nil {
 		t.Fatal(err)
@@ -246,7 +246,7 @@ func TestSourceURLBytecode(t *testing.T) {
 	}
 }
 
-// TestSourceURLName: the name of the comment is cleaned as EvalFile cleans
+// TestSourceURLName: the name of the comment is cleaned as EvalFileValue cleans
 // its name (cleanEvalName): one line of valid UTF-8 of at most maxEvalName
 // bytes, with no control character, so a script cannot write lines of its
 // own or a huge name into a stack. The source of eval is the UTF-8 of a
@@ -265,7 +265,7 @@ func TestSourceURLName(t *testing.T) {
 		strings.Repeat("n", 1<<20),
 	} {
 		want := cleanEvalName(name)
-		v, err := m.EvalFile(bg, "", "Error().stack\n//# sourceURL="+name)
+		v, err := m.EvalFileValue(bg, "", "Error().stack\n//# sourceURL="+name)
 		if err != nil {
 			t.Fatal(err)
 		}

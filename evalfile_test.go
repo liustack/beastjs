@@ -29,14 +29,14 @@ func newEvalFileVM(t *testing.T) *VM {
 // throws.
 func evalFileStack(t *testing.T, m *VM, name, src string) string {
 	t.Helper()
-	v, err := m.EvalFile(bg, name, src)
+	v, err := m.EvalFileValue(bg, name, src)
 	if err == nil {
 		v.Free()
-		t.Fatalf("EvalFile(%q) threw nothing", name)
+		t.Fatalf("EvalFileValue(%q) threw nothing", name)
 	}
 	var e *Error
 	if !errors.As(err, &e) {
-		t.Fatalf("EvalFile(%q): %v", name, err)
+		t.Fatalf("EvalFileValue(%q): %v", name, err)
 	}
 	return e.Stack
 }
@@ -45,7 +45,7 @@ func evalFileStack(t *testing.T, m *VM, name, src string) string {
 // its syntax errors, and the result is the script's value.
 func TestEvalFile(t *testing.T) {
 	m := newEvalFileVM(t)
-	v, err := m.EvalFile(bg, "repro.js", "1 + 1")
+	v, err := m.EvalFileValue(bg, "repro.js", "1 + 1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestEvalFileNameBound(t *testing.T) {
 	// A source the memory limit has no room for ends with out of memory
 	// before anything is written, and the VM goes on.
 	m.setMemoryLimit(1 << 20)
-	_, err := m.EvalFile(bg, strings.Repeat("n", 1<<20), "//"+strings.Repeat("x", 4<<20))
+	_, err := m.EvalFileValue(bg, strings.Repeat("n", 1<<20), "//"+strings.Repeat("x", 4<<20))
 	var e *Error
 	if !errors.As(err, &e) || !e.oom {
 		t.Fatalf("got %v, want out of memory", err)
@@ -223,7 +223,7 @@ func TestEvalFileSameAsEval(t *testing.T) {
 			if name == "" {
 				v, err = m.EvalValue(bg, src)
 			} else {
-				v, err = m.EvalFile(bg, name, src)
+				v, err = m.EvalFileValue(bg, name, src)
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -254,7 +254,7 @@ func TestEvalFileSameAsEval(t *testing.T) {
 
 // TestEvalFileModuleName: a module's name is its identity, so EvalModule
 // refuses a module name the cleaning would change, before it copies
-// anything, where EvalFile changes a name of a script for its stack. Two names
+// anything, where EvalFileValue changes a name of a script for its stack. Two names
 // that would clean to the same name would otherwise make one module.
 func TestEvalFileModuleName(t *testing.T) {
 	m := newEvalFileVM(t)
@@ -272,7 +272,7 @@ func TestEvalFileModuleName(t *testing.T) {
 	}
 	// The same names run as scripts, cleaned.
 	for _, name := range []string{"a\nb", prefix + "1"} {
-		v, err := m.EvalFile(bg, name, `1`)
+		v, err := m.EvalFileValue(bg, name, `1`)
 		if err != nil {
 			t.Fatalf("script %.40q: %v", name, err)
 		}
@@ -318,7 +318,7 @@ func TestEvalModuleSameName(t *testing.T) {
 	}
 }
 
-// TestEvalFileStops: a call of EvalFile whose source took a block of the
+// TestEvalFileStops: a call of EvalFileValue whose source took a block of the
 // heap (longer than tmpMax) and that the eval timeout or Interrupt stops
 // gives the block back, and the VM goes on.
 func TestEvalFileStops(t *testing.T) {
@@ -338,7 +338,7 @@ func TestEvalFileStops(t *testing.T) {
 			timer := time.AfterFunc(50*time.Millisecond, m.interrupt)
 			defer timer.Stop()
 		}
-		_, err := m.EvalFile(bg, "loop.js", src)
+		_, err := m.EvalFileValue(bg, "loop.js", src)
 		var e *Error
 		if !errors.As(err, &e) || !e.interrupted {
 			t.Fatalf("%s: got %v, want interrupted", how, err)

@@ -82,7 +82,7 @@ func TestClosedVM(t *testing.T) {
 	for name, call := range map[string]func() error{
 		"Eval":            func() error { _, err := m.Eval(bg, `1`); return err },
 		"EvalValue":       func() error { _, err := m.EvalValue(bg, `1`); return err },
-		"EvalFile":        func() error { _, err := m.EvalFile(bg, "a.js", `1`); return err },
+		"EvalFileValue":   func() error { _, err := m.EvalFileValue(bg, "a.js", `1`); return err },
 		"EvalBytecode":    func() error { _, err := m.EvalBytecode(bg, junkBytecode(t)); return err },
 		"Compile":         func() error { _, err := m.Compile(bg, "", `1`); return err },
 		"Call":            func() error { _, err := m.Call(bg, "f"); return err },

@@ -64,7 +64,7 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 	for name, call := range map[string]func() error{
 		"Eval":            func() error { _, err := m.Eval(done, `ran++`); return err },
 		"EvalValue":       func() error { _, err := m.EvalValue(done, `ran++`); return err },
-		"EvalFile":        func() error { _, err := m.EvalFile(done, "a.js", `ran++`); return err },
+		"EvalFileValue":   func() error { _, err := m.EvalFileValue(done, "a.js", `ran++`); return err },
 		"EvalBytecode":    func() error { _, err := m.EvalBytecode(done, code); return err },
 		"Compile":         func() error { _, err := m.Compile(done, "", `ran++`); return err },
 		"Call":            func() error { _, err := m.Call(done, "f"); return err },

@@ -12,12 +12,12 @@
 //
 // # Values
 //
-// Most methods that give a javascript value come in pairs: the one whose name
-// ends in Value returns a [Value] to Free, and the other returns a Go value
-// that needs nothing, as [VM.Eval] and [VM.EvalValue], [VM.Call] and
-// [VM.CallValue], [Value.Call] and [Value.CallValue], [Value.Get] and
-// [Value.GetValue]. [VM.EvalFile], [VM.Await], [VM.GlobalObject] and the
-// methods that make a value, such as [VM.NewObject], return only a Value. A
+// A method whose name ends in Value returns a [Value] to Free. Most come in
+// pairs with a method that returns a Go value that needs nothing, as
+// [VM.Eval] and [VM.EvalValue], [VM.Call] and [VM.CallValue], [Value.Call]
+// and [Value.CallValue], [Value.Get] and [Value.GetValue], and
+// [VM.EvalFileValue] has no such pair. [VM.Await], [VM.GlobalObject] and the
+// methods that make a value, such as [VM.NewObject], return a Value too. A
 // Value is yours only when a method returns it, as [Value] says.
 //
 // # Intl, Temporal and URL
