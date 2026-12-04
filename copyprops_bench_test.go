@@ -8,7 +8,7 @@ package beastjs // import "github.com/liustack/beastjs"
 import "testing"
 
 // copyPropsBenchSource has createElement and cloneElement as React 19.3's production build writes them,
-// and the same two as tifa's Vite plugin writes them for a VM with the function of RegisterCopyProps.
+// and the same two as tifa's Vite plugin writes them for a VM with the function of registerCopyProps.
 const copyPropsBenchSource = `
 var hasOwnProperty = Object.prototype.hasOwnProperty, assign = Object.assign;
 var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
@@ -116,7 +116,7 @@ function cloneNative(element, config, children) {
 
 // BenchmarkCopyProps times one createElement (create) and one cloneElement (clone) of React with the loop
 // that copies the config (react), with the code tifa's plugin writes in a VM that has no function (loop: the
-// same code, tifaCopyProps null), and with the function of RegisterCopyProps (native), on configs of the
+// same code, tifaCopyProps null), and with the function of registerCopyProps (native), on configs of the
 // size of those of a page: none, one key, a key and one or two more, five and ten keys, and for the clone
 // an element with two props. Each call gets a new config, as JSX does. ns/op is per call, the loop and the
 // literal of the config included. "empty" is that loop and literal alone.
@@ -143,7 +143,7 @@ func BenchmarkCopyProps(b *testing.B) {
 					b.Cleanup(func() { m.Close() })
 					native := v == "native"
 					if native {
-						if err := m.RegisterCopyProps("__copy"); err != nil {
+						if err := m.registerCopyProps("__copy"); err != nil {
 							b.Fatal(err)
 						}
 					}

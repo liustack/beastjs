@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// RegisterStartTag defines a function named name on the global object that
+// registerStartTag defines a function named name on the global object that
 // writes the start tag of an element the way React DOM's server renderer does
 // in pushStartGenericElement (react-dom-server-legacy.browser.production.js
 // of react-dom 19.3), with the functions it calls: startChunkForTag,
@@ -66,24 +66,24 @@ import (
 // property is writable, configurable and not enumerable, and it replaces a
 // configurable property of that name, as RegisterFunc does. A property that
 // is not configurable (undefined, NaN, Infinity, a var or function of a
-// script) is kept and RegisterStartTag returns an error, as it does when the
+// script) is kept and registerStartTag returns an error, as it does when the
 // global object is not extensible. The name is the one javascript sees:
 // invalid UTF-8 is replaced as Go decodes it (see Eval), and a NUL byte in it
 // is an error. Each call makes a function of its own, and calling it again
 // with the same name makes another one that takes the place of the first.
-func (m *VM) RegisterStartTag(name string) error {
+func (m *VM) registerStartTag(name string) error {
 	return m.registerTagFunc(name, m.jsNewStartTagFunction)
 }
 
-// RegisterEndTag defines a function named name on the global object that
+// registerEndTag defines a function named name on the global object that
 // gives the end tag of an element the way React DOM's server renderer does in
 // endChunkForTag: "</" + tag + ">" for its argument tag. It is written in C
 // inside the engine and keeps the end tag of each string it was given, so that
 // the same string gives the same end tag again without making it. An argument
 // that is not a string becomes one as in "</" + tag, and the function throws
 // what that throws. The rules of the name and of the property are those of
-// RegisterStartTag.
-func (m *VM) RegisterEndTag(name string) error {
+// registerStartTag.
+func (m *VM) registerEndTag(name string) error {
 	return m.registerTagFunc(name, m.jsNewEndTagFunction)
 }
 

@@ -173,17 +173,17 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 		{"RegisterFunc error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
 			return m.RegisterFunc("fixed", func() int { return 1 }, false)
 		}},
-		{"RegisterCopyProps error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterCopyProps("fixed")
+		{"registerCopyProps error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerCopyProps("fixed")
 		}},
-		{"RegisterEscapeText error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterEscapeText("fixed")
+		{"registerEscapeText error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerEscapeText("fixed")
 		}},
-		{"RegisterStartTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterStartTag("fixed")
+		{"registerStartTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerStartTag("fixed")
 		}},
-		{"RegisterEndTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterEndTag("fixed")
+		{"registerEndTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerEndTag("fixed")
 		}},
 	}
 

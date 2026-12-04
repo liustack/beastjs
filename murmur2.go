@@ -5,7 +5,7 @@
 
 package beastjs // import "github.com/liustack/beastjs"
 
-// NewMurmur2Function returns a function of javascript, written in C inside
+// newMurmur2Function returns a function of javascript, written in C inside
 // the engine, that hashes a string as murmur2 of @emotion/hash 0.9 does,
 // which emotion takes of every style it serializes: the low byte of each
 // UTF-16 code unit, a lone surrogate as the unit it is, and the hash in base
@@ -16,7 +16,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // Number.prototype.toString: a host that calls this one in its place checks
 // that a page has not replaced them (package tifa does). The function is
 // named murmur2 and its length is 1.
-func (m *VM) NewMurmur2Function() (Value, error) {
+func (m *VM) newMurmur2Function() (Value, error) {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err

@@ -35,8 +35,8 @@ func regvmApp(t *testing.T, n int, app string) {
 		return string(b)
 	}
 	m := newTestVM(t)
-	for _, err := range []error{m.RegisterEscapeText("__tifa_escape"), m.RegisterStartTag("__tifa_start_tag"),
-		m.RegisterEndTag("__tifa_end_tag"), m.RegisterCopyProps("__tifa_copy_props")} {
+	for _, err := range []error{m.registerEscapeText("__tifa_escape"), m.registerStartTag("__tifa_start_tag"),
+		m.registerEndTag("__tifa_end_tag"), m.registerCopyProps("__tifa_copy_props")} {
 		if err != nil {
 			t.Fatal(err)
 		}

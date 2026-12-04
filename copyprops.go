@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// RegisterCopyProps defines a function named name on the global object that
+// registerCopyProps defines a function named name on the global object that
 // does the work of the loop with which React's createElement and cloneElement
 // copy the keys of their config into the props of an element:
 //
@@ -45,13 +45,13 @@ import (
 // calls this. The property is writable, configurable and not enumerable, and
 // it replaces a configurable property of that name, as RegisterFunc does. A
 // property that is not configurable (undefined, NaN, Infinity, a var or
-// function of a script) is kept and RegisterCopyProps returns an error, as it
+// function of a script) is kept and registerCopyProps returns an error, as it
 // does when the global object is not extensible. The name is the one
 // javascript sees: invalid UTF-8 is replaced as Go decodes it (see Eval), and
 // a NUL byte in it is an error. Each call makes a function of its own, and
 // calling it again with the same name makes another one that takes the place
 // of the first.
-func (m *VM) RegisterCopyProps(name string) error {
+func (m *VM) registerCopyProps(name string) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err

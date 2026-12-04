@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// The functions of RegisterStartTag and RegisterEndTag give what React DOM
+// The functions of registerStartTag and registerEndTag give what React DOM
 // 19.3's pushStartGenericElement and endChunkForTag give, or leave the call to
 // them. The script is the one the C tree runs
 // (engine/test/compare/start_tag.js), and its text is the file next to it.
@@ -27,10 +27,10 @@ func TestStartTagLikeReact(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if err := m.RegisterStartTag("startTag"); err != nil {
+	if err := m.registerStartTag("startTag"); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterEndTag("endTag"); err != nil {
+	if err := m.registerEndTag("endTag"); err != nil {
 		t.Fatal(err)
 	}
 	got := evalString(t, m, string(script))
@@ -49,12 +49,12 @@ func TestRegisterTags(t *testing.T) {
 		call     string // a call of __f, and what it gives
 		want     string
 	}{
-		{"start", (*VM).RegisterStartTag, "7",
+		{"start", (*VM).registerStartTag, "7",
 			`(() => { var t = [], d = {}; var r = __f(t, { className: 'a', children: 'x<' }, 'p', { viewTransition: null }, Object.prototype.hasOwnProperty, d);
 			  return JSON.stringify([r, t.slice(), __f(t, { a: 1 }, 'p', {}, Object.prototype.hasOwnProperty, d) === d,
 			    __f(t, { alt: 'a&' }, 'img', { viewTransition: null }, Object.prototype.hasOwnProperty, d, 1), t]) })()`,
 			`[null,["<p class=\"a\">x&lt;"],true,null,["<p class=\"a\">x&lt;","<img alt=\"a&amp;\"/>"]]`},
-		{"end", (*VM).RegisterEndTag, "1", `__f('div') + __f(7)`, `</div></7>`},
+		{"end", (*VM).registerEndTag, "1", `__f('div') + __f(7)`, `</div></7>`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
@@ -133,10 +133,10 @@ func TestRegisterTags(t *testing.T) {
 // leaves nothing behind.
 func TestTagsAcrossCollections(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterStartTag("st"); err != nil {
+	if err := m.registerStartTag("st"); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterEndTag("et"); err != nil {
+	if err := m.registerEndTag("et"); err != nil {
 		t.Fatal(err)
 	}
 	got := evalString(t, m, `
@@ -190,10 +190,10 @@ func TestTagsStop(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newUnlimitedVM(t)
-			if err := m.RegisterStartTag("st"); err != nil {
+			if err := m.registerStartTag("st"); err != nil {
 				t.Fatal(err)
 			}
-			if err := m.RegisterEndTag("et"); err != nil {
+			if err := m.registerEndTag("et"); err != nil {
 				t.Fatal(err)
 			}
 			setup := `var hop = Object.prototype.hasOwnProperty, d = {}, fc = { viewTransition: null }; ` + c.setup + `; 0`
@@ -214,7 +214,7 @@ func TestTagsStop(t *testing.T) {
 // not.
 func TestStartTagTooLong(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterStartTag("st"); err != nil {
+	if err := m.registerStartTag("st"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `var s = 'a'.repeat(178955605)`, EvalGlobal); err != nil {
@@ -240,10 +240,10 @@ func TestStartTagTooLong(t *testing.T) {
 func TestTagsMemory(t *testing.T) {
 	m := newTestVM(t)
 	before := m.MemorySize()
-	if err := m.RegisterStartTag("st"); err != nil {
+	if err := m.registerStartTag("st"); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterEndTag("et"); err != nil {
+	if err := m.registerEndTag("et"); err != nil {
 		t.Fatal(err)
 	}
 	if grew := m.MemorySize() - before; grew > 4096 {
@@ -257,10 +257,10 @@ func TestTagsMemory(t *testing.T) {
 // raised.
 func TestTagsMemoryLimit(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterStartTag("st"); err != nil {
+	if err := m.registerStartTag("st"); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterEndTag("et"); err != nil {
+	if err := m.registerEndTag("et"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `
@@ -309,7 +309,7 @@ func TestRegisterTagsRunsNoScript(t *testing.T) {
 	t.Run("a getter that registers", func(t *testing.T) {
 		m := newTestVM(t)
 		if err := m.RegisterFunc("installInner", func() string {
-			if err := m.RegisterEndTag("inner"); err != nil {
+			if err := m.registerEndTag("inner"); err != nil {
 				return err.Error()
 			}
 			return "ok"
@@ -318,7 +318,7 @@ func TestRegisterTagsRunsNoScript(t *testing.T) {
 		}
 		evalString(t, m, `var ran = 0; Object.defineProperty(Array.prototype, 'push', { configurable: true,
 			get() { ran++; installInner(); throw new Error('getter') } }); 0`)
-		if err := m.RegisterStartTag("outer"); err != nil {
+		if err := m.registerStartTag("outer"); err != nil {
 			t.Fatal(err)
 		}
 		if got := evalString(t, m, `ran + ' ' + typeof inner`); got != "0 undefined" {
@@ -338,9 +338,9 @@ func TestRegisterTagsRunsNoScript(t *testing.T) {
 		}
 		done := make(chan error, 2)
 		go func() {
-			err := m.RegisterStartTag("s")
+			err := m.registerStartTag("s")
 			if err == nil {
-				err = m.RegisterEndTag("e")
+				err = m.registerEndTag("e")
 			}
 			done <- err
 		}()
@@ -361,7 +361,7 @@ func TestRegisterTagsRunsNoScript(t *testing.T) {
 		} {
 			m := newTestVM(t)
 			evalString(t, m, setup+"; 0")
-			if err := m.RegisterStartTag("s"); err != nil {
+			if err := m.registerStartTag("s"); err != nil {
 				t.Fatal(err)
 			}
 			got := evalString(t, m, `var t = [], d = {}; s(t, { a: 1 }, 'p', { viewTransition: null }, Object.prototype.hasOwnProperty, d) === d && t.length === 0`)
@@ -382,7 +382,7 @@ func TestStartTagIndexOnPrototype(t *testing.T) {
 		`Object.defineProperty(Array.prototype, '3', { configurable: true, value: 'r' }); delete Array.prototype[3]`,
 	} {
 		m := newTestVM(t)
-		if err := m.RegisterStartTag("s"); err != nil {
+		if err := m.registerStartTag("s"); err != nil {
 			t.Fatal(err)
 		}
 		evalString(t, m, setup+"; 0")

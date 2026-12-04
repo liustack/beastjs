@@ -12,13 +12,13 @@ import (
 	"time"
 )
 
-// newMurmur2VM returns a VM whose global h is NewMurmur2Function, and which
+// newMurmur2VM returns a VM whose global h is newMurmur2Function, and which
 // has the functions of engine/test/render-test/murmur2.js, emotionHash among
 // them, with __tifa_murmur2__ as h itself.
 func newMurmur2VM(t *testing.T) *VM {
 	t.Helper()
 	m := newTestVM(t)
-	f, err := m.NewMurmur2Function()
+	f, err := m.newMurmur2Function()
 	if err != nil {
 		t.Fatal(err)
 	}
