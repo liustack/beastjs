@@ -457,10 +457,8 @@ func bytesOf(n uintptr) int64 {
 // stack of the register loop. After each full collection, of the engine or of
 // [VM.GC] with FullGC, the threshold is 1.5 times what that memory is then,
 // unless it is [NoLimit]: so a threshold other than the one SetGCThreshold
-// set says a full collection ran since.
-//
-// As every method of m, it is not for use by other goroutines at the same
-// time. After Close it is 0. After a kill it still answers.
+// set says a full collection ran since. After Close it is 0. After a kill it
+// still answers.
 func (m *VM) GCThreshold() int64 {
 	defer m.unclaim(m.holdOpen())
 	if m.h == nil {

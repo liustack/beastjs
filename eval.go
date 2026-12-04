@@ -166,8 +166,9 @@ func (m *VM) asyncWait(ctx context.Context) context.Context {
 // closed (see [SharedBytecode]): the source text and line tables of its
 // functions stay in b, not in the memory of m.
 //
-// The format of bytecode belongs to the release of QuickJS the engine is, and
-// nothing in it is checked: never load bytecode from a source you do not
+// The format of bytecode belongs to the version of this module that made
+// it: load it only with the same version (see the package documentation).
+// Nothing in it is checked: never load bytecode from a source you do not
 // trust.
 func (m *VM) EvalBytecode(ctx context.Context, b *SharedBytecode) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
@@ -303,8 +304,8 @@ func (m *VM) await(v jsValue, ctx context.Context, pending error) (jsValue, erro
 // Compile compiles javascript, a script, to bytecode, which [VM.EvalBytecode]
 // runs on m or on any other VM, as many times as it is loaded. name is the
 // file of the script, as for [VM.EvalFileValue]. The format of the bytecode
-// belongs to the release of QuickJS the engine is: [SharedBytecode.Bytes]
-// gives it to store. Compiling is inside the eval timeout.
+// belongs to the version of this module: [SharedBytecode.Bytes] gives it to
+// store, for the same version to load. Compiling is inside the eval timeout.
 func (m *VM) Compile(ctx context.Context, name, javascript string) (*SharedBytecode, error) {
 	return m.compile(ctx, cleanEvalName(name), javascript, evalGlobal)
 }

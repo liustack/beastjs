@@ -12,13 +12,15 @@
 //
 // # Values
 //
-// A method whose name ends in Value returns a [Value] to Free. Most come in
-// pairs with a method that returns a Go value that needs nothing, as
-// [VM.Eval] and [VM.EvalValue], [VM.Call] and [VM.CallValue], [Value.Call]
-// and [Value.CallValue], [Value.Get] and [Value.GetValue], and
+// A method of [VM] or [Value] whose name ends in Value returns a [Value] to
+// Free. Most come in pairs with a method that returns a Go value that needs
+// nothing, as [VM.Eval] and [VM.EvalValue], [VM.Call] and [VM.CallValue],
+// [Value.Call] and [Value.CallValue], [Value.Get] and [Value.GetValue], and
 // [VM.EvalFileValue] has no such pair. [VM.Await], [VM.GlobalObject] and the
 // methods that make a value, such as [VM.NewObject], return a Value too. A
-// Value is yours only when a method returns it, as [Value] says.
+// Value is yours only when a method returns it, as [Value] says. [Args]
+// lends all it gives, [Args.Value] too, which reads an argument as a Value as
+// Args.String reads it as a string: the argument stays the caller's.
 //
 // # Intl, Temporal and URL
 //
@@ -40,10 +42,11 @@
 // # Bytecode across versions
 //
 // The bytecode of [VM.Compile], which [SharedBytecode.Bytes] copies out to
-// save, belongs to the release of QuickJS the engine is. Moving to QuickJS
-// 2026-06-04 changed its format, so bytecode an older version compiled no
-// longer loads, and so did the move to 2025-09-13 before it. Compile again
-// after an upgrade.
+// save, belongs to the version of this module that made it: load it only
+// with the same version, and compile again after an upgrade. A program that
+// stores bytecode keys it by the version of the module, as
+// runtime/debug.ReadBuildInfo gives it. Bytecode of another version is not
+// always refused, and can then run wrong or fault.
 //
 // # Links
 //

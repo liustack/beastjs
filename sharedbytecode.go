@@ -55,8 +55,8 @@ type sharedBytes struct {
 // errSharedClosed is the error of loading a SharedBytecode after its Close.
 var errSharedClosed = errors.New("beastjs: the shared bytecode is closed")
 
-// NewSharedBytecode copies bytecode, which [SharedBytecode.Bytes] returned,
-// once, for VMs to load. As with [VM.EvalBytecode], the bytecode is not
+// NewSharedBytecode copies bytecode, which [SharedBytecode.Bytes] returned in
+// the same version of this module, once, for VMs to load. As with [VM.EvalBytecode], the bytecode is not
 // checked, so it must not come from an untrusted source.
 func NewSharedBytecode(bytecode []byte) (*SharedBytecode, error) {
 	p, err := allocShared(bytecode)
@@ -73,8 +73,8 @@ func NewSharedBytecode(bytecode []byte) (*SharedBytecode, error) {
 func (b *SharedBytecode) Len() int { return b.s.n }
 
 // Bytes returns a copy of the bytecode, for a program to store and load
-// again with [NewSharedBytecode] in a process of the same build. It returns
-// nil once b is closed.
+// again with [NewSharedBytecode] with the same version of this module (see
+// the package documentation). It returns nil once b is closed.
 func (b *SharedBytecode) Bytes() []byte {
 	s := b.s
 	s.mu.Lock()

@@ -43,7 +43,8 @@ type MemoryUsage struct {
 // MemoryUsage returns what m holds, in more detail than [VM.MemorySize]. It
 // walks every object, so it is for measurements, not for a hot path. Run a
 // full [VM.GC] first to leave out what javascript can no longer reach.
-// After Close it is the zero MemoryUsage.
+// After Close it is the zero MemoryUsage, and after a kill it panics, as it
+// walks the objects (see [ErrBroken]).
 func (m *VM) MemoryUsage() MemoryUsage {
 	e := m.engineMemory()
 	return MemoryUsage{
@@ -72,8 +73,10 @@ func (m *VM) engineMemory() vmtune.EngineMemory {
 }
 
 // ReleaseMemory gives the memory that m keeps free back to the system, and
-// returns released, the bytes it gave back this time. The objects of m stay as
-// they are. Call it when m has done a large piece of work, such as after
+// returns released, the bytes it gave back this time: each call counts again
+// what was given back already and is still free, such as the unused part of
+// the stack, so released is not what this call alone gave back. The objects
+// of m stay as they are. Call it when m has done a large piece of work, such as after
 // loading a bundle or after a full [VM.GC]: the memory comes back when m needs
 // it again.
 //

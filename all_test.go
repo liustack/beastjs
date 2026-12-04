@@ -816,7 +816,7 @@ func TestWellFormed(t *testing.T) {
 	}
 }
 
-// SetMemoryLimit of 0 is the smallest limit, not none, and ^uintptr(0) is
+// setMemoryLimit of 0 is the smallest limit, not none, and NoLimit is
 // none.
 func TestSetMemoryLimitZero(t *testing.T) {
 	m := newTestVM(t)
