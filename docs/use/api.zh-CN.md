@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 50fc1ac2d7d1
+translatedFrom: ae07a331d240
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -66,7 +66,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`DefaultMemoryLimit` 和 `DefaultTimeout`**（v0.33.8，`DefaultTimeout` 原名 `DefaultEvalTimeout`）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`Options.MemoryLimit` 和 `Options.Timeout` 可以改这两个值，`SetTimeout` 改之后各次调用的时限，`NoLimit` 去掉其中一个。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
 - **`VM.GC(ctx, kind)`**（未发布）：马上回收，`FullGC` 或 `YoungGC`，然后在 `ctx` 和 eval 超时之下，运行这次回收排进队列的 `FinalizationRegistry` 回调，以及这些回调排进的任务，这样池在两次渲染之间就跑完它们，不留到下一次渲染开头。回收本身停不下来：eval 超时只计回调的时间，`ctx` 的截止时间两者都计。`ctx` 在回收途中结束时，返回一次停下的错误，这次回收排进队列的回调被丢掉。回调抛错时这个错误就是 `GC` 的返回值，VM 之后照常能用。回调运行时被停下，VM 和任何一次停下之后一样。返回的错误能匹配 `ErrBroken` 时，关掉这个 VM。在 JavaScript 调用的 Go 函数里调 `GC` 时只回收，任务和回调留到脚本结束后的下一次 `RunUntilIdle` 或 `GC`，因为 promise 任务从不在脚本中途运行。`ExampleVM_GC` 演示 tifa 的池什么时候回收、选 young 还是完整回收、设多大的 GC 阈值。它取代了 `RunGC`（v0.26.17）和 `RunYoungGC`（v0.27.3），那两个会把回调留在队列里，等下一次调用。[gc.go](../../gc.go)
 - **`VM.MemorySize()` 和 `VM.GCThreshold()`**（v0.26.17，改用 `int64`：未发布）：读取 VM 占用的内存和它下一次 GC 的阈值，这样程序可以在两次调用 JavaScript 之间回收内存，并为下一次调用设好阈值。API 里所有字节数都是 `int64`，「没有上限」只有 `NoLimit` 一种写法：`SetGCThreshold(NoLimit)` 让引擎不再自己回收，这时 `GCThreshold` 返回 `NoLimit`，其他负数传给 `SetGCThreshold` 会返回 error。[详情](../internals/changes/go-api.md#rungc-memorysize-and-gcthreshold)
-- **`VM.MemoryUsage()` 和 `VM.ReleaseMemory()`**（v0.26.17，去掉 `keep` 和引擎自己的计数：未发布）：查看 VM 持有什么，包括它的分配、从系统拿的内存（`Footprint`）和还回去的内存（`Released`），以及它的对象、字符串、数组和函数，并把它留着的空闲内存还给系统，返回还了多少字节。引擎自己结构的计数，比如 atom、shape 和行号表，已经去掉，因为它们随引擎而变。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
+- **`VM.MemoryUsage()` 和 `VM.ReleaseMemory()`**（v0.26.17，去掉 `keep` 和引擎自己的计数：未发布）：查看 VM 持有什么，包括它的分配、从系统拿的内存（`Footprint`），以及它的对象、字符串、数组和函数，并把它留着的空闲内存还给系统，返回还了多少字节，这个数会把之前还过、现在仍空闲的部分再算一遍。引擎自己结构的计数，比如 atom、shape 和行号表，已经去掉，因为它们随引擎而变。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
 - **`VM.MemoryFree()`**（v0.31.4）：`MemorySize` 中没有被在用的块占着的那部分：一次回收清掉垃圾后，在存放留下对象的内存区（arena）里留下的空洞，以及 VM 留着复用的已释放块。完整的 `GC` 之后，`MemorySize() - MemoryFree()` 就是留下的对象占的内存，只要留下的还是同样的对象，它就不变，而 `MemorySize` 会随空洞上下波动，所以池可以用它判断一个 VM 是否在变大。[vm.go](../../vm.go)
 - **young 回收，`GC(ctx, YoungGC)`**（v0.27.3）：只回收上次 GC 之后创建的对象，这样服务器每次渲染后跑一次 young GC，偶尔跑一次完整的 GC，每次 GC 花的时间大约只和一次渲染产生的垃圾相当。[详情](../internals/changes/young-collection.md)
 - **`VM.OnClose(f)`**（v0.27.0）：VM 关闭时运行 `f`，这样在自己的表里按 VM 保存东西的包，可以在这时把它删掉。[详情](../internals/changes/go-api.md#onclose)
