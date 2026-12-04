@@ -32,6 +32,10 @@ func moduleBytecode(t *testing.T, src string) []byte {
 // wantEval checks that javascript evaluates to want.
 func wantEval(t *testing.T, m *VM, javascript string, want any) {
 	t.Helper()
+	if n, ok := want.(int); ok {
+		// A number comes to Go as a float64.
+		want = float64(n)
+	}
 	if v, err := m.Eval(bg, javascript, EvalGlobal); err != nil || v != want {
 		t.Fatalf("%s: got %v, %v, want %v", javascript, v, err, want)
 	}
@@ -71,13 +75,13 @@ func TestModuleAwaitGoResolves(t *testing.T) {
 	code := moduleBytecode(t, "globalThis.got = await later()\n")
 	m := newTestVM(t)
 	var pc *PromiseCapability
-	if err := m.RegisterFunc("later", func() Value {
+	if err := m.SetGlobal("later", func() Value {
 		var err error
 		if pc, err = m.NewPromiseCapability(); err != nil {
 			t.Fatal(err)
 		}
 		return pc.Promise
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 

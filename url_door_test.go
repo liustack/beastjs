@@ -167,7 +167,7 @@ func TestURLStringLen(t *testing.T) {
 		}
 		return a.VM().NewFloat64(float64(n)), nil
 	})
-	fn, err := vm.NewBuiltinFunction(b)
+	fn, err := vm.builtinValue(b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 			admit(a, 0, 0, idx...)
 			return UndefinedValue, nil
 		})
-		f, err := vm.NewBuiltinFunction(b)
+		f, err := vm.builtinValue(b)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -390,7 +390,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		_, _, v := admit(a, 0, 2, 0, 1, 2)
 		return a.VM().NewInt(int(v)), nil
 	})
-	f, err := vm.NewBuiltinFunction(b)
+	f, err := vm.builtinValue(b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -414,7 +414,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := v.(int); verdict(got) != want {
+		if got, _ := v.(float64); verdict(int(got)) != want {
 			t.Errorf("%s: verdict %v, want %v", js, v, want)
 		}
 	}

@@ -11,7 +11,7 @@ import (
 )
 
 // tifaFallback is escapeTextForBrowser as tifa's Vite plugin leaves it in a VM without the function of
-// RegisterEscapeText: a cache of the escapes in front of it, and the five replaceAll calls in place of its
+// registerEscapeText: a cache of the escapes in front of it, and the five replaceAll calls in place of its
 // loop over the characters.
 const tifaFallback = `
 var tifaEscapes = new Map();
@@ -27,7 +27,7 @@ function tifaCached(text) {
 }
 `
 
-// BenchmarkEscapeText times one call of the function of RegisterEscapeText against React DOM's own
+// BenchmarkEscapeText times one call of the function of registerEscapeText against React DOM's own
 // escapeTextForBrowser written in JavaScript (react) and against tifa's cache and replaceAll in front of it
 // (tifa), on the texts of a page: a short one with nothing to escape, a class name with characters to
 // escape, a sentence, a number, and long texts. ns/op is per call. A loop of the empty function (empty) is
@@ -52,7 +52,7 @@ func BenchmarkEscapeText(b *testing.B) {
 					b.Fatal(err)
 				}
 				b.Cleanup(func() { m.Close() })
-				if err := m.RegisterEscapeText("esc"); err != nil {
+				if err := m.registerEscapeText("esc"); err != nil {
 					b.Fatal(err)
 				}
 				if _, err := m.Eval(bg, escapeReference+tifaFallback+`

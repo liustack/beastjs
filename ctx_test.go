@@ -105,7 +105,7 @@ func TestCtxDoneBeforeCallDropsAsync(t *testing.T) {
 	gate := make(chan struct{})
 	defer close(gate)
 	canceled := make(chan struct{})
-	if err := m.RegisterAsyncFunc("wait", func(ctx context.Context) (string, error) {
+	if err := m.SetGlobal("wait", Async(func(ctx context.Context) (string, error) {
 		select {
 		case <-gate:
 			return "late", nil
@@ -113,7 +113,7 @@ func TestCtxDoneBeforeCallDropsAsync(t *testing.T) {
 			close(canceled)
 			return "", ctx.Err()
 		}
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	p, err := m.EvalValue(bg, `wait()`, EvalGlobal)
@@ -176,7 +176,7 @@ func TestCtxStopsCall(t *testing.T) {
 	_, err = m.Eval(far, `for (;;) {}`, EvalGlobal)
 	wantCause(t, "eval timeout", err, context.DeadlineExceeded)
 
-	if got, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || got != 42 {
+	if got, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || got != 42.0 {
 		t.Fatalf("after the stops: %v, %v", got, err)
 	}
 }
@@ -203,7 +203,7 @@ func TestCtxLateCancel(t *testing.T) {
 			}
 			cancel()
 		})
-		if got, err := m.Call(bg, "work"); err != nil || got != 199990000 {
+		if got, err := m.Call(bg, "work"); err != nil || got != 199990000.0 {
 			t.Fatalf("round %d: a late cancel stopped the next call: %v, %v", i, got, err)
 		}
 		wg.Wait()
@@ -242,9 +242,9 @@ func TestCtxInnerCall(t *testing.T) {
 	m := newTestVM(t)
 	var inner context.Context
 	var innerErr error
-	if err := m.RegisterFunc("inner", func(src string) {
+	if err := m.SetGlobal("inner", func(src string) {
 		_, innerErr = m.Eval(inner, src, EvalGlobal)
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -299,11 +299,11 @@ func TestCtxInnerCall(t *testing.T) {
 func TestCtxAwait(t *testing.T) {
 	m := newTestVM(t)
 	stopped := make(chan struct{}, 1)
-	if err := m.RegisterAsyncFunc("block", func(ctx context.Context) error {
+	if err := m.SetGlobal("block", Async(func(ctx context.Context) error {
 		<-ctx.Done()
 		stopped <- struct{}{}
 		return ctx.Err()
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	p, err := m.EvalValue(bg, `block()`, EvalGlobal)
@@ -351,10 +351,10 @@ func TestEvalTimeoutPerCall(t *testing.T) {
 			t.Fatalf("call %d of 100 ms under a timeout of 150 ms: %v", i, err)
 		}
 	}
-	if err := m.RegisterAsyncFunc("sleep", func(ctx context.Context, ms int) error {
+	if err := m.SetGlobal("sleep", Async(func(ctx context.Context, ms int) error {
 		time.Sleep(time.Duration(ms) * time.Millisecond)
 		return nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	p, err := m.EvalValue(bg, `(async () => { busy(50); await sleep(300); busy(50); return 'done' })()`, EvalGlobal)

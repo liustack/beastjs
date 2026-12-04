@@ -11,8 +11,8 @@ package beastjs // import "github.com/liustack/beastjs"
 // (JS_NewHostFunction), whose calls the engine sends to host_call of
 // internal/cengine, which sends them to hostCall. The id of a function is the
 // handle of its Go function, or builtinFuncs plus the index of its Builtin:
-// the host of the VM keeps each Go function of RegisterFunc, RegisterHostFunc
-// and Then under a handle (gohost.VM.Keep), until the engine frees the
+// the host of the VM keeps each Go function of SetGlobal, of a func(Args)
+// (Value, error) argument of Call, and of Then under a handle (gohost.VM.Keep), until the engine frees the
 // function object that calls it, which then passes the handle to host_release
 // (JS_NewHostFunctionRelease), or the VM closes.
 
@@ -165,7 +165,7 @@ func (m *VM) callBuiltin(saved uintptr, b *Builtin, this jsValue, argc int32, ar
 	defer func() { m.called(saved, below, b.name, &r, returned, recover()) }()
 	v, err := b.fn(Args{vm: m, this: this, argv: argv, argc: int(argc)})
 	if err != nil || m.foreign(v) {
-		r = m.builtinFailed(b, v, err)
+		r = m.builtinFailed(b.name, v, err)
 	} else {
 		r = v.jsValue()
 	}
@@ -185,9 +185,12 @@ func (m *VM) callGo(saved uintptr, handle int32, this jsValue, argc int32, argv 
 	below := m.enterGo()
 	returned := false
 	defer func() { m.called(saved, below, info.name, &r, returned, recover()) }()
-	if info.async {
+	switch {
+	case info.direct != nil:
+		r = m.callDirect(info, this, argc, argv)
+	case info.async:
 		r = m.callAsync(info, argc, argv)
-	} else {
+	default:
 		r = m.callGoFunc(info, this, argc, argv)
 	}
 	returned = true
@@ -221,10 +224,6 @@ func (m *VM) keepFunc(info *goFunc) (int32, error) {
 	h, err := m.h.Keep(info)
 	return int32(h), err
 }
-
-// goFuncFreed has nothing to do: the engine released the handle of the
-// function it freed.
-func (m *VM) goFuncFreed(handle int32) {}
 
 // forgetFuncs has nothing to do: Close of the host drops the handles.
 func (m *VM) forgetFuncs() {}

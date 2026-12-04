@@ -31,7 +31,7 @@ func busyVM(t *testing.T, m *VM) <-chan error {
 	}
 	started := make(chan struct{})
 	var once sync.Once
-	if err := m.RegisterFunc("started", func() { once.Do(func() { close(started) }) }, false); err != nil {
+	if err := m.SetGlobal("started", func() { once.Do(func() { close(started) }) }); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
@@ -62,7 +62,7 @@ func stopBusy(t *testing.T, m *VM, done <-chan error) {
 	if err := <-done; !errors.As(err, &e) || !e.interrupted {
 		t.Fatalf("the busy call: %v, want an interrupted error", err)
 	}
-	if v, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || v != 42 {
+	if v, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || v != 42.0 {
 		t.Fatalf("Eval after the panic: %v, %v, want 42", v, err)
 	}
 }
@@ -101,7 +101,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"NewAtom", func(m *VM, v Value) { m.NewAtom("x") }},
 		{"NewObjectValue", func(m *VM, v Value) { m.NewObjectValue() }},
 		{"GlobalObject", func(m *VM, v Value) { m.GlobalObject() }},
-		{"RegisterFunc", func(m *VM, v Value) { m.RegisterFunc("f", func() {}, false) }},
+		{"SetGlobal", func(m *VM, v Value) { m.SetGlobal("f", func() {}) }},
 		{"TrackRejections", func(m *VM, v Value) { m.trackRejections(1) }},
 		{"UnhandledRejections", func(m *VM, v Value) { m.UnhandledRejections() }},
 	} {
@@ -123,7 +123,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 }
 
 // A Go function that javascript called calls the VM again on its own
-// goroutine, as deep as it likes: RegisterFunc, RegisterHostFunc and a
+// goroutine, as deep as it likes: Go functions of SetGlobal and a
 // Builtin.
 func TestNestedCallsSameGoroutine(t *testing.T) {
 	m := newTestVM(t)
@@ -142,7 +142,7 @@ func TestNestedCallsSameGoroutine(t *testing.T) {
 	})
 	defineBuiltin(t, m, "viaBuiltin", b)
 	v, err := m.Eval(bg, `evalGo("callGo('Math.max', 1, viaBuiltin('evalGo(\"40 + 2\")'))")`, EvalGlobal)
-	if err != nil || v != 42 {
+	if err != nil || v != 42.0 {
 		t.Fatalf("nested calls: %v, %v, want 42", v, err)
 	}
 }
@@ -163,7 +163,7 @@ func TestGoFunctionWaitsForGoroutine(t *testing.T) {
 		return v, err
 	})
 	v, err := m.Eval(bg, `elsewhere("6 * 7") + elsewhere("1")`, EvalGlobal)
-	if err != nil || v != 43 {
+	if err != nil || v != 43.0 {
 		t.Fatalf("got %v, %v, want 43", v, err)
 	}
 }
@@ -183,7 +183,7 @@ func TestVMHandOff(t *testing.T) {
 				m := <-pool
 				v, err := m.Call(bg, `(a, b) => a + b`, g, i)
 				pool <- m
-				if err != nil || v != g+i {
+				if err != nil || v != float64(g+i) {
 					errs <- fmt.Errorf("goroutine %d, call %d: %v, %v", g, i, v, err)
 					return
 				}
@@ -231,7 +231,7 @@ func TestConcurrentStartPanics(t *testing.T) {
 		if ran+panicked != 4 || ran == 0 {
 			t.Fatalf("%d calls ran and %d panicked, want 4 in all and one ran at least", ran, panicked)
 		}
-		if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
 			t.Fatalf("Eval after: %v, %v", v, err)
 		}
 	}
@@ -255,7 +255,7 @@ func TestGoFunctionReturnsWhileLent(t *testing.T) {
 				t.Fatal(err)
 			}
 			running := make(chan struct{})
-			if err := m.RegisterFunc("running", func() { close(running) }, false); err != nil {
+			if err := m.SetGlobal("running", func() { close(running) }); err != nil {
 				t.Fatal(err)
 			}
 			other := make(chan error, 1)
@@ -320,7 +320,7 @@ func TestCaughtOverlapPanicAgain(t *testing.T) {
 		if p := panicOf(func() { m.Call(bg, `JSON.stringify`, marshalFunc(func() { panic(again) })) }); p != again {
 			t.Errorf("Call: panic %v, want %v", p, again)
 		}
-		if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
 			t.Errorf("Eval after: %v, %v", v, err)
 		}
 		if err := m.Close(); err != nil {

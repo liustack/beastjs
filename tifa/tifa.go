@@ -8,6 +8,13 @@
 // [beastjs.NewVM] gives every VM (URL, Intl and Temporal among it): the
 // functions named __tifa_* that the bundles tifa builds ask for.
 //
+// The package serves tifa and nothing else. Its names, the globals it
+// defines and what they do are those tifa's bundles and its host script
+// use, and they change when tifa's use of them changes, with no promise to
+// other programs. The functions of the engine that do the work of hot
+// functions of React and emotion are here, and not in the API of package
+// beastjs, as only the bundles tifa builds call them.
+//
 // beastjs is made for tifa, so tifa, the beastjs command and the program that
 // measures tifa's pages (internal/measure/pages) all set a VM up with
 // [Register], and what a VM of each has is the same.
@@ -18,16 +25,28 @@
 //     base64. The bundle's crypto.getRandomValues and crypto.randomUUID read
 //     them.
 //   - __tifa_murmur2__(s): the hash of @emotion/hash of the string s, by
-//     the engine ([beastjs.VM.NewMurmur2Function]), or undefined for anything
-//     else, which emotion then hashes in javascript.
-//   - __tifa_escape, __tifa_copy_props, __tifa_start_tag and __tifa_end_tag:
-//     the functions of the engine that do the work of React's escape, its
-//     copy of props and the tags React DOM writes ([beastjs.VM.RegisterEscapeText],
-//     [beastjs.VM.RegisterCopyProps], [beastjs.VM.RegisterStartTag],
-//     [beastjs.VM.RegisterEndTag]).
+//     a function of the engine written in C, or undefined for anything else,
+//     which emotion then hashes in javascript.
+//   - __tifa_escape(text): text escaped for HTML as escapeTextForBrowser of
+//     React DOM's string renderer escapes it, the argument made a string as
+//     in "" + text.
+//   - __tifa_copy_props(config, props, hasOwnProperty, clone): the loop with
+//     which React's createElement and cloneElement copy the keys of config
+//     into props. It answers false, having changed nothing, where it cannot
+//     be sure to do what the loop does, and the bundle runs the loop.
+//   - __tifa_start_tag(target, props, type, formatContext, hasOwnProperty,
+//     decline, mode) and __tifa_end_tag(tag): the start tag React DOM's server
+//     renderer writes in pushStartGenericElement, pushSelfClosing and the
+//     cases "input" and "style" of pushStartInstance, and the end tag of
+//     endChunkForTag. The start tag function returns decline, having changed
+//     nothing, where it cannot be sure to write what React writes.
 //   - __tifa_async_context__: an object with get and set, the async context
 //     of the VM ([beastjs.GetAsyncContext], [beastjs.SetAsyncContext]), which
 //     the AsyncLocalStorage of tifa's host script keeps its stores in.
+//
+// The functions of murmur2, escape, copy props and the tags are written in C
+// inside the engine. Their full rules are in escape.go, copyprops.go,
+// tags.go and murmur2.go of package beastjs.
 //
 // The host script of a bundle takes __tifa_random_bytes__ and
 // __tifa_async_context__ and deletes them from the global object before any
@@ -42,6 +61,7 @@ import (
 	"fmt"
 
 	"github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/internal/tifahook"
 )
 
 // hooks are the globals of Hooks with the function that defines each, in the
@@ -52,10 +72,10 @@ var hooks = [...]struct {
 }{
 	{"__tifa_random_bytes__", registerRandom},
 	{"__tifa_murmur2__", registerHash},
-	{"__tifa_escape", func(vm *beastjs.VM) error { return vm.RegisterEscapeText("__tifa_escape") }},
-	{"__tifa_copy_props", func(vm *beastjs.VM) error { return vm.RegisterCopyProps("__tifa_copy_props") }},
-	{"__tifa_start_tag", func(vm *beastjs.VM) error { return vm.RegisterStartTag("__tifa_start_tag") }},
-	{"__tifa_end_tag", func(vm *beastjs.VM) error { return vm.RegisterEndTag("__tifa_end_tag") }},
+	{"__tifa_escape", func(vm *beastjs.VM) error { return tifahook.EscapeText(vm, "__tifa_escape") }},
+	{"__tifa_copy_props", func(vm *beastjs.VM) error { return tifahook.CopyProps(vm, "__tifa_copy_props") }},
+	{"__tifa_start_tag", func(vm *beastjs.VM) error { return tifahook.StartTag(vm, "__tifa_start_tag") }},
+	{"__tifa_end_tag", func(vm *beastjs.VM) error { return tifahook.EndTag(vm, "__tifa_end_tag") }},
 	{"__tifa_async_context__", registerAsyncContext},
 }
 
@@ -73,9 +93,8 @@ func Hooks() []string {
 // Register sets vm up as tifa sets up each VM of its pool: it defines the
 // globals of [Hooks], in their order. Call it before the bundle runs.
 //
-// Register runs once on a VM: a second call fails, as the globals are
-// defined already. When one fails, vm keeps those defined before it: close
-// it.
+// Register is for a new VM, once. When a global fails, vm keeps those
+// defined before it: close it.
 func Register(vm *beastjs.VM) error {
 	for _, h := range hooks {
 		if err := h.register(vm); err != nil {

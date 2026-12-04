@@ -170,20 +170,20 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			defer e.Free()
 			return ErrorFromValue(e)
 		}},
-		{"RegisterFunc error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterFunc("fixed", func() int { return 1 }, false)
+		{"SetGlobal error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.SetGlobal("fixed", func() int { return 1 })
 		}},
-		{"RegisterCopyProps error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterCopyProps("fixed")
+		{"registerCopyProps error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerCopyProps("fixed")
 		}},
-		{"RegisterEscapeText error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterEscapeText("fixed")
+		{"registerEscapeText error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerEscapeText("fixed")
 		}},
-		{"RegisterStartTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterStartTag("fixed")
+		{"registerStartTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerStartTag("fixed")
 		}},
-		{"RegisterEndTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterEndTag("fixed")
+		{"registerEndTag error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.registerEndTag("fixed")
 		}},
 	}
 
@@ -301,7 +301,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		if got.Name != "SyntaxError" || got.Message != "m3" || got.Error() != "SyntaxError: m3" {
 			t.Errorf("the next read gave %q, %q, %q", got.Name, got.Message, got.Error())
 		}
-		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
+		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
 			t.Errorf("the next call gave %v, %v", r, err)
 		}
 	}
@@ -359,7 +359,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
+	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
 		t.Errorf("the next call gave %v, %v", r, err)
 	}
 }

@@ -52,7 +52,7 @@ func TestErrorsIs(t *testing.T) {
 	if got := isWhat(err); got != (want{true, false, false, false, false, false}) {
 		t.Errorf("out of memory: %v matches %v", err, got)
 	}
-	if got, err := limited.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := limited.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Errorf("after out of memory: %v, %v", got, err)
 	}
 
@@ -94,8 +94,8 @@ func TestClosedVM(t *testing.T) {
 		"NewObjectValue":     func() error { _, err := m.NewObjectValue(); return err },
 		"NewArray":           func() error { _, err := m.NewArray(); return err },
 		"NewAtom":            func() error { _, err := m.NewAtom("a"); return err },
-		"RegisterFunc":       func() error { return m.RegisterFunc("f", func() {}, false) },
-		"RegisterAsyncFunc":  func() error { return m.RegisterAsyncFunc("g", func(context.Context) error { return nil }) },
+		"SetGlobal":          func() error { return m.SetGlobal("f", func() {}) },
+		"SetGlobal Async":    func() error { return m.SetGlobal("g", Async(func(context.Context) error { return nil })) },
 		"ReleaseMemory":      func() error { _, err := m.ReleaseMemory(); return err },
 		"SetEvalTimeout":     func() error { return m.setEvalTimeout(time.Second) },
 		"Value.Any":          func() error { _, err := f.Any(); return err },

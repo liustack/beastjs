@@ -13,6 +13,7 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"reflect"
 )
 
 // errNotFunction is the error of a call of a value that is not a function.
@@ -41,12 +42,16 @@ var errNotFunction = errors.New("cannot call a non-function")
 //	string                                     a string, U+FFFD for each
 //	                                           byte of invalid UTF-8
 //	*big.Int                                   a BigInt, null for nil
+//	*Builtin, func(Args) (Value, error)        a function, as for SetGlobal
+//	AsyncFunc                                  a function that returns a
+//	                                           promise, as for SetGlobal
 //	anything else                              the JSON of encoding/json
 //
 // A type of its own, such as time.Duration, and float32, []byte (base64),
 // structs, maps and *Object go through JSON. So does an error, which most
 // often has no exported field and becomes {}: pass err.Error() instead. A
-// Value of another VM is an error.
+// func(Args) (Value, error) of a type of its own is a function, and any other
+// Go function an error of encoding/json. A Value of another VM is an error.
 func (m *VM) Call(ctx context.Context, function string, args ...any) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
@@ -164,6 +169,13 @@ func (m *VM) callArgs(args []any) ([]jsValue, error) {
 
 // callArg converts one argument of a call, or the value of SetProperty.
 func (m *VM) callArg(a any) (jsValue, error) {
+	return m.jsArg(a, "")
+}
+
+// jsArg converts a, an argument of a call, the value of SetProperty or of
+// SetGlobal, to a new javascript value. A func(Args) (Value, error), also of
+// a type of its own, and an AsyncFunc become a function named name.
+func (m *VM) jsArg(a any, name string) (jsValue, error) {
 	switch x := a.(type) {
 	case nil:
 		return null, nil
@@ -205,6 +217,21 @@ func (m *VM) callArg(a any) (jsValue, error) {
 			return null, nil
 		}
 		return m.bigIntValue(x)
+	case *Builtin:
+		if x == nil {
+			return exception, errors.New("a nil *Builtin")
+		}
+		if f := m.newBuiltinFunction(x); !isException(f) {
+			return f, nil
+		}
+		return exception, m.errFromException()
+	case func(Args) (Value, error):
+		return m.directFunction(name, x)
+	case AsyncFunc:
+		return m.asyncFunction(name, x.f)
+	}
+	if fn, ok := directFunc(a); ok {
+		return m.directFunction(name, fn)
 	}
 	// A MarshalJSON of the program may call m.
 	var b []byte
@@ -248,4 +275,17 @@ func (m *VM) parseJSON(s string) (jsValue, error) {
 		err = m.errFromException()
 	}
 	return v, err
+}
+
+// directType is the type of a func(Args) (Value, error).
+var directType = reflect.TypeFor[func(Args) (Value, error)]()
+
+// directFunc is a as a func(Args) (Value, error) when it is one of a type of
+// its own, such as type handler func(Args) (Value, error).
+func directFunc(a any) (func(Args) (Value, error), bool) {
+	t := reflect.TypeOf(a)
+	if t == nil || t.Kind() != reflect.Func || t == directType || !t.ConvertibleTo(directType) {
+		return nil, false
+	}
+	return reflect.ValueOf(a).Convert(directType).Interface().(func(Args) (Value, error)), true
 }

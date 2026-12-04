@@ -8,13 +8,14 @@ package tifa
 import (
 	"context"
 	"github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/internal/tifahook"
 )
 
 // The hash of @emotion/hash (MurmurHash2 of the low bytes of the UTF-16 code units of a string,
 // in base 36), which emotion takes of every style it serializes. MUI's styles are long, and the
 // JavaScript loop over their code units takes about 30% of the render of an MUI page in QuickJS.
 // The tifa plugin makes murmur2 ask __tifa_murmur2__ first, see js/vite/plugin.js of tifa. The
-// hash is the engine's, written in C ([beastjs.VM.NewMurmur2Function]), which reads the characters
+// hash is the engine's, written in C (murmur2.go of package beastjs), which reads the characters
 // where the engine keeps them.
 
 // murmur2Hook is __tifa_murmur2__: the hash of a string, or undefined when the argument is not a
@@ -33,10 +34,11 @@ func registerHash(vm *beastjs.VM) error {
 		return err
 	}
 	defer define.Free()
-	h, err := vm.NewMurmur2Function()
+	f, err := tifahook.Murmur2(vm)
 	if err != nil {
 		return err
 	}
+	h := f.(beastjs.Value)
 	defer h.Free()
 	r, err := define.CallValue(context.Background(), beastjs.UndefinedValue, h)
 	if err != nil {

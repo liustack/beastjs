@@ -184,9 +184,9 @@ func TestKilledVM(t *testing.T) {
 		"NewArray":             func() error { _, err := m.NewArray(); return err },
 		"NewAtom":              func() error { _, err := m.NewAtom("a"); return err },
 		"NewPromiseCapability": func() error { _, err := m.NewPromiseCapability(); return err },
-		"NewBuiltinFunction":   func() error { _, err := m.NewBuiltinFunction(testBuiltin); return err },
-		"RegisterFunc":         func() error { return m.RegisterFunc("f", func() {}, false) },
-		"RegisterHostFunc":     func() error { return m.RegisterHostFunc("h", func([]any) (any, error) { return nil, nil }) },
+		"builtinValue":         func() error { _, err := m.builtinValue(testBuiltin); return err },
+		"SetGlobal":            func() error { return m.SetGlobal("f", func() {}) },
+		"SetGlobal host":       func() error { return m.SetGlobal("h", hostFunc(func([]any) (any, error) { return nil, nil })) },
 		"ReleaseMemory":        func() error { _, err := m.ReleaseMemory(); return err },
 		"GC FullGC":            func() error { return m.GC(bg, FullGC) },
 		"GC YoungGC":           func() error { return m.GC(bg, YoungGC) },
@@ -336,7 +336,7 @@ func TestKillWhileFreeing(t *testing.T) {
 			if errors.Is(err, ErrBroken) || polls > gohost.KillPolls {
 				t.Fatalf("%d elements: killed %v after %d polls saw the request, want a stop within KillPolls", c.n, errors.Is(err, ErrBroken), polls)
 			}
-			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
+			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
 				t.Fatalf("%d elements: the VM after the stop: 1+1 got %v, %v", c.n, v, err)
 			}
 			continue

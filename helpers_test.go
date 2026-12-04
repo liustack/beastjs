@@ -177,12 +177,22 @@ func newUnlimitedVM(t *testing.T) *VM {
 	return m
 }
 
-// mustHost registers fn as a host function or fails the test.
-func mustHost(t *testing.T, m *VM, name string, fn HostFunc) {
+// mustHost makes fn the global function name, which gets its arguments as
+// a slice of Go values, or fails the test.
+func mustHost(t *testing.T, m *VM, name string, fn func(args []any) (any, error)) {
 	t.Helper()
-	if err := m.RegisterHostFunc(name, fn); err != nil {
-		t.Fatalf("RegisterHostFunc(%q): %v", name, err)
+	if err := m.SetGlobal(name, hostFunc(fn)); err != nil {
+		t.Fatalf("SetGlobal(%q): %v", name, err)
 	}
+}
+
+// hostFunc is fn as a variadic Go function for SetGlobal, which gets the
+// arguments of a call as Go values, as RegisterHostFunc took them.
+func hostFunc(fn func(args []any) (any, error)) func(args ...any) (any, error) {
+	if fn == nil {
+		return nil
+	}
+	return func(args ...any) (any, error) { return fn(args) }
 }
 
 // cycles defines garbage(n), which leaves n pairs of objects that point at

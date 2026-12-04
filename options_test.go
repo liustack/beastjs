@@ -70,7 +70,7 @@ func TestOptionsStackDepth(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return v.(int)
+		return int(v.(float64))
 	}
 	if n := deep(nil); n < 4000 || n > 5001 {
 		t.Errorf("default depth %d, want about 5000", n)

@@ -131,7 +131,7 @@ function warm() {}; 0`
 			if n := regvmStat(m, 0) - converted - per; n != 1 || regvmStat(m, 1) != 0 {
 				t.Errorf("the call of go converted %d functions of its own and %d were refused, want go converted: it did not run in the register loop", n, regvmStat(m, 1))
 			}
-			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
+			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
 				t.Errorf("the VM after the stop: 1+1 got %v, %v", v, err)
 			}
 		}

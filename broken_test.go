@@ -115,7 +115,7 @@ func TestNestedHostPanicRecoveredKeepsVM(t *testing.T) {
 	if e, ok := err.(*Error); !ok || !e.uncatchable {
 		t.Fatalf("inner() failed with %v, want the uncatchable error of the panic", err)
 	}
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("after the recovered panic: %v, %v", got, err)
 	}
 }

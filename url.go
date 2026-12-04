@@ -74,7 +74,7 @@ func (m *VM) installURL(global Value) error {
 		return err
 	}
 	defer f.Free()
-	load, err := m.NewBuiltinFunction(urlLoadBuiltin)
+	load, err := m.builtinValue(urlLoadBuiltin)
 	if err != nil {
 		return err
 	}
@@ -144,7 +144,7 @@ var urlLoadBuiltin = newCheckedBuiltin("load", 0, func(a Args) (Value, error) {
 		vm.OnClose(func() { urlStates.Delete(vm) })
 	}
 	for _, b := range urlBridge {
-		v, err := vm.NewBuiltinFunction(b)
+		v, err := vm.builtinValue(b)
 		if err != nil {
 			return Value{}, err
 		}

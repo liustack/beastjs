@@ -21,6 +21,16 @@ import (
 	"unsafe"
 )
 
+// smallNumbers holds float64(0) to float64(255) as interface values, so a
+// small whole number, such as a count or an index, converts to an any with
+// no allocation, as Go keeps small integers.
+var smallNumbers = func() (t [256]any) {
+	for i := range t {
+		t[i] = float64(i)
+	}
+	return t
+}()
+
 // value returns the Go value of v (see [VM.Eval]), and frees v when free is
 // set, whether it converts or not. An object and a BigInt run javascript to
 // convert: a caller is inside a call (enter).
@@ -33,7 +43,10 @@ func (m *VM) value(v jsValue, free bool) (any, error) {
 	case tagUndefined:
 		return Undefined{}, nil
 	case tagInt:
-		return int(jsvToInt32(v)), nil
+		if i := jsvToInt32(v); uint32(i) < uint32(len(smallNumbers)) {
+			return smallNumbers[i], nil
+		}
+		return float64(jsvToInt32(v)), nil
 	case tagBool:
 		return jsvToInt32(v) != 0, nil
 	case tagFloat64:

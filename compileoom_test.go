@@ -112,7 +112,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	}
 
 	wantNoPendingException(t, m)
-	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
+	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
 		t.Fatalf("script %d, room %d: 1 + 1 afterwards: %v, %v", i, room, v, err)
 	}
 	m.Close()

@@ -77,7 +77,7 @@ func TestValueOfAnotherVM(t *testing.T) {
 		{"theirsAsAnyInSlice", func() []any { return []any{[]any{obj}} }},
 	}
 	for _, f := range funcs {
-		if err := a.RegisterFunc(f.name, f.f, false); err != nil {
+		if err := a.SetGlobal(f.name, f.f); err != nil {
 			t.Fatal(err)
 		}
 		got, err := a.Eval(bg, `try { `+f.name+`(); 'returned' } catch (e) { e.constructor.name }`, EvalGlobal)
@@ -86,7 +86,7 @@ func TestValueOfAnotherVM(t *testing.T) {
 		}
 	}
 
-	if err := a.RegisterHostFunc("theirsFromHost", func([]any) (any, error) { return obj, nil }); err != nil {
+	if err := a.SetGlobal("theirsFromHost", hostFunc(func([]any) (any, error) { return obj, nil })); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := a.Eval(bg, `try { theirsFromHost(); 'returned' } catch (e) { e.constructor.name }`, EvalGlobal); err != nil || got != "TypeError" {
@@ -111,16 +111,16 @@ func TestValueOfNoVM(t *testing.T) {
 	m := newTestVM(t)
 	p := atomOrFatal(t, m, "p")
 	var v Value
-	if err := m.RegisterFunc("one", func() Value { return v }, false); err != nil {
+	if err := m.SetGlobal("one", func() Value { return v }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("slice", func() []Value { return []Value{v} }, false); err != nil {
+	if err := m.SetGlobal("slice", func() []Value { return []Value{v} }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("asAny", func() any { return v }, false); err != nil {
+	if err := m.SetGlobal("asAny", func() any { return v }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("host", func([]any) (any, error) { return v, nil }); err != nil {
+	if err := m.SetGlobal("host", hostFunc(func([]any) (any, error) { return v, nil })); err != nil {
 		t.Fatal(err)
 	}
 	for name, val := range map[string]Value{"UndefinedValue": UndefinedValue, "the zero Value": {}} {

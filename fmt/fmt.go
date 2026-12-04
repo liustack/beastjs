@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"runtime"
 	"unsafe"
@@ -63,16 +64,19 @@ func budget(n, more int64) int64 {
 // Register sets obj.fmt, on the object obj, normally the global object, to
 // an object with the functions:
 //
-//	printf(format, ...args)  writes fmt.Sprintf(format, args...), returns [bytes written, error or null]
+//	printf(format, ...args)  writes fmt.Sprintf(format, args...), returns the bytes written
 //	println(...args)         writes fmt.Sprintln(args...), returns the same
 //	sprint(...args)          returns fmt.Sprint(args...)
 //	sprintf(format, ...args) returns fmt.Sprintf(format, args...)
 //
 // They are also the global functions __fmt_printf__, __fmt_println__,
 // __fmt_sprint__ and __fmt_sprintf__. The arguments convert to Go as the
-// arguments of a function of RegisterFunc do. An output whose bound is more
-// than the memory limit of the VM allows, or more than 16 MiB in a VM with
-// no limit, ends the call with the out of memory error.
+// arguments of a Go function of [beastjs.VM.SetGlobal] do, but for a whole
+// number in the range of int32, other than -0, which goes to fmt as an int:
+// %d and %x take 3 and 0.5 * 32, and %f takes 3.5 but not 3. An error of the
+// writer is thrown. An output whose bound is more than the memory limit of
+// the VM allows, or more than 16 MiB in a VM with no limit, ends the call
+// with the out of memory error.
 //
 // Register takes obj over and frees it.
 func Register(obj beastjs.Value, opts ...Option) error {
@@ -101,7 +105,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 		f    any
 	}{
 		{"printf", func(format string, a ...any) (int, error) {
-			s, give, ok := formatPrintf(vm, format, a)
+			s, give, ok := formatPrintf(vm, format, ints(a))
 			if !ok {
 				return 0, nil
 			}
@@ -109,7 +113,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return write(vm, w(), s)
 		}},
 		{"println", func(a ...any) (int, error) {
-			s, give, ok := formatPrint(vm, a, true)
+			s, give, ok := formatPrint(vm, ints(a), true)
 			if !ok {
 				return 0, nil
 			}
@@ -117,7 +121,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return write(vm, w(), s)
 		}},
 		{"sprint", func(a ...any) beastjs.Value {
-			s, give, ok := formatPrint(vm, a, false)
+			s, give, ok := formatPrint(vm, ints(a), false)
 			if !ok {
 				return beastjs.Value{}
 			}
@@ -125,7 +129,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return newString(vm, s)
 		}},
 		{"sprintf", func(format string, a ...any) beastjs.Value {
-			s, give, ok := formatPrintf(vm, format, a)
+			s, give, ok := formatPrintf(vm, format, ints(a))
 			if !ok {
 				return beastjs.Value{}
 			}
@@ -135,7 +139,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 	}
 	for _, f := range funcs {
 		global := "__fmt_" + f.name + "__"
-		if err := vm.RegisterFunc(global, f.f, false); err != nil {
+		if err := vm.SetGlobal(global, f.f); err != nil {
 			return err
 		}
 
@@ -246,4 +250,18 @@ func newString(vm *beastjs.VM, s string) beastjs.Value {
 		return beastjs.Value{}
 	}
 	return v
+}
+
+// ints makes each number of a, which the VM gives as a float64, an int when
+// it is an integer from -2^31 to 2^31-1, -0 left out, as the verbs of fmt
+// read an integer: %d of 42 writes 42, where of a float64 it writes
+// %!d(float64=42), and a width or a precision of * takes only an int. Other
+// numbers stay float64, as %v writes them.
+func ints(a []any) []any {
+	for i, x := range a {
+		if f, ok := x.(float64); ok && f == math.Trunc(f) && f >= math.MinInt32 && f <= math.MaxInt32 && (f != 0 || !math.Signbit(f)) {
+			a[i] = int(f)
+		}
+	}
+	return a
 }

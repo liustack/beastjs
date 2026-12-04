@@ -35,19 +35,19 @@ func (pc *PromiseCapability) Dup() *PromiseCapability {
 // reject, without evaluating any source, for Go to settle later. It runs no
 // javascript.
 //
-// A Go function of [VM.RegisterFunc] that is to give javascript a promise
+// A Go function of [VM.SetGlobal] that is to give javascript a promise
 // returns pc.Promise, which hands its reference to the call, and keeps
 // pc.Resolve and pc.Reject, which it frees once it has called one:
 //
 //	var waiting *beastjs.PromiseCapability
-//	m.RegisterFunc("later", func() beastjs.Value {
+//	m.SetGlobal("later", func() beastjs.Value {
 //		pc, err := m.NewPromiseCapability()
 //		if err != nil {
 //			return beastjs.UndefinedValue
 //		}
 //		waiting = pc
 //		return pc.Promise // the call takes this reference
-//	}, false)
+//	})
 //	m.Eval(`later().then(v => globalThis.got = v)`, beastjs.EvalGlobal)
 //	// Later, on the goroutine that uses m:
 //	waiting.Resolve.Call(beastjs.UndefinedValue, "done")

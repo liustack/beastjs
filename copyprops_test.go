@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// The function of RegisterCopyProps gives what the loops of React 19.3 give
+// The function of registerCopyProps gives what the loops of React 19.3 give
 // in createElement and cloneElement, for every kind of config and props. The
 // script is the one the C tree runs (engine/test/compare/copy_props.js), and
 // its text is the file next to it.
@@ -25,7 +25,7 @@ func TestCopyPropsLikeReact(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if err := m.RegisterCopyProps("copyProps"); err != nil {
+	if err := m.registerCopyProps("copyProps"); err != nil {
 		t.Fatal(err)
 	}
 	got := evalString(t, m, string(script))
@@ -41,7 +41,7 @@ func TestRegisterCopyProps(t *testing.T) {
 	if got := evalString(t, m, `typeof __copy`); got != "undefined" {
 		t.Fatalf("a VM that registered nothing has __copy: %s", got)
 	}
-	if err := m.RegisterCopyProps("__copy"); err != nil {
+	if err := m.registerCopyProps("__copy"); err != nil {
 		t.Fatal(err)
 	}
 	got := evalString(t, m, `
@@ -65,7 +65,7 @@ func TestRegisterCopyProps(t *testing.T) {
 	if _, err := m.Eval(bg, `var first = __copy`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterCopyProps("__copy"); err != nil {
+	if err := m.registerCopyProps("__copy"); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, `String(first !== __copy) + __copy({ a: 1 }, {}, Object.prototype.hasOwnProperty, false)`); got != "truetrue" {
@@ -76,28 +76,28 @@ func TestRegisterCopyProps(t *testing.T) {
 	if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterCopyProps("assigned"); err != nil {
+	if err := m.registerCopyProps("assigned"); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, `typeof assigned`); got != "function" {
 		t.Fatal(got)
 	}
 	for _, name := range []string{"undefined", "NaN", "declared"} {
-		if err := m.RegisterCopyProps(name); err == nil {
-			t.Errorf("RegisterCopyProps(%q) returned no error", name)
+		if err := m.registerCopyProps(name); err == nil {
+			t.Errorf("registerCopyProps(%q) returned no error", name)
 		}
 	}
 	if got := evalString(t, m, `String(declared) + typeof undefined`); got != "2undefined" {
 		t.Fatal(got)
 	}
-	if err := m.RegisterCopyProps(""); err == nil {
+	if err := m.registerCopyProps(""); err == nil {
 		t.Error("an empty name returned no error")
 	}
-	if err := m.RegisterCopyProps("a\x00b"); err == nil {
+	if err := m.registerCopyProps("a\x00b"); err == nil {
 		t.Error("a name with a NUL byte returned no error")
 	}
-	// invalid UTF-8 in the name becomes U+FFFD as it does for RegisterFunc
-	if err := m.RegisterCopyProps("bad\xc0name"); err != nil {
+	// invalid UTF-8 in the name becomes U+FFFD as it does for SetGlobal
+	if err := m.registerCopyProps("bad\xc0name"); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, `typeof globalThis['bad�name']`); got != "function" {
@@ -109,7 +109,7 @@ func TestRegisterCopyProps(t *testing.T) {
 // nothing behind, and the function of a VM keeps working across its collections.
 func TestCopyPropsAcrossCollections(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterCopyProps("copy"); err != nil {
+	if err := m.registerCopyProps("copy"); err != nil {
 		t.Fatal(err)
 	}
 	got := evalString(t, m, `

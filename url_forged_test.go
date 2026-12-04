@@ -51,7 +51,7 @@ func newForgingVM(t *testing.T) *VM {
 	args := make([]any, 0, 1+len(urlBridge))
 	args = append(args, shimFn)
 	for i, b := range urlBridge {
-		v, err := vm.NewBuiltinFunction(b)
+		v, err := vm.builtinValue(b)
 		if err != nil {
 			t.Fatal(err)
 		}

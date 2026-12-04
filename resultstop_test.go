@@ -95,7 +95,7 @@ func TestResultConversionStops(t *testing.T) {
 			stringStepHook = func() { reads++ }
 			t.Cleanup(func() { stringStepHook = nil })
 			for _, c := range longResults(func() { stop.stop(m) }) {
-				if err := m.RegisterFunc("f_"+c.name, c.f, false); err != nil {
+				if err := m.SetGlobal("f_"+c.name, c.f); err != nil {
 					t.Fatal(err)
 				}
 				reads = 0
@@ -105,7 +105,7 @@ func TestResultConversionStops(t *testing.T) {
 				r, err := m.Eval(bg, `(r => Array.isArray(r) ? r.length : Object.keys(r).length)(f_`+c.name+`())`, EvalGlobal)
 				stop.end(m)
 				if stop.name == "none" {
-					if err != nil || r != c.n {
+					if err != nil || r != float64(c.n) {
 						t.Errorf("f_%s: %v, %v, want %d", c.name, r, err, c.n)
 					}
 					continue
@@ -140,7 +140,7 @@ func TestResultConversionStopsMidway(t *testing.T) {
 	}
 	t.Cleanup(func() { stringStepHook = nil })
 	for _, c := range longResults(func() {}) {
-		if err := m.RegisterFunc("f_"+c.name, c.f, false); err != nil {
+		if err := m.SetGlobal("f_"+c.name, c.f); err != nil {
 			t.Fatal(err)
 		}
 		reads = 0
@@ -198,16 +198,16 @@ func TestNewStringTooLong(t *testing.T) {
 func TestResultLongKeys(t *testing.T) {
 	m := newTestVM(t)
 	keys := map[string]int{"\xffab\xe4\xb8": 1, "1234": 2, "__proto__": 3, "a\x00中😀b": 4, "ab": 5, "": 6, "k" + strings.Repeat("é", 9): 7}
-	if err := m.RegisterFunc("keys", func() map[string]int { return keys }, false); err != nil {
+	if err := m.SetGlobal("keys", func() map[string]int { return keys }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("anyKeys", func() map[string]any {
+	if err := m.SetGlobal("anyKeys", func() map[string]any {
 		r := map[string]any{}
 		for k, v := range keys {
 			r[k] = v
 		}
 		return r
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	const js = `[keys(), anyKeys()].map(o => JSON.stringify(Object.entries(o)) + Object.getPrototypeOf(o).constructor.name).join()`
@@ -242,10 +242,10 @@ func TestResultLongKeys(t *testing.T) {
 	stringStepHook = func() { reads++ }
 	t.Cleanup(func() { stringStepHook = nil })
 	long := strings.Repeat("中", 1<<24)
-	if err := m.RegisterFunc("longKey", func() map[string]int {
+	if err := m.SetGlobal("longKey", func() map[string]int {
 		m.interrupt()
 		return map[string]int{long: 1}
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	_, err := m.Eval(bg, `longKey()`, EvalGlobal)
@@ -269,10 +269,10 @@ func TestRegisterFuncStringStops(t *testing.T) {
 	}
 	t.Cleanup(func() { stringStepHook = nil })
 	ran := false
-	if err := m.RegisterFunc("takes", func(s string) int { ran = true; return len(s) }, false); err != nil {
+	if err := m.SetGlobal("takes", func(s string) int { ran = true; return len(s) }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("gives", func() string { return strings.Repeat("中", 1<<24) }, false); err != nil {
+	if err := m.SetGlobal("gives", func() string { return strings.Repeat("中", 1<<24) }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `globalThis.s = '中'.repeat(1 << 24); undefined`, EvalGlobal); err != nil {

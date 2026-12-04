@@ -17,7 +17,7 @@ import (
 // as name.
 func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 	t.Helper()
-	f, err := m.NewBuiltinFunction(b)
+	f, err := m.builtinValue(b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestBuiltinWTF8(t *testing.T) {
 
 // An error a Builtin returns is thrown: an *Error as the constructor its Name
 // says, if javascript has that one, and anything else as a TypeError, as
-// RegisterHostFunc throws it.
+// any Go function of SetGlobal throws it.
 func TestBuiltinErrors(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "fail", builtinThrow)
@@ -317,7 +317,7 @@ func TestBuiltinAcrossVMs(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			v, err := m.Eval(bg, fmt.Sprintf(`let n; for (let i = 0; i < %d; i++) n = count(); n`, calls), EvalGlobal)
-			if err != nil || v != calls {
+			if err != nil || v != float64(calls) {
 				t.Errorf("got %v, %v, want %d", v, err, calls)
 			}
 		}()
@@ -349,7 +349,7 @@ func TestBuiltinManyVMs(t *testing.T) {
 }
 
 // A panic in a Builtin goes up to the Go code that called javascript, as one
-// in a function of RegisterHostFunc does, and no catch sees it.
+// in any Go function of SetGlobal does, and no catch sees it.
 func TestBuiltinPanic(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "boom", NewBuiltin("boom", 0, func(Args) (Value, error) { panic("boom") }))
@@ -432,8 +432,18 @@ func BenchmarkBuiltinCall(b *testing.B) {
 		s, _ := a.String(0)
 		return a.VM().NewString("hello " + s)
 	}))
-	if err := m.RegisterHostFunc("addHost", func(args []any) (any, error) {
-		return args[0].(int) + args[1].(int), nil
+	if err := m.SetGlobal("addHost", hostFunc(func(args []any) (any, error) {
+		return args[0].(float64) + args[1].(float64), nil
+	})); err != nil {
+		b.Fatal(err)
+	}
+	if err := m.SetGlobal("addTyped", func(x, y int) int { return x + y }); err != nil {
+		b.Fatal(err)
+	}
+	if err := m.SetGlobal("addArgs", func(a Args) (Value, error) {
+		x, _ := a.Number(0)
+		y, _ := a.Number(1)
+		return a.VM().NewFloat64(x + y), nil
 	}); err != nil {
 		b.Fatal(err)
 	}
@@ -441,7 +451,9 @@ func BenchmarkBuiltinCall(b *testing.B) {
 	for _, c := range []struct{ name, body string }{
 		{"number", `add(i, 1)`},
 		{"string", `hello('world')`},
-		{"RegisterHostFunc", `addHost(i, 1)`},
+		{"HostFunc", `addHost(i, 1)`},
+		{"typed", `addTyped(i, 1)`},
+		{"Args", `addArgs(i, 1)`},
 	} {
 		b.Run(c.name, func(b *testing.B) {
 			if _, err := m.Eval(bg, `function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`, EvalGlobal); err != nil {
@@ -589,7 +601,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 	if !errors.As(err, &e) || !e.interrupted || errors.Is(err, ErrBroken) {
 		t.Fatalf("got %v, want the interrupt", err)
 	}
-	if got, err := m.Eval(bg, `[1, 2].length`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `[1, 2].length`, EvalGlobal); err != nil || got != 2.0 {
 		t.Errorf("after the interrupt: %v, %v", got, err)
 	}
 	for _, idle := range []bool{false, true} {
@@ -609,7 +621,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := n.Any(); got != len(vals) {
+		if got, _ := n.Any(); got != float64(len(vals)) {
 			t.Errorf("outside a call, idle %v: length %v", idle, got)
 		}
 		n.Free()

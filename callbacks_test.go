@@ -9,21 +9,19 @@ package beastjs // import "github.com/liustack/beastjs"
 // under a handle, until the engine frees the function object that calls it.
 
 import (
-	"strings"
 	"testing"
 )
 
-// A Go function of RegisterFunc or RegisterHostFunc that javascript can no
-// longer reach is let go: the engine releases its handle when it frees the
-// function, at the drop of its last reference or, in a cycle, in a
-// collection. Its name stays registered.
+// A Go function of SetGlobal that javascript can no longer reach is let go:
+// the engine releases its handle when it frees the function, at the drop of
+// its last reference or, in a cycle, in a collection. Its name is free again.
 func TestRegisteredFuncReleased(t *testing.T) {
 	m := newTestVM(t)
 	n := heldFuncs(m)
-	if err := m.RegisterFunc("f", func() int { return 1 }, false); err != nil {
+	if err := m.SetGlobal("f", func() int { return 1 }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("h", func([]any) (any, error) { return 2, nil }); err != nil {
+	if err := m.SetGlobal("h", hostFunc(func([]any) (any, error) { return 2, nil })); err != nil {
 		t.Fatal(err)
 	}
 	if got := heldFuncs(m); got != n+2 {
@@ -46,13 +44,14 @@ func TestRegisteredFuncReleased(t *testing.T) {
 	if got := heldFuncs(m); got != n {
 		t.Fatalf("%d Go functions held after the collection of a cycle, want %d", got, n)
 	}
-	if err := m.RegisterFunc("f", func() int { return 3 }, false); err == nil || !strings.Contains(err.Error(), "func already registered") {
-		t.Fatalf("RegisterFunc of a name deleted: got %v, want func already registered", err)
+	if err := m.SetGlobal("f", func() int { return 3 }); err != nil {
+		t.Fatalf("SetGlobal of a name deleted: %v", err)
 	}
+	wantEval(t, m, "f()", 3)
 }
 
 // Close lets go of every Go function the VM held, whether javascript could
-// still reach it or not: of RegisterFunc, and the handlers of Then on a
+// still reach it or not: of SetGlobal, and the handlers of Then on a
 // promise that never settles.
 func TestCloseReleasesFuncs(t *testing.T) {
 	m, err := NewVM(nil)
@@ -61,7 +60,7 @@ func TestCloseReleasesFuncs(t *testing.T) {
 	}
 	h := m.h
 	for _, name := range []string{"a", "b", "c"} {
-		if err := m.RegisterFunc(name, func() int { return 1 }, false); err != nil {
+		if err := m.SetGlobal(name, func() int { return 1 }); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -99,7 +98,7 @@ func TestFuncsReleasedWithTheirHolders(t *testing.T) {
 	n := heldFuncs(m)
 	names := []string{"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7"}
 	for i, name := range names {
-		if err := m.RegisterFunc(name, func() int { return i }, false); err != nil {
+		if err := m.SetGlobal(name, func() int { return i }); err != nil {
 			t.Fatal(err)
 		}
 	}

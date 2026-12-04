@@ -128,9 +128,9 @@ func BenchmarkPublicAPI(b *testing.B) {
 		}
 	})
 	// The Go functions: ns/op and allocs/op are per call from javascript.
-	b.Run("RegisterFunc", func(b *testing.B) {
+	b.Run("GoFunc", func(b *testing.B) {
 		m := benchVM(b, setup)
-		if err := m.RegisterFunc("gofn", func(s string, n int) string { return s }, false); err != nil {
+		if err := m.SetGlobal("gofn", func(s string, n int) string { return s }); err != nil {
 			b.Fatal(err)
 		}
 		if _, err := m.Eval(bg, `globalThis.loop = n => { for (let i = 0; i < n; i++) gofn('text', i) }`, EvalGlobal); err != nil {
@@ -142,9 +142,9 @@ func BenchmarkPublicAPI(b *testing.B) {
 			b.Fatal(err)
 		}
 	})
-	b.Run("RegisterHostFunc", func(b *testing.B) {
+	b.Run("HostFunc", func(b *testing.B) {
 		m := benchVM(b, setup)
-		if err := m.RegisterHostFunc("hostfn", func(args []any) (any, error) { return args[0], nil }); err != nil {
+		if err := m.SetGlobal("hostfn", hostFunc(func(args []any) (any, error) { return args[0], nil })); err != nil {
 			b.Fatal(err)
 		}
 		if _, err := m.Eval(bg, `globalThis.loop = n => { for (let i = 0; i < n; i++) hostfn('text', i) }`, EvalGlobal); err != nil {

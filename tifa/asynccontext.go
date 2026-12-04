@@ -19,25 +19,6 @@ const asyncContextHook = `(get, set) => {
 }`
 
 func registerAsyncContext(vm *beastjs.VM) error {
-	define, err := vm.EvalValue(context.Background(), asyncContextHook, beastjs.EvalGlobal)
-	if err != nil {
-		return err
-	}
-	defer define.Free()
-	get, err := vm.NewBuiltinFunction(beastjs.GetAsyncContext)
-	if err != nil {
-		return err
-	}
-	defer get.Free()
-	set, err := vm.NewBuiltinFunction(beastjs.SetAsyncContext)
-	if err != nil {
-		return err
-	}
-	defer set.Free()
-	r, err := define.CallValue(context.Background(), beastjs.UndefinedValue, get, set)
-	if err != nil {
-		return err
-	}
-	r.Free()
-	return nil
+	_, err := vm.Call(context.Background(), asyncContextHook, beastjs.GetAsyncContext, beastjs.SetAsyncContext)
+	return err
 }

@@ -45,7 +45,7 @@ func TestPanicInConversionLeaksNothing(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := m.RegisterHostFunc("boom", func([]any) (any, error) { panic("boom") }); err != nil {
+			if err := m.SetGlobal("boom", hostFunc(func([]any) (any, error) { panic("boom") })); err != nil {
 				t.Fatal(err)
 			}
 			func() {

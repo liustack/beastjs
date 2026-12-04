@@ -110,13 +110,13 @@ func testRegisterExistingName(t *testing.T) {
 	eval(`globalThis.g = 1`)
 	eval(`Object.defineProperty(globalThis, 'acc', {get() { return 1 }, configurable: true})`)
 	for _, name := range []string{"g", "acc", "Array", "JSON", "parseInt"} {
-		if err := m.RegisterFunc(name, func() int { return 2 }, false); err != nil {
-			t.Fatalf("RegisterFunc(%q): %v", name, err)
+		if err := m.SetGlobal(name, func() int { return 2 }); err != nil {
+			t.Fatalf("SetGlobal(%q): %v", name, err)
 		}
 
 		replaced(name)
 	}
-	if err := m.RegisterHostFunc("Math", func([]any) (any, error) { return 2, nil }); err != nil {
+	if err := m.SetGlobal("Math", hostFunc(func([]any) (any, error) { return 2, nil })); err != nil {
 		t.Fatal(err)
 	}
 
@@ -136,9 +136,9 @@ func testRegisterExistingName(t *testing.T) {
 		n := heldFuncs(m)
 		for _, host := range []bool{false, true} {
 			if host {
-				err = m.RegisterHostFunc(test.name, func([]any) (any, error) { return 2, nil })
+				err = m.SetGlobal(test.name, hostFunc(func([]any) (any, error) { return 2, nil }))
 			} else {
-				err = m.RegisterFunc(test.name, func() int { return 2 }, false)
+				err = m.SetGlobal(test.name, func() int { return 2 })
 			}
 			if err == nil || !strings.Contains(err.Error(), "not configurable") {
 				t.Errorf("registering %q (host %v): got error %v, want one saying it is not configurable", test.name, host, err)
@@ -152,42 +152,43 @@ func testRegisterExistingName(t *testing.T) {
 		}
 	}
 
-	// A name taken by a Go function, also once a script deleted it, and a
-	// different Go string that becomes the same javascript name.
-	alreadyRegistered := func(name string) {
+	// A name a Go function has, also once a script deleted it, and a
+	// different Go string that becomes the same javascript name: the new
+	// function takes the place of the old one, which goes.
+	again := func(name string) {
 		t.Helper()
 		n := heldFuncs(m)
-		if err := m.RegisterFunc(name, func() int { return 3 }, false); err == nil || !strings.Contains(err.Error(), "func already registered") {
-			t.Errorf("RegisterFunc(%q) again: got error %v, want func already registered", name, err)
+		if err := m.SetGlobal(name, func() int { return 3 }); err != nil {
+			t.Errorf("SetGlobal(%q) again: %v", name, err)
 		}
-		if g := heldFuncs(m); g != n {
-			t.Errorf("registering %q failed and left %d Go functions registered, want %d", name, g, n)
+		if g := heldFuncs(m); g > n+1 {
+			t.Errorf("SetGlobal(%q) again left %d Go functions held, want at most %d", name, g, n+1)
 		}
 	}
-	alreadyRegistered("g")
+	again("g")
 	eval(`delete globalThis.g`)
-	alreadyRegistered("g")
-	if err := m.RegisterFunc("\xc0\x80", func() int { return 2 }, false); err != nil {
+	again("g")
+	if err := m.SetGlobal("\xc0\x80", func() int { return 2 }); err != nil {
 		t.Fatal(err)
 	}
 
-	alreadyRegistered("\xe4\xb8") // both are "��"
-	if g, e := eval(`globalThis['��']()`), 2; g != e {
-		t.Errorf("the first function under U+FFFD U+FFFD returns %v, want %v", g, e)
+	again("\xe4\xb8") // both are "��"
+	if g, e := eval(`globalThis['��']()`), 3; g != float64(e) {
+		t.Errorf("the second function under U+FFFD U+FFFD returns %v, want %v", g, e)
 	}
 
 	// A javascript name ends at a NUL byte, so a Go name with one would take
 	// the place of another.
-	if err := m.RegisterFunc("Array\x00b", func() int { return 2 }, false); err == nil {
-		t.Errorf("RegisterFunc with a NUL byte in the name: no error")
+	if err := m.SetGlobal("Array\x00b", func() int { return 2 }); err == nil {
+		t.Errorf("SetGlobal with a NUL byte in the name: no error")
 	}
 
 	// A name in brackets is a string like any other. The engine's function
 	// lists read "[Symbol.iterator]" as that symbol, and aborted on any
 	// other name in brackets.
 	for _, name := range []string{"[foo]", "[Symbol.iterator]"} {
-		if err := m.RegisterFunc(name, func() int { return 2 }, false); err != nil {
-			t.Fatalf("RegisterFunc(%q): %v", name, err)
+		if err := m.SetGlobal(name, func() int { return 2 }); err != nil {
+			t.Fatalf("SetGlobal(%q): %v", name, err)
 		}
 
 		replaced(name)
@@ -199,8 +200,8 @@ func testRegisterExistingName(t *testing.T) {
 	// A global object that takes no new properties.
 	eval(`Object.preventExtensions(globalThis)`)
 	n := heldFuncs(m)
-	if err := m.RegisterFunc("fresh", func() int { return 2 }, false); err == nil {
-		t.Errorf("RegisterFunc on a global object that is not extensible: no error")
+	if err := m.SetGlobal("fresh", func() int { return 2 }); err == nil {
+		t.Errorf("SetGlobal on a global object that is not extensible: no error")
 	}
 	if g := heldFuncs(m); g != n {
 		t.Errorf("registering on a global object that is not extensible left %d Go functions registered, want %d", g, n)
@@ -258,7 +259,7 @@ func TestFailedResultLeaksNothing(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			m := newTestVM(t)
-			if err := m.RegisterFunc("bad", f(m), false); err != nil {
+			if err := m.SetGlobal("bad", f(m)); err != nil {
 				t.Fatal(err)
 			}
 			run := func(n int) {
@@ -295,19 +296,19 @@ func mustString(t *testing.T, m *VM, s string) Value {
 // Object.prototype under the name of a key does not run.
 func TestMapResultKeys(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterHostFunc("nul", func([]any) (any, error) {
+	if err := m.SetGlobal("nul", hostFunc(func([]any) (any, error) {
 		return map[string]int{"a": 1, "a\x00b": 2}, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("proto", func([]any) (any, error) {
+	if err := m.SetGlobal("proto", hostFunc(func([]any) (any, error) {
 		return map[string]any{"__proto__": map[string]any{"evil": 1}}, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("setter", func([]any) (any, error) {
+	if err := m.SetGlobal("setter", hostFunc(func([]any) (any, error) {
 		return map[string]any{"k": 1}, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ js, want string }{
@@ -326,22 +327,22 @@ delete Object.prototype.k;
 	}
 }
 
-// A Value a Go function returns as an any, from RegisterFunc or
-// RegisterHostFunc, is taken as one of a static type Value is: the script
+// A Value a Go function of SetGlobal returns as an any, alone or with an
+// error, is taken as one of a static type Value is: the script
 // gets the string, and nothing of it stays in the VM. A host function that
 // returns an error with a Value frees the Value.
 func TestResultValueTaken(t *testing.T) {
 	big := strings.Repeat("x", 4096)
 	m := newTestVM(t)
-	if err := m.RegisterFunc("asAny", func() any { return mustString(t, m, big) }, false); err != nil {
+	if err := m.SetGlobal("asAny", func() any { return mustString(t, m, big) }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("host", func([]any) (any, error) { return mustString(t, m, big), nil }); err != nil {
+	if err := m.SetGlobal("host", hostFunc(func([]any) (any, error) { return mustString(t, m, big), nil })); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("hostFails", func([]any) (any, error) {
+	if err := m.SetGlobal("hostFails", hostFunc(func([]any) (any, error) {
 		return []any{mustString(t, m, big)}, errors.New("no")
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	for _, js := range []string{
@@ -374,12 +375,12 @@ func TestResultValueTaken(t *testing.T) {
 func TestRegisterFuncArgsRoom(t *testing.T) {
 	m := newTestVM(t)
 	m.setMemoryLimit(32 << 20)
-	if err := m.RegisterFunc("count", func(s ...string) int { return len(s) }, false); err != nil {
+	if err := m.SetGlobal("count", func(s ...string) int { return len(s) }); err != nil {
 		t.Fatal(err)
 	}
 	// Arguments that fit convert as before.
 	got, err := m.Eval(bg, `count(...Array(4).fill("x".repeat(4 << 20)))`, EvalGlobal)
-	if err != nil || got != 4 {
+	if err != nil || got != 4.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	var before, after runtime.MemStats
@@ -390,7 +391,7 @@ func TestRegisterFuncArgsRoom(t *testing.T) {
 	if got := after.TotalAlloc - before.TotalAlloc; got > 96<<20 {
 		t.Fatalf("the call allocated %d MiB in Go before it ran out of memory", got>>20)
 	}
-	if got, err := m.Eval(bg, `count("a", "b")`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `count("a", "b")`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("after: got %v, %v", got, err)
 	}
 }

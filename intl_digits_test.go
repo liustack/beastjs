@@ -68,7 +68,7 @@ func TestIntlWrittenDigitsUnderCap(t *testing.T) {
 		// A digit and a separator after each three.
 		{`(2n ** 1048574n).toLocaleString('en').length`, 315_653 + 315_652/3},
 	} {
-		if got := eval(t, vm, c.js); got != c.want {
+		if got := eval(t, vm, c.js); got != float64(c.want) {
 			t.Errorf("%s = %v, want %d", c.js, got, c.want)
 		}
 	}

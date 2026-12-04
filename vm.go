@@ -92,9 +92,6 @@ type vmState struct {
 	asyncBytes   int64
 	asyncHead    *asyncCall
 
-	// registered are the names RegisterFunc and RegisterHostFunc took, as
-	// javascript sees them, with the handle of each function.
-	registered map[string]int32
 	// intl is what Intl and Temporal keep on the VM: its default time zone
 	// (intl.go).
 	intl intlVM
@@ -501,7 +498,7 @@ var errCloseInCall = errors.New("beastjs: Close while the VM runs a call")
 
 // Close frees m and all it holds, then runs the functions of [VM.OnClose].
 // It cancels the context of the calls of async Go functions in flight
-// ([VM.RegisterAsyncFunc]) and drops what they return.
+// ([Async]) and drops what they return.
 //
 // Close of a closed VM does nothing and returns nil, so a deferred Close
 // after an explicit one is fine. When the OS refuses to take some memory

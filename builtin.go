@@ -18,15 +18,17 @@ import (
 )
 
 // A Builtin is a Go function that javascript calls as a built-in function:
-// [VM.NewBuiltinFunction] makes it a function object shaped like the
-// engine's own built-ins, such as Math.max. It has a name and a length and
-// no other property of its own, no prototype property, it cannot be called
-// with new, and its toString shows [native code] rather than source.
+// [VM.SetGlobal] and the arguments of [VM.Call] and [Value.Call] make it a
+// function object shaped like the engine's own built-ins, such as Math.max.
+// It has a name and a length and no other property of its own, no prototype
+// property, it cannot be called with new, and its toString shows [native
+// code] rather than source.
 //
-// Unlike [VM.RegisterFunc] and [VM.RegisterHostFunc], nothing is converted
-// on the way in and no reflection is involved: the Go function reads the
-// arguments it wants from [Args], which give a number only for a number and
-// a string only for a string, and returns a [Value]. That makes a call about
+// Unlike the other Go functions of SetGlobal, but for a func(Args) (Value,
+// error), nothing is converted on the way in and no reflection is involved:
+// the Go function reads the arguments it wants from [Args], which give a
+// number only for a number and a string only for a string, and returns a
+// [Value]. That makes a call about
 // as cheap as a call of a javascript function, which suits functions called
 // once per row of a table, as the formatters of Intl are.
 //
@@ -63,13 +65,13 @@ var builtins struct {
 // the constructor its Name says when that is one of Error, TypeError,
 // RangeError, SyntaxError, ReferenceError and InternalError, and as an Error
 // for any other name, with its Message. Any other error is thrown as a
-// TypeError with the error's text, as RegisterHostFunc throws it. The engine
+// TypeError with the error's text. The engine
 // cuts the message of a TypeError, RangeError, SyntaxError, ReferenceError
 // or InternalError to 255 bytes. The stack of each starts at the Builtin, as
 // that of an error a built-in of the engine throws does.
 //
-// A panic in fn goes on in the Go code that called javascript, as one in a
-// function of RegisterHostFunc does.
+// A panic in fn goes on in the Go code that called javascript, as one in any
+// Go function of SetGlobal does.
 //
 // NewBuiltin panics when name has a NUL byte, when length is not in 0 to
 // 255, when fn is nil, and when the process already has 32768 Builtins:
@@ -101,10 +103,8 @@ func NewBuiltin(name string, length int, fn func(Args) (Value, error)) *Builtin 
 	return b
 }
 
-// NewBuiltinFunction returns a new function object of b. The caller owns it:
-// it passes it to javascript, for example as an argument of [Value.Call] or
-// with [VM.SetPropertyValue], and then frees it.
-func (m *VM) NewBuiltinFunction(b *Builtin) (Value, error) {
+// builtinValue returns a new function object of b, which the caller frees.
+func (m *VM) builtinValue(b *Builtin) (Value, error) {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err
@@ -229,9 +229,9 @@ func (a Args) UTF16(i int) (u []uint16, ok bool) {
 	return unsafe.Slice((*uint16)(addr(p)), n), true
 }
 
-// builtinFailed is the result of a call of b that returned v with the error
-// err, or a Value v of another VM.
-func (m *VM) builtinFailed(b *Builtin, v Value, err error) jsValue {
+// builtinFailed is the result of a call of the Builtin or the Go function
+// name that returned v with the error err, or a Value v of another VM.
+func (m *VM) builtinFailed(name string, v Value, err error) jsValue {
 	if err != nil {
 		if v.vm == m {
 			v.Free()
@@ -240,7 +240,7 @@ func (m *VM) builtinFailed(b *Builtin, v Value, err error) jsValue {
 	}
 
 	// Freeing it here would use the other VM, maybe on another goroutine.
-	return m.jsThrowError(errorKindType, fmt.Sprintf("Go function %s returned a Value of another VM", b.name))
+	return m.jsThrowError(errorKindType, fmt.Sprintf("Go function %s returned a Value of another VM", name))
 }
 
 // throw throws err in m's context, as NewBuiltin describes, and returns the

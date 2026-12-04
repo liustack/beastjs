@@ -462,9 +462,10 @@ func (p *printer) missingArg(verb rune) {
 	p.buf = append(p.buf, missingString...)
 }
 
-// argInt is intFromArg of fmt/print.go for the arguments the VM gives a Go
-// function, which has every integer as an int, and also returns the
-// argument it read, for the format of the verb alone.
+// argInt is intFromArg of fmt/print.go for the arguments of a function of
+// Register, which has each whole number in the range of int32 as an int
+// (ints), and also returns the argument it read, for the format of the verb
+// alone.
 func argInt(a []any, argNum int) (num int, isInt bool, newArgNum int, arg any) {
 	newArgNum = argNum
 	if argNum < len(a) {

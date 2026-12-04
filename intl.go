@@ -153,7 +153,7 @@ func installStub(m *VM, global Value, s *builtinScript, install *Builtin, state 
 		return err
 	}
 	defer f.Free()
-	fn, err := m.NewBuiltinFunction(install)
+	fn, err := m.builtinValue(install)
 	if err != nil {
 		return err
 	}
@@ -208,7 +208,7 @@ var intlInstallBuiltin = newCheckedBuiltin("install", 3, func(a Args) (Value, er
 	args := make([]any, 0, 4+len(intlBridge))
 	args = append(args, a.Value(0), vm.intlZone(), optionLists, a.Value(2))
 	for _, b := range intlBridge {
-		v, err := vm.NewBuiltinFunction(b)
+		v, err := vm.builtinValue(b)
 		if err != nil {
 			freeValues(args[4:])
 			return Value{}, err

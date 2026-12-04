@@ -10,6 +10,7 @@ import (
 	"unsafe"
 
 	"github.com/liustack/beastjs/internal/hostmem"
+	"github.com/liustack/beastjs/internal/tifahook"
 	"github.com/liustack/beastjs/internal/vmhook"
 	"github.com/liustack/beastjs/internal/vmtune"
 )
@@ -23,6 +24,16 @@ func init() {
 	vmhook.Chars = func(args any, i int) ([]byte, []uint16, func(), bool) { return hookArgs(args).chars(i) }
 	vmhook.LongWTF8 = func(args any, i int) (string, func(), bool) { return hookArgs(args).longWTF8(i) }
 	vmhook.Take = func(vm any, size int) (unsafe.Pointer, func(), bool) { return hookVM(vm).goTake(size) }
+}
+
+// The functions of internal/tifahook, with which package tifa makes the
+// functions of the engine that do the work of React and emotion.
+func init() {
+	tifahook.EscapeText = func(vm any, name string) error { return vm.(*VM).registerEscapeText(name) }
+	tifahook.CopyProps = func(vm any, name string) error { return vm.(*VM).registerCopyProps(name) }
+	tifahook.StartTag = func(vm any, name string) error { return vm.(*VM).registerStartTag(name) }
+	tifahook.EndTag = func(vm any, name string) error { return vm.(*VM).registerEndTag(name) }
+	tifahook.Murmur2 = func(vm any) (any, error) { return vm.(*VM).newMurmur2Function() }
 }
 
 // defineLazy defines the property name of obj, an object of m, as a data

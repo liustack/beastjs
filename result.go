@@ -20,7 +20,7 @@ import (
 // which no conversion could finish. encoding/json refuses such a value too.
 var errCycle = errors.New("beastjs: a result that contains itself")
 
-// The results of a Go function, of RegisterFunc or RegisterHostFunc, hand
+// The results of a Go function of SetGlobal or Async hand
 // the call the references they hold, whether they convert or not:
 //
 //   - A reference is a place that holds a Value of the VM: a result, an
@@ -182,6 +182,17 @@ func (m *VM) dropResult(v reflect.Value) {
 	s := m.takeSnapshot()
 	w := refWalk{m: m, s: s, max: maxValues}
 	w.node(v, false)
+	m.releaseSnapshot(s)
+}
+
+// dropResults frees the references out hands over, the results a call does
+// not convert, each place once.
+func (m *VM) dropResults(out []reflect.Value) {
+	s := m.takeSnapshot()
+	w := refWalk{m: m, s: s, max: maxValues}
+	for _, v := range out {
+		w.node(v, false)
+	}
 	m.releaseSnapshot(s)
 }
 

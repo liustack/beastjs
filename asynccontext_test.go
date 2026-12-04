@@ -45,12 +45,12 @@ func openAsyncContextVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer define.Free()
-	get, err := vm.NewBuiltinFunction(GetAsyncContext)
+	get, err := vm.builtinValue(GetAsyncContext)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer get.Free()
-	set, err := vm.NewBuiltinFunction(SetAsyncContext)
+	set, err := vm.builtinValue(SetAsyncContext)
 	if err != nil {
 		t.Fatal(err)
 	}

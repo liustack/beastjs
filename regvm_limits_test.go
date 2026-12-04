@@ -92,7 +92,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	if engineFramesLeft(m) {
 		t.Error("the engine still has a stack frame")
 	}
-	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
+	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
 		t.Errorf("the VM after the call: %v, %v", v, err)
 	}
 	return err
@@ -175,7 +175,7 @@ func TestRegvmPooledRenders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("upper", func(a []any) (any, error) { return strings.ToUpper(a[0].(string)), nil }); err != nil {
+	if err := m.SetGlobal("upper", hostFunc(func(a []any) (any, error) { return strings.ToUpper(a[0].(string)), nil })); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `

@@ -89,26 +89,26 @@ var temporalInstallBuiltin = NewBuiltin("install", 2, func(a Args) (Value, error
 
 	defer f.Free()
 
-	b, err := vm.NewBuiltinFunction(temporalBridge)
+	b, err := vm.builtinValue(temporalBridge)
 	if err != nil {
 		return Value{}, err
 	}
 
 	defer b.Free()
 
-	format, err := vm.NewBuiltinFunction(temporalFormatBuiltin)
+	format, err := vm.builtinValue(temporalFormatBuiltin)
 	if err != nil {
 		return Value{}, err
 	}
 
 	defer format.Free()
 
-	resolveDuration, err := vm.NewBuiltinFunction(durationResolveBuiltin)
+	resolveDuration, err := vm.builtinValue(durationResolveBuiltin)
 	if err != nil {
 		return Value{}, err
 	}
 	defer resolveDuration.Free()
-	formatDuration, err := vm.NewBuiltinFunction(durationFormatBuiltin)
+	formatDuration, err := vm.builtinValue(durationFormatBuiltin)
 	if err != nil {
 		return Value{}, err
 	}

@@ -98,8 +98,8 @@ func TestIntlCaseHoldsTextAndOutput(t *testing.T) {
 		t.Run(c.call+" of "+c.setup, func(t *testing.T) {
 			vm := newIntlVM(t)
 			setUp(t, vm, c.setup+`; var r = `+c.call, n)
-			in := int64(eval(t, vm, caseSizes+`(s, r)[0]`).(int))
-			out := int64(eval(t, vm, caseSizes+`(s, r)[1]`).(int))
+			in := int64(eval(t, vm, caseSizes+`(s, r)[0]`).(float64))
+			out := int64(eval(t, vm, caseSizes+`(s, r)[1]`).(float64))
 			if !c.changes {
 				out = 0
 			}

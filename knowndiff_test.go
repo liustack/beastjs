@@ -38,7 +38,7 @@ func TestCallDepthInLevels(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s at %d: %v", d.name, c.limit, err)
 			}
-			if v != c.want[i] {
+			if v != float64(c.want[i]) {
 				t.Errorf("%s at %d levels: depth %v, want %d", d.name, c.limit, v, c.want[i])
 			}
 		}
@@ -46,7 +46,7 @@ func TestCallDepthInLevels(t *testing.T) {
 	m := newTestVM(t)
 	m.setMaxStackSize(100)
 	m.setMaxStackSize(0)
-	if v, err := m.Eval(bg, `let n = 0; try { function f() { n++; f() } f() } catch (e) {}; n`, EvalGlobal); err != nil || v != 4998 {
+	if v, err := m.Eval(bg, `let n = 0; try { function f() { n++; f() } f() } catch (e) {}; n`, EvalGlobal); err != nil || v != 4998.0 {
 		t.Fatalf("depth after SetMaxStackSize(0): %v, %v, want 4998", v, err)
 	}
 }

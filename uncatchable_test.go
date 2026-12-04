@@ -18,7 +18,7 @@ func TestInterruptUncatchable(t *testing.T) {
 	for _, c := range uncatchableCases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if err := m.RegisterFunc("stop", m.interrupt, false); err != nil {
+			if err := m.SetGlobal("stop", m.interrupt); err != nil {
 				t.Fatal(err)
 			}
 

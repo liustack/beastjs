@@ -77,7 +77,7 @@ func TestCloseUnmapRefusedThenRetried(t *testing.T) {
 	if ran != 1 {
 		t.Fatalf("OnClose ran %d times, want 1", ran)
 	}
-	if v, err := other.Eval(bg, `answer()`, EvalGlobal); err != nil || v != int64(42) && v != 42 {
+	if v, err := other.Eval(bg, `answer()`, EvalGlobal); err != nil || v != 42.0 {
 		t.Fatalf("the other VM gives %v, %v", v, err)
 	}
 }

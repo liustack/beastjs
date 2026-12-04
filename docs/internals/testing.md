@@ -134,7 +134,7 @@ go test -run QJSTZVersion ./internal/gointl              # tz.bin holds the zone
 internal/gointl/data.sh pack -check                  # shared Intl data is what the generator makes
 go test -run '^$' -bench Call .                          # the cost of each kind of call
 go test -run '^$' -bench RegexColors .                   # the cost of a replace with react-spring's color names
-go test -run '^$' -bench CopyProps .                    # the cost of createElement and cloneElement with React's loop and with the function of RegisterCopyProps, on configs of a page
+go test -run '^$' -bench CopyProps .                    # the cost of createElement and cloneElement with React's loop and with the function of `__tifa_copy_props`, on configs of a page
 go test -run '^$' -bench EscapeText .                    # the cost of React DOM's escape in C against React's own and tifa's cache, on the texts of a page
 go test -run '^$' -bench Clock .                         # the cost of Date.now and new Date()
 ```

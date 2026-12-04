@@ -558,7 +558,7 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		c.Free()
 	}
 	r, err := v.Eval(context.Background(), `6 * 7`, beastjs.EvalGlobal)
-	if (err != nil || r != 42) && !(w.s.refusing && isRefusal(err)) {
+	if (err != nil || r != 42.0) && !(w.s.refusing && isRefusal(err)) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a stop gave %v, %v", r, err))
 	}
 	if w.rng.IntN(10) == 0 {

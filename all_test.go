@@ -22,6 +22,9 @@ func show(v any) string { return fmt.Sprintf("%T(%v)", v, v) }
 // *big.Int by its value.
 func sameGo(got, want any) bool {
 	switch w := want.(type) {
+	case int:
+		// A number comes to Go as a float64.
+		return got == float64(w)
 	case *Object:
 		g, ok := got.(*Object)
 		return ok && g.json == w.json
@@ -196,7 +199,7 @@ func TestCallValueThis(t *testing.T) {
 	}
 	defer v.Free()
 	got, err := m.Call(bg, `function f(o) { return o.a }; f`, v)
-	if err != nil || got != 42 {
+	if err != nil || got != 42.0 {
 		t.Fatalf("Call: got %v, %v", got, err)
 	}
 	// this is the global object, not obj.
@@ -222,35 +225,21 @@ func TestCallExpressionThrows(t *testing.T) {
 	wantNoPendingException(t, m)
 }
 
-func TestRegisterFuncRefused(t *testing.T) {
+func TestSetGlobalNilFunc(t *testing.T) {
 	m := newTestVM(t)
-	for _, c := range []struct {
-		name     string
-		f        any
-		wantThis bool
-		want     string
-	}{
-		{"myfunc", 42, false, "myfunc is not a function"},
-		{"myfunc", func() {}, true, "'wantThis' is true but 'f' has zero parameters"},
-		{"myfunc", nil, false, "myfunc is not a function"},
-		{"myfunc", (func())(nil), false, "myfunc is not a function"},
-		{"", func() {}, false, "func name cannot be empty"},
-		{"a\x00b", func() {}, false, `func name cannot contain a NUL byte: "a\x00b"`},
-	} {
-		err := m.RegisterFunc(c.name, c.f, c.wantThis)
-		if err == nil || err.Error() != c.want {
-			t.Errorf("RegisterFunc(%q, %T, %v): got %v, want %s", c.name, c.f, c.wantThis, err, c.want)
-		}
+	err := m.SetGlobal("myfunc", (func())(nil))
+	if want := "beastjs: SetGlobal myfunc: a nil function"; err == nil || err.Error() != want {
+		t.Errorf("SetGlobal of a nil func(): got %v, want %s", err, want)
 	}
-	if err := m.RegisterFunc("myfunc", func() {}, false); err != nil {
-		t.Fatalf("the name after the refusals: %v", err)
+	if err := m.SetGlobal("myfunc", func() {}); err != nil {
+		t.Fatalf("the name after the refusal: %v", err)
 	}
-	if err := m.RegisterFunc("myfunc", func() {}, false); err == nil || err.Error() != "func already registered: myfunc" {
+	if err := m.SetGlobal("myfunc", func() {}); err != nil {
 		t.Fatalf("again: %v", err)
 	}
 }
 
-// The length of a Go function is its parameters less one.
+// The length of a Go function is its parameters, a variadic one left out.
 func TestRegisterFuncLength(t *testing.T) {
 	m := newTestVM(t)
 	for name, f := range map[string]any{
@@ -259,11 +248,11 @@ func TestRegisterFuncLength(t *testing.T) {
 		"l2": func(a, b, c int) {},
 		"l3": func(s string, args ...any) {},
 	} {
-		if err := m.RegisterFunc(name, f, false); err != nil {
+		if err := m.SetGlobal(name, f); err != nil {
 			t.Fatal(err)
 		}
 	}
-	wantEval(t, m, `[l0.length, l1.length, l2.length, l3.length].join()`, "0,0,2,1")
+	wantEval(t, m, `[l0.length, l1.length, l2.length, l3.length].join()`, "0,1,3,1")
 }
 
 type T struct {
@@ -304,7 +293,7 @@ func TestRegisterFuncResults(t *testing.T) {
 		"r22": func() int { return 542 },
 	}
 	for name, f := range funcs {
-		if err := m.RegisterFunc(name, f, false); err != nil {
+		if err := m.SetGlobal(name, f); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -317,8 +306,8 @@ func TestRegisterFuncResults(t *testing.T) {
 		{`r2()`, Undefined{}},
 		{`r3()`, "abc"},
 		{`r4()`, nil},
-		{`r5()`, "abc"},
-		{`r6()`, nil},
+		{`try { r5() } catch (e) { e.message }`, "abc"},
+		{`r6()`, Undefined{}},
 		{`r7()`, nil},
 		{`r8()`, 495},
 		{`r9()`, true},
@@ -350,30 +339,24 @@ func TestRegisterFuncResults(t *testing.T) {
 func TestRegisterFuncArgs(t *testing.T) {
 	m := newTestVM(t)
 	funcs := []struct {
-		name     string
-		f        any
-		wantThis bool
+		name string
+		f    any
 	}{
-		{"g1", func(this any) any { return this }, true},
-		{"g3", func(i int, s string) (string, int) { return s, i }, false},
-		{"g4", func(in ...any) []any { return in }, false},
-		{"g7", func(s string, args ...any) string { return fmt.Sprintf(s, args...) }, false},
-		{"g8", func(this Value) (any, error) {
+		{"g1", func(a Args) (Value, error) { return a.This().Dup(), nil }},
+		{"g3", func(i int, s string) (string, int) { return s, i }},
+		{"g4", func(in ...any) []any { return in }},
+		{"g7", func(s string, args ...any) string { return fmt.Sprintf(s, args...) }},
+		{"g8", func(a Args) (Value, error) {
+			this := a.This()
 			if err := this.SetProperty(atomOrFatal(t, m, "foo"), 522); err != nil {
-				return nil, err
+				return Value{}, err
 			}
-			return this.Any()
-		}, true},
-		{"g9", func(this Value) Value {
-			if err := this.SetProperty(atomOrFatal(t, m, "foo"), 530); err != nil {
-				t.Error(err)
-			}
-			return this.Dup()
-		}, true},
-		{"g10", func(a Value) (int, Value) { return 534, a.Dup() }, false},
+			return this.Dup(), nil
+		}},
+		{"g10", func(a Value) (int, Value) { return 534, a.Dup() }},
 	}
 	for _, f := range funcs {
-		if err := m.RegisterFunc(f.name, f.f, f.wantThis); err != nil {
+		if err := m.SetGlobal(f.name, f.f); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -386,8 +369,7 @@ func TestRegisterFuncArgs(t *testing.T) {
 		{`g4(515, 'foo')`, &Object{json: `[515,"foo"]`}},
 		{`g4()`, &Object{json: `[]`}},
 		{`g7('hello %v')`, "hello %!v(MISSING)"},
-		{`var b = {foo: 521, g8}; b.g8()`, &Object{json: `[{"foo":522},null]`}},
-		{`var c = {foo: 529, g9}; c.g9()`, &Object{json: `{"foo":530}`}},
+		{`var b = {foo: 521, g8}; b.g8()`, &Object{json: `{"foo":522}`}},
 		{`g10({foo: 533})`, &Object{json: `[534,{"foo":533}]`}},
 	} {
 		got, err := m.Eval(bg, c.src, EvalGlobal)
@@ -402,7 +384,7 @@ func TestRegisterFuncArgs(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{`g3()`, "not enough arguments in call to g3"},
 		{`g3(1, 'a', 2)`, "too many arguments in call to g3"},
-		{`g3(3.5, 'a')`, "calling g3: cannot assign float64 to int"},
+		{`g3(3.5, 'a')`, "calling g3: cannot convert argument 1, 3.5, to int"},
 		{`g3(1, undefined)`, "calling g3: cannot assign beastjs.Undefined to string"},
 		{`g3(1, {})`, "calling g3: cannot assign *beastjs.Object to string"},
 	} {
@@ -524,7 +506,7 @@ func TestBytecode(t *testing.T) {
 		t.Errorf("bytecode\n got %s\nwant %s", got, want)
 	}
 	got, err := m.EvalBytecode(bg, code)
-	if err != nil || got != 13188 {
+	if err != nil || got != 13188.0 {
 		t.Fatalf("EvalBytecode: %v, %v", got, err)
 	}
 	v, err := m.EvalBytecodeValue(bg, code)
@@ -532,7 +514,7 @@ func TestBytecode(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer v.Free()
-	if got, err := v.Any(); err != nil || got != 13188 {
+	if got, err := v.Any(); err != nil || got != 13188.0 {
 		t.Fatalf("EvalBytecodeValue: %v, %v", got, err)
 	}
 }
@@ -547,14 +529,14 @@ func TestValueCall(t *testing.T) {
 	}{{100, 123}, {1000, 1023}} {
 		this := evalValueOrFatal(t, m, fmt.Sprintf(`({base: %d})`, c.base))
 		got, err := f.Call(bg, this, 20, 3)
-		if err != nil || got != c.want {
+		if err != nil || got != float64(c.want) {
 			t.Errorf("base %d: got %v, %v, want %d", c.base, got, err, c.want)
 		}
 		v, err := f.CallValue(bg, this, 20, 3)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := v.Any(); err != nil || got != c.want {
+		if got, err := v.Any(); err != nil || got != float64(c.want) {
 			t.Errorf("CallValue base %d: got %v, %v", c.base, got, err)
 		}
 		v.Free()
@@ -601,9 +583,9 @@ func TestValueCallErrors(t *testing.T) {
 func TestValueCallPromise(t *testing.T) {
 	m := newTestVM(t)
 	var resolve, reject Value
-	if err := m.RegisterFunc("goAsync", func(res, rej Value) {
+	if err := m.SetGlobal("goAsync", func(res, rej Value) {
 		resolve, reject = res.Dup(), rej.Dup()
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `new Promise((res, rej) => goAsync(res, rej)).then(v => { globalThis.out = 'ok: ' + v }, e => { globalThis.out = 'err: ' + e })`, EvalGlobal); err != nil {
@@ -624,13 +606,11 @@ func TestValueCallPromise(t *testing.T) {
 // for any other.
 func TestRegisterFuncNullArg(t *testing.T) {
 	type S struct{ A int }
-	isNil := func(v any) bool { return v == nil }
 	for _, c := range []struct {
-		f        any
-		wantThis bool
-		src      string
-		want     any
-		err      string
+		f    any
+		src  string
+		want any
+		err  string
 	}{
 		{f: func(v any) bool { return v == nil }, src: `f(null)`, want: true},
 		{f: func(v *S) bool { return v == nil }, src: `f(null)`, want: true},
@@ -638,18 +618,16 @@ func TestRegisterFuncNullArg(t *testing.T) {
 		{f: func(v []int) bool { return v == nil }, src: `f(null)`, want: true},
 		{f: func(v error) bool { return v == nil }, src: `f(null)`, want: true},
 		{f: func(v ...any) bool { return len(v) == 1 && v[0] == nil }, src: `f(null)`, want: true},
-		{f: func(a, b any) bool { return a == nil && b == 42 }, src: `f(null, 42)`, want: true},
-		{f: func(this any) bool { return isNil(this) }, wantThis: true, src: `f.call(null)`, want: true},
+		{f: func(a, b any) bool { return a == nil && b == 42.0 }, src: `f(null, 42)`, want: true},
 		{f: func(v any) bool { return v == Undefined{} }, src: `f(undefined)`, want: true},
 		{f: func(string) {}, src: `f(null)`, err: "cannot assign null to string"},
 		{f: func(int) {}, src: `f(null)`, err: "cannot assign null to int"},
 		{f: func(bool) {}, src: `f(null)`, err: "cannot assign null to bool"},
 		{f: func(float64) {}, src: `f(null)`, err: "cannot assign null to float64"},
 		{f: func(S) {}, src: `f(null)`, err: "cannot assign null to"},
-		{f: func(this string) {}, wantThis: true, src: `f.call(null)`, err: "cannot assign null to string"},
 	} {
 		m := newTestVM(t)
-		if err := m.RegisterFunc("f", c.f, c.wantThis); err != nil {
+		if err := m.SetGlobal("f", c.f); err != nil {
 			t.Fatal(err)
 		}
 		got, err := m.Eval(bg, c.src, EvalGlobal)
@@ -672,10 +650,10 @@ func TestRegisterHostFuncNullArg(t *testing.T) {
 		got = args
 		return len(args), nil
 	})
-	if n, err := m.Eval(bg, `h(null, 42, undefined, null, 1.5)`, EvalGlobal); err != nil || n != 5 {
+	if n, err := m.Eval(bg, `h(null, 42, undefined, null, 1.5)`, EvalGlobal); err != nil || n != 5.0 {
 		t.Fatalf("got %v, %v", n, err)
 	}
-	if want := []any{nil, 42, Undefined{}, nil, 1.5}; !reflect.DeepEqual(got, want) {
+	if want := []any{nil, 42.0, Undefined{}, nil, 1.5}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
 }
@@ -701,7 +679,7 @@ func TestRegisterFuncMapResult(t *testing.T) {
 		{f: func() map[[2]int]int { return map[[2]int]int{{1, 2}: 3} }, src: `f()`, err: "unsupported map key type"},
 	} {
 		m := newTestVM(t)
-		if err := m.RegisterFunc("f", c.f, false); err != nil {
+		if err := m.SetGlobal("f", c.f); err != nil {
 			t.Fatal(err)
 		}
 		got, err := m.Eval(bg, c.src, EvalGlobal)
@@ -723,7 +701,7 @@ func TestRegisterFuncMapValueResult(t *testing.T) {
 	m := newTestVM(t)
 	fn := evalValueOrFatal(t, m, `(() => 'called')`)
 	defer fn.Free()
-	if err := m.RegisterFunc("f", func() map[string]any { return map[string]any{"cb": fn.Dup()} }, false); err != nil {
+	if err := m.SetGlobal("f", func() map[string]any { return map[string]any{"cb": fn.Dup()} }); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `typeof f().cb + ' ' + f().cb() + ' ' + f().cb()`, "function called called")
@@ -747,7 +725,7 @@ func TestZeroValueIsUndefined(t *testing.T) {
 	if m.NewInt(0).IsUndefined() {
 		t.Error("the number 0 of a VM is undefined")
 	}
-	if got, err := m.NewInt(0).Any(); err != nil || got != 0 {
+	if got, err := m.NewInt(0).Any(); err != nil || got != 0.0 {
 		t.Errorf("the number 0: %v, %v", got, err)
 	}
 }
@@ -772,7 +750,7 @@ func TestNewValues(t *testing.T) {
 		v    Value
 		want any
 	}{
-		{m.NewInt(7), 7},
+		{m.NewInt(7), 7.0},
 		{m.NewInt(1 << 40), float64(1 << 40)},
 		{m.NewFloat64(0.25), 0.25},
 	} {
@@ -902,7 +880,7 @@ func TestGlobalObject(t *testing.T) {
 func TestEvalThis(t *testing.T) {
 	m := newTestVM(t)
 	obj := evalValueOrFatal(t, m, `({a: 5})`)
-	if got, err := m.EvalThis(bg, obj, `this.a`, EvalGlobal); err != nil || got != 5 {
+	if got, err := m.EvalThis(bg, obj, `this.a`, EvalGlobal); err != nil || got != 5.0 {
 		t.Fatalf("EvalThis: %v, %v", got, err)
 	}
 	obj = evalValueOrFatal(t, m, `({a: 6})`)

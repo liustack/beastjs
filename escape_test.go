@@ -114,7 +114,7 @@ bad === 0 ? 'ok ' + (count > 20000) : bad + ' of ' + count + ' differ, the first
 // everything that is not a string.
 func TestEscapeText(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterEscapeText("esc"); err != nil {
+	if err := m.registerEscapeText("esc"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, escapeReference, EvalGlobal); err != nil {
@@ -132,7 +132,7 @@ func TestRegisterEscapeText(t *testing.T) {
 	if got := evalString(t, m, `typeof __escape`); got != "undefined" {
 		t.Fatalf("a VM that registered nothing has __escape: %s", got)
 	}
-	if err := m.RegisterEscapeText("__escape"); err != nil {
+	if err := m.registerEscapeText("__escape"); err != nil {
 		t.Fatal(err)
 	}
 	got := evalString(t, m, `
@@ -154,7 +154,7 @@ func TestRegisterEscapeText(t *testing.T) {
 	if _, err := m.Eval(bg, `var first = __escape`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterEscapeText("__escape"); err != nil {
+	if err := m.registerEscapeText("__escape"); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, `String(first !== __escape) + __escape('&')`); got != "true&amp;" {
@@ -165,28 +165,28 @@ func TestRegisterEscapeText(t *testing.T) {
 	if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterEscapeText("assigned"); err != nil {
+	if err := m.registerEscapeText("assigned"); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, `typeof assigned + assigned('<')`); got != "function&lt;" {
 		t.Fatal(got)
 	}
 	for _, name := range []string{"undefined", "NaN", "declared"} {
-		if err := m.RegisterEscapeText(name); err == nil {
-			t.Errorf("RegisterEscapeText(%q) returned no error", name)
+		if err := m.registerEscapeText(name); err == nil {
+			t.Errorf("registerEscapeText(%q) returned no error", name)
 		}
 	}
 	if got := evalString(t, m, `String(declared) + typeof undefined`); got != "2undefined" {
 		t.Fatal(got)
 	}
-	if err := m.RegisterEscapeText(""); err == nil {
+	if err := m.registerEscapeText(""); err == nil {
 		t.Error("an empty name returned no error")
 	}
-	if err := m.RegisterEscapeText("a\x00b"); err == nil {
+	if err := m.registerEscapeText("a\x00b"); err == nil {
 		t.Error("a name with a NUL byte returned no error")
 	}
-	// invalid UTF-8 in the name becomes U+FFFD as it does for RegisterFunc
-	if err := m.RegisterEscapeText("bad\xc0name"); err != nil {
+	// invalid UTF-8 in the name becomes U+FFFD as it does for SetGlobal
+	if err := m.registerEscapeText("bad\xc0name"); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, `typeof globalThis['bad�name']`); got != "function" {
@@ -207,7 +207,7 @@ func TestEscapeTextStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newUnlimitedVM(t)
-			if err := m.RegisterEscapeText("esc"); err != nil {
+			if err := m.registerEscapeText("esc"); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
@@ -225,7 +225,7 @@ func TestEscapeTextStops(t *testing.T) {
 // that cannot be built, with no memory taken for it.
 func TestEscapeTextTooLong(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterEscapeText("esc"); err != nil {
+	if err := m.registerEscapeText("esc"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `var s = '&'.repeat(1 << 28)`, EvalGlobal); err != nil {

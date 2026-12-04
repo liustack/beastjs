@@ -170,10 +170,10 @@ func TestIntlCompileOnDeepStack(t *testing.T) {
 // next look at it. The request stays pending and stops the page.
 func TestIntlInstallKeepsInterrupt(t *testing.T) {
 	vm := newIntlVM(t)
-	if err := vm.RegisterHostFunc("interrupt", func([]any) (any, error) {
+	if err := vm.SetGlobal("interrupt", hostFunc(func([]any) (any, error) {
 		vm.interrupt()
 		return nil, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -232,10 +232,10 @@ func TestIntlInstallInterrupted(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if err := vm.RegisterHostFunc("interrupt", func([]any) (any, error) {
+		if err := vm.SetGlobal("interrupt", hostFunc(func([]any) (any, error) {
 			vm.interrupt()
 			return nil, nil
-		}); err != nil {
+		})); err != nil {
 			t.Fatal(err)
 		}
 

@@ -24,14 +24,11 @@ func TestRegisterHostFunc(t *testing.T) {
 	mustHost(t, m, "sum", func(args []any) (any, error) {
 		total := 0.0
 		for _, a := range args {
-			switch x := a.(type) {
-			case int:
-				total += float64(x)
-			case float64:
-				total += x
-			default:
+			x, ok := a.(float64)
+			if !ok {
 				return nil, fmt.Errorf("not a number: %v", a)
 			}
+			total += x
 		}
 		return total, nil
 	})
@@ -51,17 +48,18 @@ func TestRegisterHostFunc(t *testing.T) {
 
 func TestRegisterHostFuncValidation(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterHostFunc("nofn", nil); err == nil {
+	if err := m.SetGlobal("nofn", hostFunc(nil)); err == nil {
 		t.Error("a nil function: no error")
 	}
-	add := func(args []any) (any, error) { return args[0].(int) + args[1].(int), nil }
-	if err := m.RegisterHostFunc("add", add); err != nil {
+	add := func(args []any) (any, error) { return args[0].(float64) + args[1].(float64), nil }
+	if err := m.SetGlobal("add", hostFunc(add)); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("add", add); err == nil {
-		t.Error("the same name again: no error")
+	// The same name again takes the place of the first.
+	if err := m.SetGlobal("add", hostFunc(add)); err != nil {
+		t.Errorf("the same name again: %v", err)
 	}
-	if err := m.RegisterFunc("id", func(x int) int { return x }, false); err != nil {
+	if err := m.SetGlobal("id", func(x int) int { return x }); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `add(2, 3) + id(5)`, 10)

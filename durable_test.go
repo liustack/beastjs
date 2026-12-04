@@ -29,7 +29,7 @@ import (
 func durableVM(t *testing.T) *VM {
 	t.Helper()
 	m := newTestVM(t)
-	if err := m.RegisterFunc("stopNow", func() { m.interrupt() }, false); err != nil {
+	if err := m.SetGlobal("stopNow", func() { m.interrupt() }); err != nil {
 		t.Fatal(err)
 	}
 	durableEval(t, m, `function spin() { for (;;) {} }`)
@@ -161,7 +161,7 @@ func TestDurableOutOfMemory(t *testing.T) {
 	m.setMemoryLimit(DefaultMemoryLimit)
 	wantStop(t, err)
 	wantNoJobs(t, m)
-	if got := durableEval(t, m, `ran`); got != 0 {
+	if got := durableEval(t, m, `ran`); got != 0.0 {
 		t.Fatalf("%v jobs of the call ran", got)
 	}
 }
@@ -175,7 +175,7 @@ func TestDurableAsyncContext(t *testing.T) {
 	g := m.GlobalObject()
 	defer g.Free()
 	for name, b := range map[string]*Builtin{"getCtx": GetAsyncContext, "setCtx": SetAsyncContext} {
-		f, err := m.NewBuiltinFunction(b)
+		f, err := m.builtinValue(b)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -246,7 +246,7 @@ func TestDurableAsyncFuncs(t *testing.T) {
 	m := durableVM(t)
 	gate := make(chan struct{})
 	var canceled, ended, deafEnded atomic.Int32
-	if err := m.RegisterAsyncFunc("wait", func(ctx context.Context, n int) (int, error) {
+	if err := m.SetGlobal("wait", Async(func(ctx context.Context, n int) (int, error) {
 		defer ended.Add(1)
 		select {
 		case <-gate:
@@ -255,14 +255,14 @@ func TestDurableAsyncFuncs(t *testing.T) {
 			return 0, ctx.Err()
 		}
 		return n, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterAsyncFunc("deaf", func(ctx context.Context) (string, error) {
+	if err := m.SetGlobal("deaf", Async(func(ctx context.Context) (string, error) {
 		defer deafEnded.Add(1)
 		<-gate
 		return "deaf", nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	old, err := m.EvalValue(bg, `globalThis.log = []; wait(-1).then(v => log.push('earlier ' + v))`, EvalGlobal)
@@ -343,7 +343,7 @@ func TestDurableAwaitStopped(t *testing.T) {
 	gate := make(chan struct{})
 	defer close(gate)
 	done := make(chan struct{})
-	if err := m.RegisterAsyncFunc("wait", func(ctx context.Context) (string, error) {
+	if err := m.SetGlobal("wait", Async(func(ctx context.Context) (string, error) {
 		defer close(done)
 		select {
 		case <-gate:
@@ -351,7 +351,7 @@ func TestDurableAwaitStopped(t *testing.T) {
 			return "", ctx.Err()
 		}
 		return "late", nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	p, err := m.EvalValue(bg, `globalThis.got = []; wait().then(v => got.push(v))`, EvalGlobal)
@@ -422,11 +422,11 @@ func TestDurableNestedStop(t *testing.T) {
 	m := durableVM(t)
 	mustAsync(t, m, "wait", func(ctx context.Context) (int, error) { <-ctx.Done(); return 0, nil })
 	inFlight := -1
-	if err := m.RegisterFunc("inner", func() error {
+	if err := m.SetGlobal("inner", func() error {
 		_, err := m.Eval(bg, `Promise.resolve().then(() => log.push('inner')); stopNow(); spin()`, EvalGlobal)
 		inFlight = m.asyncCalls
 		return err
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	_, err := m.Eval(bg, `globalThis.log = []; Promise.resolve().then(() => log.push('outer')); wait(); inner(); log.push('after')`, EvalGlobal)
@@ -445,7 +445,7 @@ func TestDurableNestedStop(t *testing.T) {
 // of the call stay for ExecutePendingJobs.
 func TestDurablePanicKeepsJobs(t *testing.T) {
 	m := durableVM(t)
-	if err := m.RegisterFunc("boom", func() { panic("boom") }, false); err != nil {
+	if err := m.SetGlobal("boom", func() { panic("boom") }); err != nil {
 		t.Fatal(err)
 	}
 	func() {
@@ -466,7 +466,7 @@ func TestDurablePanicKeepsJobs(t *testing.T) {
 // with calls in flight drops them all and gives every place back.
 func TestDurableAsyncArgPanic(t *testing.T) {
 	m := durableVM(t)
-	if err := m.RegisterFunc("boom", func() { panic("boom") }, false); err != nil {
+	if err := m.SetGlobal("boom", func() { panic("boom") }); err != nil {
 		t.Fatal(err)
 	}
 	mustAsync(t, m, "af", func(ctx context.Context, x any) (int, error) { return 1, nil })
@@ -499,13 +499,13 @@ func TestDurableCloseAfterStop(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := m.RegisterFunc("stopNow", func() { m.interrupt() }, false); err != nil {
+		if err := m.SetGlobal("stopNow", func() { m.interrupt() }); err != nil {
 			t.Fatal(err)
 		}
-		if err := m.RegisterAsyncFunc("w", func(ctx context.Context, s string) (string, error) {
+		if err := m.SetGlobal("w", Async(func(ctx context.Context, s string) (string, error) {
 			<-ctx.Done()
 			return s + "x", nil
-		}); err != nil {
+		})); err != nil {
 			t.Fatal(err)
 		}
 		for range 3 {
