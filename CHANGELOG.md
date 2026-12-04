@@ -23,6 +23,8 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 ### Fixed
 
 - A Go function that panics while the argument of an async Go function converts no longer leaves that call counted in flight and charged against the memory limit for good.
+- `Object.defineProperty` on the global object no longer changes the value of a property that is neither configurable nor writable, such as `NaN` or `undefined`, but throws a TypeError as on any object, and `SetGlobal` returns that error for such a name (`beastjs: SetGlobal NaN: TypeError: property is not configurable`). It also makes a configurable read-only global writable again when asked, and an accessor it turns into a data property is read-only unless the descriptor says otherwise.
+- A top-level `let` or `const` over a configurable read-only property of the global object no longer lets a write through `globalThis` change that property.
 
 ## [v0.35.0] - 2026-12-02
 

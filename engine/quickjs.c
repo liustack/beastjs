@@ -17547,15 +17547,29 @@ __exception int JS_DefineProperty(JSContext *ctx, JSValueConst this_obj,
                     if (pr->u.getset.setter)
                         JS_FreeValue(ctx, JS_MKPTR(JS_TAG_OBJECT, pr->u.getset.setter));
                     if (var_ref) {
-                        prs->flags = (prs->flags & ~JS_PROP_TMASK) |
-                            JS_PROP_VARREF | JS_PROP_WRITABLE;
+                        /* not writable, as a data property made from an
+                           accessor is, unless the descriptor makes it
+                           writable below */
+                        var_ref->is_const = TRUE;
+                        prs->flags = (prs->flags & ~(JS_PROP_TMASK | JS_PROP_WRITABLE)) |
+                            JS_PROP_VARREF;
                         pr->u.var_ref = var_ref;
                     } else {
                         prs->flags &= ~(JS_PROP_TMASK | JS_PROP_WRITABLE);
                         pr->u.value = JS_UNDEFINED;
                     }
                 } else if ((prs->flags & JS_PROP_TMASK) == JS_PROP_VARREF) {
-                    /* Note: JS_PROP_VARREF is always writable */
+                    /* only a variable of the global object can be read-only
+                       (var_ref->is_const): one that is not configurable
+                       either keeps its value, as a data property does */
+                    if ((prs->flags & (JS_PROP_CONFIGURABLE | JS_PROP_WRITABLE)) == 0 &&
+                        (flags & JS_PROP_HAS_VALUE)) {
+                        if (!js_same_value(ctx, val, *pr->u.var_ref->pvalue)) {
+                            goto not_configurable;
+                        } else {
+                            return TRUE;
+                        }
+                    }
                 } else {
                     if ((prs->flags & (JS_PROP_CONFIGURABLE | JS_PROP_WRITABLE)) == 0 &&
                         (flags & JS_PROP_HAS_VALUE)) {
@@ -17570,17 +17584,21 @@ __exception int JS_DefineProperty(JSContext *ctx, JSValueConst this_obj,
                     }
                 }
                 if ((prs->flags & JS_PROP_TMASK) == JS_PROP_VARREF) {
-                    /* the variable made read-only below, or the flags set
-                       at the end. A module namespace refuses a read-only
-                       export below, and a define that is refused copies
-                       nothing (its exports are not configurable, so their
-                       flags are not changed at the end either). */
+                    /* the variable made read-only or writable below, or
+                       the flags set at the end. A module namespace refuses
+                       a read-only export below, and a define that is
+                       refused copies nothing (its exports are not
+                       configurable, so their flags are not changed at the
+                       end either). */
                     mask = (flags >> JS_PROP_HAS_SHIFT) &
                         (JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
                     if ((((prs->flags ^ flags) & mask) ||
                          ((flags & (JS_PROP_HAS_WRITABLE | JS_PROP_WRITABLE)) ==
                           JS_PROP_HAS_WRITABLE &&
-                          p->class_id != JS_CLASS_MODULE_NS)) &&
+                          p->class_id != JS_CLASS_MODULE_NS) ||
+                         ((flags & (JS_PROP_HAS_WRITABLE | JS_PROP_WRITABLE)) ==
+                          (JS_PROP_HAS_WRITABLE | JS_PROP_WRITABLE) &&
+                          !(prs->flags & JS_PROP_WRITABLE))) &&
                         js_shape_prepare_update(ctx, p, &prs))
                         return -1;
                     if (flags & JS_PROP_HAS_VALUE) {
@@ -17614,6 +17632,15 @@ __exception int JS_DefineProperty(JSContext *ctx, JSValueConst this_obj,
                             pr->u.value = val1;
                             prs->flags &= ~(JS_PROP_TMASK | JS_PROP_WRITABLE);
                         }
+                    } else if ((flags & (JS_PROP_HAS_WRITABLE | JS_PROP_WRITABLE)) ==
+                               (JS_PROP_HAS_WRITABLE | JS_PROP_WRITABLE) &&
+                               !(prs->flags & JS_PROP_WRITABLE)) {
+                        /* a read-only variable of the global object made
+                           writable: check_define_prop_flags let it through,
+                           so it is configurable. The shape was made p's own
+                           above. */
+                        pr->u.var_ref->is_const = FALSE;
+                        prs->flags |= JS_PROP_WRITABLE;
                     }
                 } else if (prs->flags & JS_PROP_LENGTH) {
                     /* the length made read-only below. A shape that
@@ -25103,6 +25130,9 @@ static JSVarRef *js_closure_define_global_var(JSContext *ctx, JSClosureVar *cv,
                 return NULL;
             var_ref = pr->u.var_ref;
             var_ref1->value = var_ref->value;
+            /* the property keeps its flags: a read-only one stays
+               read-only (var_ref is set for the let below) */
+            var_ref1->is_const = var_ref->is_const;
             var_ref->value = JS_UNINITIALIZED;
             pr->u.var_ref = var_ref1;
             goto add_var_ref;

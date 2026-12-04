@@ -1,0 +1,32 @@
+ro other value: throws TypeError
+ro Reflect other value: false
+ro same value: 1
+ro writable true: false
+ro descriptor: {"value":1,"writable":false,"enumerable":false,"configurable":false}
+ro read by a function: 1
+ro strict write: throws TypeError
+ro sloppy write: 1
++0 then -0: false
+NaN then NaN: true
+NaN: [false,"NaN"]
+undefined: [false,"undefined"]
+Infinity: [false,null]
+var made read-only: {"value":5,"writable":false,"enumerable":true,"configurable":false}
+var other value: throws TypeError
+var same value: true
+function made read-only: function
+function other value: throws TypeError
+cfg other value: [2,"{\"value\":2,\"writable\":false,\"enumerable\":false,\"configurable\":true}"]
+cfg strict write: throws TypeError
+cfg writable true: {"value":2,"writable":true,"enumerable":false,"configurable":true}
+cfg strict write after: [4,4]
+cfg property write after: 5
+cfg writable false again: {"value":5,"writable":false,"enumerable":false,"configurable":true}
+cfg strict write again: throws TypeError
+accessor to data: [2,"{\"value\":2,\"writable\":false,\"enumerable\":false,\"configurable\":true}"]
+accessor to data strict write: throws TypeError
+accessor to writable data: [3,"{\"value\":3,\"writable\":true,\"enumerable\":false,\"configurable\":true}"]
+below read-only: [false,false,false]
+below made writable: [true,true,true]
+below read-only again: [false,false,false]
+plain object accessor to data: {"value":2,"writable":false,"enumerable":false,"configurable":true}
