@@ -53,6 +53,11 @@ const (
 // [ErrBroken], also when the fault is in the collection: close it. A closed
 // VM returns [ErrClosed].
 //
+// Called from a Go function that javascript called, GC only collects: the
+// jobs queued, the callbacks among them, run after the script, at the next
+// ExecutePendingJobs or GC of the program, as promise jobs never run in the
+// middle of a script.
+//
 // When to collect, young or full, and what GC threshold to set, is the
 // program's to choose: ExampleVM_GC shows what tifa's pool does.
 func (m *VM) GC(ctx context.Context, kind GCKind) error {
@@ -62,10 +67,11 @@ func (m *VM) GC(ctx context.Context, kind GCKind) error {
 	if ctx == nil {
 		return errNilCtx
 	}
-	if err := m.collect(ctx, kind); err != nil {
+	nested, err := m.collectIn(ctx, kind)
+	if err != nil || nested {
 		return err
 	}
-	_, err := m.ExecutePendingJobs(ctx)
+	_, err = m.ExecutePendingJobs(ctx)
 	return err
 }
 
@@ -75,15 +81,22 @@ func (m *VM) GC(ctx context.Context, kind GCKind) error {
 // fault of the engine in the collection as an error that matches ErrBroken.
 // Called from a Go function that javascript called, it collects inside
 // that call.
-func (m *VM) collect(ctx context.Context, kind GCKind) (err error) {
+func (m *VM) collect(ctx context.Context, kind GCKind) error {
+	_, err := m.collectIn(ctx, kind)
+	return err
+}
+
+// collectIn is collect, and reports whether it ran inside a call, which it
+// reads with m claimed.
+func (m *VM) collectIn(ctx context.Context, kind GCKind) (nested bool, err error) {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
-		return err
+		return false, err
 	}
-	nested := m.entered != 0
+	nested = m.entered != 0
 	if !nested {
 		if cause := ctxEnded(ctx); cause != nil {
-			return m.stopUnentered(cause)
+			return false, m.stopUnentered(cause)
 		}
 	}
 	defer func() {
@@ -101,5 +114,5 @@ func (m *VM) collect(ctx context.Context, kind GCKind) (err error) {
 	} else {
 		m.jsRunGC()
 	}
-	return nil
+	return nested, nil
 }

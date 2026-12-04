@@ -215,3 +215,26 @@ func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 		t.Fatalf("%v callbacks ran, %v, want 3", got, err)
 	}
 }
+
+// GC from a Go function that javascript called only collects: the jobs
+// queued, the callbacks the collection queued among them, run after the
+// script, as promise jobs do, and not in the middle of it.
+func TestGCNested(t *testing.T) {
+	for _, kind := range []GCKind{FullGC, YoungGC} {
+		m := finalizerVM(t, `done.push(held)`)
+		if err := m.RegisterFunc("gc", func() error { return m.GC(bg, kind) }, false); err != nil {
+			t.Fatal(err)
+		}
+		got, err := m.Eval(bg, `globalThis.log = []; Promise.resolve().then(() => log.push('job'))
+			gc(); log.push('after gc'); [log.join(), done.length].join()`, EvalGlobal)
+		if err != nil || got != "after gc,0" {
+			t.Fatalf("GC %d inside a call: %v, %v, want after gc,0: no job and no callback in the script", kind, got, err)
+		}
+		if n, err := m.ExecutePendingJobs(bg); n != 4 || err != nil {
+			t.Fatalf("GC %d inside a call: %d jobs ran after the script, %v, want the job and the 3 callbacks", kind, n, err)
+		}
+		if got, err := m.Eval(bg, `[log.join(), done.sort().join()].join()`, EvalGlobal); err != nil || got != "after gc,job,0,1,2" {
+			t.Fatalf("GC %d inside a call: after the jobs %v, %v", kind, got, err)
+		}
+	}
+}
