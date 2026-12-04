@@ -73,7 +73,11 @@ func TestRegister(t *testing.T) {
 	}
 	vm := newVM(t)
 	const globals = `[typeof URL, typeof URLSearchParams, typeof Intl, typeof Temporal].join(',')`
-	if got := eval(t, vm, globals); got != "function,function,object,object" {
+	wantGlobals := "function,function,object,object"
+	if !hasIntl {
+		wantGlobals = "function,function,undefined,undefined"
+	}
+	if got := eval(t, vm, globals); got != wantGlobals {
 		t.Fatalf("a new VM has %s", got)
 	}
 	if got := hookKinds(t, vm); got != strings.Repeat("undefined,", len(want)-1)+"undefined" {
@@ -82,13 +86,17 @@ func TestRegister(t *testing.T) {
 	if err := Register(vm); err != nil {
 		t.Fatal(err)
 	}
-	if got := eval(t, vm, globals); got != "function,function,object,object" {
+	if got := eval(t, vm, globals); got != wantGlobals {
 		t.Errorf("after Register: %s", got)
 	}
 	if got := hookKinds(t, vm); got != "function,function,function,function,function,function,get set" {
 		t.Errorf("after Register, the hooks are %s", got)
 	}
-	if got := eval(t, vm, `new URL('/a?b=1', 'https://x.test').href + ' ' + new Intl.NumberFormat('en-US').format(1234.5)`); got != "https://x.test/a?b=1 1,234.5" {
+	if !hasIntl {
+		if got := eval(t, vm, `new URL('/a?b=1', 'https://x.test').href`); got != "https://x.test/a?b=1" {
+			t.Errorf("URL: %v", got)
+		}
+	} else if got := eval(t, vm, `new URL('/a?b=1', 'https://x.test').href + ' ' + new Intl.NumberFormat('en-US').format(1234.5)`); got != "https://x.test/a?b=1 1,234.5" {
 		t.Errorf("URL and Intl: %v", got)
 	}
 	if err := Register(vm); err == nil {

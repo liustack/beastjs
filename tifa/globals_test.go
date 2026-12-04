@@ -56,7 +56,8 @@ const describeScript = `(function () {
 // Temporal give and of the methods they replace: the order of the keys,
 // whether each is data or an accessor, its attributes, the name and length
 // of its function, before a page uses any of them, after typeof and after a
-// first use, on a new VM and on one Register set up.
+// first use, on a new VM and on one Register set up. A build with
+// beastjs_nointl pins its own file, which has no Intl and no Temporal.
 func TestGlobals(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -86,17 +87,21 @@ func TestGlobals(t *testing.T) {
 			(1234.5).toLocaleString(), 'a'.localeCompare('b'), typeof Date.prototype.toTemporalInstant].join(' ') + '\n'`)
 		step("after use", describeScript)
 	}
+	golden := "testdata/globals.txt"
+	if !hasIntl {
+		golden = "testdata/globals_nointl.txt"
+	}
 	if os.Getenv("UPDATE_GLOBALS") != "" {
-		if err := os.WriteFile("testdata/globals.txt", []byte(got.String()), 0o644); err != nil {
+		if err := os.WriteFile(golden, []byte(got.String()), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want, err := os.ReadFile("testdata/globals.txt")
+	want, err := os.ReadFile(golden)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.String() != string(want) {
-		t.Errorf("the globals differ from testdata/globals.txt:\n%s", lineDiff(string(want), got.String()))
+		t.Errorf("the globals differ from %s:\n%s", golden, lineDiff(string(want), got.String()))
 	}
 }
 
@@ -126,6 +131,9 @@ func lineDiff(want, got string) string {
 // use from the global object, as NewVM made it: a let of the page that took
 // their names changes nothing they do.
 func TestLetBindings(t *testing.T) {
+	if !hasIntl {
+		t.Skip("the probe uses Intl and Temporal, which a build with beastjs_nointl leaves out")
+	}
 	vm, err := beastjs.NewVM()
 	if err != nil {
 		t.Fatal(err)

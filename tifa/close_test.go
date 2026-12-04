@@ -32,7 +32,12 @@ func heapAfterGC() uint64 {
 func TestRegisterManyVMs(t *testing.T) {
 	const n = 20000
 	use := `var u = new URL("/p?q#h", "http://localhost"); u.pathname = "/x" + u.pathname;
-		u.href + " " + __tifa_murmur2__("color:red;") + " " + new Intl.NumberFormat("en-US").format(1234.5)`
+		u.href + " " + __tifa_murmur2__("color:red;")`
+	suffix := ""
+	if hasIntl {
+		use += ` + " " + new Intl.NumberFormat("en-US").format(1234.5)`
+		suffix = " 1,234.5"
+	}
 	var want any // what the first VM gives, which each other gives too
 	var before uint64
 	for i := range n {
@@ -55,7 +60,7 @@ func TestRegisterManyVMs(t *testing.T) {
 		vm.Close()
 		if i == 0 {
 			want = got
-			if s, ok := got.(string); !ok || !strings.HasPrefix(s, "http://localhost/x/p?q#h ") || !strings.HasSuffix(s, " 1,234.5") {
+			if s, ok := got.(string); !ok || !strings.HasPrefix(s, "http://localhost/x/p?q#h ") || !strings.HasSuffix(s, suffix) {
 				t.Fatalf("%v, %v", got, err)
 			}
 		}
