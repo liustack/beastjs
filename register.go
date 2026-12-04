@@ -64,7 +64,7 @@ import (
 // at first: they are read as they convert.
 //
 // A long string argument or result, and a result of many elements or
-// properties, stops converting at Interrupt, the eval timeout or an
+// properties, stops converting once the context of the call ends, at the eval timeout or an
 // uncatchable error of the call, which then ends with that error. The bytes
 // of the strings, JSON and BigInts of the arguments count toward the memory
 // limit of the VM as they convert: when those converted so far do not fit in
@@ -89,7 +89,7 @@ import (
 // or one that is to look like a built-in, is better as a [Builtin], which
 // converts nothing and uses no reflection, and costs far less.
 func (m *VM) RegisterFunc(name string, f any, wantThis bool) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -109,7 +109,7 @@ func (m *VM) RegisterFunc(name string, f any, wantThis bool) error {
 // Each call converts every argument by reflection: a function called often
 // is better as a [Builtin].
 func (m *VM) RegisterHostFunc(name string, fn HostFunc) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}

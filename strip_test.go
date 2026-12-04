@@ -28,13 +28,13 @@ func TestStripSource(t *testing.T) {
 		t.Errorf("a function compiled before lost its source: %q", got)
 	}
 
-	code, err := m.Compile(`function g() { return 2 }`, EvalGlobal)
+	code, err := m.Compile(bg, `function g() { return 2 }`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	other := newTestVM(t)
-	if _, err := other.EvalBytecode(code); err != nil {
+	if _, err := other.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := evalString(t, other, `String(g)`), evalString(t, other, `String(Math.max).replace('max', 'g')`); got != want {

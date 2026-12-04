@@ -396,7 +396,7 @@ var callHook func(enter bool)
 // bytecode it runs and not the time a Go function takes, so a loop that calls
 // a Builtin taking a few milliseconds would make many such calls between two
 // polls: the look ends the script at the call after the one in which the eval
-// timeout or Interrupt came.
+// timeout or the end of the context came.
 func newBuiltin(name string, length int, fn func(Args) (Value, error)) *Builtin {
 	return newCheckedBuiltin(name, length, func(a Args) (Value, error) {
 		checkStop(a.VM())

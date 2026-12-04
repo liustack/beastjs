@@ -6,6 +6,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"flag"
@@ -26,11 +27,16 @@ var (
 )
 
 // TestStress is a short run of the program: every check of a long run, on
-// fewer renders. -stress-duration runs it longer, as under the race detector:
+// fewer renders, and the CPU profile with the labels of each render. A
+// longer run with -stress-duration, as under the race detector, takes no
+// profile: the profile keeps each set of labels it saw, and with the id of
+// each new VM among them it grows the Go heap for the whole run, which the
+// check of drift takes for a leak.
 //
 //	CGO_ENABLED=1 go test -race -run TestStress ./internal/stress -args -stress-duration 10m
 func TestStress(t *testing.T) {
 	d := *stressDuration
+	profile := d == 0
 	if d == 0 {
 		d = 4 * time.Second
 		if testing.Short() {
@@ -42,10 +48,15 @@ func TestStress(t *testing.T) {
 		renderTimeout: time.Minute, measureEvery: 16,
 		oom: 12, timeout: 12, interrupt: 12, kill: 5,
 		tolerance: 0.05, slack: 1 << 20, maxLog: 50, log: t.Output(),
-		cpuprofile: filepath.Join(t.TempDir(), "cpu.prof"),
+	}
+	if profile {
+		c.cpuprofile = filepath.Join(t.TempDir(), "cpu.prof")
 	}
 	if err := run(c); err != nil {
 		t.Fatal(err)
+	}
+	if !profile {
+		return
 	}
 	if fi, err := os.Stat(c.cpuprofile); err != nil || fi.Size() == 0 {
 		t.Fatalf("the CPU profile: %v", err)
@@ -57,6 +68,8 @@ func TestStress(t *testing.T) {
 func TestClassify(t *testing.T) {
 	p := &page{name: "p", hash: sha256.Sum256([]byte("<p>ok</p>"))}
 	killed := makeKilled(t)
+	interrupted := makeStop(t, func(vm *beastjs.VM) error { return vm.SetEvalTimeout(time.Millisecond) }, `for (;;) {}`)
+	oom := makeStop(t, func(vm *beastjs.VM) error { vm.SetMemoryLimit(4 << 20); return nil }, `const a = []; for (;;) a.push({})`)
 	for _, c := range []struct {
 		name string
 		html string
@@ -65,22 +78,39 @@ func TestClassify(t *testing.T) {
 	}{
 		{"html", "<p>ok</p>", nil, outHTML},
 		{"other html", "<p>no</p>", nil, outWrongHTML},
-		{"interrupted", "", &beastjs.Error{Name: "InternalError", Message: "interrupted", Uncatchable: true, Interrupted: true}, outInterrupted},
-		{"out of memory", "", &beastjs.Error{Name: "InternalError", Message: "out of memory", Uncatchable: true, OutOfMemory: true}, outOOM},
+		{"interrupted", "", interrupted, outInterrupted},
+		{"out of memory", "", oom, outOOM},
 		{"killed", "", killed, outKilled},
 		{"thrown", "", &beastjs.Error{Name: "TypeError", Message: "x is undefined"}, outThrown},
-		{"uncatchable panic", "", &beastjs.Error{Name: "Error", Uncatchable: true}, outOther},
-		{"interrupted and out of memory", "", &beastjs.Error{Uncatchable: true, Interrupted: true, OutOfMemory: true}, outOther},
 		{"budget", "", errBudget, outBudget},
 		{"unresolved", "", errUnresolved, outUnresolved},
 		{"result", "", &resultError{`{"error":"x"}`}, outResult},
 		{"go error", "", errors.New("something else"), outOther},
-		{"wrapped", "", fmt.Errorf("render: %w", &beastjs.Error{Uncatchable: true, Interrupted: true}), outInterrupted},
+		{"wrapped", "", fmt.Errorf("render: %w", interrupted), outInterrupted},
+		{"a thrown error named as a stop", "", &beastjs.Error{Name: "InternalError", Message: "interrupted"}, outThrown},
 	} {
 		if got, _ := classify(p, c.html, c.err); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, outcomeNames[got], outcomeNames[c.want])
 		}
 	}
+}
+
+// makeStop runs js in a new VM that set sets up, and returns the error of the
+// stop that ends it.
+func makeStop(t *testing.T, set func(*beastjs.VM) error, js string) error {
+	vm, err := beastjs.NewVM()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer vm.Close()
+	if err := set(vm); err != nil {
+		t.Fatal(err)
+	}
+	_, err = vm.Eval(context.Background(), js, beastjs.EvalGlobal)
+	if err == nil {
+		t.Fatalf("%s ran to its end", js)
+	}
+	return err
 }
 
 // makeKilled kills a script, which only the engine can do, and returns the
@@ -94,8 +124,8 @@ func makeKilled(t *testing.T) error {
 	if err := vm.SetEvalTimeout(time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
-	_, err = vm.Eval(`Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`, beastjs.EvalGlobal)
-	if !errors.Is(err, beastjs.ErrKilled) {
+	_, err = vm.Eval(context.Background(), `Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`, beastjs.EvalGlobal)
+	if !errors.Is(err, beastjs.ErrBroken) {
 		t.Fatalf("the loop gave %v, want a kill", err)
 	}
 	return err

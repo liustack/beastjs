@@ -37,7 +37,7 @@ func TestLocalesWithoutIntlThrow(t *testing.T) {
 		`Array.prototype.toLocaleString.call({length: 0}, 'de')`,
 		`'i'.toLocaleUpperCase(null)`,
 	} {
-		_, err := m.Eval(js, EvalGlobal)
+		_, err := m.Eval(bg, js, EvalGlobal)
 		var e *Error
 		if !errors.As(err, &e) || e.Name != "TypeError" || !strings.Contains(e.Message, "beastjs_nointl") {
 			t.Errorf("%s: got %v, want a TypeError that names the tag beastjs_nointl", js, err)
@@ -111,7 +111,7 @@ func TestEngineLocaleMethodsWithIntl(t *testing.T) {
 		`String.prototype.localeCompare.call('a', 'b', 'de')`,
 		`String.prototype.toLocaleLowerCase.call('I', 'tr')`,
 	} {
-		_, err := m.Eval(js, EvalGlobal)
+		_, err := m.Eval(bg, js, EvalGlobal)
 		var e *Error
 		if !errors.As(err, &e) || e.Name != "TypeError" || !strings.Contains(e.Message, "Intl replaced") {
 			t.Errorf("%s: got %v, want a TypeError that says Intl replaced it", js, err)

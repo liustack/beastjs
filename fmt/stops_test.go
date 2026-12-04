@@ -6,6 +6,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -37,7 +38,7 @@ func countStops(t *testing.T, vm *beastjs.VM, src string) (int, error) {
 		return stop(vm)
 	}
 	defer func() { vmhook.Stop = stop }()
-	_, err := vm.Eval("(function () { "+src+"; })(); 0", beastjs.EvalGlobal)
+	_, err := vm.Eval(context.Background(), "(function () { "+src+"; })(); 0", beastjs.EvalGlobal)
 	return n, err
 }
 
@@ -45,7 +46,7 @@ func countStops(t *testing.T, vm *beastjs.VM, src string) (int, error) {
 // of the call for want of memory.
 func refused(err error) bool {
 	var e *beastjs.Error
-	return errors.As(err, &e) && (!e.Uncatchable && e.Name == "RangeError" || e.Uncatchable && e.OutOfMemory)
+	return errors.Is(err, beastjs.ErrOutOfMemory) || errors.As(err, &e) && e.Name == "RangeError" && !errors.Is(err, beastjs.ErrInterrupted)
 }
 
 // In a VM with no memory limit, the output of sprintf is bounded by nothing
@@ -57,7 +58,7 @@ func TestSprintfNoLimitStops(t *testing.T) {
 	const n = 256 << 10
 	const out = 16 * 4 * n
 	vm := newVM(t)
-	if _, err := vm.Eval(`var s = '\x01'.repeat(262144); 0`, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), `var s = '\x01'.repeat(262144); 0`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	stops, err := countStops(t, vm, `fmt.sprintf('%[1]q'.repeat(16), s)`)
@@ -104,9 +105,10 @@ func TestPrintlnWritesInPieces(t *testing.T) {
 	r.Close()
 }
 
-// interrupter is a writer that interrupts its VM at its write number at.
+// interrupter is a writer that cancels the context of its VM's call at its write
+// number at.
 type interrupter struct {
-	vm     *beastjs.VM
+	cancel context.CancelFunc
 	at     int
 	writes int
 	n      int
@@ -116,7 +118,7 @@ func (w *interrupter) Write(p []byte) (int, error) {
 	w.writes++
 	w.n += len(p)
 	if w.writes == w.at {
-		w.vm.Interrupt()
+		w.cancel()
 	}
 	return len(p), nil
 }
@@ -130,7 +132,7 @@ func TestWriterInterrupted(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	w := &interrupter{vm: vm, at: 3}
+	w := &interrupter{at: 3}
 	g := vm.GlobalObject()
 	defer g.Free()
 	if err := Register(g.Dup(), Writer(w)); err != nil {
@@ -138,9 +140,11 @@ func TestWriterInterrupted(t *testing.T) {
 	}
 	for _, js := range []string{`fmt.println('x'.repeat(4194304))`, `fmt.printf('%s', 'x'.repeat(4194304))`} {
 		w.writes, w.n = 0, 0
-		_, err := vm.Eval(js, beastjs.EvalGlobal)
-		var e *beastjs.Error
-		if !errors.As(err, &e) || !e.Interrupted {
+		ctx, cancel := context.WithCancel(context.Background())
+		w.cancel = cancel
+		_, err := vm.Eval(ctx, js, beastjs.EvalGlobal)
+		cancel()
+		if !errors.Is(err, beastjs.ErrInterrupted) {
 			t.Errorf("%s: got %v, want the interrupt", js, err)
 		}
 		if w.writes != 3 || w.n != 3*writePiece {
@@ -148,7 +152,7 @@ func TestWriterInterrupted(t *testing.T) {
 		}
 	}
 	w.writes, w.n = 0, 0
-	if v, err := vm.Eval(`fmt.printf('%d|', 42)`, beastjs.EvalGlobal); err != nil || w.n != 3 {
+	if v, err := vm.Eval(context.Background(), `fmt.printf('%d|', 42)`, beastjs.EvalGlobal); err != nil || w.n != 3 {
 		t.Errorf("printf after the interrupt: %v, %v, %d bytes", v, err, w.n)
 	}
 }
@@ -173,7 +177,7 @@ func TestLongVerbsStop(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", c.format, err)
 		}
-		if got, err := vm.Eval("got", beastjs.EvalGlobal); err != nil || got != c.want {
+		if got, err := vm.Eval(context.Background(), "got", beastjs.EvalGlobal); err != nil || got != c.want {
 			t.Errorf("sprintf(%s) is %v, %v, want %q", c.format, got, err, c.want)
 		}
 		if stops < 2*n/bytesPerStop {

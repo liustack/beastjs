@@ -46,7 +46,7 @@ func TestSpreadCopyStops(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			vm := func() *VM {
 				m := newTestVM(t)
-				if _, err := m.Eval(setup+`; 0`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, setup+`; 0`, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 				return m
@@ -54,7 +54,7 @@ func TestSpreadCopyStops(t *testing.T) {
 			// one call, then a stop at each fourth of it
 			m := vm()
 			start := time.Now()
-			v, err := m.Eval(`Object.keys(`+c.call+`).length + ""`, EvalGlobal)
+			v, err := m.Eval(bg, `Object.keys(`+c.call+`).length + ""`, EvalGlobal)
 			call := time.Since(start)
 			if err != nil || v != c.want {
 				t.Fatalf("one call: got %v, %v, want %s", v, err, c.want)
@@ -75,10 +75,10 @@ func TestSpreadCopyStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				start := time.Now()
-				_, err := m.Eval(`for (;;) `+c.call, EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) `+c.call, EvalGlobal)
 				took := time.Since(start)
 				m.h.SetStopTrace(nil)
-				if errors.Is(err, ErrKilled) {
+				if errors.Is(err, ErrBroken) {
 					t.Fatalf("killed after %v of a call of %v, want the interrupt", took, call)
 				}
 				checkStopped(t, m, err, took, gohost.KillPolls, "")
@@ -90,7 +90,7 @@ func TestSpreadCopyStops(t *testing.T) {
 				if err := m.SetEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
-				if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 			}

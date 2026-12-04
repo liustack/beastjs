@@ -105,7 +105,7 @@ func NewBuiltin(name string, length int, fn func(Args) (Value, error)) *Builtin 
 // it passes it to javascript, for example as an argument of [Value.Call] or
 // with [VM.SetPropertyValue], and then frees it.
 func (m *VM) NewBuiltinFunction(b *Builtin) (Value, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}
@@ -175,7 +175,7 @@ func (a Args) Bool(i int) (bool, bool) {
 // each lone surrogate. It converts nothing else. ok is false too when there
 // is no memory for the conversion, and the call then fails with the out of
 // memory error whatever the Builtin returns. A long string ends the same
-// way at Interrupt, the eval timeout or an uncatchable error of the call,
+// way once the context of the call ends, at the eval timeout or an uncatchable error of the call,
 // as a loop of the engine does: ok is false, and the call fails with that
 // error.
 func (a Args) String(i int) (s string, ok bool) {
@@ -251,7 +251,7 @@ func (m *VM) throw(err error) jsValue {
 		return m.jsThrowError(errorKindType, err.Error())
 	}
 
-	if e.Uncatchable && m.uncatchablePending() {
+	if e.uncatchable && m.uncatchablePending() {
 		// The error the Go function got from javascript it evaluated, which
 		// is still pending.
 		return exception
@@ -340,11 +340,11 @@ const newArrayStep = 1 << 14
 // Array.prototype sees. It borrows vals, as [VM.SetPropertyValue] and
 // [Value.Call] do: the caller still owns them. The zero Value is undefined.
 // A Value of another VM, a number too, is an error, as it is for a
-// [Builtin] to return one. In a Builtin, a long array ends at Interrupt,
+// [Builtin] to return one. In a Builtin, a long array ends once the context of the call ends,
 // the eval timeout or an uncatchable error of the call, with that error,
 // as a loop of the engine does.
 func (m *VM) NewArray(vals ...Value) (Value, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}

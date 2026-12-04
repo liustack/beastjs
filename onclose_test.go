@@ -25,10 +25,10 @@ func TestOnClose(t *testing.T) {
 	var ran []int
 	m.OnClose(func() { ran = append(ran, 1) })
 	m.OnClose(func() { ran = append(ran, 2) })
-	if _, err := m.Eval(`1 + 1`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if len(ran) != 0 {
 		t.Fatalf("ran %v before Close", ran)
 	}

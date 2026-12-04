@@ -29,7 +29,7 @@ func TestOwnKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	got, err := m.Eval(string(src), EvalGlobal)
+	got, err := m.Eval(bg, string(src), EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestOwnKeys(t *testing.T) {
 func TestOwnKeysModuleNamespace(t *testing.T) {
 	m := newTestVM(t)
 	// A module of Eval is named <eval>, so it imports itself by that name.
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 			import * as me from "<eval>"
 			const r = (f) => { try { return JSON.stringify(f()) } catch (e) { return e.name } }
 			const forIn = () => { const ks = []; for (const k in me) ks.push(k); return ks }
@@ -77,7 +77,7 @@ func TestOwnKeysModuleNamespace(t *testing.T) {
 		{"early", `["b","f","late"] ["b","f","late","Symbol(Symbol.toStringTag)"] ReferenceError ReferenceError ReferenceError ReferenceError ReferenceError ReferenceError`},
 		{"after", `["b","f","late"] ["b","f","late"] ["1","function f() {}","2"] ["b,1","f,function f() {}","late,2"] ["b","f","late"] ["b","f","late"] ["b","f","late"]`},
 	} {
-		got, err := m.Eval(c.name, EvalGlobal)
+		got, err := m.Eval(bg, c.name, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -101,7 +101,7 @@ func checkCompareFile(t *testing.T, name string) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	got, err := m.Eval(string(src), EvalGlobal)
+	got, err := m.Eval(bg, string(src), EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}

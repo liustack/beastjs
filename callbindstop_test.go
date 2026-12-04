@@ -34,7 +34,7 @@ for (var i = 0; i < 100000; i++) {
 		for _, how := range []string{"timeout", "Interrupt"} {
 			t.Run(c.name+" "+how, func(t *testing.T) {
 				m := newTestVM(t)
-				if _, err := m.Eval(c.setup+"\n"+c.loop+"; 0", EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, c.setup+"\n"+c.loop+"; 0", EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 				stop := func() {}
@@ -46,14 +46,14 @@ for (var i = 0; i < 100000; i++) {
 				start := time.Now()
 				done := make(chan error, 1)
 				go func() {
-					_, err := m.Call("go")
+					_, err := m.Call(bg, "go")
 					done <- err
 				}()
 				var err error
 				select {
 				case err = <-done:
 				case <-time.After(10 * time.Second):
-					m.Interrupt()
+					m.interrupt()
 					<-done
 					t.Fatal("the loop did not stop within 10s")
 				}
@@ -64,7 +64,7 @@ for (var i = 0; i < 100000; i++) {
 				if n := regvmStat(m, 0); n < 1 {
 					t.Errorf("%d functions converted: go did not run in the register loop", n)
 				}
-				if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 					t.Errorf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 			})

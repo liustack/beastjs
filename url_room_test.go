@@ -28,19 +28,19 @@ func quiet(js string) string { return "(function () { " + js + "; })(); 1" }
 
 func isInterrupted(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && e.Uncatchable && e.Interrupted
+	return errors.As(err, &e) && e.uncatchable && e.interrupted
 }
 
 func isOOM(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && e.Uncatchable && e.OutOfMemory
+	return errors.As(err, &e) && e.uncatchable && e.oom
 }
 
 // catchable reports whether err is an error a script can catch, which a call
 // may end with when it is given what is not a URL or a field too long.
 func catchable(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && !e.Uncatchable
+	return errors.As(err, &e) && !e.uncatchable
 }
 
 // shapes are the inputs that make the work of Go long: the text T, of N
@@ -177,7 +177,7 @@ func measureCalls(t testing.TB, vm *VM, js string) (grown, room []int64, err err
 	}
 	admitHook = func(n int64) { need = n }
 	defer func() { callHook, admitHook = nil, nil }()
-	_, err = vm.Eval(quiet(js), EvalGlobal)
+	_, err = vm.Eval(bg, quiet(js), EvalGlobal)
 	return
 }
 

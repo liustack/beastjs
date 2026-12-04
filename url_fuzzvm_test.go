@@ -120,7 +120,7 @@ func FuzzURLVM(f *testing.F) {
 			if err := setGlobalErr(vm, g[0], g[1]); err != nil {
 				var e *Error
 				vm.Close()
-				if errors.As(err, &e) && e.OutOfMemory {
+				if errors.As(err, &e) && e.oom {
 					return
 				}
 				t.Fatal(err)
@@ -131,7 +131,7 @@ func FuzzURLVM(f *testing.F) {
 			debug.SetTraceback("all")
 			panic(fmt.Sprintf("fuzz: the URL script has not returned after %v", fuzzVMWatchdog))
 		})
-		got, err := vm.Eval(fuzzVMScript, EvalGlobal)
+		got, err := vm.Eval(bg, fuzzVMScript, EvalGlobal)
 		dog.Stop()
 		if took := time.Since(start); took > fuzzVMTimeout+fuzzVMSlack {
 			t.Fatalf("the URL script took %v with an eval timeout of %v (%v)", took, fuzzVMTimeout, err)
@@ -152,7 +152,7 @@ func FuzzURLVM(f *testing.F) {
 			t.Fatalf("an error that is not an exception: %T %v", err, err)
 		case e.Name == "FuzzContract":
 			t.Fatalf("%q against %q: %s", input, base, e.Message)
-		case e.Uncatchable:
+		case e.uncatchable:
 			return
 		case e.Name == "RangeError" && strings.Contains(e.Message, "longer than 65536"):
 			return // a string past whatwgurl.MaxUnits

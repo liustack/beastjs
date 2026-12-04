@@ -31,7 +31,7 @@ import (
 //
 // A loop whose length a script controls, such as one over the locales of a
 // list, calls checkStop every so often, which stops the Builtin the same way
-// once Interrupt or the eval timeout asked the call to end. Its caller holds
+// once the end of the context of the call or the eval timeout asked the call to end. Its caller holds
 // no lock then.
 
 // stopped is what argString and argWTF8 panic with when an argument that is a

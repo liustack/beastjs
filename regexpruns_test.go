@@ -15,7 +15,7 @@ import "testing"
 // strings that match, that match late and that fail.
 func TestRegExpLongRunsMatchTheSame(t *testing.T) {
 	m := newTestVM(t)
-	v, err := m.Eval(`(function () {
+	v, err := m.Eval(bg, `(function () {
 		var r = (s, n) => s.repeat(n), bad = [];
 		var pairs = [
 			// runs forward, 8-bit and 16-bit

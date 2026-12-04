@@ -24,14 +24,14 @@ func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 
 	defer f.Free()
 
-	set, err := m.EvalValue(`(name, f) => { globalThis[name] = f }`, EvalGlobal)
+	set, err := m.EvalValue(bg, `(name, f) => { globalThis[name] = f }`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	defer set.Free()
 
-	if _, err := set.Call(UndefinedValue, name, f); err != nil {
+	if _, err := set.Call(bg, UndefinedValue, name, f); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -39,7 +39,7 @@ func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 // evalString evaluates js on m and returns its result as a string.
 func evalString(t testing.TB, m *VM, js string) string {
 	t.Helper()
-	v, err := m.Eval(js, EvalGlobal)
+	v, err := m.Eval(bg, js, EvalGlobal)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -316,7 +316,7 @@ func TestBuiltinAcrossVMs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			v, err := m.Eval(fmt.Sprintf(`let n; for (let i = 0; i < %d; i++) n = count(); n`, calls), EvalGlobal)
+			v, err := m.Eval(bg, fmt.Sprintf(`let n; for (let i = 0; i < %d; i++) n = count(); n`, calls), EvalGlobal)
 			if err != nil || v != calls {
 				t.Errorf("got %v, %v, want %d", v, err, calls)
 			}
@@ -368,22 +368,22 @@ func TestBuiltinPanic(t *testing.T) {
 func TestBuiltinUncatchable(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "nested", NewBuiltin("nested", 0, func(a Args) (Value, error) {
-		a.VM().Interrupt()
-		_, err := a.VM().Eval(`for (;;);`, EvalGlobal)
+		a.VM().interrupt()
+		_, err := a.VM().Eval(bg, `for (;;);`, EvalGlobal)
 		return a.VM().NewString(fmt.Sprint(err))
 	}))
 	defineBuiltin(t, m, "nestedError", NewBuiltin("nestedError", 0, func(a Args) (Value, error) {
-		a.VM().Interrupt()
-		_, err := a.VM().Eval(`for (;;);`, EvalGlobal)
+		a.VM().interrupt()
+		_, err := a.VM().Eval(bg, `for (;;);`, EvalGlobal)
 		return Value{}, err
 	}))
 	defineBuiltin(t, m, "nestedOtherError", NewBuiltin("nestedOtherError", 0, func(a Args) (Value, error) {
-		a.VM().Interrupt()
-		a.VM().Eval(`for (;;);`, EvalGlobal)
+		a.VM().interrupt()
+		a.VM().Eval(bg, `for (;;);`, EvalGlobal)
 		return Value{}, &Error{Name: "RangeError", Message: "not this one"}
 	}))
 	for _, f := range []string{"nested", "nestedError", "nestedOtherError"} {
-		_, err := m.Eval(`globalThis.seen = []; try { `+f+`() } catch (e) { seen.push('catch') }`, EvalGlobal)
+		_, err := m.Eval(bg, `globalThis.seen = []; try { `+f+`() } catch (e) { seen.push('catch') }`, EvalGlobal)
 		wantError(t, err, "InternalError", "interrupted")
 		wantKind(t, err, interrupted)
 		if got := evalString(t, m, `seen.join()`); got != "" {
@@ -444,12 +444,12 @@ func BenchmarkBuiltinCall(b *testing.B) {
 		{"RegisterHostFunc", `addHost(i, 1)`},
 	} {
 		b.Run(c.name, func(b *testing.B) {
-			if _, err := m.Eval(`function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`, EvalGlobal); err != nil {
 				b.Fatal(err)
 			}
 
 			b.ResetTimer()
-			if _, err := m.Eval(fmt.Sprintf(`run(%d)`, b.N), EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, fmt.Sprintf(`run(%d)`, b.N), EvalGlobal); err != nil {
 				b.Fatal(err)
 			}
 		})
@@ -577,24 +577,24 @@ func TestNewArrayInterrupted(t *testing.T) {
 	var got Value
 	var gotErr error
 	defineBuiltin(t, m, "long", NewBuiltin("long", 0, func(a Args) (Value, error) {
-		a.VM().Interrupt()
+		a.VM().interrupt()
 		got, gotErr = a.VM().NewArray(vals...)
 		return got, gotErr
 	}))
-	_, err := m.Eval(`long(); 1`, EvalGlobal)
+	_, err := m.Eval(bg, `long(); 1`, EvalGlobal)
 	var e *Error
-	if !errors.As(gotErr, &e) || !e.Uncatchable || !e.Interrupted || got != (Value{}) {
+	if !errors.As(gotErr, &e) || !e.uncatchable || !e.interrupted || got != (Value{}) {
 		t.Fatalf("NewArray after Interrupt: %v, %v, want no array and the interrupt", got, gotErr)
 	}
-	if !errors.As(err, &e) || !e.Interrupted || errors.Is(err, ErrKilled) {
+	if !errors.As(err, &e) || !e.interrupted || errors.Is(err, ErrBroken) {
 		t.Fatalf("got %v, want the interrupt", err)
 	}
-	if got, err := m.Eval(`[1, 2].length`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `[1, 2].length`, EvalGlobal); err != nil || got != 2 {
 		t.Errorf("after the interrupt: %v, %v", got, err)
 	}
 	for _, idle := range []bool{false, true} {
 		if idle {
-			m.Interrupt()
+			m.interrupt()
 		}
 		a, err := m.NewArray(vals...)
 		if err != nil {

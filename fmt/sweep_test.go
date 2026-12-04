@@ -6,6 +6,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"context"
 	"errors"
 	"io"
 	"strings"
@@ -83,7 +84,7 @@ func TestLongCallsStopAtEveryTimeout(t *testing.T) {
 			if strings.Contains(c.call, "arr") {
 				setup += "; " + arrSetup
 			}
-			if _, err := vm.Eval(setup, beastjs.EvalGlobal); err != nil {
+			if _, err := vm.Eval(context.Background(), setup, beastjs.EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			stopsweep.Sweep(t, sweepVM{vm}, c.call, c.n, 1<<16)
@@ -96,6 +97,5 @@ type sweepVM struct{ *beastjs.VM }
 
 // Interrupted reports whether err is the interrupt of a timeout.
 func (sweepVM) Interrupted(err error) bool {
-	var e *beastjs.Error
-	return errors.As(err, &e) && e.Interrupted
+	return errors.Is(err, beastjs.ErrInterrupted)
 }

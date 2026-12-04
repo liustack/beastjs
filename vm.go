@@ -26,11 +26,11 @@ import (
 // they were. A Go function that javascript called may call the VM again on
 // its goroutine. While javascript waits in such a function, a call of
 // another goroutine cannot be told from one of the function and is not always
-// caught: what happens then is undefined. [VM.Interrupt] may be called from
-// any goroutine at any time.
+// caught: what happens then is undefined. A call stops when its context ends,
+// which any goroutine may cancel (see [VM.Eval]).
 type VM struct {
 	// What stays after Close. intr is set when the VM is made and never
-	// changes, so that Interrupt reads it from any goroutine. use is who may
+	// changes, so that the goroutines of async calls read it. use is who may
 	// call into the VM now (claim in entry.go), read by any goroutine. keep is
 	// the block of memory the Go functions of the VM borrow.
 	intr    *interrupter
@@ -168,7 +168,7 @@ func newBareVM() (*VM, error) {
 // it grew. An allocation that would pass the memory limit lets go of all the
 // kept shapes first.
 func (m *VM) SetShapeCache(n int) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -194,7 +194,7 @@ func (m *VM) SetShapeCache(n int) error {
 // the limit can run out of memory with the cache on where it would not
 // without it.
 func (m *VM) SetRegExpCache(n, bytes int) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -207,10 +207,15 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 
 // SetEvalTimeout sets how long a call into javascript may run, d, from the
 // next call on: each outermost call has d from when it starts, on the
-// monotonic clock, so setting the system clock changes nothing. d of 0 or
-// less is no timeout, and so is one longer than the clock can count, about
-// 292 years. A call that runs out of time ends with an *Error whose
-// Interrupted is set. A new VM has [DefaultEvalTimeout].
+// monotonic clock, so setting the system clock changes nothing. Each
+// outermost call has the whole of d again, and d counts the time the call
+// runs, Go functions that javascript calls included, but not the time
+// [VM.Await] waits for an async Go function to return. The deadline of the
+// context of the call counts all the time, and ends the call when it comes
+// first (see [VM.Eval]). d of 0 or less is no timeout, and so is one longer
+// than the clock can count, about 292 years. A call that runs out of time
+// ends with an error that matches [ErrInterrupted] and
+// [context.DeadlineExceeded]. A new VM has [DefaultEvalTimeout].
 //
 // The timeout holds for every method that runs javascript: the Eval methods,
 // Compile, the Call methods, ExecutePendingJobs, Value.Then, the property
@@ -220,7 +225,7 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 // NewObjectValue, has none. A call a Go function makes from javascript, on
 // the same VM, runs in the time left to the outer call.
 func (m *VM) SetEvalTimeout(d time.Duration) error {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
 	}
@@ -231,7 +236,7 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 // SetMemoryLimit sets the most memory m may take, in bytes, as
 // [VM.MemorySize] counts it. A limit below 128 KiB is taken as 128 KiB, 0
 // too: it is not "no limit". ^uintptr(0) is no limit. A call that would pass
-// the limit ends with an *Error whose OutOfMemory is set. A new VM has
+// the limit ends with an error that matches [ErrOutOfMemory]. A new VM has
 // [DefaultMemoryLimit].
 //
 // A limit that is too small is not kept to, as m needs memory to make the
@@ -253,66 +258,59 @@ func (m *VM) SetMemoryLimit(limit uintptr) {
 
 // SetGCThreshold sets how much memory m may take before the engine runs a
 // collection by itself (see [VM.GCThreshold]). ^uintptr(0) keeps the engine
-// from running one.
+// from running one. A pool that collects between renders sets it after each
+// full collection, to twice what the VM keeps or what a render needs when
+// that is more, at most half way to the memory limit, as ExampleVM_GC does.
+// After Close it does nothing.
 func (m *VM) SetGCThreshold(threshold uintptr) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
+	if m.h == nil {
+		return
+	}
 	m.jsSetGCThreshold(threshold)
 }
 
 // GCThreshold returns the threshold of the next collection the engine runs by
 // itself. It counts the memory a collection can free: MemorySize without the
 // stack of the register loop. After each full collection, of the engine or of
-// [VM.RunGC], the threshold is 1.5 times what that memory is then, unless it
+// [VM.GC] with FullGC, the threshold is 1.5 times what that memory is then, unless it
 // is ^uintptr(0): so a threshold other than the one SetGCThreshold set says a
 // full collection ran since.
 //
 // As every method of m, it is not for use by other goroutines at the same
-// time. After Close it panics. After a kill it still answers.
+// time. After Close it is 0. After a kill it still answers.
 func (m *VM) GCThreshold() uintptr {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
+	if m.h == nil {
+		return 0
+	}
 	return m.jsGetGCThreshold()
 }
 
-// RunGC frees what javascript can no longer reach, cycles too, and gives the
-// small blocks the runtime keeps for reuse back to its arenas. The GC
-// threshold is then 1.5 times what is left, unless it is ^uintptr(0). It runs
-// no javascript: the callbacks of a FinalizationRegistry are queued for the
-// next [VM.ExecutePendingJobs].
-func (m *VM) RunGC() {
-	defer m.unclaim(m.hold())
-	m.jsRunGC()
-}
-
-// RunYoungGC frees the cycles among the objects made since the last
-// collection, young or full, and makes those it keeps old. It takes time in
-// proportion to the young objects, which suits a run after each render.
-//
-// It frees less than [VM.RunGC]: a cycle through an old object, and the value
-// of a WeakMap entry whose map is reachable or old, wait for the next RunGC,
-// so run RunGC now and then too. It treats weak references and
-// FinalizationRegistry as RunGC does, and leaves the GC threshold as it is.
-func (m *VM) RunYoungGC() {
-	defer m.unclaim(m.hold())
-	m.jsRunYoungGC()
-}
-
 // MemorySize returns the memory m takes, in bytes, as [VM.SetMemoryLimit]
-// counts it. [VM.MemoryFree] says how much of it no block in use holds.
+// counts it. [VM.MemoryFree] says how much of it no block in use holds. After
+// Close it is 0.
 func (m *VM) MemorySize() uintptr {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
+	if m.h == nil {
+		return 0
+	}
 	return m.jsGetMemorySize()
 }
 
 // MemoryFree returns the bytes of MemorySize that no block in use holds: holes
 // in the arenas, the free end of an arena, and the free blocks the caches
-// keep. After [VM.RunGC], MemorySize minus MemoryFree is what the objects
+// keep. After a full [VM.GC], MemorySize minus MemoryFree is what the objects
 // javascript reaches and the structures of the runtime take, a figure that
 // stays put while the same objects are kept: it is the one to judge when to
 // replace a VM. It walks the arenas, some tens of microseconds for thousands
 // of them, and may be read at any time, from a Go function javascript called
-// and after a kill too.
+// and after a kill too. After Close it is 0.
 func (m *VM) MemoryFree() uintptr {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
+	if m.h == nil {
+		return 0
+	}
 	return m.jsGetMemoryFree()
 }
 
@@ -352,7 +350,9 @@ var errCloseInCall = errors.New("beastjs: Close while the VM runs a call")
 // again: the error only says that some memory was not given back when Close
 // returned.
 //
-// A step of Close that panics does not keep the others from running: the
+// A fault of the engine as it frees m is an error that matches [ErrBroken],
+// and a Close after it frees what is left. A step of Close that panics, such
+// as a function of OnClose, does not keep the others from running: the
 // other functions of OnClose run too. Close then panics with the first panic.
 // Close from a function of OnClose returns nil, and so does a Close of
 // another goroutine while they run. Close during a call into m,
@@ -405,7 +405,19 @@ func (m *VM) Close() (err error) {
 	// The block goes first: a block given back after it, by a function of
 	// OnClose, goes straight to the OS.
 	step(m.keep.Close)
-	step(func() { err = m.closeEngine() })
+	step(func() {
+		// A fault of the engine as it frees m is the error of Close, and a
+		// Close after it frees what is left (closeEngineAgain).
+		defer func() {
+			if p := recover(); p != nil {
+				if !isFault(p) {
+					panic(p)
+				}
+				err = &faultError{p}
+			}
+		}()
+		err = m.closeEngine()
+	})
 	step(func() { forgetVM(id) })
 	for _, b := range shared {
 		step(b.drop)

@@ -36,6 +36,7 @@ package gohost // import "github.com/liustack/beastjs/internal/gohost"
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -166,6 +167,18 @@ type VM struct {
 	script   bool
 	deadline int64
 	seen     int64
+
+	// callDeadline is the earliest deadline of the contexts of the entries in
+	// progress (EnterCall), on the monotonic clock of Now, or 0. calls are
+	// those contexts that can end, innermost last. cause is why the outermost
+	// entry was asked to stop: context.DeadlineExceeded past a deadline, the
+	// Err of a context that ended, the error of Stop, or nil for Interrupt
+	// and for no stop. Only the goroutine that runs the engine reads and
+	// writes them.
+	callDeadline int64
+	calls        []callStop
+	cause        error
+
 	killed   bool
 	counts   Counts
 	lastErr  error
@@ -450,13 +463,88 @@ func (v *VM) enter(script bool, timeout time.Duration) {
 			*(*int32)(addr(v.flag)) = 0
 		}
 		v.script, v.deadline = script, 0
-		if now := time.Since(start); script && timeout > 0 && timeout < math.MaxInt64-now {
-			v.deadline = int64(now + timeout)
+		v.callDeadline, v.cause = 0, nil
+		if len(v.calls) != 0 {
+			clear(v.calls)
+			v.calls = v.calls[:0]
+		}
+		if script && timeout > 0 {
+			if now := time.Since(start); timeout < math.MaxInt64-now {
+				v.deadline = int64(now + timeout)
+			}
 		}
 		v.faultWas = debug.SetPanicOnFault(true)
 	}
 	v.depth++
 }
+
+// callStop is the context of an entry in progress (EnterCall): the depth of
+// the entry, the channel that tells it ended, and the callDeadline the entry
+// found, which Leave puts back.
+type callStop struct {
+	depth int
+	ctx   context.Context
+	done  <-chan struct{}
+	saved int64
+}
+
+// EnterCall is EnterScript for a call with the context ctx, which may be nil
+// for none. Once ctx is done, the next poll stops the call as Interrupt
+// would have then, with the Err of ctx as the cause (Cause). Its deadline
+// stops the call as the timeout does, with context.DeadlineExceeded, and is
+// not moved on by Waited. An inner entry's context can only bring the stop
+// of the outermost entry nearer, and counts only until the inner entry
+// leaves. A context that cannot end, as context.Background, costs a poll
+// nothing.
+//
+// A ctx done already, or past its deadline, is not entered: EnterCall
+// returns its Err, or context.DeadlineExceeded, and changes nothing.
+func (v *VM) EnterCall(timeout time.Duration, ctx context.Context) error {
+	var done <-chan struct{}
+	var dl int64
+	if ctx != nil {
+		if done = ctx.Done(); done != nil {
+			select {
+			case <-done:
+				return ctx.Err()
+			default:
+			}
+		}
+		if t, ok := ctx.Deadline(); ok {
+			dl = max(int64(t.Sub(start)), 1)
+			if int64(time.Since(start)) >= dl {
+				return context.DeadlineExceeded
+			}
+		}
+	}
+	v.enter(true, timeout)
+	if done == nil && dl == 0 {
+		return nil
+	}
+	v.calls = append(v.calls, callStop{depth: v.depth, ctx: ctx, done: done, saved: v.callDeadline})
+	if dl != 0 && (v.callDeadline == 0 || dl < v.callDeadline) {
+		v.callDeadline = dl
+	}
+	return nil
+}
+
+// Stop asks the outermost entry to stop at the next poll, as Interrupt does,
+// with cause as what Cause reports, unless a stop was asked already. Only
+// the goroutine that runs the engine calls it, inside an entry.
+func (v *VM) Stop(cause error) {
+	if v.depth == 0 {
+		panic("gohost: Stop outside an entry")
+	}
+	if v.interrupt.CompareAndSwap(0, int64(time.Since(start))+1) {
+		v.cause = cause
+	}
+	v.stopAt()
+}
+
+// Cause is why the outermost entry was asked to stop (see EnterCall and
+// Stop), nil when it was not or when Interrupt asked. It holds after the
+// entry until the next outermost one, for the error of the call.
+func (v *VM) Cause() error { return v.cause }
 
 // Waited moves the deadline of the outermost entry on by d, the time the
 // call waited in Go for something outside the VM, such as an Await of package
@@ -480,6 +568,11 @@ func (v *VM) Waited(d time.Duration) {
 func (v *VM) Leave() {
 	if v.depth == 0 {
 		panic("gohost: Leave without Enter")
+	}
+	if n := len(v.calls); n > 0 && v.calls[n-1].depth == v.depth {
+		v.callDeadline = v.calls[n-1].saved
+		v.calls[n-1] = callStop{}
+		v.calls = v.calls[:n-1]
 	}
 	v.depth--
 	if v.depth == 0 {
@@ -740,10 +833,34 @@ func Poll(sp uintptr) {
 // throws "interrupted" on where it can.
 func (v *VM) stopAt() int64 {
 	t := v.interrupt.Load()
-	if v.deadline != 0 && (t == 0 || t-1 > v.deadline) {
-		if int64(time.Since(start)) >= v.deadline {
-			v.interrupt.CompareAndSwap(0, v.deadline+1)
-			t = v.deadline + 1
+	dl := v.deadline
+	if c := v.callDeadline; c != 0 && (dl == 0 || c < dl) {
+		dl = c
+	}
+	if dl != 0 && (t == 0 || t-1 > dl) {
+		if int64(time.Since(start)) >= dl {
+			if v.interrupt.CompareAndSwap(0, dl+1) || v.cause == nil {
+				v.cause = context.DeadlineExceeded
+			}
+			t = dl + 1
+		}
+	}
+	if t == 0 {
+		for i := range v.calls {
+			c := &v.calls[i]
+			if c.done == nil {
+				continue
+			}
+			select {
+			case <-c.done:
+				if v.interrupt.CompareAndSwap(0, int64(time.Since(start))+1) {
+					v.cause = c.ctx.Err()
+				}
+				t = v.interrupt.Load()
+			default:
+				continue
+			}
+			break
 		}
 	}
 	if t != 0 && v.flag != 0 {

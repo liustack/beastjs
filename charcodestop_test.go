@@ -37,7 +37,7 @@ func TestRegvmCharCodeAtLoopStops(t *testing.T) {
 		for _, how := range []string{"timeout", "Interrupt"} {
 			t.Run(c.name+" "+how, func(t *testing.T) {
 				m := newTestVM(t)
-				if _, err := m.Eval(loop+`; var str = `+c.s+`; str.charCodeAt(0); 0`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, loop+`; var str = `+c.s+`; str.charCodeAt(0); 0`, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 				stop := func() {}
@@ -49,14 +49,14 @@ func TestRegvmCharCodeAtLoopStops(t *testing.T) {
 				start := time.Now()
 				done := make(chan error, 1)
 				go func() {
-					_, err := m.Call("go")
+					_, err := m.Call(bg, "go")
 					done <- err
 				}()
 				var err error
 				select {
 				case err = <-done:
 				case <-time.After(10 * time.Second):
-					m.Interrupt()
+					m.interrupt()
 					<-done
 					t.Fatal("the loop did not stop within 10s")
 				}
@@ -73,7 +73,7 @@ func TestRegvmCharCodeAtLoopStops(t *testing.T) {
 				if n := regvmStat(m, 0); n < 1 {
 					t.Errorf("%d functions converted: go did not run in the register loop", n)
 				}
-				if v, err := m.Eval(`str.charCodeAt(1)`, EvalGlobal); err != nil || v == nil {
+				if v, err := m.Eval(bg, `str.charCodeAt(1)`, EvalGlobal); err != nil || v == nil {
 					t.Errorf("the VM after the stop: %v, %v", v, err)
 				}
 			})

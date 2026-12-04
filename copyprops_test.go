@@ -62,7 +62,7 @@ func TestRegisterCopyProps(t *testing.T) {
 	if got := evalString(t, other, `typeof __copy`); got != "undefined" {
 		t.Fatalf("another VM has __copy: %s", got)
 	}
-	if _, err := m.Eval(`var first = __copy`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var first = __copy`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RegisterCopyProps("__copy"); err != nil {
@@ -73,7 +73,7 @@ func TestRegisterCopyProps(t *testing.T) {
 	}
 
 	// it replaces what a script assigned, and keeps what cannot be replaced
-	if _, err := m.Eval(`globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RegisterCopyProps("assigned"); err != nil {

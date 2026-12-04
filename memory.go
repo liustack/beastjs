@@ -50,27 +50,30 @@ type MemoryUsage struct {
 }
 
 // MemoryUsage returns what m holds, in more detail than [VM.MemorySize]. It
-// walks every object, so it is for measurements, not for a hot path. Run
-// [VM.RunGC] first to leave out what javascript can no longer reach.
+// walks every object, so it is for measurements, not for a hot path. Run a
+// full [VM.GC] first to leave out what javascript can no longer reach.
 //
-// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]),
-// and a call after Close panics.
+// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]).
+// After Close it is the zero MemoryUsage.
 func (m *VM) MemoryUsage() MemoryUsage {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
+	if m.h == nil {
+		return MemoryUsage{}
+	}
 	return m.memoryUsage()
 }
 
-// ReleaseMemory gives memory that m keeps free back to the system, all but
-// keep bytes of it, and returns how many bytes it gave back. The objects of m
-// stay as they are. Call it when m has done a large piece of work, such as
-// after loading a bundle or after [VM.RunGC]: the memory comes back when m
-// needs it again.
+// ReleaseMemory gives the memory that m keeps free back to the system, and
+// returns released, the bytes it gave back this time. The objects of m stay as
+// they are. Call it when m has done a large piece of work, such as after
+// loading a bundle or after a full [VM.GC]: the memory comes back when m needs
+// it again.
 //
 // It returns an error while m runs javascript, as from a Go function that
-// javascript called. As with SetGCThreshold, no other goroutine may use m
-// meanwhile (see [VM]).
-func (m *VM) ReleaseMemory(keep uintptr) (uintptr, error) {
-	defer m.unclaim(m.hold())
+// javascript called, [ErrClosed] after Close and [ErrBroken] after a kill.
+// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]).
+func (m *VM) ReleaseMemory() (released uintptr, err error) {
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return 0, err
 	}
@@ -78,5 +81,5 @@ func (m *VM) ReleaseMemory(keep uintptr) (uintptr, error) {
 		return 0, errors.New("beastjs: ReleaseMemory while the VM runs javascript")
 	}
 
-	return m.releaseMemory(keep), nil
+	return m.releaseMemory(0), nil
 }

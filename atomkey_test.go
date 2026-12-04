@@ -30,7 +30,7 @@ func TestAtomKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	got, err := m.Eval(string(src), EvalGlobal)
+	got, err := m.Eval(bg, string(src), EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,15 +75,15 @@ func TestAtomKeysCounts(t *testing.T) {
 	if err := m.SetShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(atomKeyChurn, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, atomKeyChurn, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Call("churn", 0); err != nil {
+	if _, err := m.Call(bg, "churn", 0); err != nil {
 		t.Fatal(err)
 	}
 	before := vmMemory(m).Fatom_count
 	for round := 1; round <= 5; round++ {
-		if _, err := m.Call("churn", round); err != nil {
+		if _, err := m.Call(bg, "churn", round); err != nil {
 			t.Fatal(err)
 		}
 		if got := vmMemory(m).Fatom_count; got != before {

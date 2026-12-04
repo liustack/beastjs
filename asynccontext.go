@@ -14,7 +14,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // Node as the continuation preserved embedder data. A VM starts with no
 // context, and promises then cost what they did before it.
 //
-// A call that a stop ends, the eval timeout, Interrupt or running out of
+// A call that a stop ends, the eval timeout, the end of the context of the call or running out of
 // memory, gives the VM back the context it started with, which a finally the
 // stop skipped would have put back, as AsyncLocalStorage.run does.
 //

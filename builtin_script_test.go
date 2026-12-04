@@ -53,7 +53,7 @@ func TestCompileRetries(t *testing.T) {
 	if s.code != code {
 		t.Fatal("a good compile was not kept")
 	}
-	if got, err := vm.Eval(`evaluated`, EvalGlobal); err != nil || got != 2 {
+	if got, err := vm.Eval(bg, `evaluated`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("evaluated %v times (%v), want 2", got, err)
 	}
 
@@ -93,7 +93,7 @@ func TestScriptForget(t *testing.T) {
 	defer f.Free()
 	code := s.code
 	s.Forget()
-	if got, err := f.Call(UndefinedValue); err != nil || got != "made" {
+	if got, err := f.Call(bg, UndefinedValue); err != nil || got != "made" {
 		t.Fatalf("a function of a forgotten script gave %v, %v", got, err)
 	}
 	if err := loadScript(newHookVM(t), s); err != nil {
@@ -110,5 +110,5 @@ type sweepVM struct{ *VM }
 // Interrupted reports whether err is the interrupt of a timeout.
 func (sweepVM) Interrupted(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && e.Interrupted
+	return errors.As(err, &e) && e.interrupted
 }

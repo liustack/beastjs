@@ -12,11 +12,11 @@ import "testing"
 func TestExecutePendingJobsDrains(t *testing.T) {
 	t.Run("chain", func(t *testing.T) {
 		m := newTestVM(t)
-		if _, err := m.Eval(`globalThis.x = 0; Promise.resolve().then(() => { x = 1 }).then(() => { x = 2 })`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.x = 0; Promise.resolve().then(() => { x = 1 }).then(() => { x = 2 })`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `x`, 0)
-		n, err := m.ExecutePendingJobs()
+		n, err := m.ExecutePendingJobs(bg)
 		if err != nil || n < 2 {
 			t.Fatalf("ran %d jobs, %v", n, err)
 		}
@@ -24,10 +24,10 @@ func TestExecutePendingJobsDrains(t *testing.T) {
 	})
 	t.Run("await", func(t *testing.T) {
 		m := newTestVM(t)
-		if _, err := m.Eval(`globalThis.y = 0; (async () => { y = (await 41) + 1 })()`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.y = 0; (async () => { y = (await 41) + 1 })()`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `y`, 42)
@@ -36,19 +36,19 @@ func TestExecutePendingJobsDrains(t *testing.T) {
 		m := newTestVM(t)
 		// The throw rejects the promise then returned: it is no error of
 		// the drain, and the other reaction runs.
-		if _, err := m.Eval(`globalThis.z = 0;
+		if _, err := m.Eval(bg, `globalThis.z = 0;
 			Promise.resolve().then(() => { throw new Error('in a reaction') });
 			Promise.resolve().then(() => { z = 9 })`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `z`, 9)
 	})
 	t.Run("empty", func(t *testing.T) {
 		m := newTestVM(t)
-		if n, err := m.ExecutePendingJobs(); n != 0 || err != nil {
+		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
 			t.Fatalf("got %d, %v, want 0, nil", n, err)
 		}
 	})
@@ -60,10 +60,10 @@ func TestExecutePendingJobsCap(t *testing.T) {
 		t.Skip("runs a million jobs")
 	}
 	m := newTestVM(t)
-	if _, err := m.Eval(`(function again() { Promise.resolve().then(again) })()`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `(function again() { Promise.resolve().then(again) })()`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	n, err := m.ExecutePendingJobs()
+	n, err := m.ExecutePendingJobs(bg)
 	if n != maxPendingJobs || err == nil || err.Error() != "beastjs: aborted draining after 1048576 pending jobs" {
 		t.Fatalf("got %d, %v", n, err)
 	}

@@ -21,7 +21,7 @@ func TestHostPanic(t *testing.T) {
 			if err := m.RegisterHostFunc("boom", func([]any) (any, error) { panic("boom") }); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(`globalThis.seen = []; globalThis.fail = () => { boom(); seen.push('after boom') }`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { boom(); seen.push('after boom') }`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 
@@ -30,7 +30,7 @@ func TestHostPanic(t *testing.T) {
 				// The panic came in a job.
 				func() {
 					defer func() { p = recover() }()
-					m.ExecutePendingJobs()
+					m.ExecutePendingJobs(bg)
 				}()
 			}
 			if p != "boom" {
@@ -40,7 +40,7 @@ func TestHostPanic(t *testing.T) {
 				t.Fatal("the engine still has a stack frame")
 			}
 			wantNoPendingException(t, m)
-			if seen, err := m.Eval(`seen.join()`, EvalGlobal); err != nil || seen != "" {
+			if seen, err := m.Eval(bg, `seen.join()`, EvalGlobal); err != nil || seen != "" {
 				t.Fatalf("page code saw the panic: %v, %v", seen, err)
 			}
 			wantTimeoutWorks(t, m)
@@ -61,13 +61,13 @@ func TestHostPanicNested(t *testing.T) {
 	if err := m.RegisterHostFunc("outer", func([]any) (any, error) {
 		inner = evalRecover(m, `try { boom() } finally { globalThis.finished = true }`)
 		// The javascript the panic ended is still ending: more fails at once.
-		_, again = m.Eval(`globalThis.again = true`, EvalGlobal)
+		_, again = m.Eval(bg, `globalThis.again = true`, EvalGlobal)
 		return "outer done", nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	_, err := m.Eval(`try { outer() } catch (e) { globalThis.caught = true }`, EvalGlobal)
+	_, err := m.Eval(bg, `try { outer() } catch (e) { globalThis.caught = true }`, EvalGlobal)
 	if inner != "boom" {
 		t.Fatalf("outer recovered %v, want the inner panic", inner)
 	}
@@ -75,7 +75,7 @@ func TestHostPanicNested(t *testing.T) {
 	wantKind(t, again, goPanic)
 	wantError(t, err, "InternalError", "panic in Go function boom: boom")
 	wantKind(t, err, goPanic)
-	if v, err := m.Eval(`typeof finished + typeof caught + typeof again`, EvalGlobal); err != nil || v != "undefinedundefinedundefined" {
+	if v, err := m.Eval(bg, `typeof finished + typeof caught + typeof again`, EvalGlobal); err != nil || v != "undefinedundefinedundefined" {
 		t.Fatalf("page code saw the panic: %v, %v", v, err)
 	}
 	wantNoPendingException(t, m)
@@ -92,24 +92,24 @@ func TestHostPanicReadingAnException(t *testing.T) {
 	}
 	throw := func() (p any) {
 		defer func() { p = recover() }()
-		m.Eval(`throw { payload: new ArrayBuffer(1 << 20), toString() { boom() } }`, EvalGlobal)
+		m.Eval(bg, `throw { payload: new ArrayBuffer(1 << 20), toString() { boom() } }`, EvalGlobal)
 		return nil
 	}
 	if p := throw(); p != "boom" {
 		t.Fatalf("got the panic %v, want boom", p)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	before := m.MemorySize()
 	for range 20 {
 		if p := throw(); p != "boom" {
 			t.Fatalf("got the panic %v, want boom", p)
 		}
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if grew := int(m.MemorySize()) - int(before); grew > 1<<20 {
 		t.Fatalf("20 panics left %d bytes in the VM after a GC", grew)
 	}
-	if r, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || r != 2 {
+	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
 		t.Fatalf("the next call got %v, %v", r, err)
 	}
 }

@@ -34,7 +34,7 @@ func checkFormattingCorpus(t *testing.T, name string, vm *VM) {
 		t.Fatal("missing Chromium 156 corpus")
 	}
 	for _, c := range corpus.Cases {
-		got, err := vm.Eval(c[0], EvalGlobal)
+		got, err := vm.Eval(bg, c[0], EvalGlobal)
 		value := ""
 		if err != nil {
 			e, ok := err.(*Error)
@@ -69,7 +69,7 @@ func TestTemporalDateTimeFormatTemporalInstallOrder(t *testing.T) {
 		}
 		temporalEval(t, vm, first)
 		temporalEval(t, vm, `var f = new Intl.DateTimeFormat('en'); var d = Temporal.PlainDate.from('2024-01-05');`)
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		temporalEvalTests(t, vm, [][2]string{{`f.format(d)`, "1/5/2024"}})
 		if err := vm.Close(); err != nil {
 			t.Fatal(err)

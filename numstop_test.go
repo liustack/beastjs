@@ -50,20 +50,20 @@ func TestNumberConversionStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newUnlimitedVM(t)
-			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 			start := time.Now()
-			_, err := m.Eval(`for (;;) `+c.call, EvalGlobal)
+			_, err := m.Eval(bg, `for (;;) `+c.call, EvalGlobal)
 			took := time.Since(start)
-			if errors.Is(err, ErrKilled) {
+			if errors.Is(err, ErrBroken) {
 				t.Fatalf("killed after %v, want the interrupt", took)
 			}
 			var e *Error
-			if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+			if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 				t.Fatalf("got %v after %v, want interrupted", err, took)
 			}
 			if n := m.h.StopPolls(); n > numberStopPolls {
@@ -73,7 +73,7 @@ func TestNumberConversionStops(t *testing.T) {
 			if err := m.SetEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 				t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 			}
 		})
@@ -123,7 +123,7 @@ func TestNumberConversionLongResults(t *testing.T) {
 		{`(0, eval)('0' + '7'.repeat(10))`, `1073741823`},
 		{`(0, eval)('1'.repeat(200000)) === Infinity`, `true`},
 	} {
-		v, err := m.Eval(`String(`+c.expr+`)`, EvalGlobal)
+		v, err := m.Eval(bg, `String(`+c.expr+`)`, EvalGlobal)
 		if err != nil {
 			t.Errorf("%s: %v", c.expr, err)
 			continue

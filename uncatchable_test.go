@@ -18,11 +18,11 @@ func TestInterruptUncatchable(t *testing.T) {
 	for _, c := range uncatchableCases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if err := m.RegisterFunc("stop", m.Interrupt, false); err != nil {
+			if err := m.RegisterFunc("stop", m.interrupt, false); err != nil {
 				t.Fatal(err)
 			}
 
-			if _, err := m.Eval(`globalThis.seen = []; globalThis.fail = () => { stop(); for (;;); }`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { stop(); for (;;); }`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 
@@ -42,7 +42,7 @@ func TestOutOfMemoryUncatchable(t *testing.T) {
 	for _, c := range uncatchableCases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(`globalThis.seen = []; `+growForever, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.seen = []; `+growForever, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 
@@ -74,7 +74,7 @@ func TestUncatchableNullIsOutOfMemory(t *testing.T) {
 	wantNoPendingException(t, m)
 
 	// A script throwing null is not running out of memory.
-	_, err = m.Eval(`throw null`, EvalGlobal)
+	_, err = m.Eval(bg, `throw null`, EvalGlobal)
 	if err == nil || err.Error() != "null" {
 		t.Fatalf("throw null: got %v", err)
 	}
@@ -86,15 +86,15 @@ func TestUncatchableNullIsOutOfMemory(t *testing.T) {
 	mustHost(t, m, "nested", func([]any) (any, error) {
 		m.jsThrow(null)
 		m.jsSetUncatchableException(true)
-		_, nestedErr = m.Eval(`globalThis.ran = true`, EvalGlobal)
+		_, nestedErr = m.Eval(bg, `globalThis.ran = true`, EvalGlobal)
 		return nil, nil
 	})
-	_, err = m.Eval(`try { nested() } catch (e) { globalThis.caught = true }`, EvalGlobal)
+	_, err = m.Eval(bg, `try { nested() } catch (e) { globalThis.caught = true }`, EvalGlobal)
 	wantError(t, nestedErr, "InternalError", "out of memory")
 	wantKind(t, nestedErr, outOfMemory)
 	wantError(t, err, "InternalError", "out of memory")
 	wantKind(t, err, outOfMemory)
-	if v, err := m.Eval(`typeof ran + typeof caught`, EvalGlobal); err != nil || v != "undefinedundefined" {
+	if v, err := m.Eval(bg, `typeof ran + typeof caught`, EvalGlobal); err != nil || v != "undefinedundefined" {
 		t.Fatalf("page code ran on: %v, %v", v, err)
 	}
 	wantNoPendingException(t, m)
@@ -109,7 +109,7 @@ func TestRegexpOutOfMemory(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(`globalThis.seen = []; globalThis.s = 'a'.repeat(1e6) + 'x'`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.s = 'a'.repeat(1e6) + 'x'`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 
@@ -142,21 +142,21 @@ func TestThrownIsNotUncatchable(t *testing.T) {
 				m := newTestVM(t)
 				var nestedErr error
 				mustHost(t, m, "nested", func([]any) (any, error) {
-					_, nestedErr = m.Eval(`throw `+thrownJS, EvalGlobal)
+					_, nestedErr = m.Eval(bg, `throw `+thrownJS, EvalGlobal)
 					return nil, nestedErr
 				})
-				if _, err := m.Eval(`globalThis.fail = () => { throw `+thrownJS+` }`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `globalThis.fail = () => { throw `+thrownJS+` }`, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 
 				var err error
 				switch entry {
 				case "eval":
-					_, err = m.Eval(`fail()`, EvalGlobal)
+					_, err = m.Eval(bg, `fail()`, EvalGlobal)
 				case "call":
-					_, err = m.Call("fail")
+					_, err = m.Call(bg, "fail")
 				case "nested":
-					_, err = m.Eval(`nested()`, EvalGlobal)
+					_, err = m.Eval(bg, `nested()`, EvalGlobal)
 					wantKind(t, nestedErr, thrown)
 				}
 				wantKind(t, err, thrown)
@@ -194,10 +194,10 @@ func TestUncatchableRunsNoPageCode(t *testing.T) {
 			}
 			var nestedErr error
 			mustHost(t, m, "nested", func([]any) (any, error) {
-				_, nestedErr = m.Eval(run, EvalGlobal)
+				_, nestedErr = m.Eval(bg, run, EvalGlobal)
 				return nil, nestedErr
 			})
-			if _, err := m.Eval(`globalThis.ran = false; `+c.hook, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `globalThis.ran = false; `+c.hook, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 
@@ -210,7 +210,7 @@ func TestUncatchableRunsNoPageCode(t *testing.T) {
 			if c.nested {
 				js = `nested()`
 			}
-			_, err := m.Eval(js, EvalGlobal)
+			_, err := m.Eval(bg, js, EvalGlobal)
 			m.SetMemoryLimit(^uintptr(0))
 			m.SetEvalTimeout(0)
 			errs := []error{err}
@@ -227,7 +227,7 @@ func TestUncatchableRunsNoPageCode(t *testing.T) {
 					t.Fatalf("got stack %q, want the frames", e.Stack)
 				}
 			}
-			if ran, err := m.Eval(`ran`, EvalGlobal); err != nil || ran != false {
+			if ran, err := m.Eval(bg, `ran`, EvalGlobal); err != nil || ran != false {
 				t.Fatalf("page code ran while the error was taken: %v, %v", ran, err)
 			}
 			wantNoPendingException(t, m)

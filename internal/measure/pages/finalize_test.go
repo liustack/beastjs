@@ -6,6 +6,7 @@
 package pages
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,7 +49,7 @@ func openFinalizer(t *testing.T, top string) (*Runner, error) {
 
 func finalized(t *testing.T, r *Runner) string {
 	t.Helper()
-	v, err := r.VM().Eval(`finalized.join()`, beastjs.EvalGlobal)
+	v, err := r.VM().Eval(context.Background(), `finalized.join()`, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +137,7 @@ func TestModuleLeavesTopLevelJobsQueued(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	code, err := vm.Compile(`Promise.resolve().then(() => { globalThis.ran = true }); export {}`, beastjs.EvalModule)
+	code, err := vm.Compile(context.Background(), `Promise.resolve().then(() => { globalThis.ran = true }); export {}`, beastjs.EvalModule)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,13 +146,13 @@ func TestModuleLeavesTopLevelJobsQueued(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	if _, err := vm.EvalSharedBytecode(b); err != nil {
+	if _, err := vm.EvalSharedBytecode(context.Background(), b); err != nil {
 		t.Fatal(err)
 	}
-	if ran, err := vm.Eval(`globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != false {
+	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != false {
 		t.Fatalf("the job of the module ran during its load (%v, %v)", ran, err)
 	}
-	if n, err := vm.ExecutePendingJobs(); err != nil || n != 1 {
+	if n, err := vm.ExecutePendingJobs(context.Background()); err != nil || n != 1 {
 		t.Fatalf("ExecutePendingJobs ran %d jobs (%v), want 1", n, err)
 	}
 }

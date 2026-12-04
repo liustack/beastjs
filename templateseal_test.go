@@ -21,7 +21,7 @@ JSON.stringify([Object.isFrozen(s), Object.isFrozen(s.raw),
 	const want = `[true,true,false,false,false]`
 	code := compileOrFatal(t, newTestVM(t), src)
 	m := newTestVM(t)
-	got, err := m.EvalBytecode(code)
+	got, err := m.EvalBytecode(bg, code)
 	if err != nil || got != want {
 		t.Fatalf("EvalBytecode: %v, %v, want %s", got, err, want)
 	}

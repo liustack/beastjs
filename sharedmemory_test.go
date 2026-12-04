@@ -19,11 +19,11 @@ func TestSharedBytecodeSameAsCopy(t *testing.T) {
 	defer shared.Close()
 
 	copied := newTestVM(t)
-	if _, err := copied.EvalBytecode(code); err != nil {
+	if _, err := copied.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(shared); err != nil {
+	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 
@@ -37,8 +37,8 @@ func TestSharedBytecodeSameAsCopy(t *testing.T) {
 		}
 	}
 
-	copied.RunGC()
-	m.RunGC()
+	copied.GC(bg, FullGC)
+	m.GC(bg, FullGC)
 	if saved := int(copied.MemorySize()) - int(m.MemorySize()); saved < sharedPad {
 		t.Errorf("a VM of shared bytecode holds %d bytes less than one of a copy, want at least %d", saved, sharedPad)
 	}
@@ -54,11 +54,11 @@ func TestSharedBytecodeModule(t *testing.T) {
 	defer shared.Close()
 
 	copied := newTestVM(t)
-	if _, err := copied.EvalBytecode(code); err != nil {
+	if _, err := copied.EvalBytecode(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(shared); err != nil {
+	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 
@@ -72,8 +72,8 @@ func TestSharedBytecodeModule(t *testing.T) {
 		}
 	}
 
-	copied.RunGC()
-	m.RunGC()
+	copied.GC(bg, FullGC)
+	m.GC(bg, FullGC)
 	if saved := int(copied.MemorySize()) - int(m.MemorySize()); saved < sharedPad {
 		t.Errorf("a VM of shared bytecode holds %d bytes less than one of a copy, want at least %d", saved, sharedPad)
 	}

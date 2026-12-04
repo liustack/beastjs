@@ -25,7 +25,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 
 	var inner any
 	if err := m.RegisterFunc("look", func() {
-		inner, _ = m.Eval(`String(w3.deref()?.c)`, EvalGlobal)
+		inner, _ = m.Eval(bg, `String(w3.deref()?.c)`, EvalGlobal)
 	}, false); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 	// A Go function that runs the jobs inside javascript does not end the
 	// job of the call it is in, with jobs to run and with none.
 	if err := m.RegisterFunc("drain", func() {
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Error(err)
 		}
 	}, false); err != nil {
@@ -50,9 +50,9 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 
 	// So does Go code that runs the jobs inside a call while no javascript
 	// runs: here Call converts an argument after it evaluated the function.
-	got, err := m.Call(`(globalThis.w5 = new WeakRef({}), () => String(w5.deref() !== undefined))`,
+	got, err := m.Call(bg, `(globalThis.w5 = new WeakRef({}), () => String(w5.deref() !== undefined))`,
 		mutJSON{func() {
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Error(err)
 			}
 		}})
@@ -64,7 +64,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 	wantEval(t, m, `globalThis.seen = []; Promise.resolve()
 		.then(() => { globalThis.wj = new WeakRef({}); seen.push(wj.deref() !== undefined) })
 		.then(() => seen.push(wj.deref() !== undefined)); 'ok'`, "ok")
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `seen.join()`, "true,false")
@@ -79,12 +79,12 @@ func TestWeakRefKeptReleasedAfterCall(t *testing.T) {
 		wantEval(t, m, `globalThis.big = new WeakRef(new Array(1 << 16).fill(1)); String(big.deref().length)`, "65536")
 	}
 	run()
-	m.RunGC()
+	m.GC(bg, FullGC)
 	base := vmMemory(m).Fmalloc_size
 	for i := 0; i < 200; i++ {
 		run()
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if got := vmMemory(m).Fmalloc_size; got > base+64<<10 {
 		t.Fatalf("after 200 calls the VM holds %d bytes, %d after the first", got, base)
 	}
@@ -105,7 +105,7 @@ func TestWeakRefKeptThroughLoop(t *testing.T) {
 			while (gone.deref() !== undefined && n < 300000) { kept.push({}); n++ }
 			return String(n)
 		})()`, "300000")
-	m.RunGC()
+	m.GC(bg, FullGC)
 	wantEval(t, m, `String(gone.deref())`, "undefined")
 }
 
@@ -116,7 +116,7 @@ func TestWeakRefKeptReleasedAfterTimeout(t *testing.T) {
 	if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`, EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, `globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`, EvalGlobal); err == nil {
 		t.Fatal("the endless loop returned")
 	}
 	if err := m.SetEvalTimeout(0); err != nil {

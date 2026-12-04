@@ -67,14 +67,14 @@ func bigFrame(n int) string {
 func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	t.Helper()
 	m := newTestVM(t)
-	mustHost(t, m, "back", func([]any) (any, error) { return m.Call("spin") })
-	if _, err := m.Eval(js, EvalGlobal); err != nil {
+	mustHost(t, m, "back", func([]any) (any, error) { return m.Call(bg, "spin") })
+	if _, err := m.Eval(bg, js, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	stop(m)
 	done := make(chan error, 1)
 	go func() {
-		_, err := m.Call("go")
+		_, err := m.Call(bg, "go")
 		done <- err
 	}()
 	var err error
@@ -92,7 +92,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	if engineFramesLeft(m) {
 		t.Error("the engine still has a stack frame")
 	}
-	if v, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || v != 2 {
+	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
 		t.Errorf("the VM after the call: %v, %v", v, err)
 	}
 	return err
@@ -111,7 +111,7 @@ func TestRegvmLimitsInterrupt(t *testing.T) {
 			err := regvmRun(t, c.js, func(m *VM) {
 				go func() {
 					time.Sleep(30 * time.Millisecond)
-					m.Interrupt()
+					m.interrupt()
 				}()
 			})
 			wantError(t, err, "InternalError", "interrupted")
@@ -145,13 +145,13 @@ func TestRegvmLimitsMemory(t *testing.T) {
 func TestRegvmGoPanic(t *testing.T) {
 	m := newTestVM(t)
 	mustHost(t, m, "boom", func([]any) (any, error) { panic("boom") })
-	if _, err := m.Eval(`function inner(n) { if (n === 0) boom(); return inner(n - 1) + 1; }
+	if _, err := m.Eval(bg, `function inner(n) { if (n === 0) boom(); return inner(n - 1) + 1; }
 		function go() { var s = 0; for (var i = 0; i < 10; i++) s += i; try { return inner(50); } finally { s = 0; } }`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	p := func() (p any) {
 		defer func() { p = recover() }()
-		m.Call("go")
+		m.Call(bg, "go")
 		return nil
 	}()
 	if p != "boom" {
@@ -178,7 +178,7 @@ func TestRegvmPooledRenders(t *testing.T) {
 	if err := m.RegisterHostFunc("upper", func(a []any) (any, error) { return strings.ToUpper(a[0].(string)), nil }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 		class Node { constructor(tag, kids) { this.tag = tag; this.kids = kids; } html() { return '<' + this.tag + '>' + this.kids.map(k => typeof k === 'string' ? upper(k) : k.html()).join('') + '</' + this.tag + '>'; } }
 		function tree(n) { if (n === 0) return 'leaf'; var kids = []; for (var i = 0; i < 3; i++) kids.push(tree(n - 1)); return new Node(n % 2 ? 'div' : 'span', kids); }
 		function render(k) { try { if (k % 7 === 3) throw new Error('skip ' + k); return tree(4).html().length + k; } catch (e) { return e.message; } }`, EvalGlobal); err != nil {
@@ -187,7 +187,7 @@ func TestRegvmPooledRenders(t *testing.T) {
 	var first []any
 	for round := range 3 {
 		for k := range 100 {
-			v, err := m.Call("render", k)
+			v, err := m.Call(bg, "render", k)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -210,7 +210,7 @@ func TestRegvmPooledRenders(t *testing.T) {
 // the register code of a function is its VM's own.
 func TestRegvmSharedBytecodeVMs(t *testing.T) {
 	m0 := newTestVM(t)
-	code, err := m0.Compile(`function fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
+	code, err := m0.Compile(bg, `function fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
 		var counter = (function () { var c = 0; return function () { return ++c; }; })();
 		function work(k) { var s = 0; for (var i = 0; i < 200; i++) s += fib(10) + counter() * k; return s; }`, EvalGlobal)
 	if err != nil {
@@ -229,16 +229,16 @@ func TestRegvmSharedBytecodeVMs(t *testing.T) {
 			}
 			defer m.Close()
 			if g%2 == 0 {
-				_, err = m.EvalSharedBytecode(shared)
+				_, err = m.EvalSharedBytecode(bg, shared)
 			} else {
-				_, err = m.EvalBytecode(code)
+				_, err = m.EvalBytecode(bg, code)
 			}
 			if err != nil {
 				t.Error(err)
 				return
 			}
 			for k := range 20 {
-				v, err := m.Call("work", k)
+				v, err := m.Call(bg, "work", k)
 				if err != nil {
 					t.Error(err)
 					return

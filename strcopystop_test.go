@@ -59,20 +59,20 @@ func TestStringCompareCopyStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				m.SetMemoryLimit(^uintptr(0))
-				if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 					m.Close()
 					t.Fatal(err)
 				}
 				// collect now: the heap the setup grew would have the first
 				// object of the timed eval start a collection, which marks
 				// every element of a large array and reads no flag
-				m.RunGC()
+				m.GC(bg, FullGC)
 				return m
 			}
 			// one call, then a stop at each sixth of it
 			m := vm()
 			start := time.Now()
-			_, err := m.Eval(c.call+`; 0`, EvalGlobal)
+			_, err := m.Eval(bg, c.call+`; 0`, EvalGlobal)
 			call := time.Since(start)
 			m.Close()
 			if err != nil {
@@ -84,15 +84,15 @@ func TestStringCompareCopyStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				start := time.Now()
-				_, err := m.Eval(`for (;;) `+c.call, EvalGlobal)
+				_, err := m.Eval(bg, `for (;;) `+c.call, EvalGlobal)
 				took := time.Since(start)
 				polls := m.h.StopPolls()
-				if errors.Is(err, ErrKilled) {
+				if errors.Is(err, ErrBroken) {
 					m.Close()
 					t.Fatalf("killed after %v of a call of %v, want the interrupt", took, call)
 				}
 				var e *Error
-				if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+				if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 					m.Close()
 					t.Fatalf("got %v after %v, want interrupted", err, took)
 				}
@@ -103,7 +103,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 				if err := m.SetEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
-				if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 				m.Close()
@@ -133,7 +133,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 			t.Fatal(err)
 		}
 		m.SetMemoryLimit(^uintptr(0))
-		if _, err := m.Eval(exporter, EvalModule); err != nil {
+		if _, err := m.Eval(bg, exporter, EvalModule); err != nil {
 			m.Close()
 			t.Fatal(err)
 		}
@@ -145,23 +145,23 @@ func TestModuleExportNamesStop(t *testing.T) {
 	if err := m.SetEvalTimeout(time.Second); err != nil {
 		t.Fatal(err)
 	}
-	_, err := m.Eval(importer, EvalModule)
+	_, err := m.Eval(bg, importer, EvalModule)
 	var e *Error
-	if !errors.As(err, &e) || !e.Interrupted {
+	if !errors.As(err, &e) || !e.interrupted {
 		m.Close()
 		t.Fatalf("the import got %v, want interrupted in its loop", err)
 	}
 	if err := m.SetEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	v, err := m.Eval(`keys`, EvalGlobal)
+	v, err := m.Eval(bg, `keys`, EvalGlobal)
 	m.Close()
 	if err != nil || v != "aa,ab" {
 		t.Fatalf("the keys of the namespace: got %v, %v, want aa,ab", v, err)
 	}
 	m = vm()
 	start := time.Now()
-	if _, err := m.Eval(`import * as ns from "<eval>"; globalThis.n = Object.keys(ns).length`, EvalModule); err != nil {
+	if _, err := m.Eval(bg, `import * as ns from "<eval>"; globalThis.n = Object.keys(ns).length`, EvalModule); err != nil {
 		m.Close()
 		t.Fatal(err)
 	}
@@ -173,15 +173,15 @@ func TestModuleExportNamesStop(t *testing.T) {
 			t.Fatal(err)
 		}
 		start := time.Now()
-		_, err := m.Eval(importer, EvalModule)
+		_, err := m.Eval(bg, importer, EvalModule)
 		took := time.Since(start)
 		polls := m.h.StopPolls()
-		if errors.Is(err, ErrKilled) {
+		if errors.Is(err, ErrBroken) {
 			m.Close()
 			t.Fatalf("killed after %v of an import of %v, want the interrupt", took, call)
 		}
 		var e *Error
-		if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+		if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 			m.Close()
 			t.Fatalf("got %v after %v, want interrupted", err, took)
 		}
@@ -192,7 +192,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 		if err := m.SetEvalTimeout(0); err != nil {
 			t.Fatal(err)
 		}
-		if v, err := m.Eval(`1+1`, EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
 			t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 		}
 		m.Close()
@@ -204,7 +204,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 // where they read it.
 func TestStringCompareCopyLongResults(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(`var a = 'a'.repeat(200000), w = '　'.repeat(100000) + 'é'.repeat(100000); 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var a = 'a'.repeat(200000), w = '　'.repeat(100000) + 'é'.repeat(100000); 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ expr, want string }{
@@ -225,7 +225,7 @@ func TestStringCompareCopyLongResults(t *testing.T) {
 		{`RegExp.prototype[Symbol.replace].call({flags: 'x'.repeat(70000) + 'g', lastIndex: 0, exec() { return this.d ? null : (this.d = 1, Object.assign(['a'], {index: 0})) }}, 'ab', 'c')`, `cb`},
 		{`Function(' '.repeat(200000) + 'return 7')()`, `7`},
 	} {
-		v, err := m.Eval(`String(`+c.expr+`)`, EvalGlobal)
+		v, err := m.Eval(bg, `String(`+c.expr+`)`, EvalGlobal)
 		if err != nil {
 			t.Errorf("%s: %v", c.expr, err)
 			continue

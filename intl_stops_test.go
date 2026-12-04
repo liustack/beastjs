@@ -56,7 +56,7 @@ func measureStops(t *testing.T, vm *VM, src string) (stopSpans, error) {
 		return stop(vm)
 	}
 	defer func() { vmhook.Stop = stop }()
-	_, err := vm.Eval("(function () { "+src+"; })(); 0", EvalGlobal)
+	_, err := vm.Eval(bg, "(function () { "+src+"; })(); 0", EvalGlobal)
 	span()
 	return s, err
 }
@@ -64,7 +64,7 @@ func measureStops(t *testing.T, vm *VM, src string) (stopSpans, error) {
 // isRangeError reports whether err is a RangeError a script can catch.
 func isRangeError(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && !e.Uncatchable && e.Name == "RangeError"
+	return errors.As(err, &e) && !e.uncatchable && e.Name == "RangeError"
 }
 
 // longWork are calls whose work in Go grows with an input of about N units,
@@ -203,7 +203,7 @@ func TestIntlLongWorkRoom(t *testing.T) {
 // isOutOfMemory reports whether err ended the call as running out of memory.
 func isOutOfMemory(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && e.Uncatchable && e.OutOfMemory
+	return errors.As(err, &e) && e.uncatchable && e.oom
 }
 
 // What a long call holds in Go between two reads of vmhook.Stop does not

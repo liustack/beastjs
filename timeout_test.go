@@ -107,25 +107,25 @@ var nestedEntries = map[string]func(m *VM) error{
 			return err
 		}
 		defer e.Free()
-		if got := ErrorFromValue(e); got.Uncatchable {
+		if got := ErrorFromValue(e); got.uncatchable {
 			return got
 		}
 		return errors.New("the read of the name was not stopped")
 	},
 	"Eval": func(m *VM) error {
-		_, err := m.Eval(`loop()`, EvalGlobal)
+		_, err := m.Eval(bg, `loop()`, EvalGlobal)
 		return err
 	},
 	"Call": func(m *VM) error {
-		_, err := m.Call("loop")
+		_, err := m.Call(bg, "loop")
 		return err
 	},
 	"EvalBytecode": func(m *VM) error {
-		code, err := m.Compile(`loop()`, EvalGlobal)
+		code, err := m.Compile(bg, `loop()`, EvalGlobal)
 		if err != nil {
 			return err
 		}
-		_, err = m.EvalBytecode(code)
+		_, err = m.EvalBytecode(bg, code)
 		return err
 	},
 	"EvalBytecode of a module": func(m *VM) error {
@@ -133,19 +133,19 @@ var nestedEntries = map[string]func(m *VM) error{
 		if err != nil {
 			return err
 		}
-		code, err := c.Compile("await null; loop()\n", EvalModule)
+		code, err := c.Compile(bg, "await null; loop()\n", EvalModule)
 		c.Close()
 		if err != nil {
 			return err
 		}
-		_, err = m.EvalBytecode(code)
+		_, err = m.EvalBytecode(bg, code)
 		return err
 	},
 	"ExecutePendingJobs": func(m *VM) error {
-		if _, err := m.Eval(`globalThis.jobError = ''; Promise.resolve().then(loop).catch(e => { jobError = String(e) })`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `globalThis.jobError = ''; Promise.resolve().then(loop).catch(e => { jobError = String(e) })`, EvalGlobal); err != nil {
 			return err
 		}
-		if _, err := m.ExecutePendingJobs(); err != nil {
+		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			return err
 		}
 		v, err := hookValue(m, "jobError")
@@ -168,24 +168,24 @@ const finiteLoop = `globalThis.loop = function () { for (let i = 0; i < 1e5; i++
 // long idle time was interrupted at once.
 func TestCallRearmsEvalTimeout(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(`function quick() { for (let i = 0; i < 1e5; i++) {} } function runaway() { for (;;) {} }`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `function quick() { for (let i = 0; i < 1e5; i++) {} } function runaway() { for (;;) {} }`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	m.SetEvalTimeout(50 * time.Millisecond)
-	if _, err := m.Eval(`0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(120 * time.Millisecond)
 	// The setting changes, the deadline of the last call is long past.
 	m.SetEvalTimeout(10 * time.Second)
-	if _, err := m.Call("quick"); err != nil {
+	if _, err := m.Call(bg, "quick"); err != nil {
 		t.Fatalf("Call after an idle time: %v", err)
 	}
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatalf("ExecutePendingJobs after an idle time: %v", err)
 	}
 	m.SetEvalTimeout(50 * time.Millisecond)
-	if _, err := m.Call("runaway"); err == nil {
+	if _, err := m.Call(bg, "runaway"); err == nil {
 		t.Fatal("a call that runs forever returned")
 	}
 }
@@ -200,24 +200,24 @@ func TestValueCallRearmsEvalTimeout(t *testing.T) {
 	stale := func() {
 		t.Helper()
 		m.SetEvalTimeout(50 * time.Millisecond)
-		if _, err := m.Eval(`0`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `0`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		time.Sleep(50*time.Millisecond + pastDeadline)
 		m.SetEvalTimeout(10 * time.Second)
 	}
 	stale()
-	if _, err := quick.Call(UndefinedValue); err != nil {
+	if _, err := quick.Call(bg, UndefinedValue); err != nil {
 		t.Fatalf("Value.Call after an idle time: %v", err)
 	}
 	stale()
-	v, err := quick.CallValue(UndefinedValue)
+	v, err := quick.CallValue(bg, UndefinedValue)
 	if err != nil {
 		t.Fatalf("Value.CallValue after an idle time: %v", err)
 	}
 	v.Free()
 	m.SetEvalTimeout(50 * time.Millisecond)
-	if _, err := runaway.Call(UndefinedValue); err == nil {
+	if _, err := runaway.Call(bg, UndefinedValue); err == nil {
 		t.Fatal("a call that runs forever returned")
 	}
 }
@@ -229,7 +229,7 @@ func TestNestedEvalKeepsTimeout(t *testing.T) {
 	for name, entry := range nestedEntries {
 		t.Run(name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(finiteLoop+hookJS, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, finiteLoop+hookJS, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			const timeout = 300 * time.Millisecond
@@ -240,7 +240,7 @@ func TestNestedEvalKeepsTimeout(t *testing.T) {
 				return nil, nil
 			})
 			m.SetEvalTimeout(timeout)
-			_, err := m.Eval(`nested(); loop(); 'done'`, EvalGlobal)
+			_, err := m.Eval(bg, `nested(); loop(); 'done'`, EvalGlobal)
 			if nestedErr == nil {
 				t.Error("the nested call ran past the deadline of the outer one")
 			}
@@ -248,7 +248,7 @@ func TestNestedEvalKeepsTimeout(t *testing.T) {
 				t.Error("the outer call ran past its deadline")
 			}
 			m.SetEvalTimeout(10 * time.Second)
-			if _, err := m.Eval(`loop(); 'done'`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `loop(); 'done'`, EvalGlobal); err != nil {
 				t.Fatalf("the next call: %v", err)
 			}
 		})
@@ -262,18 +262,18 @@ func TestNestedEvalKeepsInterrupt(t *testing.T) {
 	for name, entry := range nestedEntries {
 		t.Run(name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(finiteLoop+hookJS, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, finiteLoop+hookJS, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			mustHost(t, m, "nested", func([]any) (any, error) {
-				m.Interrupt()
+				m.interrupt()
 				entry(m)
 				return nil, nil
 			})
 			const watchdog = 5 * time.Second
 			start := time.Now()
-			w := time.AfterFunc(watchdog, m.Interrupt)
-			_, err := m.Eval(`nested(); for (;;) {}`, EvalGlobal)
+			w := time.AfterFunc(watchdog, m.interrupt)
+			_, err := m.Eval(bg, `nested(); for (;;) {}`, EvalGlobal)
 			w.Stop()
 			if err == nil {
 				t.Fatal("the outer call returned")
@@ -281,7 +281,7 @@ func TestNestedEvalKeepsInterrupt(t *testing.T) {
 			if time.Since(start) >= watchdog {
 				t.Fatal("only the watchdog stopped the outer call: the nested call cleared the Interrupt")
 			}
-			if _, err := m.Eval(`loop(); 'done'`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `loop(); 'done'`, EvalGlobal); err != nil {
 				t.Fatalf("the next call: %v", err)
 			}
 		})
@@ -295,16 +295,16 @@ func stopRegexp(t *testing.T, setup, src string, after time.Duration) {
 	t.Helper()
 	for _, how := range []string{"timeout", "Interrupt"} {
 		m := newTestVM(t)
-		if _, err := m.Eval(setup, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		if how == "timeout" {
 			m.SetEvalTimeout(after)
 		} else {
-			defer time.AfterFunc(after, m.Interrupt).Stop()
+			defer time.AfterFunc(after, m.interrupt).Stop()
 		}
 		start := time.Now()
-		_, err := m.Eval(src, EvalGlobal)
+		_, err := m.Eval(bg, src, EvalGlobal)
 		took := time.Since(start)
 		if err == nil || !strings.Contains(err.Error(), "interrupted") {
 			t.Errorf("%s %s: got %v, want interrupted", how, src, err)

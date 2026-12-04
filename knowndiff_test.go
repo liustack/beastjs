@@ -34,7 +34,7 @@ func TestCallDepthInLevels(t *testing.T) {
 		for i, d := range cases {
 			m := newTestVM(t)
 			m.SetMaxStackSize(c.limit)
-			v, err := m.Eval(`let n = 0; try { `+d.js+` } catch (e) { if (!(e instanceof RangeError)) throw e }; n`, EvalGlobal)
+			v, err := m.Eval(bg, `let n = 0; try { `+d.js+` } catch (e) { if (!(e instanceof RangeError)) throw e }; n`, EvalGlobal)
 			if err != nil {
 				t.Fatalf("%s at %d: %v", d.name, c.limit, err)
 			}
@@ -46,7 +46,7 @@ func TestCallDepthInLevels(t *testing.T) {
 	m := newTestVM(t)
 	m.SetMaxStackSize(100)
 	m.SetMaxStackSize(0)
-	if v, err := m.Eval(`let n = 0; try { function f() { n++; f() } f() } catch (e) {}; n`, EvalGlobal); err != nil || v != 4998 {
+	if v, err := m.Eval(bg, `let n = 0; try { function f() { n++; f() } f() } catch (e) {}; n`, EvalGlobal); err != nil || v != 4998 {
 		t.Fatalf("depth after SetMaxStackSize(0): %v, %v, want 4998", v, err)
 	}
 }
@@ -69,10 +69,10 @@ func TestMemorySizeBelowPrevious(t *testing.T) {
 		{`globalThis.a = Array.from({length: 1e3}, (_, i) => ({i, a: [i, i + 1], f() { return i }}))`, 711896, 95},
 	} {
 		m := newBareTestVM(t)
-		if _, err := m.Eval(c.js, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, c.js, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if got := m.MemorySize(); got > c.previous*c.percent/100 {
 			t.Errorf("%q: MemorySize %d, want below %d%% of the %d of the previous engine", c.js, got, c.percent, c.previous)
 		}

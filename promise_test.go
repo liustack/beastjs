@@ -61,16 +61,16 @@ func settleFromGo(t *testing.T, settle func(pc *PromiseCapability) error) any {
 	if err := m.SetPropertyValue(g, atomOrFatal(t, m, "p"), pc.Promise); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`p.then(v => { globalThis.promiseResult = 'ok: ' + v }, e => { globalThis.promiseResult = 'err: ' + e })`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `p.then(v => { globalThis.promiseResult = 'ok: ' + v }, e => { globalThis.promiseResult = 'err: ' + e })`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if err := settle(pc); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(`promiseResult`, EvalGlobal)
+	r, err := m.Eval(bg, `promiseResult`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func settleFromGo(t *testing.T, settle func(pc *PromiseCapability) error) any {
 
 func TestNewPromiseCapability(t *testing.T) {
 	got := settleFromGo(t, func(pc *PromiseCapability) error {
-		_, err := pc.Resolve.Call(UndefinedValue, "from Go")
+		_, err := pc.Resolve.Call(bg, UndefinedValue, "from Go")
 		return err
 	})
 	if got != "ok: from Go" {
@@ -89,7 +89,7 @@ func TestNewPromiseCapability(t *testing.T) {
 
 func TestNewPromiseCapability_Reject(t *testing.T) {
 	got := settleFromGo(t, func(pc *PromiseCapability) error {
-		_, err := pc.Reject.Call(UndefinedValue, "fail")
+		_, err := pc.Reject.Call(bg, UndefinedValue, "fail")
 		return err
 	})
 	if got != "err: fail" {
@@ -117,10 +117,10 @@ func TestPromiseCapabilityDup(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Free()
-	if _, err := dup.Resolve.Call(UndefinedValue, "kept"); err != nil {
+	if _, err := dup.Resolve.Call(bg, UndefinedValue, "kept"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
 	if got != "kept" {

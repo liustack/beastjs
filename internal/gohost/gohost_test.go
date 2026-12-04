@@ -6,6 +6,7 @@
 package gohost
 
 import (
+	"context"
 	"errors"
 	"math"
 	"runtime"
@@ -1114,4 +1115,137 @@ func TestNowClockPanicBreaks(t *testing.T) {
 	if !w.Broken() {
 		t.Fatal("a Goexit of the clock left the VM good")
 	}
+}
+
+// TestEnterCall: the context of a call stops the call at the first poll once
+// it is done, with its Err as the cause, and its deadline does as a timeout
+// does, with context.DeadlineExceeded, unmoved by Waited. A context that ends
+// after its entry left touches no later entry. An inner entry can bring the
+// stop of the outermost one nearer, and once it has left, its context no
+// longer counts.
+func TestEnterCall(t *testing.T) {
+	v := newVM(t, small)
+	base, _ := v.Stack()
+	testFlag[0] = 0
+	v.SetInterruptFlag(uintptr(unsafe.Pointer(&testFlag[0])))
+	v.SetKillGrace(-1)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	v.EnterCall(time.Hour, ctx)
+	Poll(base + 64)
+	if v.Interrupted() || v.Cause() != nil {
+		t.Fatal("stopped before the context ended")
+	}
+	cancel()
+	Poll(base + 64)
+	if !v.Interrupted() || testFlag[0] != 1 || v.Cause() != context.Canceled {
+		t.Fatalf("after cancel: interrupted %v, flag %d, cause %v", v.Interrupted(), testFlag[0], v.Cause())
+	}
+	v.Leave()
+
+	// A cancel that comes after the entry left.
+	testFlag[0] = 0
+	late, cancelLate := context.WithCancel(context.Background())
+	v.EnterCall(0, late)
+	v.Leave()
+	v.EnterCall(0, context.Background())
+	cancelLate()
+	Poll(base + 64)
+	if v.Interrupted() || testFlag[0] != 0 || v.Cause() != nil {
+		t.Fatalf("a late cancel stopped the next entry: cause %v", v.Cause())
+	}
+	v.Leave()
+
+	// The deadline of the context, which a wait does not move.
+	dl, cancelDL := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancelDL()
+	v.EnterCall(time.Hour, dl)
+	v.Waited(time.Hour)
+	Poll(base + 64)
+	if v.Interrupted() {
+		t.Fatal("stopped before the deadline of the context")
+	}
+	time.Sleep(30 * time.Millisecond)
+	Poll(base + 64)
+	if !v.Interrupted() || v.Cause() != context.DeadlineExceeded {
+		t.Fatalf("past the deadline of the context: interrupted %v, cause %v", v.Interrupted(), v.Cause())
+	}
+	v.Leave()
+
+	// A context that ended already is not entered.
+	done, cancelDone := context.WithCancel(context.Background())
+	cancelDone()
+	if err := v.EnterCall(0, done); err != context.Canceled {
+		t.Fatalf("EnterCall of a canceled context: %v", err)
+	}
+	if err := v.EnterCall(0, dl); err != context.DeadlineExceeded {
+		t.Fatalf("EnterCall of a context past its deadline: %v", err)
+	}
+	if p := func() (p any) { defer func() { p = recover() }(); v.Leave(); return nil }(); p == nil {
+		t.Fatal("EnterCall of a context that ended entered")
+	}
+
+	// The timeout is DeadlineExceeded too.
+	v.EnterCall(5*time.Millisecond, context.Background())
+	time.Sleep(10 * time.Millisecond)
+	Poll(base + 64)
+	if !v.Interrupted() || v.Cause() != context.DeadlineExceeded {
+		t.Fatalf("past the timeout: interrupted %v, cause %v", v.Interrupted(), v.Cause())
+	}
+	v.Leave()
+
+	// An inner entry's deadline and its done go with it.
+	v.EnterCall(0, context.Background())
+	inner, cancelInner := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	v.EnterCall(0, inner)
+	v.Leave()
+	cancelInner()
+	time.Sleep(15 * time.Millisecond)
+	Poll(base + 64)
+	if v.Interrupted() {
+		t.Fatalf("the context of an inner entry that left stopped the outer one: cause %v", v.Cause())
+	}
+	inner2, cancelInner2 := context.WithCancel(context.Background())
+	v.Enter()
+	v.EnterCall(0, inner2)
+	cancelInner2()
+	Poll(base + 64)
+	if !v.Interrupted() || v.Cause() != context.Canceled {
+		t.Fatalf("the context of an inner entry did not stop it: cause %v", v.Cause())
+	}
+	v.Leave()
+	v.Leave()
+	v.Leave()
+
+	// An inner entry does not move the deadline of an outer one on.
+	outer, cancelOuter := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancelOuter()
+	v.EnterCall(0, outer)
+	v.EnterCall(0, context.Background())
+	far, cancelFar := context.WithTimeout(context.Background(), time.Hour)
+	defer cancelFar()
+	v.EnterCall(0, far)
+	time.Sleep(15 * time.Millisecond)
+	Poll(base + 64)
+	if !v.Interrupted() || v.Cause() != context.DeadlineExceeded {
+		t.Fatalf("an inner deadline moved the outer one on: interrupted %v", v.Interrupted())
+	}
+	v.Leave()
+	v.Leave()
+	v.Leave()
+
+	// Stop asks the stop with a cause of its own, and Stopping sees it.
+	errMine := errors.New("mine")
+	v.EnterScript(0)
+	v.Stop(errMine)
+	v.Stop(context.Canceled)
+	if !v.Stopping() || v.Cause() != errMine {
+		t.Fatalf("after Stop: stopping %v, cause %v", v.Stopping(), v.Cause())
+	}
+	v.Leave()
+	v.Enter()
+	if v.Stopping() || v.Cause() != nil {
+		t.Fatal("a stop outlived its entry")
+	}
+	v.Leave()
 }

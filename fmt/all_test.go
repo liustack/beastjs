@@ -6,6 +6,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"testing"
@@ -33,7 +34,7 @@ func ExampleRegister_printf() {
 		panic(err)
 	}
 
-	v, err := vm.Eval(`fmt.printf('Math.PI=%v\n', Math.PI)`, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), `fmt.printf('Math.PI=%v\n', Math.PI)`, beastjs.EvalGlobal)
 	if err != nil {
 		panic(err)
 	}
@@ -60,7 +61,7 @@ func ExampleRegister_sprint() {
 		panic(err)
 	}
 
-	v, err := vm.Eval(`fmt.sprint([2*21, 'foo', {bar: Math.exp(1)}])`, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), `fmt.sprint([2*21, 'foo', {bar: Math.exp(1)}])`, beastjs.EvalGlobal)
 	if err != nil {
 		panic(err)
 	}

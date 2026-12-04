@@ -15,12 +15,19 @@ import (
 )
 
 // Error is a javascript exception that ended a call, read into Go. Get it from
-// the error of a call with errors.As:
+// the error of a call with errors.As. Why a call ended, which no script can
+// fake, is told with errors.Is:
 //
-//	if _, err := m.Eval(js, beastjs.EvalGlobal); err != nil {
+//	if _, err := m.Eval(ctx, js, beastjs.EvalGlobal); err != nil {
+//		switch {
+//		case errors.Is(err, context.DeadlineExceeded):
+//			// the eval timeout or the deadline of ctx stopped the script
+//		case errors.Is(err, beastjs.ErrOutOfMemory):
+//			// the VM ran out of memory
+//		}
 //		var e *beastjs.Error
-//		if errors.As(err, &e) && e.Interrupted {
-//			// the eval timeout or Interrupt stopped the script
+//		if errors.As(err, &e) {
+//			// e.Name, e.Message and e.Stack of the exception
 //		}
 //	}
 //
@@ -34,6 +41,18 @@ type Error struct {
 	raw    string
 	engine bool
 	killed bool
+	// cause is what else the error of a stop matches (Is):
+	// context.DeadlineExceeded for the eval timeout or a deadline, the Err
+	// of a context that ended.
+	cause error
+	// uncatchable is set when the call ended with an exception that no
+	// catch or finally of the script got to see: the VM ran out of memory
+	// (oom is set too), a stop ended the script (interrupted is set too), or
+	// a Go function that javascript called panicked (neither is set).
+	// Nothing a script throws is uncatchable, whatever its name and message.
+	uncatchable bool
+	oom         bool
+	interrupted bool
 
 	// Name and Message are the name and message properties of the exception,
 	// empty when it has none, as for throw 42. Stack is its stack property.
@@ -45,17 +64,28 @@ type Error struct {
 	LineNumber   int
 	ColumnNumber int
 	FileName     string
-
-	// Uncatchable reports that the call ended with an exception that no
-	// catch or finally of the script got to see: the VM ran out of memory
-	// (OutOfMemory is set too), Interrupt or the eval timeout stopped the
-	// script (Interrupted is set too), or a Go function that javascript
-	// called panicked (neither is set). Nothing a script throws is
-	// uncatchable, whatever its name and message.
-	Uncatchable bool
-	OutOfMemory bool
-	Interrupted bool
 }
+
+// The errors that tell why a call ended, with [errors.Is]. Nothing a script
+// throws matches any of them, whatever its name and message.
+var (
+	// ErrOutOfMemory matches the error of a call that would have passed the
+	// memory limit of the VM ([VM.SetMemoryLimit]). The VM takes more calls.
+	ErrOutOfMemory = errors.New("beastjs: out of memory")
+	// ErrInterrupted matches the error of a call a stop ended: its context
+	// ended, or the eval timeout came ([VM.SetEvalTimeout]). The error also
+	// matches what stopped it: ctx.Err(), or [context.DeadlineExceeded] for
+	// the eval timeout. The VM takes more calls, unless the error matches
+	// [ErrBroken] too.
+	ErrInterrupted = errors.New("beastjs: interrupted")
+	// ErrBroken matches the error of a call that left the VM good only for
+	// Close, and the error of every call after: a script that did not stop
+	// in time after a stop was killed (the error matches ErrInterrupted
+	// too), or the engine faulted. Close the VM: nothing else is of use.
+	ErrBroken = errors.New("beastjs: the VM is good only for Close")
+	// ErrClosed matches the error of a method of a VM that is closed.
+	ErrClosed = errors.New("beastjs: the VM is closed")
+)
 
 // Error returns the text of the exception. For an Error made in Go, which
 // was not read from javascript, it is what Error.prototype.toString makes of
@@ -75,10 +105,21 @@ func (e *Error) Error() string {
 	return name + ": " + e.Message
 }
 
-// Is reports whether target is [ErrKilled] and e is the error of a call whose
+// Is reports why the call of e ended: [ErrOutOfMemory] when it ran out of
+// memory, [ErrInterrupted] when a stop ended it, with what stopped it,
+// context.DeadlineExceeded for the eval timeout or the deadline of its
+// context, or the Err of a context that ended, and [ErrBroken] when its
 // script was killed.
 func (e *Error) Is(target error) bool {
-	return e.killed && target == ErrKilled
+	switch target {
+	case ErrOutOfMemory:
+		return e.oom
+	case ErrInterrupted:
+		return e.interrupted
+	case ErrBroken:
+		return e.killed
+	}
+	return e.cause != nil && target == e.cause
 }
 
 // ErrorFromValue reads the error value v, such as an exception a script
@@ -91,14 +132,9 @@ func ErrorFromValue(v Value) *Error {
 	return v.vm.errorFrom(v.v, nil, false)
 }
 
-var (
-	// errForeignValue is the error of a method given a Value of another VM,
-	// which it neither uses nor frees.
-	errForeignValue = errors.New("beastjs: a Value of another VM")
-	// errKilledVM is the error of a method on a VM a kill left good only for
-	// Close.
-	errKilledVM = fmt.Errorf("beastjs: the VM is good only for Close: %w", ErrKilled)
-)
+// errForeignValue is the error of a method given a Value of another VM,
+// which it neither uses nor frees.
+var errForeignValue = errors.New("beastjs: a Value of another VM")
 
 // foreign reports whether v belongs to a VM other than m. A Value of no VM,
 // UndefinedValue or the zero Value, belongs to every VM.
@@ -157,7 +193,7 @@ func (m *VM) takeExceptionCut(t *textCut) (err *Error, uncatchable bool) {
 	if !uncatchable {
 		err = m.errorFrom(e, t, true)
 		// An uncatchable exception met while e was read is the error.
-		return err, err.Uncatchable
+		return err, err.uncatchable
 	}
 	if tag(e) == tagNull {
 		// What the engine throws when it has no memory to make the error.
@@ -165,12 +201,13 @@ func (m *VM) takeExceptionCut(t *textCut) (err *Error, uncatchable bool) {
 	} else {
 		err = m.uncatchableError(e, t)
 	}
-	err.Uncatchable = true
+	err.uncatchable = true
 	switch err.Message {
 	case "out of memory":
-		err.OutOfMemory = true
+		err.oom = true
 	case "interrupted":
-		err.Interrupted = true
+		err.interrupted = true
+		err.cause = m.h.Cause()
 	}
 	// A Go function's panic goes on here, before e is freed.
 	defer m.repanic()
@@ -182,7 +219,7 @@ func (m *VM) takeExceptionCut(t *textCut) (err *Error, uncatchable bool) {
 }
 
 // outOfMemoryError is the error of running out of memory, for an exception
-// the engine could not make. The caller sets Uncatchable.
+// the engine could not make. The caller sets uncatchable.
 func outOfMemoryError() *Error {
 	return &Error{engine: true, raw: "InternalError: out of memory", Name: "InternalError", Message: "out of memory"}
 }
@@ -193,14 +230,14 @@ func outOfMemoryError() *Error {
 // when the code of the package calls it inside a call (enterFor).
 func (m *VM) errorFrom(v jsValue, t *textCut, inner bool) (e *Error) {
 	var err error
-	if m.enterFor(inner) != nil {
-		panic(brokenPanic)
+	if err := m.enterFor(nil, inner); err != nil {
+		panic(err)
 	}
 	// Registered first, so that it runs after leave: leave sets err when the
 	// script of the read was killed.
 	defer func() {
-		if errors.Is(err, ErrKilled) {
-			e = killedError()
+		if k, ok := err.(*Error); ok && k.killed {
+			e = k
 		}
 	}()
 	defer m.leave(&err)

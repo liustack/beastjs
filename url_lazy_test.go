@@ -184,9 +184,9 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		// What the engine makes on first touch, as JSON, the page has
 		// touched already, as in intl's test of the same.
 		urlEvalString(t, vm, `JSON; ''`)
-		vm.RunGC()
+		vm.GC(bg, FullGC)
 		vm.SetMemoryLimit(vm.MemorySize() + limit)
-		v, err := vm.Eval(works, EvalGlobal)
+		v, err := vm.Eval(bg, works, EvalGlobal)
 		got := fmt.Sprint(v)
 		if err != nil {
 			got = "error: " + err.Error()
@@ -281,15 +281,15 @@ func TestURLFirstUseInterrupted(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := vm.RegisterHostFunc("interrupt", func([]any) (any, error) {
-			vm.Interrupt()
+			vm.interrupt()
 			return nil, nil
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := vm.Eval(fmt.Sprintf(`for (let i = 0; i < %d; i++) {}`, k), EvalGlobal); err != nil {
+		if _, err := vm.Eval(bg, fmt.Sprintf(`for (let i = 0; i < %d; i++) {}`, k), EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		_, err = vm.Eval(`interrupt(); new globalThis.URL('http://h/a').pathname; for (;;) {}`, EvalGlobal)
+		_, err = vm.Eval(bg, `interrupt(); new globalThis.URL('http://h/a').pathname; for (;;) {}`, EvalGlobal)
 		urlWantUncatchable(t, err, true)
 		first := *loads
 		if got := urlEvalString(t, vm, works); got != worksGave {

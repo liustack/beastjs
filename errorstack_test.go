@@ -81,27 +81,27 @@ func errorStackText(t *testing.T, src string, call bool) string {
 
 	defer m.Close()
 
-	if err := m.RegisterFunc("gc", func() { m.RunGC() }, false); err != nil {
+	if err := m.RegisterFunc("gc", func() { m.collect(bg, FullGC) }, false); err != nil {
 		t.Fatal(err)
 	}
 
 	if call {
-		if _, err := m.Eval("function run() {\n"+src+"\n}", EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, "function run() {\n"+src+"\n}", EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 
-		if _, err := m.Call("run"); err != nil {
+		if _, err := m.Call(bg, "run"); err != nil {
 			t.Fatal(err)
 		}
-	} else if _, err := m.Eval(src, EvalGlobal); err != nil {
+	} else if _, err := m.Eval(bg, src, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
 
-	result, err := m.Eval("globalThis.result", EvalGlobal)
+	result, err := m.Eval(bg, "globalThis.result", EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,11 +122,11 @@ func errorStackText(t *testing.T, src string, call bool) string {
 	}
 
 	// The stack read by ErrorFromValue when Eval and Call fail.
-	_, err = m.Eval("function thrower(m) { throw new TypeError(m) }\nfunction outer() { thrower('eval') }\nouter()", EvalGlobal)
+	_, err = m.Eval(bg, "function thrower(m) { throw new TypeError(m) }\nfunction outer() { thrower('eval') }\nouter()", EvalGlobal)
 	section("eval", err)
-	_, err = m.Call("thrower", "call")
+	_, err = m.Call(bg, "thrower", "call")
 	section("call", err)
-	_, err = m.Eval("undefined.x", EvalGlobal)
+	_, err = m.Eval(bg, "undefined.x", EvalGlobal)
 	section("engine", err)
 
 	// A host function that fails is a native frame.
@@ -134,11 +134,11 @@ func errorStackText(t *testing.T, src string, call bool) string {
 		t.Fatal(err)
 	}
 
-	_, err = m.Eval("function callsHost() { hostFail() }\ncallsHost()", EvalGlobal)
+	_, err = m.Eval(bg, "function callsHost() { hostFail() }\ncallsHost()", EvalGlobal)
 	section("host function", err)
-	_, err = m.Call("callsHost")
+	_, err = m.Call(bg, "callsHost")
 	section("host function called", err)
-	v, err := m.Eval("(function () { try { callsHost() } catch (e) { return e.stack } })()", EvalGlobal)
+	v, err := m.Eval(bg, "(function () { try { callsHost() } catch (e) { return e.stack } })()", EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,11 +146,11 @@ func errorStackText(t *testing.T, src string, call bool) string {
 	fmt.Fprintf(&b, "\n== go: host function caught\n%v", v)
 
 	// A rejected promise reached through ExecutePendingJobs.
-	if _, err := m.Eval("Promise.resolve().then(function job() { null.y })", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "Promise.resolve().then(function job() { null.y })", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
 
@@ -195,7 +195,7 @@ func TestErrorStackMemory(t *testing.T) {
 
 	// make is called from Go, so no top-level code is on the stack of the
 	// errors, and they keep the functions on their stack until freed.
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 function deep(n, f) { return n == 0 ? f() : deep(n - 1, f) }
 var kept
 function make(n) {
@@ -222,18 +222,18 @@ function drop() { kept = undefined }
 		name string
 		args []any
 	}{{"make", []any{1}}, {"drop", nil}} {
-		if _, err := m.Call(call.name, call.args...); err != nil {
+		if _, err := m.Call(bg, call.name, call.args...); err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	baseMalloc, baseObjects := usage()
-	if _, err := m.Call("make", 2000); err != nil {
+	if _, err := m.Call(bg, "make", 2000); err != nil {
 		t.Fatal(err)
 	}
 
 	heldMalloc, heldObjects := usage()
-	if _, err := m.Call("drop"); err != nil {
+	if _, err := m.Call(bg, "drop"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -274,7 +274,7 @@ func TestErrorStackTopLevel(t *testing.T) {
 
 		before := vmMemory(m)
 		script := "(function load() {\n" + funcs.String() + "\tfunction make() { return " + make + " }\n\tglobalThis.sentinel = make()\n})()\n"
-		if _, err := m.Eval(script, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, script, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 
@@ -306,7 +306,7 @@ func testErrorStackOutOfMemory(t *testing.T) {
 
 	m.SetMemoryLimit(4 << 20)
 	// The error is made in a call from Go, so its stack is not formatted yet.
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 var e = []
 function deep(n) { return n ? deep(n - 1) : new Error("deep") }
 function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
@@ -314,12 +314,12 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 		t.Fatal(err)
 	}
 
-	if _, err := m.Call("make"); err != nil {
+	if _, err := m.Call(bg, "make"); err != nil {
 		t.Fatal(err)
 	}
 
 	release := registerExhaust(t, m, 4<<20)
-	v, err := m.Eval(`exhaust(); typeof e[0].stack`, EvalGlobal)
+	v, err := m.Eval(bg, `exhaust(); typeof e[0].stack`, EvalGlobal)
 	release()
 	t.Logf("reading the stack with no memory left: %v, %v", v, err)
 	if err != nil {
@@ -329,7 +329,7 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 	}
 
 	// The stack reads as the stack of the same error made the same way.
-	v, err = m.Eval(`e[0].stack === e[1].stack && e[0].stack.split("\n").length`, EvalGlobal)
+	v, err = m.Eval(bg, `e[0].stack === e[1].stack && e[0].stack.split("\n").length`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 	}
 
 	// The VM works again, and so do new stacks.
-	v, err = m.Eval(`(function f() { return new Error("after").stack })()`, EvalGlobal)
+	v, err = m.Eval(bg, `(function f() { return new Error("after").stack })()`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ func testErrorStackProxy(t *testing.T) {
 	defer m.Close()
 
 	m.SetMemoryLimit(4 << 20)
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 var held = []
 function deep(n) { return n ? deep(n - 1) : new Error("deep") }
 function make() { for (var i = 0; i < 45; i++) held.push(deep(40)) }
@@ -398,11 +398,11 @@ function runOp(first, k) {
 		t.Fatal(err)
 	}
 
-	if _, err := m.Call("make"); err != nil {
+	if _, err := m.Call(bg, "make"); err != nil {
 		t.Fatal(err)
 	}
 
-	v, err := m.Eval(`runOps(0)`, EvalGlobal)
+	v, err := m.Eval(bg, `runOps(0)`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,14 +415,14 @@ function runOp(first, k) {
 	// afterwards.
 	release := registerExhaust(t, m, 4<<20)
 	for k := range 22 {
-		_, err := m.Eval(fmt.Sprintf(`exhaust(); runOp(22, %d)`, k), EvalGlobal)
+		_, err := m.Eval(bg, fmt.Sprintf(`exhaust(); runOp(22, %d)`, k), EvalGlobal)
 		release()
 		if err != nil {
 			wantOutOfMemory(t, fmt.Sprintf("operation %d", k), err)
 		}
 	}
 
-	v, err = m.Eval(`held.every(e => e.stack === held[44].stack) && held[44].stack.split("\n").length`, EvalGlobal)
+	v, err = m.Eval(bg, `held.every(e => e.stack === held[44].stack) && held[44].stack.split("\n").length`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -452,7 +452,7 @@ func TestErrorStackConcurrent(t *testing.T) {
 
 			// Each VM has its own function names, so a frame recorded by
 			// another VM would show up in the text.
-			if _, err := m.Eval(fmt.Sprintf(`
+			if _, err := m.Eval(bg, fmt.Sprintf(`
 var kept = []
 function vm%[1]d_inner(n) { return new Error("e" + n) }
 function vm%[1]d_outer(n) { kept.push(vm%[1]d_inner(n)); if (kept.length > 50) kept.shift(); return kept[kept.length - 1].stack }
@@ -463,7 +463,7 @@ function vm%[1]d_outer(n) { kept.push(vm%[1]d_inner(n)); if (kept.length > 50) k
 
 			want := fmt.Sprintf("    at vm%[1]d_inner (<eval>:3:41)\n    at vm%[1]d_outer (<eval>:4:44)\n", i)
 			for n := range rounds {
-				v, err := m.Call(fmt.Sprintf("vm%d_outer", i), n)
+				v, err := m.Call(bg, fmt.Sprintf("vm%d_outer", i), n)
 				if err != nil {
 					errs <- err
 					return
@@ -499,7 +499,7 @@ func TestErrorStackFirstUseRace(t *testing.T) {
 
 		defer m.Close()
 
-		if _, err := m.Eval(`
+		if _, err := m.Eval(bg, `
 var plain = { stack: 17 }
 function read() { let s = 0; for (let i = 0; i < 1000; i++) s += plain.stack; return s }
 function create() { return new Error("first") }
@@ -518,7 +518,7 @@ function create() { return new Error("first") }
 			defer wg.Done()
 			<-start
 			if i == 0 {
-				v, err := m.CallValue("create")
+				v, err := m.CallValue(bg, "create")
 				if err != nil {
 					errs <- err
 					return
@@ -529,7 +529,7 @@ function create() { return new Error("first") }
 			}
 
 			for range 50 {
-				if _, err := m.Call("read"); err != nil {
+				if _, err := m.Call(bg, "read"); err != nil {
 					errs <- err
 					return
 				}

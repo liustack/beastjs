@@ -42,17 +42,17 @@ type workStop struct {
 
 // workStopRun is one run as a render is: the script, the jobs, the read.
 func workStopRun(m *VM, c workStop) (string, error) {
-	if _, err := m.Eval(c.run, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, c.run, EvalGlobal); err != nil {
 		return "", err
 	}
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		return "", err
 	}
 	read := c.read
 	if read == "" {
 		read = `String(globalThis.__out)`
 	}
-	v, err := m.Eval(read, EvalGlobal)
+	v, err := m.Eval(bg, read, EvalGlobal)
 	if err != nil {
 		return "", err
 	}
@@ -63,7 +63,7 @@ func workStopVM(t *testing.T, c workStop) *VM {
 	t.Helper()
 	m := newTestVM(t)
 	if c.setup != "" {
-		if _, err := m.Eval(c.setup, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, c.setup, EvalGlobal); err != nil {
 			t.Fatalf("setup: %v", err)
 		}
 	}
@@ -73,7 +73,7 @@ func workStopVM(t *testing.T, c workStop) *VM {
 type memNums struct{ used, objs, malloc int64 }
 
 func memOf(m *VM) memNums {
-	m.RunGC()
+	m.GC(bg, FullGC)
 	u := m.MemoryUsage()
 	return memNums{u.MemoryUsedSize, u.ObjCount, u.MallocSize}
 }
@@ -123,10 +123,10 @@ func runWorkStop(t *testing.T, c workStop) {
 		}
 		stops++
 		var e *Error
-		if !errors.As(serr, &e) || !e.Uncatchable || !e.Interrupted || errors.Is(serr, ErrKilled) {
+		if !errors.As(serr, &e) || !e.uncatchable || !e.interrupted || errors.Is(serr, ErrBroken) {
 			t.Fatalf("stop at %d of %d polls: %v, want interrupted", at, span, serr)
 		}
-		if left, err := m.ExecutePendingJobs(); left != 0 || err != nil {
+		if left, err := m.ExecutePendingJobs(bg); left != 0 || err != nil {
 			t.Errorf("stop at %d of %d polls: %d jobs of the stopped run left (%v)", at, span, left, err)
 		}
 		var got []string

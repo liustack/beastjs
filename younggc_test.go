@@ -71,7 +71,7 @@ globalThis.garbage = n => { for (let i = 0; i < n; i++) { const a = {}, b = {a};
 
 func youngEval(t *testing.T, m *VM, js string) string {
 	t.Helper()
-	v, err := m.Eval(js, EvalGlobal)
+	v, err := m.Eval(bg, js, EvalGlobal)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -90,10 +90,10 @@ func youngVM(t *testing.T, setup string) *VM {
 	}
 	t.Cleanup(func() { m.Close() })
 	m.SetGCThreshold(^uintptr(0))
-	if _, err := m.Eval(setup, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	return m
 }
 
@@ -108,12 +108,12 @@ func youngRounds(t *testing.T, young bool, threshold uintptr) (held, freed uintp
 	clear := "R.arr.length = 0; R.map.clear(); R.set.clear(); setHidden(null); for (const k of Object.keys(R.obj)) delete R.obj[k]; ''"
 	youngEval(t, m, "round(1)")
 	youngEval(t, m, clear)
-	m.RunGC()
+	m.GC(bg, FullGC)
 	for seed := 2; seed < 400; seed++ {
 		want := youngEval(t, m, fmt.Sprintf("round(%d)", seed))
 		if young {
 			before := m.MemorySize()
-			m.RunYoungGC()
+			m.GC(bg, YoungGC)
 			if after := m.MemorySize(); after < before {
 				freed += before - after
 			}
@@ -122,14 +122,14 @@ func youngRounds(t *testing.T, young bool, threshold uintptr) (held, freed uintp
 			}
 		}
 		if seed%7 == 0 {
-			m.RunGC()
+			m.GC(bg, FullGC)
 			if got := youngEval(t, m, "reach()"); got != want {
 				t.Fatalf("seed %d: after the full GC\n got %.200s\nwant %.200s", seed, got, want)
 			}
 		}
 	}
 	youngEval(t, m, clear)
-	m.RunGC()
+	m.GC(bg, FullGC)
 	return m.MemorySize(), freed
 }
 
@@ -161,11 +161,11 @@ func TestYoungGCKeepsReachable(t *testing.T) {
 func TestYoungGCFreesCycles(t *testing.T) {
 	m := youngVM(t, youngSetup)
 	base := m.MemorySize()
-	if _, err := m.Eval("R.g = (function*() { const o = {}; o.o = o; yield 1; yield o.o === o })(); R.g.next(); garbage(20000)", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "R.g = (function*() { const o = {}; o.o = o; yield 1; yield o.o === o })(); R.g.next(); garbage(20000)", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	full := m.MemorySize()
-	m.RunYoungGC()
+	m.GC(bg, YoungGC)
 	after := m.MemorySize()
 	if after > base+(full-base)/20 {
 		t.Fatalf("young GC left %d bytes of %d", after-base, full-base)
@@ -201,10 +201,10 @@ func TestYoungGCFreesWhatOnlyGarbageHeld(t *testing.T) {
 				globalThis.old = {pay: 'x'.repeat(2 << 20)}; `+tc.observe+` void 0`)
 			base := m.MemorySize()
 			// A young cycle that alone holds the old object.
-			if _, err := m.Eval(`(() => { const a = {old}, b = {a}; a.b = b; old = null })(); void 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `(() => { const a = {old}, b = {a}; a.b = b; old = null })(); void 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.RunYoungGC()
+			m.collect(bg, YoungGC)
 			after := m.MemorySize()
 			t.Logf("before %d, after the young GC %d", base, after)
 			// The old object holds 2 MiB of characters, and what the
@@ -217,7 +217,7 @@ func TestYoungGCFreesWhatOnlyGarbageHeld(t *testing.T) {
 			if got := youngEval(t, m, "String("+tc.check+")"); got != "true" {
 				t.Fatalf("%s: %s", tc.check, got)
 			}
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
 			if tc.name == "registry" {
@@ -227,8 +227,8 @@ func TestYoungGCFreesWhatOnlyGarbageHeld(t *testing.T) {
 			}
 			// The weak pass of a second young collection, and the full
 			// collection, find no object freed twice.
-			m.RunYoungGC()
-			m.RunGC()
+			m.GC(bg, YoungGC)
+			m.GC(bg, FullGC)
 			full := m.MemorySize()
 			if full+2<<20 > base {
 				t.Fatalf("held %d after the full GC, %d before", full, base)
@@ -258,14 +258,14 @@ func TestYoungGCEphemeron(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			m := youngVM(t, `globalThis.wm = new WeakMap(); void 0`)
 			base := m.MemorySize()
-			if _, err := m.Eval(`(() => { let payload = 'x'.repeat(2*1024*1024); `+tc.body+` })(); void 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `(() => { let payload = 'x'.repeat(2*1024*1024); `+tc.body+` })(); void 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			peak := m.MemorySize()
-			m.RunYoungGC()
+			m.GC(bg, YoungGC)
 			young := m.MemorySize()
-			m.RunYoungGC()
-			m.RunGC()
+			m.GC(bg, YoungGC)
+			m.GC(bg, FullGC)
 			full := m.MemorySize()
 			t.Logf("base=%d peak=%d after_young=%d after_full=%d", base, peak, young, full)
 			if peak < base+2<<20 {
@@ -322,16 +322,16 @@ func TestYoungGCWeakRecords(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			m := youngVM(t, setup)
 			base := m.MemorySize()
-			if _, err := m.Eval(`(() => { `+tc.body+` })(); void 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `(() => { `+tc.body+` })(); void 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			peak := m.MemorySize()
-			m.RunYoungGC()
+			m.GC(bg, YoungGC)
 			young := m.MemorySize()
 			if got := youngEval(t, m, "String("+tc.check+")"); got != "true" {
 				t.Fatalf("after the young GC: %s: %s", tc.check, got)
 			}
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
 			if tc.name == "registry-on-key" {
@@ -339,8 +339,8 @@ func TestYoungGCWeakRecords(t *testing.T) {
 					t.Fatalf("registry callbacks: %q", got)
 				}
 			}
-			m.RunYoungGC()
-			m.RunGC()
+			m.GC(bg, YoungGC)
+			m.GC(bg, FullGC)
 			if got := youngEval(t, m, "String("+tc.check+")"); got != "true" {
 				t.Fatalf("after the full GC: %s: %s", tc.check, got)
 			}
@@ -372,14 +372,14 @@ func TestYoungGCWeakRecordsOutside(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := youngVM(t, setup)
-			if err := m.RegisterFunc("youngGC", func() { m.RunYoungGC() }, false); err != nil {
+			if err := m.RegisterFunc("youngGC", func() { m.collect(bg, YoungGC) }, false); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(tc.body+` void 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, tc.body+` void 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.RunYoungGC() // the async function is suspended here, its job queued
-			if _, err := m.ExecutePendingJobs(); err != nil {
+			m.collect(bg, YoungGC) // the async function is suspended here, its job queued
+			if _, err := m.ExecutePendingJobs(bg); err != nil {
 				t.Fatal(err)
 			}
 			if got := youngEval(t, m, "String(ok)"); got != "true" {
@@ -390,22 +390,22 @@ func TestYoungGCWeakRecordsOutside(t *testing.T) {
 	t.Run("host-value", func(t *testing.T) {
 		m := youngVM(t, setup)
 		base := m.MemorySize()
-		key, err := m.EvalValue(`(() => { const key = {}; wm.set(key, {key, payload: big()}); return key })()`, EvalGlobal)
+		key, err := m.EvalValue(bg, `(() => { const key = {}; wm.set(key, {key, payload: big()}); return key })()`, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
-		m.RunYoungGC()
-		get, err := m.EvalValue(`k => wm.get(k).key === k && wm.get(k).payload.length === 2097152`, EvalGlobal)
+		m.GC(bg, YoungGC)
+		get, err := m.EvalValue(bg, `k => wm.get(k).key === k && wm.get(k).payload.length === 2097152`, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r, err := get.Call(UndefinedValue, key); err != nil || r != true {
+		if r, err := get.Call(bg, UndefinedValue, key); err != nil || r != true {
 			t.Fatalf("the value of the key the host holds: %v %v", r, err)
 		}
 		get.Free()
 		key.Free()
-		m.RunYoungGC()
-		m.RunGC()
+		m.GC(bg, YoungGC)
+		m.GC(bg, FullGC)
 		if after := m.MemorySize(); after > base+128<<10 {
 			t.Errorf("after the host let go and a full GC %d bytes left", after-base)
 		}

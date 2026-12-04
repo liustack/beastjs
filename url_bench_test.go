@@ -17,7 +17,7 @@ func BenchmarkURLShop(b *testing.B) {
 		b.Fatal(err)
 	}
 	defer vm.Close()
-	f, err := vm.EvalValue(`(function (path) {
+	f, err := vm.EvalValue(bg, `(function (path) {
 		const u = new URL(path, 'http://localhost');
 		u.pathname = '/zh-CN' + u.pathname;
 		return u.protocol.length + u.username.length + u.password.length + u.origin.length + u.pathname.length + u.search.length + u.hash.length;
@@ -29,7 +29,7 @@ func BenchmarkURLShop(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		if _, err := f.Call(UndefinedValue, "/products/some-product-name?page=2&sort=price"); err != nil {
+		if _, err := f.Call(bg, UndefinedValue, "/products/some-product-name?page=2&sort=price"); err != nil {
 			b.Fatal(err)
 		}
 	}

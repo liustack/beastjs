@@ -5,7 +5,7 @@
 
 // Command stress renders tifa's pinned pages for a set time on pools of VMs
 // kept as tifa's pool keeps them, with memory limits, eval timeouts,
-// Interrupts and kills landing at random points of the renders, and checks
+// canceled contexts and kills landing at random points of the renders, and checks
 // that every VM stays correct and bounded: each render gives the page's HTML
 // or the error its stop documents, a VM goes on after a stop that was not a
 // kill, the memory of the engine, of the host and of Go and the goroutines
@@ -76,7 +76,7 @@ type stress struct {
 
 	ids                                        atomic.Int64
 	loaded, closed, retired, kills, interrupts atomic.Int64
-	finalizeFails                              atomic.Int64
+	collectFails                               atomic.Int64
 	// staleErrors are the page errors of VMs that went on after a stop,
 	// each of which closed its VM (stale)
 	staleErrors atomic.Int64
@@ -183,7 +183,7 @@ func main() {
 	flag.IntVar(&c.measureEvery, "measure-every", 64, "renders of a steady VM between two measures of what it keeps")
 	flag.IntVar(&c.oom, "oom", 12, "percent of the renders under a memory limit drawn at random")
 	flag.IntVar(&c.timeout, "timeout", 12, "percent of the renders under an eval timeout drawn at random")
-	flag.IntVar(&c.interrupt, "interrupt", 12, "percent of the renders with an Interrupt at a random moment")
+	flag.IntVar(&c.interrupt, "interrupt", 12, "percent of the renders whose context is canceled at a random moment")
 	flag.IntVar(&c.kill, "kill", 3, "percent of the renders of churn VMs that end in a kill")
 	flag.IntVar(&c.abort, "abort", 0, "percent of the renders of churn VMs during which the engine aborts (needs -tags testhooks)")
 	flag.IntVar(&c.refuse, "refuse", 0, "of every thousand maps of chunks and blocks, how many the OS refuses at random (needs -tags testhooks)")
@@ -403,8 +403,8 @@ func (s *stress) checkFreed(base sample) error {
 func (s *stress) report(took time.Duration, ser *series) {
 	w := s.cfg.log
 	total := s.counts.total()
-	fmt.Fprintf(w, "stress: %d renders in %v (%.1f a second), %d VMs loaded, %d closed after a stop, %d killed, %d Interrupts sent, %d failed jobs after a stop\n",
-		total, took.Round(time.Second), float64(total)/took.Seconds(), s.loaded.Load(), s.retired.Load(), s.kills.Load(), s.interrupts.Load(), s.finalizeFails.Load())
+	fmt.Fprintf(w, "stress: %d renders in %v (%.1f a second), %d VMs loaded, %d closed after a stop, %d killed, %d contexts canceled, %d collections out of memory\n",
+		total, took.Round(time.Second), float64(total)/took.Seconds(), s.loaded.Load(), s.retired.Load(), s.kills.Load(), s.interrupts.Load(), s.collectFails.Load())
 	if s.refusing {
 		fmt.Fprintf(w, "stress: the OS refused %d maps, and %d loads failed for it\n", s.refused.Load(), s.loadsRefused.Load())
 	}

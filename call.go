@@ -8,6 +8,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // Calling javascript functions from Go, and the arguments of such a call.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"math"
@@ -46,8 +47,8 @@ var errNotFunction = errors.New("cannot call a non-function")
 // structs, maps and *Object go through JSON. So does an error, which most
 // often has no exported field and becomes {}: pass err.Error() instead. A
 // Value of another VM is an error.
-func (m *VM) Call(function string, args ...any) (r any, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) Call(ctx context.Context, function string, args ...any) (r any, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
@@ -62,8 +63,8 @@ func (m *VM) Call(function string, args ...any) (r any, err error) {
 
 // CallValue is [VM.Call] that returns the value as a [Value], which the
 // caller frees.
-func (m *VM) CallValue(function string, args ...any) (r Value, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) CallValue(ctx context.Context, function string, args ...any) (r Value, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)

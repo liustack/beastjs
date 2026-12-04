@@ -6,6 +6,7 @@
 package pages
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -76,12 +77,12 @@ func Have(vm *beastjs.VM, names []string) (map[string]string, error) {
 	if len(names) == 0 {
 		return have, nil
 	}
-	f, err := vm.EvalValue(kindsOf, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(context.Background(), kindsOf, beastjs.EvalGlobal)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Free()
-	r, err := f.Call(beastjs.UndefinedValue, names)
+	r, err := f.Call(context.Background(), beastjs.UndefinedValue, names)
 	if err != nil {
 		return nil, err
 	}

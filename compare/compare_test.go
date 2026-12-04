@@ -9,6 +9,7 @@
 package compare
 
 import (
+	"context"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -86,7 +87,7 @@ func BenchmarkLIUSTACK(b *testing.B) {
 
 			b.ReportAllocs()
 			b.ResetTimer()
-			if out, err := vm.Eval(js, beastjs.EvalGlobal); err != nil {
+			if out, err := vm.Eval(context.Background(), js, beastjs.EvalGlobal); err != nil {
 				b.Fatalf("%v (%v)", err, out)
 			}
 		})

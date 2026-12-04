@@ -37,13 +37,13 @@ func countStops(t *testing.T, vm *VM, src string) (int, error) {
 		return stop(vm)
 	}
 	defer func() { vmhook.Stop = stop }()
-	_, err := vm.Eval("(function () { "+src+"; })(); 0", EvalGlobal)
+	_, err := vm.Eval(bg, "(function () { "+src+"; })(); 0", EvalGlobal)
 	return n, err
 }
 
 func temporalIsRangeError(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && !e.Uncatchable && e.Name == "RangeError"
+	return errors.As(err, &e) && !e.uncatchable && e.Name == "RangeError"
 }
 
 // Each call goes through millions of months or hundreds of thousands of

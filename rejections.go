@@ -82,7 +82,7 @@ func (t *textCut) take(m *VM, n int) bool {
 // until they are taken. A host runs a script and its jobs, then calls
 // UnhandledRejections to report the rejections no handler took.
 //
-// A call that a stop ends, the eval timeout, Interrupt or running out of
+// A call that a stop ends, the eval timeout, the end of the context of the call or running out of
 // memory, forgets the rejections kept since it started, those a handler of
 // the call would have taken too: the next UnhandledRejections reports none
 // of them. Those m had no room for were counted as dropped as they came,
@@ -130,7 +130,7 @@ func (m *VM) TrackRejections(max int) (err error) {
 // Reading a reason runs javascript, such as a getter of its message, inside
 // the eval timeout. A rejection that this javascript makes is kept for the
 // next call, after its jobs could attach a handler to it. The timeout and
-// [VM.Interrupt] are read before each reason too. When one ends the call,
+// the end of the context of the call are read before each reason too. When one ends the call,
 // UnhandledRejections returns the reasons read before it and the interrupt,
 // and the rejections after the one it was reading stay kept.
 //

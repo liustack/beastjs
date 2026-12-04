@@ -62,7 +62,7 @@ func jsList(s ...string) string {
 // and the constructor of what it throws.
 func goldenEval(t *testing.T, vm *VM, expr string) string {
 	t.Helper()
-	v, err := vm.Eval("(() => {try {return String("+expr+")} catch (e) {return 'ERR:' + e.constructor.name}})()", EvalGlobal)
+	v, err := vm.Eval(bg, "(() => {try {return String("+expr+")} catch (e) {return 'ERR:' + e.constructor.name}})()", EvalGlobal)
 	if err != nil {
 		return "EVAL FAILED: " + err.Error()
 	}

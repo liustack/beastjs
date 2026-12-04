@@ -19,9 +19,9 @@ func TestCallReportsFunctionLookupException(t *testing.T) {
 		name string
 		call call
 	}{
-		{"Call", func(m *VM, function string) error { _, err := m.Call(function); return err }},
+		{"Call", func(m *VM, function string) error { _, err := m.Call(bg, function); return err }},
 		{"CallValue", func(m *VM, function string) error {
-			v, err := m.CallValue(function)
+			v, err := m.CallValue(bg, function)
 			if err == nil {
 				v.Free()
 			}
@@ -36,7 +36,7 @@ func TestCallReportsFunctionLookupException(t *testing.T) {
 
 			defer m.Close()
 
-			if _, err := m.Eval("function f() { return 42 }", EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, "function f() { return 42 }", EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 

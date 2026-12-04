@@ -8,6 +8,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -85,7 +86,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 	// EvalThis takes over the value it is given as this: each call gets a
 	// reference of its own.
 	vm := obj.VM()
-	if _, err := vm.EvalThis(obj.Dup(), "this.fmt = {}", beastjs.EvalGlobal); err != nil {
+	if _, err := vm.EvalThis(context.Background(), obj.Dup(), "this.fmt = {}", beastjs.EvalGlobal); err != nil {
 		return err
 	}
 
@@ -138,7 +139,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return err
 		}
 
-		if _, err := vm.EvalThis(obj.Dup(), "this.fmt."+f.name+" = "+global, beastjs.EvalGlobal); err != nil {
+		if _, err := vm.EvalThis(context.Background(), obj.Dup(), "this.fmt."+f.name+" = "+global, beastjs.EvalGlobal); err != nil {
 			return err
 		}
 	}

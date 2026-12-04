@@ -22,7 +22,7 @@ func TestSharedBytecodeReadOnly(t *testing.T) {
 	shared := newSharedBytecode(t, code)
 	defer shared.Close()
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(shared); err != nil {
+	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 	if !writeFaults(shared.p) {

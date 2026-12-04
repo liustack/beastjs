@@ -25,7 +25,7 @@ func TestInterruptAfterClose(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m.Interrupt()
+	m.interrupt()
 }
 
 // TestInterruptDuringClose calls Interrupt from other goroutines while the VM
@@ -46,7 +46,7 @@ func TestInterruptDuringClose(t *testing.T) {
 			wg.Go(func() {
 				for {
 					after := closed.Load()
-					m.Interrupt()
+					m.interrupt()
 					if after {
 						return
 					}
@@ -77,11 +77,11 @@ func TestInterruptStopsEval(t *testing.T) {
 
 	go func() {
 		time.Sleep(10 * time.Millisecond)
-		m.Interrupt()
+		m.interrupt()
 	}()
 
-	_, err = m.Eval(`for (;;) {}`, EvalGlobal)
-	if e, ok := err.(*Error); !ok || !e.Interrupted {
+	_, err = m.Eval(bg, `for (;;) {}`, EvalGlobal)
+	if e, ok := err.(*Error); !ok || !e.interrupted {
 		t.Fatalf("got %v, want an interrupt", err)
 	}
 

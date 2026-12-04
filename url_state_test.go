@@ -154,17 +154,17 @@ func TestURLStateIsUnreachable(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer other.Close()
-	u, err := vm.EvalValue(`new URL("http://h/")`, EvalGlobal)
+	u, err := vm.EvalValue(bg, `new URL("http://h/")`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer u.Free()
-	get, err := other.EvalValue(`(u) => Object.getOwnPropertyDescriptor(URL.prototype, 'href').get.call(u)`, EvalGlobal)
+	get, err := other.EvalValue(bg, `(u) => Object.getOwnPropertyDescriptor(URL.prototype, 'href').get.call(u)`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer get.Free()
-	if got, err := get.Call(UndefinedValue, u); err == nil {
+	if got, err := get.Call(bg, UndefinedValue, u); err == nil {
 		t.Errorf("a URL of another VM: %v, want an error", got)
 	}
 }

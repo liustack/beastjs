@@ -32,7 +32,7 @@ func newTemporalVM(tb testing.TB, clock ...func() time.Time) *VM {
 
 func temporalEval(tb testing.TB, vm *VM, src string) any {
 	tb.Helper()
-	v, err := vm.Eval(src, EvalGlobal)
+	v, err := vm.Eval(bg, src, EvalGlobal)
 	if err != nil {
 		tb.Fatalf("%s: %v", src, err)
 	}
@@ -45,7 +45,7 @@ func temporalEvalTests(t *testing.T, vm *VM, tests [][2]string) {
 	t.Helper()
 	for _, test := range tests {
 		src, want := test[0], test[1]
-		got, err := vm.Eval(src, EvalGlobal)
+		got, err := vm.Eval(bg, src, EvalGlobal)
 		switch {
 		case strings.HasPrefix(want, "!"):
 			if err == nil {
@@ -180,7 +180,7 @@ func TestTemporalClockPanics(t *testing.T) {
 				t.Errorf("recovered %v", r)
 			}
 		}()
-		v, err := vm.Eval(`Temporal.Now.instant().toString()`, EvalGlobal)
+		v, err := vm.Eval(bg, `Temporal.Now.instant().toString()`, EvalGlobal)
 		t.Errorf("no panic: %v %v", v, err)
 	}()
 	temporalEvalTests(t, vm, [][2]string{{`Temporal.PlainDate.from('2024-01-05').add({days: 1}).toString()`, "2024-01-06"}})

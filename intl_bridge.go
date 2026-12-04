@@ -401,7 +401,7 @@ func (c *ctor) request(a Args, door *argDoor) (request, error) {
 // the eval timeout of vm (see tagTurns).
 // canonicalLocaleList is Intl.getCanonicalLocales of tags: each canonical tag
 // once, in the order of its first time. It is for a Builtin of vm, which a
-// long list stops at the eval timeout or Interrupt (see tagTurns).
+// long list stops at the eval timeout or the end of the context of the call (see tagTurns).
 func canonicalLocaleList(vm *VM, tags []string) ([]string, error) {
 	// seen grows with the tags gone through, as in goLocales.
 	r := []string{}

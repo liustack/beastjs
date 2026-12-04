@@ -41,7 +41,7 @@ func TestIntlNumberOptionRange(t *testing.T) {
 	} {
 		vm := newIntlVM(t)
 		js := fmt.Sprintf(`new Intl.%s('en', {%s: %s}).resolvedOptions().%[2]s`, c.ctor, c.option, c.value)
-		v, err := vm.Eval(js, EvalGlobal)
+		v, err := vm.Eval(bg, js, EvalGlobal)
 		got := fmt.Sprint(v)
 		if err != nil {
 			got, _, _ = strings.Cut(err.Error(), ":")

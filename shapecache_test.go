@@ -34,13 +34,13 @@ func TestShapeCache(t *testing.T) {
 
 	defer m.Close()
 
-	if _, err := m.Eval(uniqueKeys, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, uniqueKeys, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 
 	var settled int64
 	for n := range 12 {
-		if _, err := m.Call("unique", n); err != nil {
+		if _, err := m.Call(bg, "unique", n); err != nil {
 			t.Fatal(err)
 		}
 
@@ -66,7 +66,7 @@ func TestShapeCache(t *testing.T) {
 	if err := m.SetShapeCache(16); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Call("unique", 99); err != nil {
+	if _, err := m.Call(bg, "unique", 99); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -99,10 +99,10 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 		if err := m.SetShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(fillShapes, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, fillShapes, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Call("fill", DefaultShapeCache); err != nil {
+		if _, err := m.Call(bg, "fill", DefaultShapeCache); err != nil {
 			t.Fatal(err)
 		}
 		return m
@@ -137,7 +137,7 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 		vmMemory(m)
 		m.SetMemoryLimit(limit)
 		defer m.SetMemoryLimit(^uintptr(0))
-		_, err := m.Call("big", 20000)
+		_, err := m.Call(bg, "big", 20000)
 		return err == nil
 	}
 	var limit uintptr
@@ -160,7 +160,7 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 	got := vmMemory(on)
 	// big ran to its end in on, which leaves the shape of its literal: off
 	// runs it too
-	if _, err := off.Call("big", 20000); err != nil {
+	if _, err := off.Call(bg, "big", 20000); err != nil {
 		t.Fatal(err)
 	}
 	offRan := vmMemory(off)
@@ -259,12 +259,12 @@ func TestShapeCacheSameResults(t *testing.T) {
 		if err := m.SetShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(shapeWork, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, shapeWork, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		var s string
 		for round := range 2 {
-			v, err := m.Call(fn, seed+round)
+			v, err := m.Call(bg, fn, seed+round)
 			if err != nil {
 				t.Fatal(err)
 			}

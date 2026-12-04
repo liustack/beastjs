@@ -6,6 +6,7 @@
 package tifa
 
 import (
+	"context"
 	"encoding/base64"
 	"os"
 	"path/filepath"
@@ -34,7 +35,7 @@ func newVM(t testing.TB) *beastjs.VM {
 
 func eval(t testing.TB, vm *beastjs.VM, js string) any {
 	t.Helper()
-	v, err := vm.Eval(js, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), js, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -50,12 +51,12 @@ const kinds = `(names) => names.map((n) => {
 
 func hookKinds(t *testing.T, vm *beastjs.VM) string {
 	t.Helper()
-	f, err := vm.EvalValue(kinds, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(context.Background(), kinds, beastjs.EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	r, err := f.Call(beastjs.UndefinedValue, Hooks())
+	r, err := f.Call(context.Background(), beastjs.UndefinedValue, Hooks())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,14 +166,14 @@ func BenchmarkMurmur2(b *testing.B) {
 	if err := RegisterHook(vm, "__tifa_murmur2__"); err != nil {
 		b.Fatal(err)
 	}
-	f, err := vm.EvalValue(`(s) => { let n = 0; for (let i = 0; i < 1000; i++) n += __tifa_murmur2__(s).length; return n }`, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(context.Background(), `(s) => { let n = 0; for (let i = 0; i < 1000; i++) n += __tifa_murmur2__(s).length; return n }`, beastjs.EvalGlobal)
 	if err != nil {
 		b.Fatal(err)
 	}
 	defer f.Free()
 	style := strings.Repeat("display:flex;align-items:center;padding:8px 16px;", 6)
 	for b.Loop() {
-		if _, err := f.Call(beastjs.UndefinedValue, style); err != nil {
+		if _, err := f.Call(context.Background(), beastjs.UndefinedValue, style); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -222,7 +223,7 @@ c.set({ name: 'inner' })
 seen.push(c.get().name)
 globalThis.deleted = Reflect.deleteProperty(globalThis, '__tifa_async_context__') && !('__tifa_async_context__' in globalThis)
 `)
-	if _, err := vm.ExecutePendingJobs(); err != nil {
+	if _, err := vm.ExecutePendingJobs(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if got := eval(t, vm, `JSON.stringify(seen) + ' ' + deleted`); got != `["inner","outer"] true` {

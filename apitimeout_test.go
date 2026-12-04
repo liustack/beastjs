@@ -144,11 +144,11 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			return err
 		}},
 		{"EvalBytecode result toJSON", "", func(t *testing.T, m *VM) error {
-			_, err := m.EvalBytecode(compileOrFatal(t, m, "hostile"))
+			_, err := m.EvalBytecode(bg, compileOrFatal(t, m, "hostile"))
 			return err
 		}},
 		{"EvalBytecode result BigInt", `BigInt.prototype.toString = function () { spin(); return "1" }`, func(t *testing.T, m *VM) error {
-			_, err := m.EvalBytecode(compileOrFatal(t, m, "makeBigInt()"))
+			_, err := m.EvalBytecode(bg, compileOrFatal(t, m, "makeBigInt()"))
 			return err
 		}},
 		{"EvalSharedBytecode result toJSON", "", func(t *testing.T, m *VM) error {
@@ -157,7 +157,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 				t.Fatal(err)
 			}
 			defer b.Close()
-			_, err = m.EvalSharedBytecode(b)
+			_, err = m.EvalSharedBytecode(bg, b)
 			return err
 		}},
 		{"ErrorFromValue name getter", "", func(t *testing.T, m *VM) error {
@@ -195,11 +195,11 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			}
 			defer m.Close()
 
-			if _, err := m.Eval(setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			if c.patch != "" {
-				if _, err := m.Eval(c.patch, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, c.patch, EvalGlobal); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -216,7 +216,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			// one: the timeout stops the read, which gives the interrupted
 			// error in place of the one it read.
 			var e *Error
-			if !errors.As(err, &e) || !e.Interrupted {
+			if !errors.As(err, &e) || !e.interrupted {
 				t.Errorf("the error is %v, want the interrupted error", err)
 			}
 			if elapsed > limit {
@@ -228,7 +228,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 
 func evalValueOrFatal(t *testing.T, m *VM, src string) Value {
 	t.Helper()
-	v, err := m.EvalValue(src, EvalGlobal)
+	v, err := m.EvalValue(bg, src, EvalGlobal)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}
@@ -237,7 +237,7 @@ func evalValueOrFatal(t *testing.T, m *VM, src string) Value {
 
 func compileOrFatal(t *testing.T, m *VM, src string) []byte {
 	t.Helper()
-	b, err := m.Compile(src, EvalGlobal)
+	b, err := m.Compile(bg, src, EvalGlobal)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}
@@ -265,7 +265,7 @@ func TestErrorFromValueTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	if _, err := m.Eval(spin+`
+	if _, err := m.Eval(bg, spin+`
 globalThis.slowName = new TypeError("m1");
 Object.defineProperty(slowName, "name", { get() { spin(); return "N" } });
 globalThis.slowString = new RangeError("m2");
@@ -293,7 +293,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	}
 	check := func(e *Error, name, message, raw string) {
 		t.Helper()
-		if e.Name != name || e.Message != message || e.Error() != raw || !e.Interrupted || !e.Uncatchable {
+		if e.Name != name || e.Message != message || e.Error() != raw || !e.interrupted || !e.uncatchable {
 			t.Errorf("got %#v, want name %q, message %q, string %q, interrupted", e, name, message, raw)
 		}
 		wantNoPendingException(t, m)
@@ -301,7 +301,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		if got.Name != "SyntaxError" || got.Message != "m3" || got.Error() != "SyntaxError: m3" {
 			t.Errorf("the next read gave %q, %q, %q", got.Name, got.Message, got.Error())
 		}
-		if r, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || r != 2 {
+		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
 			t.Errorf("the next call gave %v, %v", r, err)
 		}
 	}
@@ -325,12 +325,12 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	// The read is stopped by the deadline of the script, and the interrupt
 	// ends the script too, whatever the host function returns.
 	start := time.Now()
-	r, err := m.Eval(`readNested(); spin(); "done"`, EvalGlobal)
+	r, err := m.Eval(bg, `readNested(); spin(); "done"`, EvalGlobal)
 	if d := time.Since(start); d > 700*time.Millisecond {
 		t.Errorf("the call took %v", d)
 	}
 	wantInterrupted(t, r, err)
-	if inner == nil || !inner.Interrupted || inner.Message != "interrupted" {
+	if inner == nil || !inner.interrupted || inner.Message != "interrupted" {
 		t.Errorf("the nested read gave %#v", inner)
 	}
 	wantNoPendingException(t, m)
@@ -347,7 +347,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	start = time.Now()
-	r, err = m.Eval(`readQuick(); spin(); "done"`, EvalGlobal)
+	r, err = m.Eval(bg, `readQuick(); spin(); "done"`, EvalGlobal)
 	if d := time.Since(start); d > 290*time.Millisecond {
 		t.Errorf("the call took %v, the timeout is 200 ms and spin runs 300 ms", d)
 	}
@@ -359,7 +359,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	if err := m.SetEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || r != 2 {
+	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
 		t.Errorf("the next call gave %v, %v", r, err)
 	}
 }
@@ -369,7 +369,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 func wantInterrupted(t *testing.T, r any, err error) {
 	t.Helper()
 	var e *Error
-	if !errors.As(err, &e) || !e.Interrupted {
+	if !errors.As(err, &e) || !e.interrupted {
 		t.Errorf("the call gave %v, %v, want the interrupted error", r, err)
 	}
 	if r != nil {

@@ -28,7 +28,7 @@ func newForgingVM(t *testing.T) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stubFn, err := vm.EvalSharedBytecodeValue(code)
+	stubFn, err := vm.EvalSharedBytecodeValue(bg, code)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func newForgingVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer shimFn.Free()
-	wrap, err := vm.EvalValue(`(set) => {
+	wrap, err := vm.EvalValue(bg, `(set) => {
 		globalThis.forge = (args) => args;
 		return function () { return set(...globalThis.forge([...arguments])); };
 	}`, EvalGlobal)
@@ -57,36 +57,36 @@ func newForgingVM(t *testing.T) *VM {
 		}
 		defer v.Free()
 		if i == 1 { // set
-			if v, err = wrap.CallValue(UndefinedValue, v); err != nil {
+			if v, err = wrap.CallValue(bg, UndefinedValue, v); err != nil {
 				t.Fatal(err)
 			}
 			defer v.Free()
 		}
 		args = append(args, v)
 	}
-	bind, err := vm.EvalValue(`(...l) => () => l`, EvalGlobal)
+	bind, err := vm.EvalValue(bg, `(...l) => () => l`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer bind.Free()
-	load, err := bind.CallValue(UndefinedValue, args...)
+	load, err := bind.CallValue(bg, UndefinedValue, args...)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer load.Free()
 	global := vm.GlobalObject()
 	defer global.Free()
-	fns, err := stubFn.CallValue(global, load)
+	fns, err := stubFn.CallValue(bg, global, load)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer fns.Free()
-	put, err := vm.EvalValue(`(g, f) => { g.URL = f[0](); g.URLSearchParams = f[1](); }`, EvalGlobal)
+	put, err := vm.EvalValue(bg, `(g, f) => { g.URL = f[0](); g.URLSearchParams = f[1](); }`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer put.Free()
-	if _, err := put.Call(UndefinedValue, global, fns); err != nil {
+	if _, err := put.Call(bg, UndefinedValue, global, fns); err != nil {
 		t.Fatal(err)
 	}
 	return vm

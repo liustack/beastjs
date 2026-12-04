@@ -7,55 +7,54 @@
 
 package beastjs // import "github.com/liustack/beastjs"
 
-// Entering and leaving the C engine: the timeout and Interrupt, which the
-// host's polls carry out (gohost), and the VM a panic through the engine's
-// frames leaves broken.
+// Entering and leaving the C engine: the timeout and the context of a call,
+// which the host's polls carry out (gohost), and the VM a panic through the
+// engine's frames leaves broken.
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"runtime"
 	"sync/atomic"
+	"time"
 
 	"github.com/liustack/beastjs/internal/gohost"
 )
 
-// interrupter is how Interrupt reaches the host of the VM, which stays in Go
-// memory after Close, and the async functions of the VM once one is
-// registered: what they share with the goroutines of their calls, which
-// Interrupt wakes an Await in.
+// interrupter is the host of the VM, which stays in Go memory after Close,
+// and the async functions of the VM once one is registered: what they share
+// with the goroutines of their calls.
 type interrupter struct {
 	h     *gohost.VM
 	async atomic.Pointer[asyncState]
 }
 
-// Interrupt requests 'm' to interrupt Javascript evaluation. Interrupt
-// can be called asynchronously, from any goroutine, at any time m is
-// evaluating a script. The request stays pending until the outermost call
-// into javascript returns, so javascript a host function evaluates on m
-// meanwhile does not clear it. Interrupt is also safe while m closes and after
-// Close, where it does nothing, so a watchdog need not know whether the
-// script it guards has finished. A script that keeps the engine working past
-// the grace of the host after it is killed (see [ErrKilled]): the call
-// returns an interrupted error, and the VM is good only for Close. An
-// [VM.Await] that waits for an async Go function ends with the interrupted
-// error at once. An outermost call that Interrupt stops leaves nothing of its
-// async work to the next call, as after any stop that is no kill: the jobs
-// queued and the calls of async Go functions in flight are dropped
-// (docs/use/api.md).
-func (m *VM) Interrupt() {
-	m.intr.h.Interrupt()
-	if s := m.intr.async.Load(); s != nil {
-		s.poke()
+// leaveHook, when set by a test, runs as the outermost call leaves, before
+// it ends the call (endCall).
+var leaveHook func()
+
+// errNilCtx is the error of a method given a nil context.Context.
+var errNilCtx = errors.New("beastjs: a nil context.Context: pass context.Background() or a context with a deadline")
+
+// enterCtx is enter for a method of the program that takes the context of
+// its call, ctx: the call stops once ctx is done, at its deadline if that
+// comes before the eval timeout, and does not start when ctx is done
+// already (enterFor).
+func (m *VM) enterCtx(ctx context.Context) error {
+	if ctx == nil {
+		return errNilCtx
 	}
+	return m.enterFor(ctx, false)
 }
 
 // enter marks the start of a call into javascript, leave its end. Only the
-// outermost call arms the eval timeout and clears a pending Interrupt (the
-// host does both), and ends a wait of the engine's collections before large
-// blocks that the last call left (jsStartCall), and gives back the places
-// of the async calls a stop dropped whose functions returned since
-// (reclaimAsync). A host function evaluating more javascript runs inside
-// the budget of the call that got it there, and an Interrupt requested
-// meanwhile stays pending.
+// outermost call arms the eval timeout (the host does), and ends a wait of
+// the engine's collections before large blocks that the last call left
+// (jsStartCall), and gives back the places of the async calls a stop
+// dropped whose functions returned since (reclaimAsync). A host function
+// evaluating more javascript runs inside the budget of the call that got it
+// there, and a stop asked meanwhile holds until the outermost call returns.
 //
 // leave takes the error the call returns, deferred as m.leave(&err): when a
 // poll killed the script, the outermost leave sets it to the interrupted
@@ -74,14 +73,21 @@ func (m *VM) Interrupt() {
 // enter is for a method the program calls: it panics when m is busy with a
 // call of another goroutine (claim).
 func (m *VM) enter() error {
-	return m.enterFor(false)
+	return m.enterFor(nil, false)
 }
 
-// enterFor is enter, and with inner set, enter for the code of the package
-// inside a call it runs (errorFrom), which enters again while m is busy. It
-// claims m before it reads anything of it, so that a call of another
-// goroutine, or a call during or after Close, reads nothing Close clears.
-func (m *VM) enterFor(inner bool) error {
+// enterFor is enter, with ctx, nil for none, as the context of the call,
+// and with inner set, enter for the code of the package inside a call it
+// runs (errorFrom), which enters again while m is busy. It claims m before
+// it reads anything of it, so that a call of another goroutine, or a call
+// during or after Close, reads nothing Close clears.
+//
+// A ctx that is done already ends the call before it enters the engine,
+// with the error of a stop: an outermost call drops what a stop at its
+// first poll would (stopUnentered), and a call inside another, from a Go
+// function javascript called, also stops the outermost call, as a ctx that
+// ends during the call does.
+func (m *VM) enterFor(ctx context.Context, inner bool) error {
 	from := m.claim(inner)
 	if err, p := m.refusal(); err != nil || p != nil {
 		m.unclaim(from)
@@ -94,7 +100,22 @@ func (m *VM) enterFor(inner bool) error {
 		m.unclaim(from)
 		panic("beastjs: the shadow stack of a VM that runs nothing is not empty")
 	}
-	m.h.EnterScript(m.timeout)
+	if cause := m.h.EnterCall(m.timeout, ctx); cause != nil {
+		// A ctx that ended already: no javascript runs.
+		if m.entered != 0 {
+			// The outermost call stops as when ctx ends during this call:
+			// the uncatchable exception a poll throws is left pending for
+			// when the Go function returns, whatever it does with the
+			// error, so the script stops before its next statement.
+			m.h.Stop(cause)
+			if m.host != 0 {
+				m.goStop()
+			}
+			m.unclaim(from)
+			return stoppedError(cause)
+		}
+		return m.stopUnenteredFrom(from, cause)
+	}
 	m.entered++
 	m.depth++
 	if from != useBusy {
@@ -107,31 +128,51 @@ func (m *VM) enterFor(inner bool) error {
 	return nil
 }
 
-// refusal is what a call into javascript finds of m, which it claimed: an
-// error for a VM a kill left good only for Close, and the panic for a VM
-// that is closed, that a panic left broken or that two goroutines used at
-// once (takeBack).
+// refusal is what a call into javascript finds of m, which it claimed:
+// ErrClosed for a VM that is closed, ErrBroken for one a kill, a fault or a
+// panic through the engine left good only for Close, and the panic for a
+// VM that two goroutines used at once (takeBack).
 func (m *VM) refusal() (err error, p any) {
 	switch {
 	case m.h == nil:
-		return nil, closedPanic
-	case m.h.Broken() && m.h.Killed():
-		return errKilledVM, nil
+		return ErrClosed, nil
 	case m.h.Broken():
-		return nil, brokenPanic
+		return ErrBroken, nil
 	case m.overlap.Load() != nil:
 		return nil, m.overlap.Load()
 	}
 	return nil, nil
 }
 
-// usable returns the error of a method on a VM that a kill left good only
-// for Close. The method holds m (hold).
+// usable returns the error of a method on a VM that is closed, ErrClosed,
+// or that a kill or a fault left good only for Close, ErrBroken. The method
+// holds m (holdOpen).
 func (m *VM) usable() error {
-	if m.h.Killed() {
-		return errKilledVM
+	switch {
+	case m.h == nil:
+		return ErrClosed
+	case m.h.Broken():
+		return ErrBroken
 	}
 	return nil
+}
+
+// holdOpen is hold for a method that returns an error, or that has an answer
+// for a closed VM: it does not panic for a closed VM, which it does not
+// claim, as Close cleared all a call reads. The method then finds m.h nil
+// (usable).
+func (m *VM) holdOpen() int32 {
+	from := m.claim(false)
+	if o := m.overlap.Load(); o != nil {
+		m.unclaim(from)
+		panic(o)
+	}
+	if m.h == nil {
+		m.unclaim(from)
+		// unclaim of useBusy puts back nothing.
+		return useBusy
+	}
+	return from
 }
 
 // hold claims m for a method of the program that runs no javascript, as
@@ -163,6 +204,9 @@ func (m *VM) leave(err *error) {
 		// m, which is good only for Close.
 		panic(p)
 	}
+	if leaveHook != nil && m.entered == 1 {
+		leaveHook()
+	}
 	if m.entered == 1 && m.inEngine == 0 && !m.h.Broken() {
 		if q := m.endCall(p == nil && isStop(*err)); p == nil {
 			p = q
@@ -182,8 +226,12 @@ func (m *VM) leave(err *error) {
 		p, m.panicked = m.panicked, nil
 	case m.entered == 0:
 		m.panicked = nil
-		if p == gohost.ErrKilled {
-			*err = killedError()
+		switch {
+		case p == gohost.ErrKilled:
+			*err = m.killedError()
+			p = nil
+		case m.h.Broken() && isFault(p):
+			*err = &faultError{p}
 			p = nil
 		}
 	}
@@ -202,7 +250,7 @@ func (m *VM) leave(err *error) {
 // (ClearKeptObjects in the specification), so that a VM used for many calls,
 // as a pool of VMs uses one for many renders, keeps no target of a WeakRef
 // from one call to the next. It runs inside the entry of the call, which the
-// polls of the call count, and returns the panic that left it: ErrKilled from
+// polls of the call count, and returns the panic that left it: gohost.ErrKilled from
 // a poll past the grace after a stop, or a fault, which leaves a call into
 // the engine open (inEngine), so that leave ends the call all the same.
 //
@@ -223,21 +271,110 @@ func (m *VM) endCall(stop bool) (p any) {
 	return nil
 }
 
+// stopUnentered ends an outermost call whose ctx ended before it entered
+// the engine as a stop at its first poll would, and returns the error of
+// that stop: no javascript runs, and the call leaves nothing of the async
+// work queued before it to the next call (endCall). Which of the two a call
+// meets depends only on when its ctx ended, so it must not change what the
+// VM keeps. It runs in an entry of its own (outer), with m claimed. A fault
+// in it is the error of the call, and the VM is good only for Close.
+func (m *VM) stopUnentered(cause error) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			if m.h == nil || !m.h.Broken() || !isFault(p) {
+				panic(p)
+			}
+			err = &faultError{p}
+		}
+	}()
+	m.outer(func() {
+		m.jsStartCall()
+		m.reclaimAsync()
+		if p := m.endCall(true); p != nil {
+			panic(p)
+		}
+	})
+	return stoppedError(cause)
+}
+
+// stopUnenteredFrom is stopUnentered for enterFor, which claimed m from
+// from: m goes back to it however stopUnentered ends. A function of its own
+// keeps the defer off the path of a call that enters.
+func (m *VM) stopUnenteredFrom(from int32, cause error) error {
+	defer m.unclaim(from)
+	return m.stopUnentered(cause)
+}
+
+// ctxEnded returns why ctx ended: its Err once it is done, and
+// context.DeadlineExceeded once its deadline passed, which a call may see
+// before the timer of ctx makes it done. It is nil while ctx goes on.
+func ctxEnded(ctx context.Context) error {
+	if done := ctx.Done(); done != nil {
+		select {
+		case <-done:
+			return ctx.Err()
+		default:
+		}
+	}
+	if dl, ok := ctx.Deadline(); ok && !time.Now().Before(dl) {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
+// isFault reports whether p, a panic that went up through the frames of the
+// engine, is a fault of the engine: a memory fault (SetPanicOnFault), an
+// abort, or another runtime error. The outermost call returns it as an
+// error that matches ErrBroken (faultError). Any other panic, such as that
+// of the clock of SetClock, goes on.
+func isFault(p any) bool {
+	if _, ok := p.(runtime.Error); ok {
+		return true
+	}
+	return p == gohost.ErrAbort
+}
+
+// faultError is the error of a call the engine faulted in: the VM is good
+// only for Close. It unwraps to the panic when that is an error.
+type faultError struct{ p any }
+
+func (e *faultError) Error() string {
+	return fmt.Sprintf("beastjs: the engine failed, and the VM is good only for Close: %v", e.p)
+}
+
+func (e *faultError) Is(target error) bool { return target == ErrBroken }
+
+func (e *faultError) Unwrap() error {
+	err, _ := e.p.(error)
+	return err
+}
+
 // isStop reports whether err, the error a call returns, is that of a stop
-// that is not a kill: the eval timeout, Interrupt or running out of memory.
+// that is not a kill: the eval timeout, the context of the call or running
+// out of memory.
 func isStop(err error) bool {
 	if err == nil {
 		// e escapes to errors.As, so it is made only for a call that failed.
 		return false
 	}
 	var e *Error
-	return errors.As(err, &e) && e.Uncatchable && !e.killed && (e.Interrupted || e.OutOfMemory)
+	return errors.As(err, &e) && e.uncatchable && !e.killed && (e.interrupted || e.oom)
+}
+
+// stoppedError is the error of a call that a stop ended, the one of an
+// interrupted script, with cause as what else it matches (Error.Is):
+// context.DeadlineExceeded for the eval timeout or the deadline of the
+// context, the Err of a context that ended.
+func stoppedError(cause error) *Error {
+	return &Error{engine: true, raw: "InternalError: interrupted", Name: "InternalError", Message: "interrupted",
+		uncatchable: true, interrupted: true, cause: cause}
 }
 
 // killedError is the error of a call whose script a poll killed.
-func killedError() *Error {
-	return &Error{engine: true, killed: true, raw: "InternalError: interrupted", Name: "InternalError", Message: "interrupted",
-		Uncatchable: true, Interrupted: true}
+func (m *VM) killedError() *Error {
+	e := stoppedError(m.h.Cause())
+	e.killed = true
+	return e
 }
 
 // outer runs f, which calls into the engine and runs no script, inside an
@@ -257,6 +394,9 @@ func (m *VM) outer(f func()) {
 		if p == nil {
 			// A VM a kill left takes only the reads of killedReads.
 			p = brokenPanic
+			if err == ErrClosed {
+				p = closedPanic
+			}
 		}
 		panic(p)
 	}

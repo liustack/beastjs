@@ -33,7 +33,7 @@ func mustAsync(t *testing.T, m *VM, name string, f any) {
 // awaitJS evaluates js and awaits its value with ctx.
 func awaitJS(t *testing.T, m *VM, ctx context.Context, js string) (any, error) {
 	t.Helper()
-	p, err := m.EvalValue(js, EvalGlobal)
+	p, err := m.EvalValue(bg, js, EvalGlobal)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -99,7 +99,7 @@ func TestAsyncFuncArgsAndResults(t *testing.T) {
 		t.Fatalf("got %v, %v, want true", got, err)
 	}
 	// The function's length counts the parameters after ctx.
-	if got, err := m.Eval(`[echo.length, none.length, typeof echo]`, EvalGlobal); err != nil || got.(*Object).String() != `[3,0,"function"]` {
+	if got, err := m.Eval(bg, `[echo.length, none.length, typeof echo]`, EvalGlobal); err != nil || got.(*Object).String() != `[3,0,"function"]` {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -110,14 +110,14 @@ func TestAsyncFuncCallRejects(t *testing.T) {
 	m := newTestVM(t)
 	mustAsync(t, m, "one", func(ctx context.Context, n int) (int, error) { return n, nil })
 	for _, js := range []string{`one()`, `one(1, 2)`, `one('x')`, `one(null)`} {
-		p, err := m.EvalValue(js, EvalGlobal)
+		p, err := m.EvalValue(bg, js, EvalGlobal)
 		if err != nil {
 			t.Fatalf("%s threw %v, want a rejected promise", js, err)
 		}
 		_, err = m.Await(context.Background(), p)
 		p.Free()
 		var e *Error
-		if !errors.As(err, &e) || e.Name != "TypeError" || e.Uncatchable {
+		if !errors.As(err, &e) || e.Name != "TypeError" || e.uncatchable {
 			t.Fatalf("%s: got %v, want a TypeError", js, err)
 		}
 	}
@@ -199,7 +199,7 @@ func TestAwaitPlainPromises(t *testing.T) {
 	_, err = awaitJS(t, m, ctx, `Promise.reject(new RangeError('no'))`)
 	wantError(t, err, "RangeError", "no")
 	// v stays the caller's: awaited twice, freed once.
-	p, err := m.EvalValue(`Promise.resolve('again')`, EvalGlobal)
+	p, err := m.EvalValue(bg, `Promise.resolve('again')`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestAwaitNeverSettles(t *testing.T) {
 
 func TestAwaitOtherVM(t *testing.T) {
 	m, other := newTestVM(t), newTestVM(t)
-	p, err := other.EvalValue(`Promise.resolve(1)`, EvalGlobal)
+	p, err := other.EvalValue(bg, `Promise.resolve(1)`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +254,7 @@ func TestAwaitInsideCall(t *testing.T) {
 	}, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`inner(Promise.resolve(1))`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `inner(Promise.resolve(1))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if !errors.Is(got, errAwaitInCall) || !errors.Is(plain, errAwaitInCall) {
@@ -262,21 +262,21 @@ func TestAwaitInsideCall(t *testing.T) {
 	}
 }
 
-// Await of a closed VM panics as every call of one does, whatever v is.
+// Await of a closed VM returns ErrClosed as every call of one does, whatever
+// v is.
 func TestAwaitClosed(t *testing.T) {
 	m, err := NewVM()
 	if err != nil {
 		t.Fatal(err)
 	}
 	m.Close()
-	defer func() {
-		if r := recover(); r != closedPanic {
-			t.Fatalf("Await panicked with %v, want %q", r, closedPanic)
-		}
-	}()
-	m.Await(context.Background(), UndefinedValue)
+	if _, err := m.Await(context.Background(), UndefinedValue); !errors.Is(err, ErrClosed) {
+		t.Fatalf("Await of a closed VM: %v, want ErrClosed", err)
+	}
 }
 
+// The end of the context of Await is a stop: it ends the wait, with an error
+// that matches ctx.Err(), and drops the call in flight.
 func TestAwaitContext(t *testing.T) {
 	m := newTestVM(t)
 	release := make(chan struct{})
@@ -284,24 +284,24 @@ func TestAwaitContext(t *testing.T) {
 		<-release
 		return "late", nil
 	})
-	p, err := m.EvalValue(`slow()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `slow()`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer p.Free()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
-	if _, err := m.Await(ctx, p); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("got %v, want %v", err, context.DeadlineExceeded)
-	}
-	// The VM is good, and the call goes on.
-	if got, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || got != 2 {
+	_, err = m.Await(ctx, p)
+	wantCause(t, "Await past its deadline", err, context.DeadlineExceeded)
+	// The VM is good, and the end of ctx was a stop, which dropped the call.
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	close(release)
-	if got, err := awaitAny(m, context.Background(), p); err != nil || got != "late" {
-		t.Fatalf("got %v, %v, want late", got, err)
+	if _, err := awaitAny(m, context.Background(), p); !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("got %v, want %v", err, ErrNeverSettles)
 	}
+	waitDropped(t, m)
 }
 
 // The eval timeout counts the time javascript runs inside Await, not the
@@ -330,7 +330,7 @@ func TestAwaitTimeout(t *testing.T) {
 	if d := time.Since(start); d > 5*time.Second {
 		t.Fatalf("the timeout stopped the loop after %v", d)
 	}
-	if got, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -344,7 +344,7 @@ func TestAwaitInterrupt(t *testing.T) {
 		<-release
 		return 7, nil
 	})
-	p, err := m.EvalValue(`slow()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `slow()`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -352,11 +352,11 @@ func TestAwaitInterrupt(t *testing.T) {
 	waiting := awaitWaits(t)
 	go func() {
 		<-waiting
-		m.Interrupt()
+		m.interrupt()
 	}()
 	_, err = m.Await(context.Background(), p)
 	wantKind(t, err, interrupted)
-	if got, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	close(release)
@@ -372,7 +372,7 @@ func waitDropped(t *testing.T, m *VM) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		if _, err := m.Eval(`0`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `0`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		if m.asyncDropped == 0 {
@@ -392,7 +392,7 @@ func waitDropped(t *testing.T, m *VM) {
 func TestAsyncFuncPanics(t *testing.T) {
 	m := newTestVM(t)
 	mustAsync(t, m, "boom", func(ctx context.Context) (int, error) { panic("boom") })
-	p, err := m.EvalValue(`globalThis.p = boom(); p`, EvalGlobal)
+	p, err := m.EvalValue(bg, `globalThis.p = boom(); p`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -429,10 +429,10 @@ func TestAsyncFuncUsesVM(t *testing.T) {
 	waiting := awaitWaits(t)
 	mustAsync(t, m, "bad", func(ctx context.Context) error {
 		<-waiting
-		_, err := m.Eval(`1`, EvalGlobal)
+		_, err := m.Eval(bg, `1`, EvalGlobal)
 		return err
 	})
-	p, err := m.EvalValue(`bad()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `bad()`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -445,7 +445,7 @@ func TestAsyncFuncUsesVM(t *testing.T) {
 		}()
 		m.Await(context.Background(), p)
 	}()
-	if got, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -459,14 +459,14 @@ func TestOnlyAwaitApplies(t *testing.T) {
 		defer close(done)
 		return 1, nil
 	})
-	if _, err := m.Eval(`globalThis.got = 0; globalThis.p = quick().then(v => got = v)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.got = 0; globalThis.p = quick().then(v => got = v)`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	<-done
-	if _, err := m.ExecutePendingJobs(); err != nil {
+	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := m.Eval(`got`, EvalGlobal); got != 0 {
+	if got, _ := m.Eval(bg, `got`, EvalGlobal); got != 0 {
 		t.Fatalf("got %v before Await, want 0", got)
 	}
 	if got, err := awaitJS(t, m, context.Background(), `p`); err != nil || got != 1 {
@@ -477,7 +477,7 @@ func TestOnlyAwaitApplies(t *testing.T) {
 func TestAsyncModule(t *testing.T) {
 	m := newTestVM(t)
 	mustAsync(t, m, "load", func(ctx context.Context, name string) (string, error) { return "source of " + name, nil })
-	p, err := m.EvalValue(`globalThis.got = await load('a') + ', ' + await load('b')`, EvalModule)
+	p, err := m.EvalValue(bg, `globalThis.got = await load('a') + ', ' + await load('b')`, EvalModule)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -485,7 +485,7 @@ func TestAsyncModule(t *testing.T) {
 	if _, err := awaitAny(m, context.Background(), p); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Eval(`got`, EvalGlobal); err != nil || got != "source of a, source of b" {
+	if got, err := m.Eval(bg, `got`, EvalGlobal); err != nil || got != "source of a, source of b" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -498,7 +498,7 @@ func TestAsyncCallsBound(t *testing.T) {
 		<-release
 		return nil
 	})
-	if _, err := m.Eval(fmt.Sprintf(`globalThis.ps = []; for (let i = 0; i < %d; i++) ps.push(block())`, maxAsyncCalls+1), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, fmt.Sprintf(`globalThis.ps = []; for (let i = 0; i < %d; i++) ps.push(block())`, maxAsyncCalls+1), EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	_, err := awaitJS(t, m, context.Background(), `ps.pop()`)
@@ -527,7 +527,7 @@ func TestAsyncArgsRoom(t *testing.T) {
 		<-release
 		return len(s), nil
 	})
-	_, err := m.Eval(`globalThis.ps = []; const s = 'x'.repeat(4 << 20); for (let i = 0; i < 64; i++) ps.push(keep(s))`, EvalGlobal)
+	_, err := m.Eval(bg, `globalThis.ps = []; const s = 'x'.repeat(4 << 20); for (let i = 0; i < 64; i++) ps.push(keep(s))`, EvalGlobal)
 	wantKind(t, err, outOfMemory)
 	close(release)
 	waitDropped(t, m)
@@ -546,7 +546,7 @@ func TestAsyncResultMemoryLimit(t *testing.T) {
 	})
 	_, err := awaitJS(t, m, context.Background(), `big()`)
 	wantKind(t, err, outOfMemory)
-	if got, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -572,7 +572,7 @@ func TestAsyncClose(t *testing.T) {
 		canceled.Add(1)
 		return i, ctx.Err()
 	})
-	if _, err := m.Eval(fmt.Sprintf(`for (let i = 0; i < %d; i++) wait(i)`, n), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, fmt.Sprintf(`for (let i = 0; i < %d; i++) wait(i)`, n), EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Close(); err != nil {
@@ -600,7 +600,7 @@ func TestAsyncHandOver(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		var err error
-		p, err = m.EvalValue(`Promise.all(Array.from({length: 100}, (_, i) => work(i))).then(a => a.reduce((s, x) => s + x, 0))`, EvalGlobal)
+		p, err = m.EvalValue(bg, `Promise.all(Array.from({length: 100}, (_, i) => work(i))).then(a => a.reduce((s, x) => s + x, 0))`, EvalGlobal)
 		if err != nil {
 			t.Error(err)
 		}
@@ -612,7 +612,7 @@ func TestAsyncHandOver(t *testing.T) {
 		vm := <-pool
 		// Calls of this goroutine while the results come in.
 		for range 20 {
-			if _, err := vm.Eval(`(() => { let s = 0; for (let i = 0; i < 1e4; i++) s += i; return s })()`, EvalGlobal); err != nil {
+			if _, err := vm.Eval(bg, `(() => { let s = 0; for (let i = 0; i < 1e4; i++) s += i; return s })()`, EvalGlobal); err != nil {
 				t.Error(err)
 			}
 		}
@@ -649,7 +649,7 @@ func TestAsyncConcurrentVMs(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			p, err := m.EvalValue(fmt.Sprintf(`(async () => { let s = 0; for (let i = 0; i < 200; i++) s = await add(s, %d); return s })()`, g), EvalGlobal)
+			p, err := m.EvalValue(bg, fmt.Sprintf(`(async () => { let s = 0; for (let i = 0; i < 200; i++) s = await add(s, %d); return s })()`, g), EvalGlobal)
 			if err != nil {
 				t.Error(err)
 				return
@@ -685,7 +685,7 @@ func TestAsyncArgsChargedOneByOne(t *testing.T) {
 	})
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
-	_, err := m.Eval(`globalThis.p = keep(...Array(100).fill('x'.repeat(4 << 20)))`, EvalGlobal)
+	_, err := m.Eval(bg, `globalThis.p = keep(...Array(100).fill('x'.repeat(4 << 20)))`, EvalGlobal)
 	runtime.ReadMemStats(&after)
 	wantKind(t, err, outOfMemory)
 	if got := after.TotalAlloc - before.TotalAlloc; got > 96<<20 {
@@ -708,7 +708,7 @@ func TestAsyncScalarArgsCharged(t *testing.T) {
 		<-release
 		return len(n), nil
 	})
-	_, err := m.Eval(`globalThis.ps = []; const a = Array(20000).fill(1); for (let i = 0; i < 1000; i++) ps.push(sum(...a))`, EvalGlobal)
+	_, err := m.Eval(bg, `globalThis.ps = []; const a = Array(20000).fill(1); for (let i = 0; i < 1000; i++) ps.push(sum(...a))`, EvalGlobal)
 	wantKind(t, err, outOfMemory)
 	close(release)
 	waitDropped(t, m)
@@ -726,7 +726,7 @@ func TestAsyncCallsBoundReentrant(t *testing.T) {
 		<-release
 		return nil
 	})
-	_, err := m.Eval(fmt.Sprintf(`
+	_, err := m.Eval(bg, fmt.Sprintf(`
 		globalThis.ps = []
 		for (let i = 0; i < %d; i++) ps.push(block(i))
 		globalThis.outer = block({ toJSON() { globalThis.inner = block(0); return 1 } })`, maxAsyncCalls-1), EvalGlobal)
@@ -757,18 +757,18 @@ func TestAsyncArgsHeldFromEngine(t *testing.T) {
 		<-release
 		return len(s), nil
 	})
-	if _, err := m.Eval(`globalThis.p = keep('x'.repeat(12 << 20))`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.p = keep('x'.repeat(12 << 20))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	const grow = `'y'.repeat(22 << 20).length`
-	_, err := m.Eval(grow, EvalGlobal)
+	_, err := m.Eval(bg, grow, EvalGlobal)
 	wantKind(t, err, outOfMemory)
 	close(release)
 	if _, err := awaitJS(t, m, context.Background(), `p`); !errors.Is(err, ErrNeverSettles) {
 		t.Fatalf("got %v, want %v", err, ErrNeverSettles)
 	}
 	waitDropped(t, m)
-	if got, err := m.Eval(grow, EvalGlobal); err != nil || got != 22<<20 {
+	if got, err := m.Eval(bg, grow, EvalGlobal); err != nil || got != 22<<20 {
 		t.Fatalf("after the call: got %v, %v", got, err)
 	}
 }
@@ -791,7 +791,7 @@ func TestAsyncCloseLeaksNothing(t *testing.T) {
 		<-release
 		return 2, nil
 	})
-	if _, err := m.Eval(`quick(); slow(); undefined`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `quick(); slow(); undefined`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	<-done

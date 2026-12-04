@@ -32,12 +32,12 @@ func TestBuiltinWorkStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			m.SetEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
-			_, err := m.Eval(c.loop, EvalGlobal)
+			_, err := m.Eval(bg, c.loop, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), c.limit, "")
 		})
 	}
@@ -59,12 +59,12 @@ func TestStringSearchStops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
 			m.SetEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
-			_, err := m.Eval(c.loop, EvalGlobal)
+			_, err := m.Eval(bg, c.loop, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), c.limit, "")
 		})
 	}

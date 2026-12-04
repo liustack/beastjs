@@ -40,7 +40,7 @@ const stepStopPolls = 9
 func checkStopped(t *testing.T, m *VM, err error, took time.Duration, limit int64, what string) {
 	t.Helper()
 	var e *Error
-	if !errors.As(err, &e) || !e.Interrupted || !e.Uncatchable {
+	if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 		t.Fatalf("%sgot %v, want interrupted", what, err)
 	}
 	if n := m.h.StopPolls(); n > limit {
@@ -69,7 +69,7 @@ func interruptAfter(m *VM, d time.Duration) (stop func()) {
 		tick := time.NewTicker(time.Millisecond)
 		defer tick.Stop()
 		for {
-			m.Interrupt()
+			m.interrupt()
 			select {
 			case <-tick.C:
 			case <-done:

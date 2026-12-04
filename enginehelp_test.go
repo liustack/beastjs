@@ -26,7 +26,9 @@ const deepRecursion = 4900
 
 // vmMemory runs the GC and returns the memory usage of the runtime of m.
 func vmMemory(m *VM) engineMemoryUsage {
-	m.RunGC()
+	if err := m.collect(bg, FullGC); err != nil {
+		panic(err)
+	}
 	u := m.MemoryUsage()
 	return engineMemoryUsage{Fmalloc_size: u.MallocSize, Fatom_count: u.AtomCount, Fshape_count: u.ShapeCount,
 		Fobj_count: u.ObjCount, Fjs_func_size: u.JSFuncSize, Fjs_func_code_size: u.JSFuncCodeSize,

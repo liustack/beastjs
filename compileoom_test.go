@@ -99,12 +99,12 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	}()
 
 	m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
-	_, err = m.Eval(js, EvalGlobal)
+	_, err = m.Eval(bg, js, EvalGlobal)
 	if err == nil {
-		_, err = m.ExecutePendingJobs()
+		_, err = m.ExecutePendingJobs(bg)
 	}
 	if err == nil {
-		_, err = m.Compile(js, EvalGlobal)
+		_, err = m.Compile(bg, js, EvalGlobal)
 	}
 	m.SetMemoryLimit(^uintptr(0))
 	if err != nil {
@@ -112,7 +112,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	}
 
 	wantNoPendingException(t, m)
-	if v, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || v != 2 {
+	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
 		t.Fatalf("script %d, room %d: 1 + 1 afterwards: %v, %v", i, room, v, err)
 	}
 	m.Close()
@@ -156,7 +156,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.EvalBytecode(bc); err != nil {
+			if _, err := m.EvalBytecode(bg, bc); err != nil {
 				t.Fatalf("room %d: the bytecode written fails: %v", room, err)
 			}
 			m.Close()

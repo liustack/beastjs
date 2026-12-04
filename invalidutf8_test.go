@@ -65,7 +65,7 @@ func TestGoInvalidUTF8(t *testing.T) {
 	if err := m.RegisterHostFunc("fail", func([]any) (any, error) { return nil, errors.New(cur) }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(`globalThis.units = s => Array.from({length: s.length}, (_, i) => s.charCodeAt(i)).join(' ')`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.units = s => Array.from({length: s.length}, (_, i) => s.charCodeAt(i)).join(' ')`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 
@@ -86,26 +86,26 @@ func TestGoInvalidUTF8(t *testing.T) {
 			}
 		}
 
-		got, err := m.Call("units", s)
+		got, err := m.Call(bg, "units", s)
 		check("argument", got, err)
-		got, err = m.Eval(`units(str())`, EvalGlobal)
+		got, err = m.Eval(bg, `units(str())`, EvalGlobal)
 		check("result", got, err)
-		got, err = m.Eval(`units(Object.keys(key())[0])`, EvalGlobal)
+		got, err = m.Eval(bg, `units(Object.keys(key())[0])`, EvalGlobal)
 		check("map key", got, err)
-		got, err = m.Eval(`units(val().k)`, EvalGlobal)
+		got, err = m.Eval(bg, `units(val().k)`, EvalGlobal)
 		check("map value", got, err)
-		got, err = m.Eval(`units(field().K)`, EvalGlobal)
+		got, err = m.Eval(bg, `units(field().K)`, EvalGlobal)
 		check("struct field", got, err)
-		got, err = m.Eval(`units(errStr())`, EvalGlobal)
+		got, err = m.Eval(bg, `units(errStr())`, EvalGlobal)
 		check("error result", got, err)
-		got, err = m.Eval(`try { fail() } catch (e) { units(e.message) }`, EvalGlobal)
+		got, err = m.Eval(bg, `try { fail() } catch (e) { units(e.message) }`, EvalGlobal)
 		check("thrown error", got, err)
 
 		v, err := m.NewString(s)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err = m.Call("units", v)
+		got, err = m.Call(bg, "units", v)
 		v.Free()
 		check("NewString", got, err)
 
@@ -120,25 +120,25 @@ func TestGoInvalidUTF8(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err = m.Eval(`units(Object.keys(globalThis).find(k => globalThis[k] === 1))`, EvalGlobal)
+		got, err = m.Eval(bg, `units(Object.keys(globalThis).find(k => globalThis[k] === 1))`, EvalGlobal)
 		check("NewAtom", got, err)
-		if _, err := m.Eval(`for (const k of Object.keys(globalThis)) if (globalThis[k] === 1) delete globalThis[k]`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `for (const k of Object.keys(globalThis)) if (globalThis[k] === 1) delete globalThis[k]`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 
 		// So is the name of a Go function. A VM takes a name once, and some
 		// of the strings are the same name in javascript ("\xff" and "\uFFFD"
 		// are both U+FFFD), so each gets a prefix of its own.
-		if _, err := m.Eval(`Object.defineProperty(globalThis, 'before', {value: new Set(Object.getOwnPropertyNames(globalThis)), configurable: true, writable: true})`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `Object.defineProperty(globalThis, 'before', {value: new Set(Object.getOwnPropertyNames(globalThis)), configurable: true, writable: true})`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 		prefix := fmt.Sprintf("f%d_", i)
 		if err := m.RegisterFunc(prefix+s, func() int { return 2 }, false); err != nil {
 			t.Fatal(err)
 		}
-		got, err = m.Eval(fmt.Sprintf(`units(Object.getOwnPropertyNames(globalThis).find(k => !before.has(k) && k !== 'before').slice(%d))`, len(prefix)), EvalGlobal)
+		got, err = m.Eval(bg, fmt.Sprintf(`units(Object.getOwnPropertyNames(globalThis).find(k => !before.has(k) && k !== 'before').slice(%d))`, len(prefix)), EvalGlobal)
 		check("function name", got, err)
-		if _, err := m.Eval(`for (const k of Object.getOwnPropertyNames(globalThis)) if (!before.has(k) && k !== 'before') delete globalThis[k]`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `for (const k of Object.getOwnPropertyNames(globalThis)) if (!before.has(k) && k !== 'before') delete globalThis[k]`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -27,7 +27,7 @@ func newEvalFileVM(t *testing.T) *VM {
 // throws.
 func evalFileStack(t *testing.T, m *VM, name, src string) string {
 	t.Helper()
-	v, err := m.EvalFile(name, src, EvalGlobal)
+	v, err := m.EvalFile(bg, name, src, EvalGlobal)
 	if err == nil {
 		v.Free()
 		t.Fatalf("EvalFile(%q) threw nothing", name)
@@ -43,7 +43,7 @@ func evalFileStack(t *testing.T, m *VM, name, src string) string {
 // its syntax errors, and the result is the script's value.
 func TestEvalFile(t *testing.T) {
 	m := newEvalFileVM(t)
-	v, err := m.EvalFile("repro.js", "1 + 1", EvalGlobal)
+	v, err := m.EvalFile(bg, "repro.js", "1 + 1", EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestEvalFile(t *testing.T) {
 		t.Fatalf("stack %q", stack)
 	}
 	// Eval still names it <eval>.
-	_, err = m.Eval("function g() { throw new Error('x') }\ng()", EvalGlobal)
+	_, err = m.Eval(bg, "function g() { throw new Error('x') }\ng()", EvalGlobal)
 	var e *Error
 	if !errors.As(err, &e) || !strings.Contains(e.Stack, "at g (<eval>:1:") {
 		t.Fatalf("Eval: %v", err)
@@ -159,9 +159,9 @@ func TestEvalFileNameBound(t *testing.T) {
 	// A source the memory limit has no room for ends with out of memory
 	// before anything is written, and the VM goes on.
 	m.SetMemoryLimit(1 << 20)
-	_, err := m.EvalFile(strings.Repeat("n", 1<<20), "//"+strings.Repeat("x", 4<<20), EvalGlobal)
+	_, err := m.EvalFile(bg, strings.Repeat("n", 1<<20), "//"+strings.Repeat("x", 4<<20), EvalGlobal)
 	var e *Error
-	if !errors.As(err, &e) || !e.OutOfMemory {
+	if !errors.As(err, &e) || !e.oom {
 		t.Fatalf("got %v, want out of memory", err)
 	}
 	stack := evalFileStack(t, m, strings.Repeat("n", 1<<20), "throw new Error('x')")
@@ -219,9 +219,9 @@ func TestEvalFileSameAsEval(t *testing.T) {
 			var v Value
 			var err error
 			if name == "" {
-				v, err = m.EvalValue(src, EvalGlobal)
+				v, err = m.EvalValue(bg, src, EvalGlobal)
 			} else {
-				v, err = m.EvalFile(name, src, EvalGlobal)
+				v, err = m.EvalFile(bg, name, src, EvalGlobal)
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -235,7 +235,7 @@ func TestEvalFileSameAsEval(t *testing.T) {
 		}
 		result = eval()
 		goAllocs = testing.AllocsPerRun(20, func() { eval() })
-		m.RunGC()
+		m.GC(bg, FullGC)
 		return result, goAllocs, m.MemoryUsage()
 	}
 	r0, a0, u0 := run("")
@@ -258,7 +258,7 @@ func TestEvalFileModuleName(t *testing.T) {
 	m := newEvalFileVM(t)
 	prefix := strings.Repeat("m", maxEvalName)
 	for _, name := range []string{"a\nb", "a\rb", "a\x00b", "\xffa", "a\u2028b", prefix + "1", prefix + "2"} {
-		v, err := m.EvalFile(name, `export const x = 1`, EvalModule)
+		v, err := m.EvalFile(bg, name, `export const x = 1`, EvalModule)
 		if err == nil {
 			v.Free()
 			t.Errorf("module %.40q: no error", name)
@@ -271,7 +271,7 @@ func TestEvalFileModuleName(t *testing.T) {
 	}
 	// The same names run as scripts, cleaned.
 	for _, name := range []string{"a\nb", prefix + "1"} {
-		v, err := m.EvalFile(name, `1`, EvalGlobal)
+		v, err := m.EvalFile(bg, name, `1`, EvalGlobal)
 		if err != nil {
 			t.Fatalf("script %.40q: %v", name, err)
 		}
@@ -279,13 +279,13 @@ func TestEvalFileModuleName(t *testing.T) {
 	}
 	// A name the cleaning keeps is the module's name.
 	for _, c := range [][2]string{{"dir/日本.mjs", `export const x = 7`}, {"main.mjs", `import { x } from "dir/日本.mjs"; globalThis.got = x`}} {
-		v, err := m.EvalFile(c[0], c[1], EvalModule)
+		v, err := m.EvalFile(bg, c[0], c[1], EvalModule)
 		if err != nil {
 			t.Fatal(err)
 		}
 		v.Free()
 	}
-	if got, err := m.Eval(`got`, EvalGlobal); err != nil || got != 7 {
+	if got, err := m.Eval(bg, `got`, EvalGlobal); err != nil || got != 7 {
 		t.Fatalf("imported %v, %v", got, err)
 	}
 }
@@ -301,9 +301,9 @@ func TestEvalModuleSameName(t *testing.T) {
 			var v Value
 			var err error
 			if name == "" {
-				v, err = m.EvalValue(src, EvalModule)
+				v, err = m.EvalValue(bg, src, EvalModule)
 			} else {
-				v, err = m.EvalFile(name, src, EvalModule)
+				v, err = m.EvalFile(bg, name, src, EvalModule)
 			}
 			if err != nil {
 				t.Fatalf("%q: %v", name, err)
@@ -317,7 +317,7 @@ func TestEvalModuleSameName(t *testing.T) {
 			modName = evalName
 		}
 		eval(`import { x } from "` + modName + `"; globalThis.imported = x`)
-		got, err := m.Eval(`JSON.stringify([ran, sameMeta, imported])`, EvalGlobal)
+		got, err := m.Eval(bg, `JSON.stringify([ran, sameMeta, imported])`, EvalGlobal)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -334,7 +334,7 @@ func TestEvalFileStops(t *testing.T) {
 	m := newEvalFileVM(t)
 	src := strings.Repeat(" ", tmpMax) + "for (;;) {}"
 	for _, how := range []string{"timeout", "interrupt"} {
-		m.RunGC()
+		m.GC(bg, FullGC)
 		before := m.MemoryUsage()
 		if how == "timeout" {
 			if err := m.SetEvalTimeout(50 * time.Millisecond); err != nil {
@@ -344,15 +344,15 @@ func TestEvalFileStops(t *testing.T) {
 			if err := m.SetEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			timer := time.AfterFunc(50*time.Millisecond, m.Interrupt)
+			timer := time.AfterFunc(50*time.Millisecond, m.interrupt)
 			defer timer.Stop()
 		}
-		_, err := m.EvalFile("loop.js", src, EvalGlobal)
+		_, err := m.EvalFile(bg, "loop.js", src, EvalGlobal)
 		var e *Error
-		if !errors.As(err, &e) || !e.Interrupted {
+		if !errors.As(err, &e) || !e.interrupted {
 			t.Fatalf("%s: got %v, want interrupted", how, err)
 		}
-		m.RunGC()
+		m.GC(bg, FullGC)
 		if after := m.MemoryUsage(); after.MallocCount != before.MallocCount || after.MallocSize != before.MallocSize {
 			t.Errorf("%s: %d blocks, %d bytes after, %d, %d before", how, after.MallocCount, after.MallocSize, before.MallocCount, before.MallocSize)
 		}

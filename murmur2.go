@@ -17,7 +17,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // that a page has not replaced them (package tifa does). The function is
 // named murmur2 and its length is 1.
 func (m *VM) NewMurmur2Function() (Value, error) {
-	defer m.unclaim(m.hold())
+	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return Value{}, err
 	}

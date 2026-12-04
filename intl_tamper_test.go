@@ -55,7 +55,7 @@ func TestIntlTamper(t *testing.T) {
 	for _, s := range scripts {
 		name, src := s[0], s[1]
 		t.Run(name, func(t *testing.T) {
-			got, err := newIntlVM(t).Eval(src, EvalGlobal)
+			got, err := newIntlVM(t).Eval(bg, src, EvalGlobal)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -22,7 +22,7 @@ package beastjs
 // No string longer than 65,536 UTF-16 code units goes from a script into Go,
 // and none comes back, so that what Go does for a call is over in a few
 // milliseconds and its memory is known before it starts. Within that, the
-// eval timeout and VM.Interrupt end the script at the next call of Go, which
+// eval timeout and the end of the context of the call end the script at the next call of Go, which
 // looks at the stop flag as it starts, and a call checks the room under the
 // memory limit for what Go may take before it reads a string. A URL, and the
 // list of a URLSearchParams, are javascript objects: Go keeps nothing of them
@@ -34,10 +34,11 @@ package beastjs
 // only for the two names. A script sees no difference: the two are data
 // properties of the global object, with the attributes of the built-ins of
 // a browser. A first touch that runs out of memory or stack, or that the
-// eval timeout or Interrupt ends, fails as any call does, and the next touch
+// eval timeout or the end of the context of the call ends, fails as any call does, and the next touch
 // makes them.
 
 import (
+	"context"
 	_ "embed"
 	"errors"
 	"strconv"
@@ -78,7 +79,7 @@ func (m *VM) installURL(global Value) error {
 		return err
 	}
 	defer load.Free()
-	fns, err := f.CallValue(global, load)
+	fns, err := f.CallValue(context.Background(), global, load)
 	if err != nil {
 		return err
 	}

@@ -6,7 +6,14 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ### Changed
 
-- A call that the eval timeout, `Interrupt` or the memory limit stops leaves nothing of its async work to the next call: its queued jobs and the calls of async Go functions in flight are dropped, their contexts canceled, the async context goes back to the one the call started with, and the rejections it kept are forgotten. State the script itself left halfway, as a skipped `finally`, stays as in V8.
+- Every method that evaluates a script or calls a function (`Eval` and its kinds, `Compile`, `Call`, `CallValue`, `Value.Call`, `Value.CallValue`, `ExecutePendingJobs`, `Await`, `GC`) takes a `context.Context` first, `context.Background()` where you passed nothing, and the call stops when the context ends or at the eval timeout, whichever comes first. Property reads and writes, `Value.Any`, `MarshalJSON` and `Then`, which can run getters and `toJSON`, take none and stop only at the eval timeout.
+- `errors.Is` with `ErrOutOfMemory`, `ErrInterrupted`, `ErrBroken` and `ErrClosed` tells why a call ended, and a stop also matches `ctx.Err()` or `context.DeadlineExceeded`. A closed or broken VM returns `ErrClosed` or `ErrBroken` from every method that returns an error, where it panicked.
+- `VM.GC(ctx, kind)` with `FullGC` or `YoungGC` replaces `RunGC` and `RunYoungGC`, and runs the `FinalizationRegistry` callbacks the collection queued before it returns. `ReleaseMemory` takes no argument.
+- A call that a stop or the memory limit stops leaves nothing of its async work to the next call: its queued jobs and the calls of async Go functions in flight are dropped, their contexts canceled, the async context goes back to the one the call started with, and the rejections it kept are forgotten. State the script itself left halfway, as a skipped `finally`, stays as in V8.
+
+### Removed
+
+- `VM.Interrupt`: cancel the context of the call. `ErrKilled` and the fields `Uncatchable`, `OutOfMemory` and `Interrupted` of `Error`: use `errors.Is`.
 
 ### Fixed
 

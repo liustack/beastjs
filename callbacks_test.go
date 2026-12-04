@@ -30,19 +30,19 @@ func TestRegisteredFuncReleased(t *testing.T) {
 		t.Fatalf("%d Go functions held after two were registered, want %d", got, n+2)
 	}
 	wantEval(t, m, "f() + h()", 3)
-	if _, err := m.Eval("delete globalThis.f", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "delete globalThis.f", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if got := heldFuncs(m); got != n+1 {
 		t.Fatalf("%d Go functions held once f was deleted, want %d", got, n+1)
 	}
-	if _, err := m.Eval("h.self = h; delete globalThis.h", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "h.self = h; delete globalThis.h", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	if got := heldFuncs(m); got != n+1 {
 		t.Fatalf("%d Go functions held before the collection of a cycle, want %d", got, n+1)
 	}
-	m.RunGC()
+	m.GC(bg, FullGC)
 	if got := heldFuncs(m); got != n {
 		t.Fatalf("%d Go functions held after the collection of a cycle, want %d", got, n)
 	}
@@ -65,10 +65,10 @@ func TestCloseReleasesFuncs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := m.Eval("globalThis.kept = [a, b]; delete globalThis.c", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "globalThis.kept = [a, b]; delete globalThis.c", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	p, err := m.EvalValue("globalThis.p = new Promise(() => {})", EvalGlobal)
+	p, err := m.EvalValue(bg, "globalThis.p = new Promise(() => {})", EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestFuncsReleasedWithTheirHolders(t *testing.T) {
 		}
 	}
 	held(len(names), "registered")
-	if _, err := m.Eval(`
+	if _, err := m.Eval(bg, `
 globalThis.t = { a: f0, b: { c: f1, d: [f2, { e: f2 }] }, s: 'x' + f0(), i: 1,
 	cl: (() => { const g = f3; return () => g })() };
 globalThis.u = { k: f4, o: { p: f4 } };
@@ -130,15 +130,15 @@ for (const name of ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7']) delete glob
 	held(3, "the holder of a WeakRef target dropped")
 	wantEval(t, m, "cy = null; 0", 0)
 	held(3, "a cycle dropped")
-	m.RunGC()
+	m.GC(bg, FullGC)
 	held(2, "the cycle collected")
 	// a young cycle that holds the function, which only an old object held before
 	wantEval(t, m, "globalThis.ycy = { h: keep6.f6 }; ycy.self = [ycy, { x: keep6.f6 }]; keep6 = ycy = null; 0", 0)
 	held(2, "a young cycle dropped")
-	m.RunYoungGC()
+	m.GC(bg, YoungGC)
 	held(1, "the young cycle collected")
 	m.SetMemoryLimit(m.MemorySize() + 256<<10)
-	if _, err := m.Eval("globalThis.fill = []; for (;;) fill.push({ k: big.k, s: 'v' + fill.length })", EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, "globalThis.fill = []; for (;;) fill.push({ k: big.k, s: 'v' + fill.length })", EvalGlobal); err == nil {
 		t.Fatal("the fill did not run out of memory")
 	}
 	m.SetMemoryLimit(^uintptr(0))

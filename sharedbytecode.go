@@ -6,6 +6,7 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"sync"
@@ -106,8 +107,8 @@ func (b *SharedBytecode) dropLocked() {
 // EvalSharedBytecode is like [VM.EvalBytecode], but loads b without copying
 // the source text and line tables of its functions into m (see
 // [SharedBytecode]). m holds b until it is closed.
-func (m *VM) EvalSharedBytecode(b *SharedBytecode) (r any, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) EvalSharedBytecode(ctx context.Context, b *SharedBytecode) (r any, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
@@ -121,8 +122,8 @@ func (m *VM) EvalSharedBytecode(b *SharedBytecode) (r any, err error) {
 
 // EvalSharedBytecodeValue is like [VM.EvalBytecodeValue], but loads b as
 // [VM.EvalSharedBytecode] does.
-func (m *VM) EvalSharedBytecodeValue(b *SharedBytecode) (r Value, err error) {
-	if err = m.enter(); err != nil {
+func (m *VM) EvalSharedBytecodeValue(ctx context.Context, b *SharedBytecode) (r Value, err error) {
+	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)

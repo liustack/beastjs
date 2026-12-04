@@ -6,6 +6,7 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"errors"
 	"runtime"
 	"testing"
 	"time"
@@ -20,8 +21,8 @@ import (
 // wantBroken checks that m is good only for Close now.
 func wantBroken(t *testing.T, m *VM, after string) {
 	t.Helper()
-	if p := evalRecover(m, `1`); p != brokenPanic {
-		t.Fatalf("Eval after %s panicked with %v, want %q", after, p, brokenPanic)
+	if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+		t.Fatalf("Eval after %s: %v, want an error that matches ErrBroken", after, err)
 	}
 }
 
@@ -42,7 +43,7 @@ func TestClockGoexitBreaksVM(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		m.Eval(`Date.now()`, EvalGlobal)
+		m.Eval(bg, `Date.now()`, EvalGlobal)
 		t.Error("Eval returned after a Goexit")
 	}()
 	<-done
@@ -59,7 +60,7 @@ func TestNestedClockPanicRecoveredBreaksVM(t *testing.T) {
 		func() {
 			defer func() { recover() }()
 			m.SetClock(func() time.Time { panic("clock panic") })
-			m.Eval(`Date.now()`, EvalGlobal)
+			m.Eval(bg, `Date.now()`, EvalGlobal)
 		}()
 		m.SetClock(nil)
 		return m.NewInt(0), nil
@@ -83,7 +84,7 @@ func TestNestedFaultRecoveredBreaksVM(t *testing.T) {
 		func() {
 			defer func() { recover() }()
 			m.sp = m.end - cengine.SPAlign
-			m.Eval(`1`, EvalGlobal)
+			m.Eval(bg, `1`, EvalGlobal)
 		}()
 		m.sp = sp
 		return m.NewInt(0), nil
@@ -106,15 +107,15 @@ func TestNestedHostPanicRecoveredKeepsVM(t *testing.T) {
 		m := a.VM()
 		func() {
 			defer func() { recover() }()
-			m.Eval(`boom()`, EvalGlobal)
+			m.Eval(bg, `boom()`, EvalGlobal)
 		}()
 		return m.NewInt(7), nil
 	}))
-	_, err := m.Eval(`inner()`, EvalGlobal)
-	if e, ok := err.(*Error); !ok || !e.Uncatchable {
+	_, err := m.Eval(bg, `inner()`, EvalGlobal)
+	if e, ok := err.(*Error); !ok || !e.uncatchable {
 		t.Fatalf("inner() failed with %v, want the uncatchable error of the panic", err)
 	}
-	if got, err := m.Eval(`1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
 		t.Fatalf("after the recovered panic: %v, %v", got, err)
 	}
 }
@@ -203,11 +204,12 @@ func (z zeroContext) MarshalJSON() ([]byte, error) {
 func TestLowFaultInCallFreesNothing(t *testing.T) {
 	m := newTestVM(t)
 	ctx := m.ctx
-	p := func() (p any) {
-		defer func() { p = recover() }()
-		m.Call(`(() => () => 1)()`, zeroContext{m})
-		return nil
-	}()
+	_, err := m.Call(bg, `(() => () => 1)()`, zeroContext{m})
+	f, ok := err.(*faultError)
+	if !ok || !errors.Is(err, ErrBroken) {
+		t.Fatalf("the call got %v, want the error of a fault", err)
+	}
+	p := f.p
 	m.ctx = ctx
 	lowFault(t, p)
 	if m.inEngine != 1 {
