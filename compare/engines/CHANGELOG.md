@@ -1,8 +1,9 @@
 # Changes to the engine comparison
 
-## Unreleased: Intl, Temporal and URL on every VM
+## Unreleased: Intl, Temporal and URL on every VM, shared bytecode
 
 - liustack-beastjs no longer calls the Register functions of intl, temporal and url: every VM has Intl, Temporal and URL. liustack-beastjs-polyfill is built with the tag `beastjs_nointl`, so it still lacks Intl and Temporal, but it has the native URL now.
+- liustack-beastjs and liustack-beastjs-polyfill load the bytecode of a bundle as one `SharedBytecode` that every VM shares, where each VM copied the bytecode with its source and line tables, so the next run of their rows is not quite comparable with the last one in time and memory.
 
 ## 2026-11-24: the run of v0.32.0
 

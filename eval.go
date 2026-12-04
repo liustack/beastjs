@@ -114,9 +114,14 @@ func (m *VM) evalValue(name, javascript string) (Value, error) {
 // <eval>. Two modules of the same name both run, and import.meta and an
 // import of that name find the first.
 //
-// ctx bounds the module and the wait as for any call (see [VM.Eval]). From a
-// Go function that javascript called, EvalModule runs the module and its
-// jobs, and waits for no async Go function.
+// ctx bounds the module and the wait as for any call (see [VM.Eval]). The
+// eval timeout counts the time javascript runs, and not the wait for a Go
+// function, while the deadline of ctx counts both: with no deadline and no
+// cancel, an async Go function that never returns keeps EvalModule waiting.
+// From a Go function that javascript called, EvalModule waits for no async
+// Go function, and a module with a top-level await runs the jobs already
+// queued, those of the script that called the Go function too, in the middle
+// of that script.
 func (m *VM) EvalModule(ctx context.Context, name, javascript string) (err error) {
 	clean := cleanEvalName(name)
 	if name != "" && clean != name {
@@ -155,7 +160,8 @@ func (m *VM) asyncWait(ctx context.Context) context.Context {
 // EvalBytecode loads b, bytecode of [VM.Compile] or [VM.CompileModule], runs
 // it and returns its value as [VM.Eval] does. this is the global object. A
 // module runs to its end as with [VM.EvalModule], the async Go functions it
-// waits for too, and its value is undefined. Loading, running and converting
+// waits for too, and its value is undefined: the eval timeout does not count
+// that wait, and the deadline of ctx does. Loading, running and converting
 // the value are one call, inside the eval timeout. m holds b until it is
 // closed (see [SharedBytecode]): the source text and line tables of its
 // functions stay in b, not in the memory of m.

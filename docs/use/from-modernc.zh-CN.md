@@ -27,7 +27,7 @@ translatedFrom: 0156bc4950fb
 - **promise。** `ExecutePendingJobs` 改成 `RunUntilIdle(ctx)`，它还会等还在进行的 `Async` 函数，只返回一个 error。`Value.Then` 和 `NewPromiseCapability` 删掉了：等一个 promise 用 `Await`，从 Go 兑现或拒绝一个 promise 用 `Async` 函数。
 - **只有返回给你的 `Value` 才要你释放。** 你传给方法的 `Value` 还是你的，`fmt.Register` 也不再释放传给它的对象：传全局对象本身，不传它的 `Dup`（[详情](api.zh-CN.md#值脚本和模块)）。
 
-## 行为上的变化)
+## 行为上的变化
 
 - **本地时间是 UTC。** 不管进程里的 `TZ` 设成什么，每个 VM 里脚本看到的本地时间都是 UTC。要显示别的时区，向 `Intl` 指明时区名，或者用 `Options.TimeZone` 给 VM 设一个（[详情](../internals/changes/time-and-intl.md#local-time-is-utc-in-every-vm)）。
 - **所有语言环境的 Intl。** 每个 VM 都带支持 Chromium 每一种语言环境的 `Intl`，而 `modernc.org/quickjs` 只格式化 en-US。程序会把语言环境数据和对应的许可声明编进去，用标签 `beastjs_nointl` 构建时除外（[详情](../internals/changes/time-and-intl.md#intl-in-every-locale-chromium-has)）。

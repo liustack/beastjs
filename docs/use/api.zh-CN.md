@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 101b1d693a13
+translatedFrom: 4246966f8db6
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -23,9 +23,9 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 ## 值、脚本和模块
 
 - **`Value` 归谁，只有一条规则**（未发布）：方法返回给你的 `Value` 归你，用完 `Free` 一次。你传给方法的 `Value`，以及 JavaScript 调用你的 Go 函数时交给它的 `Value`，都是借用：还归给出它的一方，要留到调用之后，就留它的 `Dup`。你的 Go 函数返回的交给 JavaScript。返回 error 的方法不返回 `Value`，`Close` 会释放这个 VM 剩下的所有 `Value`，所以留到 VM 关闭的 `Value` 不用 `Free`，`Close` 之后也不再用任何 `Value`。成对的方法，`Eval` 和 `EvalValue`、`Call` 和 `CallValue`、`Value.Call` 和 `Value.CallValue`、`Value.Get` 和 `Value.GetValue`，只差在这一点：名字以 `Value` 结尾的返回要释放的 `Value`，另一个返回 Go 值。不合这条规则的方法都删掉了：`EvalThis` 和 `EvalThisValue` 会接管传给它们的 `Value`（改用 `Value.Set` 设属性），`Value.Then` 返回一个大多数人用不上的 promise，还有 `NewPromiseCapability` 和类型 `PromiseCapability`（从 Go 兑现或拒绝 promise 用 `Async` 函数）。`fmt.Register` 改为借用传给它的对象，原来会释放它：传全局对象本身，不传它的 `Dup`。[value.go](../../value.go)
-- **`Value.Get(name)`、`Value.GetValue(name)` 和 `Value.Set(name, v)`**（未发布）：按名字读写属性，和 JavaScript 一样：getter、setter 和 proxy 都会运行，写失败是 `TypeError`，和严格模式一样。`Set` 转换 `v` 的方式和 `Call` 转换参数一样。它们取代了类型 `Atom`、`VM.NewAtom`，`VM` 和 `Value` 上的 `GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue`，以及 `Value.Property`。`NewObjectValue` 改名为 `NewObject`，`Value.VM` 的接收者是 `Value`，不再是指针。[value.go](../../value.go)
+- **`Value.Get(name)`、`Value.GetValue(name)` 和 `Value.Set(name, v)`**（未发布）：按名字读写属性，和 JavaScript 一样：getter、setter 和 proxy 都会运行，写失败是 `TypeError`，和严格模式一样。`Set` 转换 `v` 的方式和 `Call` 转换参数一样，放上去的 Go 函数以属性名为名字。它们取代了类型 `Atom`、`VM.NewAtom`，`VM` 和 `Value` 上的 `GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue`，以及 `Value.Property`。`NewObjectValue` 改名为 `NewObject`，`Value.VM` 的接收者是 `Value`，不再是指针。[value.go](../../value.go)
 - **`VM.RunUntilIdle(ctx)`**（未发布）：运行 VM 的任务，也就是 promise 的回调和 `await` 之后的部分，并应用它的 `Async` 函数返回的结果，等还在进行的调用，直到没有可跑的也没有可等的。抛错的任务不会让别的任务停下，第一个这样的异常就是返回的错误。没有谁会自己去跑这些任务：用 promise 的程序在发起工作的调用之后调它，池在每次渲染之后调它。停下会丢掉剩下的任务和还在进行的调用，和停下结束任何一次调用时一样。在 JavaScript 调用的 Go 函数里调它会返回错误，因为任务从不在脚本中途运行。它取代了 `ExecutePendingJobs`，那个方法只跑任务，不等 Go 函数，返回跑了几个任务。没有 `Async` 函数在进行时，两者做的事一样。[eval.go](../../eval.go)
-- **`Eval(ctx, js)`、`EvalValue(ctx, js)` 和 `EvalFile(ctx, name, js)` 跑脚本，`VM.EvalModule(ctx, name, js)` 跑模块**（未发布）：参数 `flags` 和常量 `EvalGlobal`、`EvalModule` 都删掉了。`EvalModule` 把模块跑到结束，顶层 `await` 和它等的 `Async` 函数都算在内，返回模块抛出的错误或它没有接住的拒绝。之后的模块按 `name` 导入它。顶层 `await` 再也没有东西能兑现时返回错误，原来用 `EvalModule` 调 `Eval` 返回一个要调用方自己兑现的 promise。[eval.go](../../eval.go)
+- **`Eval(ctx, js)`、`EvalValue(ctx, js)` 和 `EvalFile(ctx, name, js)` 跑脚本，`VM.EvalModule(ctx, name, js)` 跑模块**（未发布）：参数 `flags` 和常量 `EvalGlobal`、`EvalModule` 都删掉了。`EvalModule` 把模块跑到结束，顶层 `await` 和它等的 `Async` 函数都算在内，返回模块抛出的错误或它没有接住的拒绝。之后的模块按 `name` 导入它。顶层 `await` 再也没有东西能兑现时返回错误，`ErrNeverSettles` 能匹配它，原来用 `EvalModule` 调 `Eval` 返回一个要调用方自己兑现的 promise。eval 超时不计等 `Async` 函数的时间，`ctx` 的截止时间计：`ctx` 既没有截止时间也不会被取消时，一个永远不返回的 Go 函数会让 `EvalModule` 一直等下去。[eval.go](../../eval.go)
 - **`VM.Compile(ctx, name, js)` 和 `VM.CompileModule(ctx, name, js)` 返回 `*SharedBytecode`，用 `VM.EvalBytecode(ctx, b)` 运行**（未发布）：原来载入字节码有四个方法，`[]byte` 的 `EvalBytecode` 和 `EvalBytecodeValue`，以及 `EvalSharedBytecode` 和 `EvalSharedBytecodeValue`，现在只有一个。模块像 `EvalModule` 那样跑到结束。`SharedBytecode.Bytes()` 把字节码复制出来，给要存盘的程序用，`NewSharedBytecode` 再把它载入。从没 `Close` 的 `SharedBytecode`，在 Go 回收它、载入过它的 VM 都关掉之后释放。[sharedbytecode.go](../../sharedbytecode.go)
 
 

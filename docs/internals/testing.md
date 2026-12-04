@@ -295,7 +295,7 @@ The Go targets run through the Go API on the generated engine. Each input runs i
 
 | Target | What it runs |
 | --- | --- |
-| `FuzzEval` (root) | a source as a script or a module, with its jobs, then compiled in a second VM and run with `EvalBytecodeValue` |
+| `FuzzEval` (root) | a source as a script or a module, with its jobs, then compiled in a second VM with `Compile` or `CompileModule` and run with `EvalBytecode` |
 | `FuzzRegExp` (root) | a pattern with any of the flags `dgimsuvy`, run on a subject by every method; the `source` compiles again to the same regexp, which matches the same |
 | `FuzzJSON` (root) | `JSON.parse`, then `JSON.stringify` plain, indented and with a replacer, a reviver and `Value.MarshalJSON`, each parsing again to the same value; a text of valid UTF-8 parses when `encoding/json` takes it, to the same value |
 | `FuzzVM` (`url`) | `new URL(input, base)`, `URL.parse`, `URL.canParse`, the getters, a setter, `searchParams` and `URLSearchParams`; the href is the one `internal/whatwgurl` parses |
