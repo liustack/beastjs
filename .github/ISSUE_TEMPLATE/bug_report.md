@@ -29,7 +29,7 @@ For a problem of the Go API (a call from Go, a Value, a Builtin, a limit set fro
 ```go
 vm, _ := beastjs.NewVM(nil)
 defer vm.Close()
-v, err := vm.Eval(`...`, beastjs.EvalGlobal)
+v, err := vm.Eval(context.Background(), `...`)
 ```
 
 ## The full output
