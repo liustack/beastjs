@@ -27,11 +27,16 @@ var (
 )
 
 // TestStress is a short run of the program: every check of a long run, on
-// fewer renders. -stress-duration runs it longer, as under the race detector:
+// fewer renders, and the CPU profile with the labels of each render. A
+// longer run with -stress-duration, as under the race detector, takes no
+// profile: the profile keeps each set of labels it saw, and with the id of
+// each new VM among them it grows the Go heap for the whole run, which the
+// check of drift takes for a leak.
 //
 //	CGO_ENABLED=1 go test -race -run TestStress ./internal/stress -args -stress-duration 10m
 func TestStress(t *testing.T) {
 	d := *stressDuration
+	profile := d == 0
 	if d == 0 {
 		d = 4 * time.Second
 		if testing.Short() {
@@ -43,10 +48,15 @@ func TestStress(t *testing.T) {
 		renderTimeout: time.Minute, measureEvery: 16,
 		oom: 12, timeout: 12, interrupt: 12, kill: 5,
 		tolerance: 0.05, slack: 1 << 20, maxLog: 50, log: t.Output(),
-		cpuprofile: filepath.Join(t.TempDir(), "cpu.prof"),
+	}
+	if profile {
+		c.cpuprofile = filepath.Join(t.TempDir(), "cpu.prof")
 	}
 	if err := run(c); err != nil {
 		t.Fatal(err)
+	}
+	if !profile {
+		return
 	}
 	if fi, err := os.Stat(c.cpuprofile); err != nil || fi.Size() == 0 {
 		t.Fatalf("the CPU profile: %v", err)

@@ -346,8 +346,8 @@ The race detector ignores atomic operations on memory outside Go's heap, such as
 go run ./internal/stress -duration 10m -series series.csv                 # a run
 go run -tags testhooks ./internal/stress -duration 10m -refuse 10          # the OS also refuses 10 of every 1000 maps
 go run -tags testhooks ./internal/stress -duration 10m -abort 2           # and the engine aborts in 2% of the renders of churn VMs
-CGO_ENABLED=1 go test -race -run TestStress ./internal/stress -args -stress-duration 10m   # under the race detector
-go run ./internal/stress -duration 1h -stop-on-fail -cpuprofile cpu.prof   # with a CPU profile of the renders
+CGO_ENABLED=1 go test -race -run TestStress ./internal/stress -args -stress-duration 10m   # under the race detector, with no CPU profile
+go run ./internal/stress -duration 1h -stop-on-fail -cpuprofile cpu.prof   # with a CPU profile of the renders, which grows the Go heap: go_live may report a drift
 ```
 
 Before the run it compiles each bundle once, as tifa does, and renders every page three times on a VM of its own. Each page must give the same HTML each time, and its hash is the one every later render is held to. All VMs read a fixed clock, so the HTML does not change over a run. Then each worker goroutine (`-workers`, 4 by default) owns a pool: for each bundle, a steady VM that lives the whole run and `-churn` VMs (1 by default) that are killed and replaced. Each VM is set up as tifa sets it up (`tifa.Register`, 128 MiB, a call depth of 10000) and collected between renders as tifa's pool collects it. A worker picks a VM and a page at random, then one of these:
