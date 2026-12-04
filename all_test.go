@@ -478,7 +478,7 @@ func TestBytecode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = "10000c000600a801000100020000000801aa0100000000bd2abe3a019acd29a801000400001b0600"
+	const want = "91000c000600a801000100020000000801aa0100000000bd2abe3a019acd29a801000400001b0600"
 	if got := hex.EncodeToString(code.Bytes()); got != want {
 		t.Errorf("bytecode\n got %s\nwant %s", got, want)
 	}

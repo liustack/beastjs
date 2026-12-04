@@ -15,6 +15,7 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 - `Eval`, `EvalValue` and `EvalFileValue` take no flags and run a script, `EvalModule` runs a module to its end, `Compile` and `CompileModule` return a `*SharedBytecode` for the one `EvalBytecode`, and `RunUntilIdle` replaces `ExecutePendingJobs` and also waits for async Go functions, and `NewObjectValue` is `NewObject`. Only a returned `Value` is yours to free, so `fmt.Register` borrows its object.
 - `AsyncContextBuiltins()` returns the two Builtins of the async context, which were the variables `GetAsyncContext` and `SetAsyncContext`, and `MemoryUsage` keeps only the counts whose meaning does not change with the engine.
 - Every count of bytes is an `int64` (`MemorySize`, `MemoryFree`, `GCThreshold`, `SetGCThreshold`, `ReleaseMemory`) and `NoLimit` is the one way to say none, `SetGCThreshold` returns an error for any other negative number, `EvalFile` is `EvalFileValue`, and `Unsupported` prints as `unsupported javascript type`.
+- Bytecode starts with version 145, 0x80 with the number of its format, which upstream QuickJS does not reach, and bytecode of another version fails with `SyntaxError: bytecode of version N, and this build of beastjs reads version 145: compile the source again`: bytecode written by an earlier release has to be compiled again.
 
 ### Removed
 
