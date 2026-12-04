@@ -96,8 +96,9 @@ func Async(f any) AsyncFunc { return AsyncFunc{f} }
 // itself, valid only during the call: to keep it, such as a resolve to call
 // later, keep a Dup. An argument that does not convert to its parameter, such
 // as 1.5 or "16" for an int, or a call with too few or too many arguments,
-// throws a TypeError that names the argument. A function's length is the
-// number of its parameters, a variadic one left out.
+// throws a TypeError that names the function, and for a number also the
+// argument and its value. A function's length is the number of its
+// parameters, a variadic one left out.
 //
 // The results of a Go function convert:
 //
