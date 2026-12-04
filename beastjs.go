@@ -10,6 +10,16 @@
 // from QuickJS, is written in C and ships as Go assembly that is checked in,
 // so building the package needs no C compiler.
 //
+// # Values
+//
+// Most methods that give a javascript value come in pairs: the one whose name
+// ends in Value returns a [Value] to Free, and the other returns a Go value
+// that needs nothing, as [VM.Eval] and [VM.EvalValue], [VM.Call] and
+// [VM.CallValue], [Value.Call] and [Value.CallValue], [Value.Get] and
+// [Value.GetValue]. [VM.EvalFile], [VM.Await], [VM.GlobalObject] and the
+// methods that make a value, such as [VM.NewObject], return only a Value. A
+// Value is yours only when a method returns it, as [Value] says.
+//
 // # Intl, Temporal and URL
 //
 // Every VM has Intl, in every locale Chromium has, Temporal, URL and
@@ -29,10 +39,11 @@
 //
 // # Bytecode across versions
 //
-// The bytecode of [VM.Compile] belongs to the release of QuickJS the engine
-// is. Moving to QuickJS 2026-06-04 changed its format, so bytecode an older
-// version compiled no longer loads, and so did the move to 2025-09-13 before
-// it. Compile again after an upgrade.
+// The bytecode of [VM.Compile], which [SharedBytecode.Bytes] copies out to
+// save, belongs to the release of QuickJS the engine is. Moving to QuickJS
+// 2026-06-04 changed its format, so bytecode an older version compiled no
+// longer loads, and so did the move to 2025-09-13 before it. Compile again
+// after an upgrade.
 //
 // # Links
 //

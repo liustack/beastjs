@@ -15,28 +15,36 @@ import (
 
 // Value is a javascript value that Go holds a reference to. The value lives as
 // long as a reference to it does, and the javascript GC frees it once none
-// does, so Go code that holds a Value keeps to these rules:
+// does. Who owns a reference follows one rule: ownership moves only with a
+// return.
 //
-//   - Each Value is freed with Free once, and not used after. Dropping one
-//     unfreed leaks it, until the VM closes.
-//   - A copy of a Value, by an assignment, is not a new reference. Dup makes
-//     one, which is freed on its own. Hand a Value on as a Dup, which the
-//     receiver frees, typically with defer.
-//   - A Value does not outlive its VM.
+//   - A Value a method returns to you is yours: Free it once when you are
+//     done, typically with defer, and do not use it after.
+//   - A Value you pass to a method, and a Value handed to your Go function
+//     while javascript calls it, is borrowed: whoever gave it still owns it.
+//     To keep a borrowed Value past the call, keep its Dup.
+//   - What your Go function returns is handed to javascript.
+//   - A method that returns an error returns no Value.
+//   - Close frees every Value of the VM that is left, so a Value kept for the
+//     life of the VM needs no Free. No Value is used after Close, not even by
+//     Free.
 //
-// Dup and Free pair up, and the pairs nest as calls do. That is easy to get
-// wrong across goroutines or channels: say g1 hands a Value to g2 by
-// assignment, not by Dup, and both free it when they are done. If g1 frees
-// first, g2 then uses a value that may be gone, and frees it a second time.
-// The fix is for g1 to wait until g2 is done before it frees, or to hand g2 a
-// Dup.
+// A copy of a Value, by an assignment, is not a new reference. Dup makes one,
+// which is freed on its own. That is easy to get wrong across goroutines or
+// channels: say g1 hands a Value to g2 by assignment, not by Dup, and both
+// free it when they are done. If g1 frees first, g2 then uses a value that may
+// be gone, and frees it a second time. The fix is for g1 to wait until g2 is
+// done before it frees, or to hand g2 a Dup.
 //
-// Where a Go value does, as with Eval and Call, use it: it needs none of
-// this.
+// Where a Go value does, use it: [VM.Eval], [VM.Call], [Value.Call] and
+// [Value.Get] return Go values, which need none of this, and the methods
+// named the same with Value at the end return a Value.
 //
 // UndefinedValue and the zero Value belong to no VM, hold no reference and
 // are undefined to every VM: freeing one does nothing, and Dup of one panics,
-// as that is most often a Value used after its Free.
+// as that is most often a Value used after its Free. Free makes the Value it
+// frees the zero Value, so freeing a Value on the way out of an error, even
+// one not set yet, is safe.
 type Value struct {
 	vm *VM
 	v  jsValue

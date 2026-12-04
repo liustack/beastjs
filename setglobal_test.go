@@ -268,7 +268,7 @@ func TestCallFuncArgs(t *testing.T) {
 	}
 }
 
-// Async(f) as an argument of Call, or the value of SetProperty, is a
+// Async(f) as an argument of Call, or the value of Value.Set, is a
 // function that returns a promise, as it is for SetGlobal.
 func TestCallAsyncArg(t *testing.T) {
 	m := newTestVM(t)
