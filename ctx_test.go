@@ -80,7 +80,7 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 		"CallValue":               func() error { _, err := m.CallValue(done, "f"); return err },
 		"Value.Call":              func() error { _, err := f.Call(done, UndefinedValue); return err },
 		"Value.CallValue":         func() error { _, err := f.CallValue(done, UndefinedValue); return err },
-		"ExecutePendingJobs":      func() error { _, err := m.ExecutePendingJobs(done); return err },
+		"RunUntilIdle":            func() error { return m.RunUntilIdle(done) },
 		"Await":                   func() error { _, err := m.Await(done, UndefinedValue); return err },
 		"GC":                      func() error { return m.GC(done, FullGC) },
 	} {
@@ -88,7 +88,7 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantCause(t, name, call(), context.Canceled)
-		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		if n, err := m.runPending(bg); n != 0 || err != nil {
 			t.Fatalf("after %s with a done context %d jobs ran, %v, want the job queued before it dropped", name, n, err)
 		}
 	}
@@ -277,7 +277,7 @@ func TestCtxInnerCall(t *testing.T) {
 			t.Fatalf("%s: the outer call returned %v, want the stop of the inner context", src, got)
 		}
 		wantCause(t, "the outer call of an inner call with a done context that ends at once", err, context.Canceled)
-		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		if n, err := m.runPending(bg); n != 0 || err != nil {
 			t.Fatalf("%s: %d jobs ran after the stop, %v, want them dropped", src, n, err)
 		}
 	}

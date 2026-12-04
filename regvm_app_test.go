@@ -74,7 +74,7 @@ func regvmApp(t *testing.T, n int, app string) {
 			if _, err := start.Call(bg, g, json); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			r, err := g.Property(rr)

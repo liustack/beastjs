@@ -176,7 +176,7 @@ func TestKilledVM(t *testing.T) {
 		"Call":                 func() error { _, err := m.Call(bg, "loop"); return err },
 		"Compile":              func() error { _, err := m.Compile(bg, `1`, EvalGlobal); return err },
 		"EvalBytecode":         func() error { _, err := m.EvalBytecode(bg, []byte{1}); return err },
-		"ExecutePendingJobs":   func() error { _, err := m.ExecutePendingJobs(bg); return err },
+		"RunUntilIdle":         func() error { return m.RunUntilIdle(bg) },
 		"NewString":            func() error { _, err := m.NewString("s"); return err },
 		"NewStringLatin1":      func() error { _, err := m.NewStringLatin1([]byte("s")); return err },
 		"NewStringUTF16":       func() error { _, err := m.NewStringUTF16([]uint16{'s'}); return err },

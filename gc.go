@@ -32,10 +32,10 @@ const (
 
 // GC frees what javascript can no longer reach, then runs the jobs that are
 // queued, the callbacks of a FinalizationRegistry whose targets the
-// collection freed among them, until none is left, as ExecutePendingJobs
-// does under ctx. Run it between two calls, as a pool does after a render:
-// what javascript runs then is app code, and would otherwise run at the
-// start of the next call.
+// collection freed among them, until none is left, as RunUntilIdle does
+// under ctx, but with no wait for an async Go function. Run it between two
+// calls, as a pool does after a render: what javascript runs then is app
+// code, and would otherwise run at the start of the next call.
 //
 // The collection runs no javascript and cannot stop, and the eval timeout
 // counts only the callbacks: it starts once the collection is over. The
@@ -45,7 +45,7 @@ const (
 // callbacks run: the jobs queued are dropped, the callbacks among them.
 //
 // A callback that throws does not stop the others, and the first such
-// exception is the error, as for [VM.ExecutePendingJobs]: the VM is good
+// exception is the error, as for [VM.RunUntilIdle]: the VM is good
 // after it. A stop while the callbacks run, or running out of memory, is
 // the error of a stop, and the VM is as after any stop (docs/use/api.md):
 // good for more calls, with the jobs left dropped. A VM a kill or a fault of
@@ -55,7 +55,7 @@ const (
 //
 // Called from a Go function that javascript called, GC only collects: the
 // jobs queued, the callbacks among them, run after the script, at the next
-// ExecutePendingJobs or GC of the program, as promise jobs never run in the
+// RunUntilIdle or GC of the program, as promise jobs never run in the
 // middle of a script.
 //
 // When to collect, young or full, and what GC threshold to set, is the
@@ -71,7 +71,7 @@ func (m *VM) GC(ctx context.Context, kind GCKind) error {
 	if err != nil || nested {
 		return err
 	}
-	_, err = m.ExecutePendingJobs(ctx)
+	_, err = m.runPending(ctx)
 	return err
 }
 

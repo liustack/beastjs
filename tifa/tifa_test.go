@@ -229,7 +229,7 @@ c.set({ name: 'inner' })
 seen.push(c.get().name)
 globalThis.deleted = Reflect.deleteProperty(globalThis, '__tifa_async_context__') && !('__tifa_async_context__' in globalThis)
 `)
-	if _, err := vm.ExecutePendingJobs(context.Background()); err != nil {
+	if err := vm.RunUntilIdle(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if got := eval(t, vm, `JSON.stringify(seen) + ' ' + deleted`); got != `["inner","outer"] true` {

@@ -43,7 +43,7 @@ func TestTemporalVMClock(t *testing.T) {
 		if _, err := vm.Eval(bg, `Promise.resolve().then(() => { globalThis.laterClock = readClock() })`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := vm.ExecutePendingJobs(bg); err != nil {
+		if err := vm.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		check("laterClock")

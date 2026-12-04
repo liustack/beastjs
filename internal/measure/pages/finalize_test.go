@@ -152,7 +152,10 @@ func TestModuleLeavesTopLevelJobsQueued(t *testing.T) {
 	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != false {
 		t.Fatalf("the job of the module ran during its load (%v, %v)", ran, err)
 	}
-	if n, err := vm.ExecutePendingJobs(context.Background()); err != nil || n != 1 {
-		t.Fatalf("ExecutePendingJobs ran %d jobs (%v), want 1", n, err)
+	if err := vm.RunUntilIdle(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != true {
+		t.Fatalf("the job of the module did not run after its load (%v, %v)", ran, err)
 	}
 }

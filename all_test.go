@@ -596,7 +596,7 @@ func TestValueCallPromise(t *testing.T) {
 	if _, err := resolve.Call(bg, UndefinedValue, "done"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `globalThis.out`, "ok: done")

@@ -157,7 +157,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		}
 	})
 	// One op is a drain of a chain of 100 jobs, which a call queues first.
-	b.Run("ExecutePendingJobs", func(b *testing.B) {
+	b.Run("RunUntilIdle", func(b *testing.B) {
 		m := benchVM(b, setup)
 		queue := benchFunc(b, m, `(() => { let p = Promise.resolve(); for (let i = 0; i < 100; i++) p = p.then(id) })`)
 		b.ReportAllocs()
@@ -166,8 +166,8 @@ func BenchmarkPublicAPI(b *testing.B) {
 			if _, err := queue.Call(bg, UndefinedValue); err != nil {
 				b.Fatal(err)
 			}
-			if n, err := m.ExecutePendingJobs(bg); err != nil || n < 100 {
-				b.Fatalf("ran %d jobs, %v", n, err)
+			if err := m.RunUntilIdle(bg); err != nil {
+				b.Fatal(err)
 			}
 		}
 	})

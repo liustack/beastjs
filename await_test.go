@@ -104,7 +104,7 @@ Promise.all(runs.map(r => r.pr.then(v => v, e => 'rejected ' + e.name)
 			if _, err := m.Eval(bg, c.js, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			wantEval(t, m, `out.join('\n')`, c.want)

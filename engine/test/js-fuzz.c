@@ -45,7 +45,7 @@
 #define SHAPE_CACHE 2048
 /* readings of the interrupt flag before a run is stopped */
 #define HOST_FUZZ_POLLS 200000
-/* the most jobs a run drains, as ExecutePendingJobs bounds them */
+/* the most jobs a run drains, as RunUntilIdle bounds them */
 #define MAX_JOBS 4096
 
 static const size_t limits[] = { 32 << 20, 4 << 20, 1 << 20, 384 << 10 };
@@ -174,7 +174,7 @@ static int settle(JSContext *ctx, JSValue v)
     return 0;
 }
 
-/* run_jobs drains the jobs as ExecutePendingJobs does: a job that throws does
+/* run_jobs drains the jobs as RunUntilIdle does: a job that throws does
    not stop it, an uncatchable exception does. */
 static void run_jobs(JSRuntime *rt, JSContext *ctx)
 {

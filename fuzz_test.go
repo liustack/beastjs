@@ -131,7 +131,7 @@ func fuzzReasoned(err error) bool {
 	}
 	switch s := err.Error(); {
 	case strings.HasPrefix(s, "beastjs: aborted draining after"):
-		return true // a job queue that feeds itself (ExecutePendingJobs)
+		return true // a job queue that feeds itself (RunUntilIdle)
 	case s == "failed to get BigInt.toString()", s == "big.Int.SetString failed":
 		return true // the script replaced BigInt.prototype.toString
 	}
@@ -164,8 +164,8 @@ func (f *fuzzVM) eval(what, js string, flags int) bool {
 // jobs runs the pending jobs.
 func (f *fuzzVM) jobs() bool {
 	f.t.Helper()
-	return f.call("ExecutePendingJobs", func() error {
-		_, err := f.ExecutePendingJobs(bg)
+	return f.call("RunUntilIdle", func() error {
+		err := f.RunUntilIdle(bg)
 		return err
 	})
 }

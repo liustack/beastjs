@@ -169,12 +169,7 @@ func compile(src string, limit uintptr, timeout time.Duration) (*beastjs.SharedB
 
 // jobs runs the promise jobs until none is left.
 func (r *Runner) jobs() error {
-	for {
-		n, err := r.vm.ExecutePendingJobs(context.Background())
-		if err != nil || n == 0 {
-			return err
-		}
-	}
+	return r.vm.RunUntilIdle(context.Background())
 }
 
 // resetResult and readResult are those of tifa's renderer.go.
@@ -251,7 +246,7 @@ func (r *Runner) renderVM(input string) (string, error) {
 		if err := budget(); err != nil {
 			return "", err
 		}
-		if _, err := r.vm.ExecutePendingJobs(context.Background()); err != nil {
+		if err := r.vm.RunUntilIdle(context.Background()); err != nil {
 			return "", err
 		}
 		s, _ := v.(string)
@@ -260,7 +255,7 @@ func (r *Runner) renderVM(input string) (string, error) {
 	steps := []func() (any, error){
 		func() (any, error) { return r.reset.Call(context.Background(), beastjs.UndefinedValue) },
 		func() (any, error) { return r.start.Call(context.Background(), r.global, input) },
-		func() (any, error) { return r.vm.ExecutePendingJobs(context.Background()) },
+		func() (any, error) { return nil, r.vm.RunUntilIdle(context.Background()) },
 		func() (any, error) { return r.read.Call(context.Background(), beastjs.UndefinedValue) },
 	}
 	var value any

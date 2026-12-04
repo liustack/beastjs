@@ -47,7 +47,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		}
 		pc.Resolve.Free()
 		pc.Reject.Free()
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(got, []string{"ok: from Go func"}) {
@@ -74,7 +74,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 		if _, err := m.Eval(bg, `goNow().then(v => { globalThis.out = 'ok: ' + v })`, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `out`, "ok: immediate")
@@ -100,7 +100,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 			t.Fatal(err)
 		}
 		pc.Free()
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		wantEval(t, m, `out`, "ok: awaited")
@@ -132,7 +132,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 			pc.Resolve.Free()
 			pc.Reject.Free()
 		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		r, err := m.Eval(bg, `results`, EvalGlobal)
@@ -179,7 +179,7 @@ func TestThen(t *testing.T) {
 			if _, err := c.settle(pc); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			if !slices.Equal(got, c.want) {
@@ -198,7 +198,7 @@ func TestThen(t *testing.T) {
 		if _, err := pc.Resolve.Call(bg, UndefinedValue, 1); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -227,7 +227,7 @@ func TestThenLeak(t *testing.T) {
 		if _, err := pc.Resolve.Call(bg, UndefinedValue, i); err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
 		pc.Free()
@@ -254,7 +254,7 @@ func TestThenReleasesHandlers(t *testing.T) {
 		if _, err := pc.Resolve.Call(bg, UndefinedValue, 1); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		if got := heldFuncs(m); got != n {

@@ -37,7 +37,7 @@ func messages(t *testing.T, m *VM, src string) ([]string, int) {
 	if _, err := m.Eval(bg, src, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	reasons, dropped, err := m.UnhandledRejections()
@@ -411,7 +411,7 @@ Promise.reject({ get message() {
 	if err != nil || len(reasons) != 1 || reasons[0].Message != "first" {
 		t.Fatalf("%d reasons, %v, want first alone", len(reasons), err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	if reasons, _, err := m.UnhandledRejections(); err != nil || len(reasons) != 0 {

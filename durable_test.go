@@ -57,12 +57,12 @@ func wantStop(t *testing.T, err error) {
 // wantNoJobs fails t when a job is left in m.
 func wantNoJobs(t *testing.T, m *VM) {
 	t.Helper()
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
-		t.Fatalf("after the stop ExecutePendingJobs ran %d jobs (%v), want none", n, err)
+	if n, err := m.runPending(bg); n != 0 || err != nil {
+		t.Fatalf("after the stop RunUntilIdle ran %d jobs (%v), want none", n, err)
 	}
 }
 
-// TestDurableStaleJobs: a stop in ExecutePendingJobs drops the jobs of the
+// TestDurableStaleJobs: a stop in RunUntilIdle drops the jobs of the
 // stopped work that are still queued, also those of an earlier call, so the
 // next call runs only its own: the stopped async functions never finish.
 func TestDurableStaleJobs(t *testing.T) {
@@ -76,11 +76,11 @@ function start(id, stopAt) {
 }`)
 	durableEval(t, m, `start('early', -1)`)
 	durableEval(t, m, `start('A', 100)`)
-	_, err := m.ExecutePendingJobs(bg)
+	err := m.RunUntilIdle(bg)
 	wantStop(t, err)
 	wantNoJobs(t, m)
 	durableEval(t, m, `start('B', -1)`)
-	if n, err := m.ExecutePendingJobs(bg); err != nil || n == 0 {
+	if n, err := m.runPending(bg); err != nil || n == 0 {
 		t.Fatalf("run B: %d jobs, %v", n, err)
 	}
 	if got := durableEval(t, m, `log.join()`); got != "B.0,B.1,B.2,B.3" {
@@ -107,7 +107,7 @@ Promise.all(Array.from({ length: 300 }, (_, i) => step(i)))
 				if _, err := m.Eval(bg, fmt.Sprintf("globalThis.stop = %d; %s; 0", stop, c.run), EvalGlobal); err != nil {
 					return "", err
 				}
-				if _, err := m.ExecutePendingJobs(bg); err != nil {
+				if err := m.RunUntilIdle(bg); err != nil {
 					return "", err
 				}
 				v, err := m.Eval(bg, `__out`, EvalGlobal)
@@ -139,14 +139,14 @@ Promise.all(Array.from({ length: 300 }, (_, i) => step(i)))
 }
 
 // TestDurableNoStopKeepsJobs: a call that ends with an error a script threw,
-// or that returns, leaves its jobs for ExecutePendingJobs, as before.
+// or that returns, leaves its jobs for RunUntilIdle, as before.
 func TestDurableNoStopKeepsJobs(t *testing.T) {
 	m := durableVM(t)
 	if _, err := m.Eval(bg, `Promise.resolve().then(() => globalThis.ran = 1); throw new Error('thrown')`, EvalGlobal); err == nil {
 		t.Fatal("no error")
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 1 || err != nil {
-		t.Fatalf("ExecutePendingJobs after a throw: %d, %v, want the job", n, err)
+	if n, err := m.runPending(bg); n != 1 || err != nil {
+		t.Fatalf("RunUntilIdle after a throw: %d, %v, want the job", n, err)
 	}
 }
 
@@ -201,7 +201,7 @@ run(store, () => { Promise.resolve().then(() => seen.push(name())); stopNow(); s
 			t.Fatalf("outer %s: the context after the stop is %v, want %v", outer, got, want)
 		}
 		durableEval(t, m, `Promise.resolve().then(() => seen.push(name())); 0`)
-		m.ExecutePendingJobs(bg)
+		m.runPending(bg)
 		if got := durableEval(t, m, `seen.join()`); got != want {
 			t.Fatalf("outer %s: reactions saw %v, want %v", outer, got, want)
 		}
@@ -442,7 +442,7 @@ func TestDurableNestedStop(t *testing.T) {
 }
 
 // TestDurablePanicKeepsJobs: the panic of a Go function is no stop: the jobs
-// of the call stay for ExecutePendingJobs.
+// of the call stay for RunUntilIdle.
 func TestDurablePanicKeepsJobs(t *testing.T) {
 	m := durableVM(t)
 	if err := m.SetGlobal("boom", func() { panic("boom") }); err != nil {
@@ -456,7 +456,7 @@ func TestDurablePanicKeepsJobs(t *testing.T) {
 		}()
 		m.Eval(bg, `Promise.resolve().then(() => globalThis.ran = 1); boom()`, EvalGlobal)
 	}()
-	if n, err := m.ExecutePendingJobs(bg); n != 1 || err != nil {
+	if n, err := m.runPending(bg); n != 1 || err != nil {
 		t.Fatalf("after the panic: %d jobs ran (%v), want 1", n, err)
 	}
 }

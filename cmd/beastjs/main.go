@@ -295,7 +295,7 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 		}
 	}
 	if err == nil {
-		_, err = vm.ExecutePendingJobs(ctx)
+		err = vm.RunUntilIdle(ctx)
 	}
 	if err == nil {
 		return exitOK

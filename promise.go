@@ -53,7 +53,7 @@ func (pc *PromiseCapability) Dup() *PromiseCapability {
 //	waiting.Resolve.Call(beastjs.UndefinedValue, "done")
 //	waiting.Resolve.Free()
 //	waiting.Reject.Free()
-//	m.ExecutePendingJobs()
+//	m.RunUntilIdle()
 //
 // Only a function that returns pc.Promise.Dup(), and so keeps the promise,
 // frees pc.Promise too.

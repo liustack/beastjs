@@ -39,7 +39,7 @@ func TestGCRunsFinalizers(t *testing.T) {
 		if got, err := m.Eval(bg, `done.sort().join()`, EvalGlobal); err != nil || got != "0,1,2" {
 			t.Fatalf("GC %d: the callbacks ran for %v, %v, want 0,1,2", kind, got, err)
 		}
-		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		if n, err := m.runPending(bg); n != 0 || err != nil {
 			t.Fatalf("GC %d left %d jobs, %v", kind, n, err)
 		}
 	}
@@ -72,7 +72,7 @@ func TestGCFinalizerStops(t *testing.T) {
 	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("after the stop: %v, %v", got, err)
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+	if n, err := m.runPending(bg); n != 0 || err != nil {
 		t.Fatalf("the stop left %d jobs, %v", n, err)
 	}
 	if err := m.GC(canceledCtx(), FullGC); !errors.Is(err, context.Canceled) {
@@ -174,7 +174,7 @@ func TestGCCtxEndsInTheCollection(t *testing.T) {
 	if err := m.GC(newFlipCtx(), FullGC); !errors.Is(err, context.Canceled) || !errors.Is(err, ErrInterrupted) {
 		t.Fatalf("GC: %v, want the stop of the canceled context", err)
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+	if n, err := m.runPending(bg); n != 0 || err != nil {
 		t.Fatalf("after GC %d jobs ran, %v, want the callbacks dropped", n, err)
 	}
 	if got, err := m.Eval(bg, `done.join()`, EvalGlobal); err != nil || got != "" {
@@ -230,7 +230,7 @@ func TestGCNested(t *testing.T) {
 		if err != nil || got != "after gc,0" {
 			t.Fatalf("GC %d inside a call: %v, %v, want after gc,0: no job and no callback in the script", kind, got, err)
 		}
-		if n, err := m.ExecutePendingJobs(bg); n != 4 || err != nil {
+		if n, err := m.runPending(bg); n != 4 || err != nil {
 			t.Fatalf("GC %d inside a call: %d jobs ran after the script, %v, want the job and the 3 callbacks", kind, n, err)
 		}
 		if got, err := m.Eval(bg, `[log.join(), done.sort().join()].join()`, EvalGlobal); err != nil || got != "after gc,job,0,1,2" {

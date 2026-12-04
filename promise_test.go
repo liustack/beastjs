@@ -67,7 +67,7 @@ func settleFromGo(t *testing.T, settle func(pc *PromiseCapability) error) any {
 	if err := settle(pc); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `promiseResult`, EvalGlobal)
@@ -120,7 +120,7 @@ func TestPromiseCapabilityDup(t *testing.T) {
 	if _, err := dup.Resolve.Call(bg, UndefinedValue, "kept"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	if got != "kept" {

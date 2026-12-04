@@ -169,7 +169,7 @@ func (v *liustackVM) Call(fn string) (string, error) {
 func (v *liustackVM) RunJobs() error {
 	ctx, done := v.ctx()
 	defer done()
-	_, err := v.vm.ExecutePendingJobs(ctx)
+	err := v.vm.RunUntilIdle(ctx)
 	if err != nil {
 		return qjsErr(err, false)
 	}
@@ -183,7 +183,7 @@ func (v *liustackVM) EvalModule(name, src string) error {
 	if err != nil {
 		return qjsErr(err, false)
 	}
-	_, err = v.vm.ExecutePendingJobs(ctx)
+	err = v.vm.RunUntilIdle(ctx)
 	if err != nil {
 		return qjsErr(err, false)
 	}

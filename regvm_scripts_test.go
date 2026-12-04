@@ -35,7 +35,7 @@ func regvmScriptRun(t *testing.T, src string) (string, int) {
 	}
 	r, err := m.Eval(bg, src, EvalGlobal)
 	if err == nil {
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 	}
 	out := fmt.Sprintf("%v\nerror: %v", r, err)
 	out += regvmExpect(t, m)

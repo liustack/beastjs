@@ -41,7 +41,7 @@ func TestFusedOps(t *testing.T) {
 			if _, err := m.Eval(bg, string(src), EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			got, err := m.Eval(bg, `out.join("\n")`, EvalGlobal)

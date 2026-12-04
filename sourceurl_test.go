@@ -66,7 +66,7 @@ new AsyncFunction("__vite_ssr_exports__", "__vite_ssr_import_meta__", "__vite_ss
 	if _, err := m.Eval(bg, vite, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	stack, err := m.Eval(bg, `stack`, EvalGlobal)
@@ -183,7 +183,7 @@ func TestSourceURLEvalFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.Free()
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `stack`, EvalGlobal)
@@ -220,7 +220,7 @@ func TestSourceURLModuleName(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.Free()
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `JSON.stringify([typeof meta, meta === otherMeta, fromModule, fromScript, stack])`, EvalGlobal)

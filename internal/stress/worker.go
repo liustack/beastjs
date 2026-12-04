@@ -533,8 +533,8 @@ func (w *worker) checkKilled(v *pvm, o op, p *page) {
 	if _, err := v.Eval(context.Background(), `1`, beastjs.EvalGlobal); !errors.Is(err, beastjs.ErrBroken) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a kill gave %v, want ErrBroken", err))
 	}
-	if _, err := v.ExecutePendingJobs(context.Background()); !errors.Is(err, beastjs.ErrBroken) {
-		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("ExecutePendingJobs after a kill gave %v, want ErrBroken", err))
+	if err := v.RunUntilIdle(context.Background()); !errors.Is(err, beastjs.ErrBroken) {
+		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("RunUntilIdle after a kill gave %v, want ErrBroken", err))
 	}
 }
 
@@ -548,7 +548,7 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		return
 	}
 	if out == outInterrupted || out == outOOM {
-		if n, err := v.ExecutePendingJobs(context.Background()); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
+		if n, err := vmtune.PendingJobs(v.VM); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("%d jobs left after a stop (%s), which ran with %v", n, outcomeNames[out], err))
 		}
 		c, err := v.asyncContext.CallValue(context.Background(), beastjs.UndefinedValue)

@@ -97,7 +97,7 @@ func errorStackText(t *testing.T, src string, call bool) string {
 		t.Fatal(err)
 	}
 
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 
@@ -145,12 +145,12 @@ func errorStackText(t *testing.T, src string, call bool) string {
 
 	fmt.Fprintf(&b, "\n== go: host function caught\n%v", v)
 
-	// A rejected promise reached through ExecutePendingJobs.
+	// A rejected promise reached through RunUntilIdle.
 	if _, err := m.Eval(bg, "Promise.resolve().then(function job() { null.y })", EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 

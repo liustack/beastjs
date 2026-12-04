@@ -270,7 +270,7 @@ func (v *pvm) render(ctx context.Context, input string, timeout time.Duration) (
 	steps := []func() (any, error){
 		func() (any, error) { return v.reset.Call(ctx, beastjs.UndefinedValue) },
 		func() (any, error) { return v.start.Call(ctx, v.global, input) },
-		func() (any, error) { return v.ExecutePendingJobs(ctx) },
+		func() (any, error) { return nil, v.RunUntilIdle(ctx) },
 		func() (any, error) { return v.read.Call(ctx, beastjs.UndefinedValue) },
 	}
 	var value any

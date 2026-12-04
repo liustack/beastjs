@@ -70,7 +70,7 @@ func asyncContextLog(t *testing.T, vm *VM, script string) string {
 	if _, err := vm.Eval(bg, "globalThis.log = []\n"+script, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.ExecutePendingJobs(bg); err != nil {
+	if err := vm.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	got, err := vm.Eval(bg, "log.join(' ')", EvalGlobal)
@@ -195,7 +195,7 @@ func TestAsyncContextIsFreed(t *testing.T) {
 	if _, err := vm.Eval(bg, `run({ big: new Array(1e6).fill(1) }, () => Promise.resolve().then(() => {}))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.ExecutePendingJobs(bg); err != nil {
+	if err := vm.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	vm.GC(bg, FullGC)

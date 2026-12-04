@@ -1198,7 +1198,7 @@ static int run_uncatchable(VM *v, const char *js, char **seen, char **text)
     }
     JS_FreeValue(v->ctx, r);
     /* An uncatchable error stays pending when a job ends with it: the host
-       asks after each job, as VM.ExecutePendingJobs does. */
+       asks after each job, as VM.RunUntilIdle does. */
     while (!*text && (ret = JS_ExecutePendingJob(v->rt, &jc)) != 0) {
         if (ret < 0 || JS_HasException(v->ctx)) {
             unc = JS_IsUncatchableException(v->ctx);

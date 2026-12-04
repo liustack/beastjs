@@ -344,22 +344,14 @@ func (m *VM) writeBytecode(v jsValue) ([]byte, error) {
 	return b, nil
 }
 
-// maxPendingJobs is how many jobs ExecutePendingJobs runs at most in one call.
+// maxPendingJobs is how many jobs RunUntilIdle runs at most in one call.
 const maxPendingJobs = 1 << 20
 
-// ExecutePendingJobs runs the jobs queued in m, the reactions of promises and
-// what follows an await, until the queue is empty, and returns how many it
-// ran. Nothing runs them on its own: a program that uses promises calls it,
-// such as at the end of each turn of its event loop.
-//
-// A job that throws does not stop the others, and the first such exception
-// is the error. A throw in a then callback is no such job: it rejects the
-// promise then returned. An uncatchable error ends the call at once: after
-// a stop, the eval timeout, the end of the context of the call or running out of memory, the jobs
-// after it are dropped, as at the end of any call a stop ends (see
-// docs/use/api.md), and after the panic of a Go function they stay queued. A
-// queue that keeps feeding itself is cut after 1,048,576 jobs, with an error.
-func (m *VM) ExecutePendingJobs(ctx context.Context) (n int, err error) {
+// runPending runs the jobs queued in m as RunUntilIdle does, but applies no
+// result of an async Go function and waits for none, and returns how many
+// ran: for the check of internal/stress that a stop left no job
+// (vmtune.PendingJobs), and for the tests that count jobs.
+func (m *VM) runPending(ctx context.Context) (n int, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return 0, err
 	}

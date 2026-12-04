@@ -78,12 +78,12 @@ func runUncatchableThen(t *testing.T, m *VM, js string, after func()) (error, st
 	_, err := m.Eval(bg, js, EvalGlobal)
 	after()
 	if err == nil {
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 	}
 	m.setMemoryLimit(^uintptr(0))
 	m.setEvalTimeout(0)
 	// Nothing page code queued may run later either.
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Logf("later jobs: %v", err)
 	}
 	seen, err2 := m.Eval(bg, `seen.join()`, EvalGlobal)

@@ -101,7 +101,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
 	_, err = m.Eval(bg, js, EvalGlobal)
 	if err == nil {
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 	}
 	if err == nil {
 		_, err = m.Compile(bg, js, EvalGlobal)

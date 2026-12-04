@@ -30,7 +30,7 @@ func TestHostPanic(t *testing.T) {
 				// The panic came in a job.
 				func() {
 					defer func() { p = recover() }()
-					m.ExecutePendingJobs(bg)
+					m.runPending(bg)
 				}()
 			}
 			if p != "boom" {

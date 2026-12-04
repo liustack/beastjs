@@ -86,7 +86,7 @@ func TestURLWPT(t *testing.T) {
 			if _, err := vm.Eval(bg, readFile(t, file), EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := vm.ExecutePendingJobs(bg); err != nil {
+			if err := vm.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			out, err := vm.Eval(bg, "JSON.stringify(__results)", EvalGlobal)

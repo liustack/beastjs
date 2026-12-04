@@ -75,7 +75,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-			_, err := m.ExecutePendingJobs(bg)
+			err := m.RunUntilIdle(bg)
 			return err
 		}},
 		{"job of then", func(t *testing.T, m *VM) error {
@@ -83,7 +83,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
-			_, err := m.ExecutePendingJobs(bg)
+			err := m.RunUntilIdle(bg)
 			return err
 		}},
 	}
@@ -103,7 +103,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 				wantNoPendingException(t, m)
 
 				m.setMemoryLimit(^uintptr(0))
-				if _, err := m.ExecutePendingJobs(bg); err != nil {
+				if err := m.RunUntilIdle(bg); err != nil {
 					t.Fatalf("run %d: later jobs: %v", i, err)
 				}
 				v, err := m.Eval(bg, `seen.join() + ':' + (1 + 1)`, EvalGlobal)

@@ -45,7 +45,7 @@ func workStopRun(m *VM, c workStop) (string, error) {
 	if _, err := m.Eval(bg, c.run, EvalGlobal); err != nil {
 		return "", err
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		return "", err
 	}
 	read := c.read
@@ -126,7 +126,7 @@ func runWorkStop(t *testing.T, c workStop) {
 		if !errors.As(serr, &e) || !e.uncatchable || !e.interrupted || errors.Is(serr, ErrBroken) {
 			t.Fatalf("stop at %d of %d polls: %v, want interrupted", at, span, serr)
 		}
-		if left, err := m.ExecutePendingJobs(bg); left != 0 || err != nil {
+		if left, err := m.runPending(bg); left != 0 || err != nil {
 			t.Errorf("stop at %d of %d polls: %d jobs of the stopped run left (%v)", at, span, left, err)
 		}
 		var got []string

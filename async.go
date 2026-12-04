@@ -420,8 +420,9 @@ func (m *VM) settle(fn, v jsValue) bool {
 // in flight to finish. When nothing is in flight either, v can never settle,
 // and Await returns an error at once, which [ErrNeverSettles] matches. The
 // results of calls apply one at a time, each followed by the jobs it queued, in the order the calls finished.
-// Only Await applies them: Eval, Call and ExecutePendingJobs leave them for
-// it.
+// Only Await and [VM.RunUntilIdle] apply them: Eval, Call and GC leave them
+// for one of the two. When v settles, other jobs and calls in flight may be
+// left: RunUntilIdle after Await waits for them too.
 //
 // ctx bounds Await as it bounds any call (see [VM.Eval]): once it is done,
 // javascript stops at its next poll and a wait ends at once, with the same

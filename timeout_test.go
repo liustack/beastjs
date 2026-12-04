@@ -7,7 +7,6 @@ package beastjs // import "github.com/liustack/beastjs"
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -141,30 +140,13 @@ var nestedEntries = map[string]func(m *VM) error{
 		_, err = m.EvalBytecode(bg, code)
 		return err
 	},
-	"ExecutePendingJobs": func(m *VM) error {
-		if _, err := m.Eval(bg, `globalThis.jobError = ''; Promise.resolve().then(loop).catch(e => { jobError = String(e) })`, EvalGlobal); err != nil {
-			return err
-		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
-			return err
-		}
-		v, err := hookValue(m, "jobError")
-		if err != nil {
-			return err
-		}
-		defer v.Free()
-		if s, err := v.Any(); err != nil || s != "" {
-			return fmt.Errorf("a script caught the stop of the job: %v, %v", s, err)
-		}
-		return nil
-	},
 }
 
 // finiteLoop is a loop that ends, many polls long.
 const finiteLoop = `globalThis.loop = function () { for (let i = 0; i < 1e5; i++) {} }`
 
 // The deadline of a call is a point in time, set when the outermost call
-// starts. A Call or ExecutePendingJobs that kept the one an Eval set before a
+// starts. A Call or RunUntilIdle that kept the one an Eval set before a
 // long idle time was interrupted at once.
 func TestCallRearmsEvalTimeout(t *testing.T) {
 	m := newTestVM(t)
@@ -181,8 +163,8 @@ func TestCallRearmsEvalTimeout(t *testing.T) {
 	if _, err := m.Call(bg, "quick"); err != nil {
 		t.Fatalf("Call after an idle time: %v", err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
-		t.Fatalf("ExecutePendingJobs after an idle time: %v", err)
+	if err := m.RunUntilIdle(bg); err != nil {
+		t.Fatalf("RunUntilIdle after an idle time: %v", err)
 	}
 	m.setEvalTimeout(50 * time.Millisecond)
 	if _, err := m.Call(bg, "runaway"); err == nil {

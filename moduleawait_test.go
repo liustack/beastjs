@@ -70,7 +70,7 @@ func TestModuleAwaitPending(t *testing.T) {
 
 // TestModuleAwaitGoResolves evaluates a module that waits for a promise a Go
 // function returned. EvalBytecode returns errAwaitPending, and once Go
-// resolves it, ExecutePendingJobs runs the rest of the module.
+// resolves it, RunUntilIdle runs the rest of the module.
 func TestModuleAwaitGoResolves(t *testing.T) {
 	code := moduleBytecode(t, "globalThis.got = await later()\n")
 	m := newTestVM(t)
@@ -94,7 +94,7 @@ func TestModuleAwaitGoResolves(t *testing.T) {
 	}
 	pc.Resolve.Free()
 	pc.Reject.Free()
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 
@@ -127,7 +127,7 @@ func TestModuleAwaitRejects(t *testing.T) {
 
 // TestModuleAwaitJobThrows evaluates a module next to a job that throws. The
 // error does not stop the wait: the module runs to its end, and EvalBytecode
-// returns the job's error, as ExecutePendingJobs would. No job is left.
+// returns the job's error, as RunUntilIdle would. No job is left.
 func TestModuleAwaitJobThrows(t *testing.T) {
 	code := moduleBytecode(t, throwingJob+"globalThis.steps = []; await null; steps.push('a'); await null; steps.push('b')\n")
 	m := newTestVM(t)
@@ -135,7 +135,7 @@ func TestModuleAwaitJobThrows(t *testing.T) {
 	wantError(t, err, "TypeError", "resolve throws")
 	wantKind(t, err, thrown)
 	wantEval(t, m, "steps.join()", "a,b")
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+	if n, err := m.runPending(bg); n != 0 || err != nil {
 		t.Fatalf("jobs left: %d, %v", n, err)
 	}
 }

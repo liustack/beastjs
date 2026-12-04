@@ -217,7 +217,7 @@ func TestYoungGCFreesWhatOnlyGarbageHeld(t *testing.T) {
 			if got := youngEval(t, m, "String("+tc.check+")"); got != "true" {
 				t.Fatalf("%s: %s", tc.check, got)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			if tc.name == "registry" {
@@ -331,7 +331,7 @@ func TestYoungGCWeakRecords(t *testing.T) {
 			if got := youngEval(t, m, "String("+tc.check+")"); got != "true" {
 				t.Fatalf("after the young GC: %s: %s", tc.check, got)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			if tc.name == "registry-on-key" {
@@ -379,7 +379,7 @@ func TestYoungGCWeakRecordsOutside(t *testing.T) {
 				t.Fatal(err)
 			}
 			m.collect(bg, YoungGC) // the async function is suspended here, its job queued
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
 			if got := youngEval(t, m, "String(ok)"); got != "true" {

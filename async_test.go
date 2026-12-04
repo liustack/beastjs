@@ -442,20 +442,23 @@ func TestAsyncFuncUsesVM(t *testing.T) {
 	}
 }
 
-// Only Await applies the results: Eval, Call and ExecutePendingJobs leave a
+// Only Await and RunUntilIdle apply the results: Eval, Call and GC leave a
 // finished call pending.
 func TestOnlyAwaitApplies(t *testing.T) {
 	m := newTestVM(t)
-	done := make(chan struct{})
+	done := make(chan struct{}, 2)
 	mustAsync(t, m, "quick", func(ctx context.Context) (int, error) {
-		defer close(done)
+		done <- struct{}{}
 		return 1, nil
 	})
 	if _, err := m.Eval(bg, `globalThis.got = 0; globalThis.p = quick().then(v => got = v)`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	<-done
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.GC(bg, FullGC); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Call(bg, `() => 0`); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := m.Eval(bg, `got`, EvalGlobal); got != 0.0 {
@@ -463,6 +466,16 @@ func TestOnlyAwaitApplies(t *testing.T) {
 	}
 	if got, err := awaitJS(t, m, context.Background(), `p`); err != nil || got != 1.0 {
 		t.Fatalf("got %v, %v, want 1", got, err)
+	}
+	if _, err := m.Eval(bg, `globalThis.got = 0; quick().then(v => got = v)`, EvalGlobal); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+	if err := m.RunUntilIdle(bg); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := m.Eval(bg, `got`, EvalGlobal); got != 1.0 {
+		t.Fatalf("got %v after RunUntilIdle, want 1", got)
 	}
 }
 

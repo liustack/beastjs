@@ -78,7 +78,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"Eval", func(m *VM, v Value) { m.Eval(bg, `1`, EvalGlobal) }},
 		{"Call", func(m *VM, v Value) { m.Call(bg, `Math.max`, 1, 2) }},
 		{"Compile", func(m *VM, v Value) { m.Compile(bg, `1`, EvalGlobal) }},
-		{"ExecutePendingJobs", func(m *VM, v Value) { m.ExecutePendingJobs(bg) }},
+		{"RunUntilIdle", func(m *VM, v Value) { m.runPending(bg) }},
 		{"Close", func(m *VM, v Value) { m.Close() }},
 		{"Value.Free", func(m *VM, v Value) { v.Free() }},
 		{"Value.Dup", func(m *VM, v Value) { v.Dup() }},

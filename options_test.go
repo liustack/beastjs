@@ -112,7 +112,7 @@ func TestOptionsTrackRejections(t *testing.T) {
 	if _, err := m.Eval(bg, `Promise.reject(new Error('nobody'))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	got, _, err := m.UnhandledRejections()

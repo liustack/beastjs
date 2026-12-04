@@ -55,8 +55,8 @@ func wholeAfterStop(t *testing.T, m *VM, what string) {
 			t.Errorf("%s: GC %d after the stop: %v", what, kind, err)
 		}
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
-		t.Errorf("%s: ExecutePendingJobs after the stop: %v", what, err)
+	if err := m.RunUntilIdle(bg); err != nil {
+		t.Errorf("%s: RunUntilIdle after the stop: %v", what, err)
 	}
 	if got, err := m.Eval(bg, `typeof g.next() + 2`, EvalGlobal); err != nil || got != "object2" {
 		t.Errorf("%s: Eval after the stop: %v, %v", what, got, err)
@@ -82,7 +82,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 			t.Fatal(err)
 		}
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 		var e *Error
 		if !errors.As(err, &e) || !e.uncatchable || !e.interrupted || errors.Is(err, ErrBroken) {
 			t.Fatalf("the jobs ended with %v, want a stop that is no kill", err)
@@ -101,7 +101,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 			t.Fatal(err)
 		}
 		m.setMemoryLimit(m.MemorySize() + 8<<20)
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 		var e *Error
 		if !errors.As(err, &e) || !e.uncatchable || !e.oom {
 			t.Fatalf("the jobs ended with %v, want out of memory", err)
