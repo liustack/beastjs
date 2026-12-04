@@ -14,13 +14,14 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 - `VM.SetGlobal(name, v)` replaces `RegisterFunc`, `RegisterHostFunc`, `RegisterAsyncFunc` (now `SetGlobal(name, Async(f))`) and `NewBuiltinFunction`, and throws the `error` a Go function returns last, where `RegisterFunc` put it in an array of the results. A number given to `any` is always a `float64`, as in encoding/json, while a `func(n int)` takes `16` and `0.5 * 32` alike, and only package `tifa` defines the functions that do React's work.
 - `Eval`, `EvalValue` and `EvalFile` take no flags and run a script, `EvalModule` runs a module to its end, `Compile` and `CompileModule` return a `*SharedBytecode` for the one `EvalBytecode`, and `RunUntilIdle` replaces `ExecutePendingJobs` and also waits for async Go functions, and `NewObjectValue` is `NewObject`. Only a returned `Value` is yours to free, so `fmt.Register` borrows its object.
 - `AsyncContextBuiltins()` returns the two Builtins of the async context, which were the variables `GetAsyncContext` and `SetAsyncContext`, and `MemoryUsage` keeps only the counts whose meaning does not change with the engine, `ReleaseCandidate` now `Released`.
+- Every count of bytes is an `int64` (`MemorySize`, `MemoryFree`, `GCThreshold`, `SetGCThreshold`, `ReleaseMemory`) and `NoLimit` is the one way to say none, `SetGCThreshold` returns an error for any other negative number, `EvalFile` is `EvalFileValue`, and `Unsupported` prints as `unsupported javascript type`.
 
 ### Removed
 
 - `VM.SetMemoryLimit`, `SetMaxStackSize`, `SetTimeZone`, `SetStrip`, `TrackRejections`, `SetShapeCache` and `SetRegExpCache`: give `Options` to `NewVM`. A VM keeps the default 2048 shapes and 512 regexps, and `DefaultShapeCache`, `DefaultRegExpCache` and `DefaultRegExpCacheBytes` are no longer exported.
 - `VM.Interrupt`: cancel the context of the call. `ErrKilled` and the fields `Uncatchable`, `OutOfMemory` and `Interrupted` of `Error`: use `errors.Is`.
 - `EvalThis` and `EvalThisValue`: use `Value.Set`. `Value.Then`: use `Await`. `NewPromiseCapability` and `PromiseCapability`: use an `Async` function. `Atom`, `NewAtom` and the property methods of `VM` and `Value`: use `Value.Get`, `Value.GetValue` and `Value.Set`.
-- `UndefinedValue`: use the zero `Value{}`. The fields of `MemoryUsage` that counted the engine's own structures, such as atoms, shapes, line tables and register code, and `FreeSize`: use `MemoryFree`.
+- `UndefinedValue`: use the zero `Value{}`. The fields of `MemoryUsage` that counted the engine's own structures, such as atoms, shapes, line tables and register code, and `FreeSize`: use `MemoryFree`. `Version`, which gave the release of QuickJS.
 
 ### Fixed
 
