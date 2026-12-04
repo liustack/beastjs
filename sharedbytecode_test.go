@@ -100,7 +100,7 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 	if err := shared.Close(); err != nil {
 		t.Fatalf("a second Close: %v", err)
 	}
-	if shared.p == 0 {
+	if shared.s.p == 0 {
 		t.Fatal("Close freed the bytes while VMs that loaded them are open")
 	}
 	m, err := NewVM(nil)
@@ -120,8 +120,8 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if shared.p != 0 || shared.refs != 0 {
-		t.Fatalf("after the last VM closed: p %#x, refs %d", shared.p, shared.refs)
+	if shared.s.p != 0 || shared.s.refs != 0 {
+		t.Fatalf("after the last VM closed: p %#x, refs %d", shared.s.p, shared.s.refs)
 	}
 }
 
@@ -146,8 +146,8 @@ func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
 			t.Fatal("truncated bytecode loaded")
 		}
 	}
-	if len(m.shared) != 2 || good.refs != 2 || short.refs != 2 {
-		t.Fatalf("after 3 loads of each by one VM: %d held, refs %d and %d, want 2, 2 and 2", len(m.shared), good.refs, short.refs)
+	if len(m.shared) != 2 || good.s.refs != 2 || short.s.refs != 2 {
+		t.Fatalf("after 3 loads of each by one VM: %d held, refs %d and %d, want 2, 2 and 2", len(m.shared), good.s.refs, short.s.refs)
 	}
 	for _, b := range []*SharedBytecode{good, short} {
 		if err := b.Close(); err != nil {
@@ -160,8 +160,8 @@ func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
 	if err := m.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if good.p != 0 || good.refs != 0 || short.p != 0 || short.refs != 0 {
-		t.Fatalf("after the VM closed: p %#x and %#x, refs %d and %d", good.p, short.p, good.refs, short.refs)
+	if good.s.p != 0 || good.s.refs != 0 || short.s.p != 0 || short.s.refs != 0 {
+		t.Fatalf("after the VM closed: p %#x and %#x, refs %d and %d", good.s.p, short.s.p, good.s.refs, short.s.refs)
 	}
 }
 
@@ -224,7 +224,7 @@ func TestSharedBytecodeConcurrent(t *testing.T) {
 	if err := shared.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if shared.p != 0 {
+	if shared.s.p != 0 {
 		t.Fatal("the bytes stayed after the last VM and Close")
 	}
 }
@@ -238,7 +238,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	if b.checked.Load() {
+	if b.s.checked.Load() {
 		t.Fatal("a new SharedBytecode is marked checked")
 	}
 	var want string
@@ -250,7 +250,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 		if _, err := m.EvalSharedBytecode(bg, b); err != nil {
 			t.Fatalf("load %d: %v", i, err)
 		}
-		if !b.checked.Load() {
+		if !b.s.checked.Load() {
 			t.Fatalf("not marked checked after load %d", i)
 		}
 		got, err := m.Eval(bg, sharedProbe, EvalGlobal)
@@ -278,7 +278,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 		if _, err := m.EvalSharedBytecode(bg, bad); err == nil {
 			t.Fatalf("load %d of bytes that are no bytecode worked", i)
 		}
-		if bad.checked.Load() {
+		if bad.s.checked.Load() {
 			t.Fatalf("bytes that do not read are marked checked after load %d", i)
 		}
 		m.Close()

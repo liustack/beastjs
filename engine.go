@@ -1323,7 +1323,7 @@ func (m *VM) jsReadShared(b *SharedBytecode, flags int32) (r jsValue) {
 		return r
 	}
 	m.toEngine()
-	r = val(cengine.JS_ReadObject(m.sp, m.ctx, b.p, uintptr(b.n), uintptr(flags)))
+	r = val(cengine.JS_ReadObject(m.sp, m.ctx, b.s.p, uintptr(b.s.n), uintptr(flags)))
 	m.inEngine--
 	return r
 }
