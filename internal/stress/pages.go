@@ -204,7 +204,7 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 			return v, err
 		}
 	}
-	if v.asyncContext, err = vm.NewBuiltinFunction(beastjs.GetAsyncContext); err != nil {
+	if v.asyncContext, err = vm.CallValue(context.Background(), "(f) => f", beastjs.GetAsyncContext); err != nil {
 		return v, err
 	}
 	if err := v.gc(beastjs.FullGC); err != nil {

@@ -117,7 +117,7 @@ func TestRegisterTags(t *testing.T) {
 			if err := c.register(m, "a\x00b"); err == nil {
 				t.Error("a name with a NUL byte returned no error")
 			}
-			// invalid UTF-8 in the name becomes U+FFFD as it does for RegisterFunc
+			// invalid UTF-8 in the name becomes U+FFFD as it does for SetGlobal
 			if err := c.register(m, "bad\xc0name"); err != nil {
 				t.Fatal(err)
 			}
@@ -308,12 +308,12 @@ func TestTagsMemoryLimit(t *testing.T) {
 func TestRegisterTagsRunsNoScript(t *testing.T) {
 	t.Run("a getter that registers", func(t *testing.T) {
 		m := newTestVM(t)
-		if err := m.RegisterFunc("installInner", func() string {
+		if err := m.SetGlobal("installInner", func() string {
 			if err := m.registerEndTag("inner"); err != nil {
 				return err.Error()
 			}
 			return "ok"
-		}, false); err != nil {
+		}); err != nil {
 			t.Fatal(err)
 		}
 		evalString(t, m, `var ran = 0; Object.defineProperty(Array.prototype, 'push', { configurable: true,

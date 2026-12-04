@@ -43,7 +43,7 @@ import (
 // Object.prototype a setter or a read-only property, only sends the next
 // calls to the loop. The function is not on the global object unless a host
 // calls this. The property is writable, configurable and not enumerable, and
-// it replaces a configurable property of that name, as RegisterFunc does. A
+// it replaces a configurable property of that name, as SetGlobal does. A
 // property that is not configurable (undefined, NaN, Infinity, a var or
 // function of a script) is kept and registerCopyProps returns an error, as it
 // does when the global object is not extensible. The name is the one

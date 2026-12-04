@@ -153,7 +153,7 @@ var errCallNoVM = errors.New("cannot call a Value not associated with a VM")
 //
 // A Go error is not among the types an argument converts by, so it goes as
 // its JSON, which for an error of the standard library is {}: pass
-// err.Error(). A Value that a function of [VM.RegisterFunc] gets, such as the
+// err.Error(). A Value that a Go function of [VM.SetGlobal] gets, such as the
 // resolve of a promise, is valid only during the call it got it in: to call
 // it later, keep a Dup and free it when done.
 func (v Value) Call(ctx context.Context, this Value, args ...any) (r any, err error) {

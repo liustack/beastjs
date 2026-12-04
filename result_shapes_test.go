@@ -184,7 +184,7 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 		}
 		for j, fn := range fns {
 			fname := fmt.Sprintf("shape%d_%d", i, j)
-			if err := m.RegisterFunc(fname, fn.Interface(), false); err != nil {
+			if err := m.SetGlobal(fname, fn.Interface()); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -241,7 +241,9 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 
 // TestResultShapesMatchMain requires each shape to convert, in every way, as
 // it did before the results had a snapshot: mainResultShapes is what
-// resultShapeOutputs gave on main at 359e4268.
+// resultShapeOutputs gave on main at 359e4268, but for "nil error/alone": a
+// last result of type error is thrown when it is not nil, and is no value of
+// the call since SetGlobal, so a nil one alone is undefined.
 func TestResultShapesMatchMain(t *testing.T) {
 	got := resultShapeOutputs(t)
 	for k, want := range mainResultShapes {
@@ -402,7 +404,7 @@ var mainResultShapes = map[string]string{
 	"nil error slice/map":              "string \"errSlice 0\"",
 	"nil error slice/results":          "string \"errSlice 0\"",
 	"nil error slice/slice":            "string \"errSlice 0\"",
-	"nil error/alone":                  "object null",
+	"nil error/alone":                  "undefined",
 	"nil error/any":                    "object null",
 	"nil error/map":                    "object null",
 	"nil error/results":                "object null",

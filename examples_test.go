@@ -104,30 +104,31 @@ func ExampleVM_Eval_object() {
 	// {"a":356,"b":"foo"} <nil>
 }
 
-// A Go error a function returns is a string to javascript, not a throw.
-func ExampleVM_RegisterFunc_error() {
+// A Go function gets its arguments as the types of its parameters, and a
+// non-nil error as its last result is thrown.
+func ExampleVM_SetGlobal() {
 	m := newVM()
 	defer m.Close()
-	if err := m.RegisterFunc("check", func(a int) error {
+	if err := m.SetGlobal("check", func(a int) error {
 		if a < 0 {
 			return errors.New("negative")
 		}
 		return nil
-	}, false); err != nil {
+	}); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `check(-1)`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `try { check(-1) } catch (e) { e.message }`, beastjs.EvalGlobal))
 	fmt.Println(m.Eval(context.Background(), `check(1)`, beastjs.EvalGlobal))
 	// Output:
 	// negative <nil>
-	// <nil> <nil>
+	// undefined <nil>
 }
 
 // Several results are an array.
-func ExampleVM_RegisterFunc_multipleReturn() {
+func ExampleVM_SetGlobal_multipleReturn() {
 	m := newVM()
 	defer m.Close()
-	if err := m.RegisterFunc("scale", func(a, b int) (int, int) { return 10 * a, 100 * b }, false); err != nil {
+	if err := m.SetGlobal("scale", func(a, b int) (int, int) { return 10 * a, 100 * b }); err != nil {
 		panic(err)
 	}
 	fmt.Println(m.Eval(context.Background(), `scale(2, 3)`, beastjs.EvalGlobal))
@@ -135,10 +136,10 @@ func ExampleVM_RegisterFunc_multipleReturn() {
 	// [20,300] <nil>
 }
 
-func ExampleVM_RegisterFunc_singleReturn() {
+func ExampleVM_SetGlobal_singleReturn() {
 	m := newVM()
 	defer m.Close()
-	if err := m.RegisterFunc("madd", func(a, b, c int) int { return a + b*c }, false); err != nil {
+	if err := m.SetGlobal("madd", func(a, b, c int) int { return a + b*c }); err != nil {
 		panic(err)
 	}
 	fmt.Println(m.Eval(context.Background(), `madd(2, 3, 5)`, beastjs.EvalGlobal))
@@ -147,10 +148,10 @@ func ExampleVM_RegisterFunc_singleReturn() {
 }
 
 // A function with no result returns undefined.
-func ExampleVM_RegisterFunc_void() {
+func ExampleVM_SetGlobal_void() {
 	m := newVM()
 	defer m.Close()
-	if err := m.RegisterFunc("show", func(a, b, c int) { fmt.Println(a + b*c) }, false); err != nil {
+	if err := m.SetGlobal("show", func(a, b, c int) { fmt.Println(a + b*c) }); err != nil {
 		panic(err)
 	}
 	fmt.Println(m.Eval(context.Background(), `show(2, 3, 5)`, beastjs.EvalGlobal))
@@ -159,51 +160,19 @@ func ExampleVM_RegisterFunc_void() {
 	// undefined <nil>
 }
 
-// Called on its own, a function that wants this gets undefined.
-func ExampleVM_RegisterFunc_thisNull() {
+// A func(Args) (Value, error) converts nothing and gets this: undefined when
+// it is called on its own, the object when it is called as a method.
+func ExampleVM_SetGlobal_this() {
 	m := newVM()
 	defer m.Close()
-	if err := m.RegisterFunc("gofunc", func(this any) any { return this }, true); err != nil {
+	if err := m.SetGlobal("self", func(a beastjs.Args) (beastjs.Value, error) { return a.This().Dup(), nil }); err != nil {
 		panic(err)
 	}
-	fmt.Println(m.Eval(context.Background(), `gofunc()`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `self()`, beastjs.EvalGlobal))
+	fmt.Println(m.Eval(context.Background(), `({foo: 314, self}).self()`, beastjs.EvalGlobal))
 	// Output:
 	// undefined <nil>
-}
-
-// Undefined in an array is null in its JSON.
-func ExampleVM_RegisterFunc_thisNull2() {
-	m := newVM()
-	defer m.Close()
-	if err := m.RegisterFunc("gofunc", func(this any, a int) (any, int) { return this, 10 * a }, true); err != nil {
-		panic(err)
-	}
-	fmt.Println(m.Eval(context.Background(), `gofunc(42)`, beastjs.EvalGlobal))
-	// Output:
-	// [null,420] <nil>
-}
-
-// Called as a method, it gets the object, here as its JSON.
-func ExampleVM_RegisterFunc_thisNonNull() {
-	m := newVM()
-	defer m.Close()
-	if err := m.RegisterFunc("gofunc", func(this any) any { return this }, true); err != nil {
-		panic(err)
-	}
-	fmt.Println(m.Eval(context.Background(), `({foo: 314, gofunc}).gofunc()`, beastjs.EvalGlobal))
-	// Output:
 	// {"foo":314} <nil>
-}
-
-func ExampleVM_RegisterFunc_thisNonNull2() {
-	m := newVM()
-	defer m.Close()
-	if err := m.RegisterFunc("gofunc", func(this any, a int) (any, int) { return this, 10 * a }, true); err != nil {
-		panic(err)
-	}
-	fmt.Println(m.Eval(context.Background(), `({foo: 314, gofunc}).gofunc(42)`, beastjs.EvalGlobal))
-	// Output:
-	// [{"foo":314},420] <nil>
 }
 
 // Each call has the whole timeout, and a loop that never ends stops when it
@@ -258,13 +227,12 @@ func ExampleVM_Eval_context() {
 // A Go function that blocks, such as a request to a server, runs on a
 // goroutine of its own, and javascript gets a promise. Await runs the
 // javascript and waits for the function on the goroutine that uses the VM.
-func ExampleVM_RegisterAsyncFunc() {
+func ExampleAsync() {
 	m := newVM()
 	defer m.Close()
-	if err := m.RegisterAsyncFunc("lookup", func(ctx context.Context, key string) (string, error) {
-		// Here a program would ask a server, with ctx.
+	if err := m.SetGlobal("lookup", beastjs.Async(func(ctx context.Context, key string) (string, error) {
 		return strings.ToUpper(key), nil
-	}); err != nil {
+	})); err != nil {
 		panic(err)
 	}
 	p, err := m.EvalValue(context.Background(), `(async () => (await lookup('a')) + (await lookup('b')))()`, beastjs.EvalGlobal)

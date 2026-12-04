@@ -170,8 +170,8 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			defer e.Free()
 			return ErrorFromValue(e)
 		}},
-		{"RegisterFunc error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
-			return m.RegisterFunc("fixed", func() int { return 1 }, false)
+		{"SetGlobal error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+			return m.SetGlobal("fixed", func() int { return 1 })
 		}},
 		{"registerCopyProps error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
 			return m.registerCopyProps("fixed")

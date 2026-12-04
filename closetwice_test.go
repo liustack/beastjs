@@ -15,7 +15,7 @@ func TestCloseTwice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("twice", func() int { return 1 }, false); err != nil {
+	if err := m.SetGlobal("twice", func() int { return 1 }); err != nil {
 		t.Fatal(err)
 	}
 	oldID := m.id
@@ -65,10 +65,10 @@ func TestCloseInsideACall(t *testing.T) {
 		t.Fatal(err)
 	}
 	var closeErr error
-	if err := m.RegisterHostFunc("shut", func([]any) (any, error) {
+	if err := m.SetGlobal("shut", hostFunc(func([]any) (any, error) {
 		closeErr = m.Close()
 		return 1, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `shut() + 1`, EvalGlobal)

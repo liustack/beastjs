@@ -147,8 +147,3 @@ const (
 // so every VM takes it, it holds no reference, and freeing it does nothing.
 // The zero Value is undefined too.
 var UndefinedValue = Value{v: undefined}
-
-// HostFunc is a Go function for [VM.RegisterHostFunc]: it gets the arguments
-// of the call as Go values, and returns the one value of the call, or an
-// error to throw.
-type HostFunc func(args []any) (any, error)

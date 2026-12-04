@@ -185,7 +185,7 @@ func TestRegisterEscapeText(t *testing.T) {
 	if err := m.registerEscapeText("a\x00b"); err == nil {
 		t.Error("a name with a NUL byte returned no error")
 	}
-	// invalid UTF-8 in the name becomes U+FFFD as it does for RegisterFunc
+	// invalid UTF-8 in the name becomes U+FFFD as it does for SetGlobal
 	if err := m.registerEscapeText("bad\xc0name"); err != nil {
 		t.Fatal(err)
 	}

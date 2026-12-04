@@ -128,7 +128,7 @@ func TestIntlLongListTimeout(t *testing.T) {
 				return c.fn(a.VM())
 			})}
 			for _, b := range intlBridge {
-				f, err := vm.NewBuiltinFunction(b)
+				f, err := vm.builtinValue(b)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -145,7 +145,7 @@ func TestIntlLongListTimeout(t *testing.T) {
 			}
 			defer set.Free()
 			for n, b := range fns {
-				f, err := vm.NewBuiltinFunction(b)
+				f, err := vm.builtinValue(b)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -229,7 +229,7 @@ func TestIntlLongListFirstCheck(t *testing.T) {
 				a.VM().interrupt()
 				return UndefinedValue, fn(a.VM(), tags)
 			})
-			f, err := vm.NewBuiltinFunction(b)
+			f, err := vm.builtinValue(b)
 			if err != nil {
 				t.Fatal(err)
 			}

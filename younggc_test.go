@@ -372,7 +372,7 @@ func TestYoungGCWeakRecordsOutside(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := youngVM(t, setup)
-			if err := m.RegisterFunc("youngGC", func() { m.collect(bg, YoungGC) }, false); err != nil {
+			if err := m.SetGlobal("youngGC", func() { m.collect(bg, YoungGC) }); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := m.Eval(bg, tc.body+` void 0`, EvalGlobal); err != nil {

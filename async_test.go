@@ -19,14 +19,14 @@ import (
 	"github.com/liustack/beastjs/internal/cengine"
 )
 
-// The async Go functions of RegisterAsyncFunc and Await. Run them with -race
+// The async Go functions of Async and Await. Run them with -race
 // too: the functions run on goroutines of their own.
 
 // mustAsync registers f as an async function or fails the test.
 func mustAsync(t *testing.T, m *VM, name string, f any) {
 	t.Helper()
-	if err := m.RegisterAsyncFunc(name, f); err != nil {
-		t.Fatalf("RegisterAsyncFunc(%q): %v", name, err)
+	if err := m.SetGlobal(name, Async(f)); err != nil {
+		t.Fatalf("SetGlobal(%q, Async(...)): %v", name, err)
 	}
 }
 
@@ -144,11 +144,8 @@ func TestAsyncFuncError(t *testing.T) {
 	}
 }
 
-func TestRegisterAsyncFuncRefuses(t *testing.T) {
+func TestAsyncRefuses(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterFunc("taken", func() {}, false); err != nil {
-		t.Fatal(err)
-	}
 	cases := []struct {
 		name string
 		f    any
@@ -164,18 +161,13 @@ func TestRegisterAsyncFuncRefuses(t *testing.T) {
 		{"errorFirst", func(ctx context.Context) (error, int) { return nil, 0 }, "error"},
 		{"valueParam", func(ctx context.Context, v Value) error { return nil }, "Value"},
 		{"valueResult", func(ctx context.Context) (Value, error) { return Value{}, nil }, "Value"},
-		{"taken", func(ctx context.Context) error { return nil }, "already registered"},
 		{"", func(ctx context.Context) error { return nil }, "empty"},
 	}
 	for _, c := range cases {
-		err := m.RegisterAsyncFunc(c.name, c.f)
+		err := m.SetGlobal(c.name, Async(c.f))
 		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("RegisterAsyncFunc(%q): got %v, want an error with %q", c.name, err, c.want)
+			t.Errorf("SetGlobal(%q, Async(...)): got %v, want an error with %q", c.name, err, c.want)
 		}
-	}
-	mustAsync(t, m, "twice", func(ctx context.Context) error { return nil })
-	if err := m.RegisterAsyncFunc("twice", func(ctx context.Context) error { return nil }); err == nil {
-		t.Error("registered twice")
 	}
 }
 
@@ -247,11 +239,11 @@ func TestAwaitOtherVM(t *testing.T) {
 func TestAwaitInsideCall(t *testing.T) {
 	m := newTestVM(t)
 	var got, plain error
-	if err := m.RegisterFunc("inner", func(p Value) {
+	if err := m.SetGlobal("inner", func(p Value) {
 		_, got = m.Await(context.Background(), p)
-		// A value that is no promise is refused too.
+
 		_, plain = m.Await(context.Background(), UndefinedValue)
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `inner(Promise.resolve(1))`, EvalGlobal); err != nil {
@@ -387,7 +379,7 @@ func waitDropped(t *testing.T, m *VM) {
 }
 
 // A panic of the Go function rejects its promise and goes on from the Await
-// that applies it, as the panic of a RegisterFunc function goes on from the
+// that applies it, as the panic of a Go function of SetGlobal goes on from the
 // call into javascript.
 func TestAsyncFuncPanics(t *testing.T) {
 	m := newTestVM(t)
@@ -645,7 +637,7 @@ func TestAsyncConcurrentVMs(t *testing.T) {
 				return
 			}
 			defer m.Close()
-			if err := m.RegisterAsyncFunc("add", func(ctx context.Context, a, b int) (int, error) { return a + b, nil }); err != nil {
+			if err := m.SetGlobal("add", Async(func(ctx context.Context, a, b int) (int, error) { return a + b, nil })); err != nil {
 				t.Error(err)
 				return
 			}

@@ -318,7 +318,7 @@ func TestCCallDepth(t *testing.T) {
 func TestCCallDepthAfterExits(t *testing.T) {
 	m := newTestVM(t)
 	m.setMaxStackSize(10000)
-	if err := m.RegisterFunc("stop", func() { m.interrupt() }, false); err != nil {
+	if err := m.SetGlobal("stop", func() { m.interrupt() }); err != nil {
 		t.Fatal(err)
 	}
 	first := cCallRun(t, m, "map", 250)

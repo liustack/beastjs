@@ -46,11 +46,11 @@ func TestStringNUL(t *testing.T) {
 	}
 
 	var gotHost any
-	if err := m.RegisterHostFunc("echo", func(args []any) (any, error) {
+	if err := m.SetGlobal("echo", hostFunc(func(args []any) (any, error) {
 		gotHost = args[0]
 		s := args[0].(string)
 		return s + s, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `const back = echo("a\u0000b"); [back.length, back.charCodeAt(1), back.charCodeAt(4), back === "a\u0000ba\u0000b"]`, EvalGlobal)
@@ -65,7 +65,7 @@ func TestStringNUL(t *testing.T) {
 	}
 
 	var gotArg string
-	if err := m.RegisterFunc("length", func(s string) int { gotArg = s; return len(s) }, false); err != nil {
+	if err := m.SetGlobal("length", func(s string) int { gotArg = s; return len(s) }); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := m.Eval(bg, `length("é" + String.fromCharCode(0) + "日本")`, EvalGlobal); err != nil || n != len("é\x00日本") {

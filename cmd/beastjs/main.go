@@ -336,12 +336,7 @@ func define(ctx context.Context, vm *beastjs.VM, argsJSON string) error {
 		return err
 	}
 	defer f.Free()
-	w, err := vm.NewBuiltinFunction(write)
-	if err != nil {
-		return err
-	}
-	defer w.Free()
-	r, err := f.CallValue(ctx, beastjs.UndefinedValue, w, argsJSON)
+	r, err := f.CallValue(ctx, beastjs.UndefinedValue, write, argsJSON)
 	if err == nil {
 		r.Free()
 	}

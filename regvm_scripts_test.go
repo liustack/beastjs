@@ -27,7 +27,7 @@ var regvmScriptsCorpus = []string{"arith.js", "calls.js", "depth.js", "refs.js"}
 func regvmScriptRun(t *testing.T, src string) (string, int) {
 	m := newTestVM(t)
 	// gc() of the native host (engine/test/jsrun.c), which refs.js calls
-	if err := m.RegisterHostFunc("gc", func([]any) (any, error) { m.collect(bg, FullGC); return nil, nil }); err != nil {
+	if err := m.SetGlobal("gc", hostFunc(func([]any) (any, error) { m.collect(bg, FullGC); return nil, nil })); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, regvmExpectJS, EvalGlobal); err != nil {

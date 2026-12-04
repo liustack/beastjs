@@ -42,7 +42,7 @@ func ExampleRegister_printf() {
 	fmt.Print(v)
 	// Output:
 	// Math.PI=3.141592653589793
-	// [26,null]
+	// 26
 }
 
 func ExampleRegister_sprint() {

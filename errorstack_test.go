@@ -81,7 +81,7 @@ func errorStackText(t *testing.T, src string, call bool) string {
 
 	defer m.Close()
 
-	if err := m.RegisterFunc("gc", func() { m.collect(bg, FullGC) }, false); err != nil {
+	if err := m.SetGlobal("gc", func() { m.collect(bg, FullGC) }); err != nil {
 		t.Fatal(err)
 	}
 
@@ -130,7 +130,7 @@ func errorStackText(t *testing.T, src string, call bool) string {
 	section("engine", err)
 
 	// A host function that fails is a native frame.
-	if err := m.RegisterHostFunc("hostFail", func(args []any) (any, error) { return nil, errors.New("host failed") }); err != nil {
+	if err := m.SetGlobal("hostFail", hostFunc(func(args []any) (any, error) { return nil, errors.New("host failed") })); err != nil {
 		t.Fatal(err)
 	}
 
@@ -166,7 +166,7 @@ func registerExhaust(t *testing.T, m *VM, limit uintptr) (release func()) {
 	t.Helper()
 	var blocks []uintptr
 	exhaust := func() { blocks = exhaustMemory(m) }
-	if err := m.RegisterFunc("exhaust", exhaust, false); err != nil {
+	if err := m.SetGlobal("exhaust", exhaust); err != nil {
 		t.Fatal(err)
 	}
 

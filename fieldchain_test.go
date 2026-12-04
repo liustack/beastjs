@@ -67,7 +67,7 @@ func TestFieldChainUncatchable(t *testing.T) {
 		for _, kind := range []errorKind{interrupted, outOfMemory} {
 			t.Run(c.name+" "+kind.String(), func(t *testing.T) {
 				m := newTestVM(t)
-				if err := m.RegisterFunc("stop", m.interrupt, false); err != nil {
+				if err := m.SetGlobal("stop", m.interrupt); err != nil {
 					t.Fatal(err)
 				}
 				fail := `globalThis.fail = () => { stop(); for (;;); }`

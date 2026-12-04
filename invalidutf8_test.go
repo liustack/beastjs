@@ -56,13 +56,13 @@ func TestGoInvalidUTF8(t *testing.T) {
 		"key":    func() map[string]int { return map[string]int{cur: 1} },
 		"val":    func() map[string]any { return map[string]any{"k": cur} },
 		"field":  func() struct{ K string } { return struct{ K string }{cur} },
-		"errStr": func() error { return errors.New(cur) },
+		"errStr": func() any { return errors.New(cur) },
 	} {
-		if err := m.RegisterFunc(name, f, false); err != nil {
+		if err := m.SetGlobal(name, f); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := m.RegisterHostFunc("fail", func([]any) (any, error) { return nil, errors.New(cur) }); err != nil {
+	if err := m.SetGlobal("fail", hostFunc(func([]any) (any, error) { return nil, errors.New(cur) })); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `globalThis.units = s => Array.from({length: s.length}, (_, i) => s.charCodeAt(i)).join(' ')`, EvalGlobal); err != nil {
@@ -133,7 +133,7 @@ func TestGoInvalidUTF8(t *testing.T) {
 			t.Fatal(err)
 		}
 		prefix := fmt.Sprintf("f%d_", i)
-		if err := m.RegisterFunc(prefix+s, func() int { return 2 }, false); err != nil {
+		if err := m.SetGlobal(prefix+s, func() int { return 2 }); err != nil {
 			t.Fatal(err)
 		}
 		got, err = m.Eval(bg, fmt.Sprintf(`units(Object.getOwnPropertyNames(globalThis).find(k => !before.has(k) && k !== 'before').slice(%d))`, len(prefix)), EvalGlobal)

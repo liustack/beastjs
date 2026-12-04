@@ -28,7 +28,7 @@ func TestIntlTemporalHook(t *testing.T) {
 	}
 
 	vm := newIntlVM(t, "Asia/Tokyo")
-	f, err := vm.NewBuiltinFunction(temporalFormatBuiltin)
+	f, err := vm.builtinValue(temporalFormatBuiltin)
 	if err != nil {
 		t.Fatal(err)
 	}

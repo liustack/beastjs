@@ -175,7 +175,7 @@ func TestRegvmPooledRenders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("upper", func(a []any) (any, error) { return strings.ToUpper(a[0].(string)), nil }); err != nil {
+	if err := m.SetGlobal("upper", hostFunc(func(a []any) (any, error) { return strings.ToUpper(a[0].(string)), nil })); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `

@@ -5,9 +5,9 @@
 
 package beastjs // import "github.com/liustack/beastjs"
 
-// Async Go functions: RegisterAsyncFunc, whose Go function runs on a
-// goroutine of its own while javascript gets a promise, and Await, which runs
-// the jobs of a VM and applies what those functions return until a promise
+// Async Go functions: those of Async, each call of which runs on a goroutine
+// of its own while javascript gets a promise, and Await, which runs the jobs
+// of a VM and applies what those functions return until a promise
 // settles. Nothing runs on its own: the goroutine of a call never touches the
 // VM, and puts what it returns in a queue that only Await reads, on the
 // goroutine that runs the VM.
@@ -44,67 +44,8 @@ var contextType = reflect.TypeFor[context.Context]()
 // awaitWaitHook, when set by a test, is called as an Await is about to wait.
 var awaitWaitHook func()
 
-// RegisterAsyncFunc makes the Go function f a function of the global object
-// named name, which returns a promise: each call runs f on a goroutine of its
-// own, and [VM.Await] settles the promise with what f returns.
-//
-// f is a func(ctx context.Context, args...) (R, error), or a func(ctx
-// context.Context, args...) error, whose promise is fulfilled with
-// undefined. Each argument is converted to the type of its parameter as
-// [VM.RegisterFunc] converts it, during the call from javascript, on the
-// goroutine that runs the VM, before f starts: f gets Go values and never
-// the VM. A parameter or a result of
-// type [Value] is an error. The result converts as the results of
-// RegisterFunc do, inside Await, under the memory limit of the VM.
-//
-// A non-nil error rejects the promise with an Error, made as a [Builtin]
-// makes it: an [*Error] by its Name, any other error a TypeError with the
-// text of Error. An argument that does not convert, and too few or too many
-// arguments, also reject it: the call itself throws nothing.
-//
-// ctx is canceled when f returns, when the VM closes, and when a stop (the
-// eval timeout, the context of the call, an Await included, or running out
-// of memory) ends a call into the VM: a stop drops every call in flight, and
-// what f returns after it, or after Close, is dropped, a panic too, and its
-// promise stays pending. A dropped call keeps its place among the 1,024, and
-// its charge, until f returns. A call that ends with no stop leaves the
-// calls in flight, for the next Await, of whatever goroutine uses the VM
-// then: a VM goes back to a pool with its calls in flight unless the
-// program closes it.
-//
-// f must not use the VM, its Values included: it runs while the goroutine of
-// the VM runs other calls. A use while Await waits panics as a call of
-// another goroutine does, and the panic goes on from Await. A panic of f
-// rejects its promise with an InternalError and goes on from the Await that
-// applies it, as the panic of a RegisterFunc function goes on from the call
-// into javascript.
-//
-// A VM runs at most 1,024 calls at once: past that, a call is rejected with a
-// RangeError. A call in flight counts toward the memory limit of the VM, until
-// Await applies it: 8 KiB, and for each argument its size in Go and the bytes
-// of its string, JSON or BigInt, charged as it converts. The engine has that
-// much less room meanwhile, and an argument that does not fit ends the script
-// as out of memory before the next one converts.
-//
-// name is as for RegisterFunc. The length of the function is the number of
-// parameters of f after ctx, a variadic one left out.
-//
-// By itself it gives javascript nothing outside the VM: javascript reaches
-// only what f does.
-func (m *VM) RegisterAsyncFunc(name string, f any) error {
-	defer m.unclaim(m.holdOpen())
-	if err := m.usable(); err != nil {
-		return err
-	}
-	err := m.registerFunc(name, f, func() (*goFunc, int32, error) { return newAsyncFunc(name, f) })
-	if err == nil {
-		m.startAsyncState()
-	}
-	return err
-}
-
-// newAsyncFunc returns the goFunc of f, a function, for RegisterAsyncFunc,
-// and the length of its function.
+// newAsyncFunc returns the goFunc of f, a function, for Async, and the length
+// of its function.
 func newAsyncFunc(name string, f any) (*goFunc, int32, error) {
 	ft := reflect.TypeOf(f)
 	if ft.NumIn() == 0 || ft.In(0) != contextType {
@@ -470,7 +411,7 @@ func (m *VM) settle(fn, v jsValue) bool {
 }
 
 // Await runs the jobs of m and applies what its async Go functions return
-// ([VM.RegisterAsyncFunc]), on the goroutine that calls it, until the promise
+// ([Async]), on the goroutine that calls it, until the promise
 // v settles, and returns its value, which the caller frees. v stays the
 // caller's. A value that is not a promise is returned as it is, and a
 // rejection is the error, as [VM.Eval] gives an exception.
@@ -487,7 +428,7 @@ func (m *VM) settle(fn, v jsValue) bool {
 // error of a stop, which matches ctx.Err(). The eval timeout counts the time
 // javascript runs inside Await, and not the wait, while the deadline of ctx
 // counts both. As any stop, it drops the calls in flight (see
-// [VM.RegisterAsyncFunc]), and the VM is good after it.
+// [Async]), and the VM is good after it.
 //
 // Await is for the Go code that uses m, not for a Go function that
 // javascript called: there it returns an error.

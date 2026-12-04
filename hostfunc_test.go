@@ -51,17 +51,18 @@ func TestRegisterHostFunc(t *testing.T) {
 
 func TestRegisterHostFuncValidation(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterHostFunc("nofn", nil); err == nil {
+	if err := m.SetGlobal("nofn", hostFunc(nil)); err == nil {
 		t.Error("a nil function: no error")
 	}
 	add := func(args []any) (any, error) { return args[0].(int) + args[1].(int), nil }
-	if err := m.RegisterHostFunc("add", add); err != nil {
+	if err := m.SetGlobal("add", hostFunc(add)); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterHostFunc("add", add); err == nil {
-		t.Error("the same name again: no error")
+	// The same name again takes the place of the first.
+	if err := m.SetGlobal("add", hostFunc(add)); err != nil {
+		t.Errorf("the same name again: %v", err)
 	}
-	if err := m.RegisterFunc("id", func(x int) int { return x }, false); err != nil {
+	if err := m.SetGlobal("id", func(x int) int { return x }); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `add(2, 3) + id(5)`, 10)

@@ -280,10 +280,10 @@ func TestURLFirstUseInterrupted(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := vm.RegisterHostFunc("interrupt", func([]any) (any, error) {
+		if err := vm.SetGlobal("interrupt", hostFunc(func([]any) (any, error) {
 			vm.interrupt()
 			return nil, nil
-		}); err != nil {
+		})); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := vm.Eval(bg, fmt.Sprintf(`for (let i = 0; i < %d; i++) {}`, k), EvalGlobal); err != nil {

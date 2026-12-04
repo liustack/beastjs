@@ -173,16 +173,16 @@ var resultCases = []struct {
 	{"panic in the error", func(ref func() Value) (any, error) { return []any{ref()}, panicError{} }, "panics"},
 }
 
-// TestResultReferences returns each of resultCases from a host function, and
-// from a function of RegisterFunc when it has no error, and checks that the
+// TestResultReferences returns each of resultCases from a Go function of
+// (any, error), and of any when it has no error, and checks that the
 // call takes exactly the references the result holds: once each, whether the
 // result converts, fails to convert, has an error or panics, and that a
 // result that holds itself is an error, not a crash.
 func TestResultReferences(t *testing.T) {
 	for _, c := range resultCases {
-		for _, how := range []string{"RegisterHostFunc", "RegisterFunc"} {
-			// A function of RegisterFunc returns no error to throw.
-			if how == "RegisterFunc" && (strings.HasPrefix(c.name, "error") || c.name == "panic in the error") {
+		for _, how := range []string{"any and error", "any"} {
+			// A function of any returns no error to throw.
+			if how == "any" && (strings.HasPrefix(c.name, "error") || c.name == "panic in the error") {
 				continue
 			}
 			t.Run(c.name+"/"+how, func(t *testing.T) {
@@ -196,10 +196,10 @@ func TestResultReferences(t *testing.T) {
 				_ = obj.Dup()
 				ref := func() Value { return obj.Dup() }
 				switch how {
-				case "RegisterHostFunc":
-					err = m.RegisterHostFunc("f", func([]any) (any, error) { return c.f(ref) })
+				case "any and error":
+					err = m.SetGlobal("f", hostFunc(func([]any) (any, error) { return c.f(ref) }))
 				default:
-					err = m.RegisterFunc("f", func() any { r, _ := c.f(ref); return r }, false)
+					err = m.SetGlobal("f", func() any { r, _ := c.f(ref); return r })
 				}
 				if err != nil {
 					t.Fatal(err)
@@ -233,7 +233,7 @@ func TestResultReferences(t *testing.T) {
 }
 
 // TestResultsReferences is TestResultReferences for the several results of
-// a function of RegisterFunc, which are an array to javascript.
+// a Go function of SetGlobal, which are an array to javascript.
 func TestResultsReferences(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -264,7 +264,7 @@ func TestResultsReferences(t *testing.T) {
 				t.Fatal(err)
 			}
 			_ = obj.Dup()
-			if err := m.RegisterFunc("f", c.f(func() Value { return obj.Dup() }), false); err != nil {
+			if err := m.SetGlobal("f", c.f(func() Value { return obj.Dup() })); err != nil {
 				t.Fatal(err)
 			}
 			r, err := m.Eval(bg, `try { f(); true } catch (e) { e instanceof TypeError ? false : String(e) }`, EvalGlobal)
@@ -308,9 +308,9 @@ func TestResultReferencesNested(t *testing.T) {
 	}
 	_ = outer.Dup()
 	_ = inner.Dup()
-	if err := m.RegisterHostFunc("inner", func([]any) (any, error) {
+	if err := m.SetGlobal("inner", hostFunc(func([]any) (any, error) {
 		return []any{inner.Dup(), inner.Dup()}, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	withToJSON, err := m.EvalValue(bg, `({ toJSON() { inner(); inner(); return 1 } })`, EvalGlobal)
@@ -319,9 +319,9 @@ func TestResultReferencesNested(t *testing.T) {
 	}
 	defer withToJSON.Free()
 	type holder struct{ V Value }
-	if err := m.RegisterHostFunc("outer", func([]any) (any, error) {
+	if err := m.SetGlobal("outer", hostFunc(func([]any) (any, error) {
 		return []any{outer.Dup(), holder{withToJSON}, outer.Dup()}, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := m.Eval(bg, `inner(); JSON.stringify(outer()[1])`, EvalGlobal); err != nil || r != `{"V":1}` {
@@ -342,11 +342,11 @@ func TestResultChangedDuringConversion(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer theirs.Free()
-	if err := m.RegisterHostFunc("f", func([]any) (any, error) {
+	if err := m.SetGlobal("f", hostFunc(func([]any) (any, error) {
 		s := []any{nil, nil}
 		s[0] = mutator{func() { s[1] = theirs }}
 		return s, nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := m.Eval(bg, `JSON.stringify(f())`, EvalGlobal); err != nil || r != `["mutator",null]` {
@@ -370,10 +370,10 @@ func TestResultExceptionMovesValue(t *testing.T) {
 	_ = obj.Dup()
 	var s []any
 	moved := 0
-	if err := m.RegisterFunc("move", func() { s[2], s[0] = s[0], nil; moved++ }, false); err != nil {
+	if err := m.SetGlobal("move", func() { s[2], s[0] = s[0], nil; moved++ }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("f", func() []any { s = []any{obj.Dup(), &Object{}, nil}; return s }, false); err != nil {
+	if err := m.SetGlobal("f", func() []any { s = []any{obj.Dup(), &Object{}, nil}; return s }); err != nil {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `
@@ -393,11 +393,11 @@ func TestResultExceptionMovesValue(t *testing.T) {
 // puts in its place afterwards is not converted.
 func TestResultLeafKeptByWalk(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterFunc("f", func() []any {
+	if err := m.SetGlobal("f", func() []any {
 		s := []any{nil, "before"}
 		s[0] = mutator{func() { s[1] = "after" }}
 		return s
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := m.Eval(bg, `JSON.stringify(f())`, EvalGlobal); err != nil || r != `["mutator","before"]` {
@@ -414,7 +414,7 @@ func (errValues) Error() string { return "errValues" }
 // A result whose type has an Error method converts to that string, as a
 // whole: the Values in it stay the caller's, as those in a struct do.
 func TestResultErrorKeepsItsValues(t *testing.T) {
-	for _, how := range []string{"RegisterFunc", "RegisterHostFunc", "RegisterHostFunc with an error"} {
+	for _, how := range []string{"any", "any and error", "an error with it"} {
 		t.Run(how, func(t *testing.T) {
 			m := newTestVM(t)
 			obj, err := m.NewObjectValue()
@@ -424,18 +424,18 @@ func TestResultErrorKeepsItsValues(t *testing.T) {
 			_ = obj.Dup()
 			mine := obj.Dup()
 			switch how {
-			case "RegisterFunc":
-				err = m.RegisterFunc("f", func() any { return []any{errValues{mine}} }, false)
-			case "RegisterHostFunc":
-				err = m.RegisterHostFunc("f", func([]any) (any, error) { return []any{errValues{mine}}, nil })
+			case "any":
+				err = m.SetGlobal("f", func() any { return []any{errValues{mine}} })
+			case "any and error":
+				err = m.SetGlobal("f", hostFunc(func([]any) (any, error) { return []any{errValues{mine}}, nil }))
 			default:
-				err = m.RegisterHostFunc("f", func([]any) (any, error) { return []any{errValues{mine}}, errors.New("no") })
+				err = m.SetGlobal("f", hostFunc(func([]any) (any, error) { return []any{errValues{mine}}, errors.New("no") }))
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
 			want := `["errValues"]`
-			if strings.HasSuffix(how, "error") {
+			if how == "an error with it" {
 				want = "no"
 			}
 			if r, err := m.Eval(bg, `try { JSON.stringify(f()) } catch (e) { e.message }`, EvalGlobal); err != nil || r != want {
@@ -497,13 +497,13 @@ func TestResultWalkAllocs(t *testing.T) {
 		}
 		return s
 	}
-	if err := m.RegisterFunc("few", func() []Value { return fill(few) }, false); err != nil {
+	if err := m.SetGlobal("few", func() []Value { return fill(few) }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("many", func() []Value { return fill(many) }, false); err != nil {
+	if err := m.SetGlobal("many", func() []Value { return fill(many) }); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("most", func() []Value { return fill(most) }, false); err != nil {
+	if err := m.SetGlobal("most", func() []Value { return fill(most) }); err != nil {
 		t.Fatal(err)
 	}
 	allocs := func(name string) float64 {
@@ -627,10 +627,10 @@ func TestResultReferencesRandom(t *testing.T) {
 	}
 	_ = obj.Dup()
 	var result any
-	if err := m.RegisterHostFunc("host", func([]any) (any, error) { return result, nil }); err != nil {
+	if err := m.SetGlobal("host", hostFunc(func([]any) (any, error) { return result, nil })); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RegisterFunc("fn", func() any { return result }, false); err != nil {
+	if err := m.SetGlobal("fn", func() any { return result }); err != nil {
 		t.Fatal(err)
 	}
 	r := rand.New(rand.NewPCG(1, 2))

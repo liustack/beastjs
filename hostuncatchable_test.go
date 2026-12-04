@@ -22,7 +22,7 @@ var hostCases = []struct {
 }{
 	{"timeout", `for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
 	{"timeout dropped", `for (;;);`, true, "InternalError", "interrupted", interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
-	{"interrupt", `stop(); for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.RegisterFunc("stop", m.interrupt, false) }},
+	{"interrupt", `stop(); for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.SetGlobal("stop", m.interrupt) }},
 	{"out of memory", `grow()`, false, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
 	{"out of memory dropped", `grow()`, true, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
 }
@@ -37,14 +37,14 @@ func TestUncatchableThroughHostFunc(t *testing.T) {
 			t.Run(h.name+"/"+c.name, func(t *testing.T) {
 				m := newTestVM(t)
 				var nestedErr error
-				if err := m.RegisterHostFunc("host", func(args []any) (any, error) {
+				if err := m.SetGlobal("host", hostFunc(func(args []any) (any, error) {
 					_, err := m.Eval(bg, h.nested, EvalGlobal)
 					nestedErr = err
 					if h.ignore {
 						return "fine", nil
 					}
 					return nil, err
-				}); err != nil {
+				})); err != nil {
 					t.Fatal(err)
 				}
 

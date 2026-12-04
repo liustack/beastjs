@@ -24,9 +24,9 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 	wantEval(t, m, `String(wr2.deref())`, "undefined")
 
 	var inner any
-	if err := m.RegisterFunc("look", func() {
+	if err := m.SetGlobal("look", func() {
 		inner, _ = m.Eval(bg, `String(w3.deref()?.c)`, EvalGlobal)
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `globalThis.w3 = new WeakRef({ c: 3 }); look(); String(w3.deref()?.c)`, "3")
@@ -37,11 +37,11 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 
 	// A Go function that runs the jobs inside javascript does not end the
 	// job of the call it is in, with jobs to run and with none.
-	if err := m.RegisterFunc("drain", func() {
+	if err := m.SetGlobal("drain", func() {
 		if _, err := m.ExecutePendingJobs(bg); err != nil {
 			t.Error(err)
 		}
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `globalThis.w4 = new WeakRef({ d: 4 }); Promise.resolve().then(() => {}); drain(); drain();

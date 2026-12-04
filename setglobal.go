@@ -194,10 +194,7 @@ func (m *VM) reflectFunction(name string, f any) (jsValue, error) {
 	if reflect.ValueOf(f).IsNil() {
 		return exception, errors.New("a nil function")
 	}
-	info, length, err := newGoFunc(name, f, false, false, true)
-	if err != nil {
-		return exception, err
-	}
+	info, length := newGoFunc(name, f)
 	return m.keptFunction(name, info, length)
 }
 

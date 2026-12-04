@@ -18,7 +18,7 @@ func TestHostPanic(t *testing.T) {
 	for _, c := range uncatchableCases {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
-			if err := m.RegisterHostFunc("boom", func([]any) (any, error) { panic("boom") }); err != nil {
+			if err := m.SetGlobal("boom", hostFunc(func([]any) (any, error) { panic("boom") })); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.fail = () => { boom(); seen.push('after boom') }`, EvalGlobal); err != nil {
@@ -53,17 +53,17 @@ func TestHostPanic(t *testing.T) {
 // outer function can recover it. The javascript between them still ends.
 func TestHostPanicNested(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterHostFunc("boom", func([]any) (any, error) { panic("boom") }); err != nil {
+	if err := m.SetGlobal("boom", hostFunc(func([]any) (any, error) { panic("boom") })); err != nil {
 		t.Fatal(err)
 	}
 	var inner any
 	var again error
-	if err := m.RegisterHostFunc("outer", func([]any) (any, error) {
+	if err := m.SetGlobal("outer", hostFunc(func([]any) (any, error) {
 		inner = evalRecover(m, `try { boom() } finally { globalThis.finished = true }`)
-		// The javascript the panic ended is still ending: more fails at once.
+
 		_, again = m.Eval(bg, `globalThis.again = true`, EvalGlobal)
 		return "outer done", nil
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -87,7 +87,7 @@ func TestHostPanicNested(t *testing.T) {
 // the megabyte it holds, is freed on the way.
 func TestHostPanicReadingAnException(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterHostFunc("boom", func([]any) (any, error) { panic("boom") }); err != nil {
+	if err := m.SetGlobal("boom", hostFunc(func([]any) (any, error) { panic("boom") })); err != nil {
 		t.Fatal(err)
 	}
 	throw := func() (p any) {

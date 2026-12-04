@@ -93,9 +93,8 @@ func Hooks() []string {
 // Register sets vm up as tifa sets up each VM of its pool: it defines the
 // globals of [Hooks], in their order. Call it before the bundle runs.
 //
-// Register runs once on a VM: a second call fails, as the globals are
-// defined already. When one fails, vm keeps those defined before it: close
-// it.
+// Register is for a new VM, once. When a global fails, vm keeps those
+// defined before it: close it.
 func Register(vm *beastjs.VM) error {
 	for _, h := range hooks {
 		if err := h.register(vm); err != nil {

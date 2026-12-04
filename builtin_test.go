@@ -17,7 +17,7 @@ import (
 // as name.
 func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 	t.Helper()
-	f, err := m.NewBuiltinFunction(b)
+	f, err := m.builtinValue(b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestBuiltinWTF8(t *testing.T) {
 
 // An error a Builtin returns is thrown: an *Error as the constructor its Name
 // says, if javascript has that one, and anything else as a TypeError, as
-// RegisterHostFunc throws it.
+// any Go function of SetGlobal throws it.
 func TestBuiltinErrors(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "fail", builtinThrow)
@@ -349,7 +349,7 @@ func TestBuiltinManyVMs(t *testing.T) {
 }
 
 // A panic in a Builtin goes up to the Go code that called javascript, as one
-// in a function of RegisterHostFunc does, and no catch sees it.
+// in any Go function of SetGlobal does, and no catch sees it.
 func TestBuiltinPanic(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "boom", NewBuiltin("boom", 0, func(Args) (Value, error) { panic("boom") }))
@@ -432,16 +432,16 @@ func BenchmarkBuiltinCall(b *testing.B) {
 		s, _ := a.String(0)
 		return a.VM().NewString("hello " + s)
 	}))
-	if err := m.RegisterHostFunc("addHost", func(args []any) (any, error) {
+	if err := m.SetGlobal("addHost", hostFunc(func(args []any) (any, error) {
 		return args[0].(int) + args[1].(int), nil
-	}); err != nil {
+	})); err != nil {
 		b.Fatal(err)
 	}
 
 	for _, c := range []struct{ name, body string }{
 		{"number", `add(i, 1)`},
 		{"string", `hello('world')`},
-		{"RegisterHostFunc", `addHost(i, 1)`},
+		{"HostFunc", `addHost(i, 1)`},
 	} {
 		b.Run(c.name, func(b *testing.B) {
 			if _, err := m.Eval(bg, `function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`, EvalGlobal); err != nil {

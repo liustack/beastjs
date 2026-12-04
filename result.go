@@ -20,7 +20,7 @@ import (
 // which no conversion could finish. encoding/json refuses such a value too.
 var errCycle = errors.New("beastjs: a result that contains itself")
 
-// The results of a Go function, of RegisterFunc or RegisterHostFunc, hand
+// The results of a Go function of SetGlobal or Async hand
 // the call the references they hold, whether they convert or not:
 //
 //   - A reference is a place that holds a Value of the VM: a result, an

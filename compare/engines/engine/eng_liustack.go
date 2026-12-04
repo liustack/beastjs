@@ -87,11 +87,11 @@ func newLiustack(o Options) (VM, error) {
 		return nil, err
 	}
 	pr := o.Print
-	if err := vm.RegisterFunc("__jsbench_print", func(s string) {
+	if err := vm.SetGlobal("__jsbench_print", func(s string) {
 		if pr != nil {
 			pr(s)
 		}
-	}, false); err != nil {
+	}); err != nil {
 		vm.Close()
 		return nil, err
 	}
@@ -101,9 +101,9 @@ func newLiustack(o Options) (VM, error) {
 	}
 	if o.Clock {
 		start := time.Now()
-		if err := vm.RegisterFunc("__jsbench_now", func() float64 {
+		if err := vm.SetGlobal("__jsbench_now", func() float64 {
 			return float64(time.Since(start).Nanoseconds()) / 1e6
-		}, false); err != nil {
+		}); err != nil {
 			vm.Close()
 			return nil, err
 		}

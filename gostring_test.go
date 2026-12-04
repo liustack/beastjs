@@ -191,7 +191,7 @@ func TestHostFuncArgumentOutOfMemory(t *testing.T) {
 	// Less room than s takes: joining s + '!' needs stringOOMSize bytes.
 	m := newStringOOMVM(t, "é", stringOOMSize/2)
 	var got []int
-	if err := m.RegisterFunc("take", func(s string) { got = append(got, len(s)) }, false); err != nil {
+	if err := m.SetGlobal("take", func(s string) { got = append(got, len(s)) }); err != nil {
 		t.Fatal(err)
 	}
 
@@ -276,7 +276,7 @@ func TestBigIntToStringThrows(t *testing.T) {
 // ErrorFromValue reads it, goes on to the caller of ErrorFromValue.
 func TestErrorFromValueGoPanic(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.RegisterHostFunc("boom", func([]any) (any, error) { panic("boom") }); err != nil {
+	if err := m.SetGlobal("boom", hostFunc(func([]any) (any, error) { panic("boom") })); err != nil {
 		t.Fatal(err)
 	}
 	v, err := m.EvalValue(bg, `({ toString() { boom() } })`, EvalGlobal)

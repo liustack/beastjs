@@ -71,13 +71,13 @@ func TestModuleAwaitGoResolves(t *testing.T) {
 	code := moduleBytecode(t, "globalThis.got = await later()\n")
 	m := newTestVM(t)
 	var pc *PromiseCapability
-	if err := m.RegisterFunc("later", func() Value {
+	if err := m.SetGlobal("later", func() Value {
 		var err error
 		if pc, err = m.NewPromiseCapability(); err != nil {
 			t.Fatal(err)
 		}
 		return pc.Promise
-	}, false); err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 

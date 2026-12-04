@@ -96,9 +96,6 @@ func TestRegister(t *testing.T) {
 	} else if got := eval(t, vm, `new URL('/a?b=1', 'https://x.test').href + ' ' + new Intl.NumberFormat('en-US').format(1234.5)`); got != "https://x.test/a?b=1 1,234.5" {
 		t.Errorf("URL and Intl: %v", got)
 	}
-	if err := Register(vm); err == nil {
-		t.Error("a second Register on the same VM did not fail")
-	}
 	// Hooks returns a copy: changing it changes nothing.
 	Hooks()[0] = "x"
 	if Hooks()[0] != want[0] {

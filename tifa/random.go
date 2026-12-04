@@ -19,7 +19,7 @@ import (
 // there is no pool of random bytes to keep per VM or to reuse between renders by mistake. Moved
 // here from internal/ssr/random.go of tifa.
 func registerRandom(vm *beastjs.VM) error {
-	return vm.RegisterHostFunc("__tifa_random_bytes__", func(args []any) (any, error) {
+	return vm.SetGlobal("__tifa_random_bytes__", func(args ...any) (any, error) {
 		if len(args) != 1 {
 			return nil, errors.New("random bytes requires a length")
 		}

@@ -15,10 +15,10 @@ import (
 // pipe is a VM with a send and a receive over two Go channels.
 func pipe(out chan<- string, in <-chan string) *beastjs.VM {
 	m := newVM()
-	if err := m.RegisterFunc("send", func(s string) { out <- s }, false); err != nil {
+	if err := m.SetGlobal("send", func(s string) { out <- s }); err != nil {
 		panic(err)
 	}
-	if err := m.RegisterFunc("receive", func() string { return <-in }, false); err != nil {
+	if err := m.SetGlobal("receive", func() string { return <-in }); err != nil {
 		panic(err)
 	}
 	return m

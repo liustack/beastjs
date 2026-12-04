@@ -16,13 +16,13 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 	t.Run("eval_value_then", func(t *testing.T) {
 		m := newTestVM(t)
 		var pc *PromiseCapability
-		if err := m.RegisterFunc("goDelayed", func() Value {
+		if err := m.SetGlobal("goDelayed", func() Value {
 			var err error
 			if pc, err = m.NewPromiseCapability(); err != nil {
 				t.Fatal(err)
 			}
 			return pc.Promise
-		}, false); err != nil {
+		}); err != nil {
 			t.Fatal(err)
 		}
 		p, err := m.EvalValue(bg, `goDelayed().then(v => 'ok: ' + v)`, EvalGlobal)
@@ -57,7 +57,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 
 	t.Run("immediate", func(t *testing.T) {
 		m := newTestVM(t)
-		if err := m.RegisterFunc("goNow", func() Value {
+		if err := m.SetGlobal("goNow", func() Value {
 			pc, err := m.NewPromiseCapability()
 			if err != nil {
 				t.Fatal(err)
@@ -68,7 +68,7 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 			pc.Resolve.Free()
 			pc.Reject.Free()
 			return pc.Promise
-		}, false); err != nil {
+		}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, `goNow().then(v => { globalThis.out = 'ok: ' + v })`, EvalGlobal); err != nil {
@@ -83,14 +83,14 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 	t.Run("await", func(t *testing.T) {
 		m := newTestVM(t)
 		var pc *PromiseCapability
-		if err := m.RegisterFunc("goAwaited", func() Value {
+		if err := m.SetGlobal("goAwaited", func() Value {
 			var err error
 			if pc, err = m.NewPromiseCapability(); err != nil {
 				t.Fatal(err)
 			}
-			// The function keeps the promise, and so frees it with the rest.
+
 			return pc.Promise.Dup()
-		}, false); err != nil {
+		}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, `(async () => { globalThis.out = 'ok: ' + await goAwaited() })()`, EvalGlobal); err != nil {
@@ -109,14 +109,14 @@ func TestGoFuncReturnsPromise(t *testing.T) {
 	t.Run("multiple", func(t *testing.T) {
 		m := newTestVM(t)
 		var pcs []*PromiseCapability
-		if err := m.RegisterFunc("goNext", func() Value {
+		if err := m.SetGlobal("goNext", func() Value {
 			pc, err := m.NewPromiseCapability()
 			if err != nil {
 				t.Fatal(err)
 			}
 			pcs = append(pcs, pc)
 			return pc.Promise
-		}, false); err != nil {
+		}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, `globalThis.results = [];

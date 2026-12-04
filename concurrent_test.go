@@ -31,7 +31,7 @@ func busyVM(t *testing.T, m *VM) <-chan error {
 	}
 	started := make(chan struct{})
 	var once sync.Once
-	if err := m.RegisterFunc("started", func() { once.Do(func() { close(started) }) }, false); err != nil {
+	if err := m.SetGlobal("started", func() { once.Do(func() { close(started) }) }); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
@@ -101,7 +101,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"NewAtom", func(m *VM, v Value) { m.NewAtom("x") }},
 		{"NewObjectValue", func(m *VM, v Value) { m.NewObjectValue() }},
 		{"GlobalObject", func(m *VM, v Value) { m.GlobalObject() }},
-		{"RegisterFunc", func(m *VM, v Value) { m.RegisterFunc("f", func() {}, false) }},
+		{"SetGlobal", func(m *VM, v Value) { m.SetGlobal("f", func() {}) }},
 		{"TrackRejections", func(m *VM, v Value) { m.trackRejections(1) }},
 		{"UnhandledRejections", func(m *VM, v Value) { m.UnhandledRejections() }},
 	} {
@@ -123,7 +123,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 }
 
 // A Go function that javascript called calls the VM again on its own
-// goroutine, as deep as it likes: RegisterFunc, RegisterHostFunc and a
+// goroutine, as deep as it likes: Go functions of SetGlobal and a
 // Builtin.
 func TestNestedCallsSameGoroutine(t *testing.T) {
 	m := newTestVM(t)
@@ -255,7 +255,7 @@ func TestGoFunctionReturnsWhileLent(t *testing.T) {
 				t.Fatal(err)
 			}
 			running := make(chan struct{})
-			if err := m.RegisterFunc("running", func() { close(running) }, false); err != nil {
+			if err := m.SetGlobal("running", func() { close(running) }); err != nil {
 				t.Fatal(err)
 			}
 			other := make(chan error, 1)

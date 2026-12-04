@@ -222,7 +222,7 @@ func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 func TestGCNested(t *testing.T) {
 	for _, kind := range []GCKind{FullGC, YoungGC} {
 		m := finalizerVM(t, `done.push(held)`)
-		if err := m.RegisterFunc("gc", func() error { return m.GC(bg, kind) }, false); err != nil {
+		if err := m.SetGlobal("gc", func() error { return m.GC(bg, kind) }); err != nil {
 			t.Fatal(err)
 		}
 		got, err := m.Eval(bg, `globalThis.log = []; Promise.resolve().then(() => log.push('job'))
