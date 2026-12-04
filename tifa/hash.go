@@ -40,7 +40,7 @@ func registerHash(vm *beastjs.VM) error {
 	}
 	h := f.(beastjs.Value)
 	defer h.Free()
-	r, err := define.CallValue(context.Background(), beastjs.UndefinedValue, h)
+	r, err := define.CallValue(context.Background(), beastjs.Value{}, h)
 	if err != nil {
 		return err
 	}

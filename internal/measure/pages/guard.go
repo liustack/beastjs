@@ -82,7 +82,7 @@ func Have(vm *beastjs.VM, names []string) (map[string]string, error) {
 		return nil, err
 	}
 	defer f.Free()
-	r, err := f.Call(context.Background(), beastjs.UndefinedValue, names)
+	r, err := f.Call(context.Background(), beastjs.Value{}, names)
 	if err != nil {
 		return nil, err
 	}

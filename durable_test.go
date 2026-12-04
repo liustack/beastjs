@@ -174,7 +174,8 @@ func TestDurableAsyncContext(t *testing.T) {
 	m := durableVM(t)
 	g := m.GlobalObject()
 	defer g.Free()
-	for name, b := range map[string]*Builtin{"getCtx": GetAsyncContext, "setCtx": SetAsyncContext} {
+	getB, setB := AsyncContextBuiltins()
+	for name, b := range map[string]*Builtin{"getCtx": getB, "setCtx": setB} {
 		f, err := m.builtinValue(b)
 		if err != nil {
 			t.Fatal(err)

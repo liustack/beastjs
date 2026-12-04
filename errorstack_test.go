@@ -162,7 +162,7 @@ func errorStackText(t *testing.T, src string, call bool) string {
 // arenas have left. Running out of memory is uncatchable, so page code
 // cannot fill memory itself and go on. The returned release frees the blocks
 // and restores limit, and does nothing if exhaust did not run.
-func registerExhaust(t *testing.T, m *VM, limit uintptr) (release func()) {
+func registerExhaust(t *testing.T, m *VM, limit int64) (release func()) {
 	t.Helper()
 	var blocks []uintptr
 	exhaust := func() { blocks = exhaustMemory(m) }

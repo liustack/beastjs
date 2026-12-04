@@ -21,7 +21,7 @@ func BenchmarkEphemeronGC(b *testing.B) {
 					if err != nil {
 						b.Fatal(err)
 					}
-					vm.SetGCThreshold(^uintptr(0))
+					vm.SetGCThreshold(NoLimit)
 					body := `globalThis.wm=new WeakMap(); (()=>{for(let i=0;i<N;i++){let k={};wm.set(k,{k})}})();`
 					if kind == "plain" {
 						body = `(()=>{for(let i=0;i<N;i++){let k={};k.self=k}})();`

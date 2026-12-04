@@ -291,7 +291,7 @@ func TestTagsMemoryLimit(t *testing.T) {
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if got := evalString(t, m, `String(T.length) + T[0]`); got != "1x" {
 		t.Fatalf("target is %s", got)
 	}

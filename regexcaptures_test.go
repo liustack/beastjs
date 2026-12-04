@@ -92,13 +92,13 @@ func TestRegExpManyCapturesMemoryLimit(t *testing.T) {
 	if _, err := m.Eval(bg, `var re = new RegExp("(a)".repeat(32767)), s = "a".repeat(32767), r; 0`); err != nil {
 		t.Fatal(err)
 	}
-	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 256<<10)
+	m.setMemoryLimit(vmMemory(m).Fmalloc_size + 256<<10)
 	_, err := m.Eval(bg, `try { r = re.exec(s) } catch (e) { r = e } 0`)
 	var e *Error
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if v, err := m.Eval(bg, `re.exec(s).length`); err != nil || fmt.Sprint(v) != "32768" {
 		t.Fatalf("after: %v, %v", v, err)
 	}

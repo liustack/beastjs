@@ -17,7 +17,7 @@ func TestRunGCEphemeron(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newGCVM(t)
-			m.SetGCThreshold(^uintptr(0))
+			m.SetGCThreshold(NoLimit)
 			if _, err := m.Eval(bg, `globalThis.wm = new WeakMap(); void 0`); err != nil {
 				t.Fatal(err)
 			}

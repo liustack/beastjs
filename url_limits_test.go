@@ -171,7 +171,7 @@ func TestURLOutOfMemory(t *testing.T) {
 			vm.GC(bg, FullGC)
 			vm.setMemoryLimit(vm.MemorySize() + 8<<20)
 			_, err := vm.Eval(bg, quiet(keep))
-			vm.setMemoryLimit(^uintptr(0))
+			vm.setMemoryLimit(NoLimit)
 			urlWantUncatchable(t, err, false)
 			vm.GC(bg, FullGC)
 			if got := urlEvalString(t, vm, `new URL("/a", "http://h/x").href`); got != "http://h/a" {
@@ -190,7 +190,7 @@ func TestURLNoRoomNoRead(t *testing.T) {
 		vm.GC(bg, FullGC)
 		vm.setMemoryLimit(vm.MemorySize() + 1<<20)
 		grown, room, err := measureCalls(t, vm, js)
-		vm.setMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(NoLimit)
 		if !isOOM(err) {
 			t.Errorf("%s with 1 MiB of room: %v, want the out of memory error", js, err)
 			continue
@@ -212,7 +212,7 @@ func TestURLCanParseCountsFixedAllocations(t *testing.T) {
 		vm.GC(bg, FullGC)
 		vm.setMemoryLimit(vm.MemorySize() + 1000)
 		_, err := vm.Eval(bg, js)
-		vm.setMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(NoLimit)
 		if !isOOM(err) {
 			t.Errorf("%s with 1,000 bytes of room: err = %v, want the out of memory error", js, err)
 		}

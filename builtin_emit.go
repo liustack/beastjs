@@ -28,7 +28,7 @@ func emitStrings(vm *VM, l []string) (Value, error) {
 	defer func() { freeAll(vals) }()
 	for i, s := range l {
 		if i%emitEvery == emitEvery-1 && vmhook.Stop(vm) {
-			return UndefinedValue, nil
+			return Value{}, nil
 		}
 		v, err := vm.NewString(s)
 		if err != nil {
@@ -50,7 +50,7 @@ func emitStringsAs(vm *VM, l []string, asInt func(i int, s string) (int, bool)) 
 	defer func() { freeAll(vals) }()
 	for i, s := range l {
 		if i%emitEvery == emitEvery-1 && vmhook.Stop(vm) {
-			return UndefinedValue, nil
+			return Value{}, nil
 		}
 		if n, ok := asInt(i, s); ok {
 			vals = append(vals, vm.NewInt(n))

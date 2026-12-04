@@ -137,7 +137,7 @@ func ErrorFromValue(v Value) *Error {
 var errForeignValue = errors.New("beastjs: a Value of another VM")
 
 // foreign reports whether v belongs to a VM other than m. A Value of no VM,
-// UndefinedValue or the zero Value, belongs to every VM.
+// such as the zero Value, belongs to every VM.
 func (m *VM) foreign(v Value) bool {
 	return v.vm != m && v.vm != nil
 }

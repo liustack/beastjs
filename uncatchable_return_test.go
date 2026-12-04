@@ -37,7 +37,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 			_, err = m.EvalBytecode(bg, code)
 			return err
 		}},
@@ -58,7 +58,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer f.Free()
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 			_, err = f.Call(bg, Value{})
 			return err
 		}},
@@ -66,7 +66,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 			if _, err := m.Eval(bg, `(async () => { await 0; run() })()`); err != nil {
 				t.Fatal(err)
 			}
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 			err := m.RunUntilIdle(bg)
 			return err
 		}},
@@ -74,7 +74,7 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 			if _, err := m.Eval(bg, `Promise.resolve().then(run)`); err != nil {
 				t.Fatal(err)
 			}
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 			err := m.RunUntilIdle(bg)
 			return err
 		}},
@@ -88,13 +88,13 @@ func TestOutOfMemoryPendingAfterSuccess(t *testing.T) {
 			// Twice: the second run shows that the first left nothing
 			// behind that changes what running out of memory does.
 			for i := 1; i <= 2; i++ {
-				m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+				m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 				err := c.do(t, m)
 				wantError(t, err, "InternalError", "out of memory")
 				wantKind(t, err, outOfMemory)
 				wantNoPendingException(t, m)
 
-				m.setMemoryLimit(^uintptr(0))
+				m.setMemoryLimit(NoLimit)
 				if err := m.RunUntilIdle(bg); err != nil {
 					t.Fatalf("run %d: later jobs: %v", i, err)
 				}
@@ -150,9 +150,9 @@ func TestUncatchablePendingEndsLoop(t *testing.T) {
 				if cause == "Go panic" {
 					p = evalRecover(m, c.js)
 				} else {
-					m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+					m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 					_, err = m.Eval(bg, c.js)
-					m.setMemoryLimit(^uintptr(0))
+					m.setMemoryLimit(NoLimit)
 				}
 				close(done)
 				if <-stopped {

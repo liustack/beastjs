@@ -179,7 +179,7 @@ func TestURLStringLen(t *testing.T) {
 	urlEvalString(t, vm, urlRopeJS)
 	vm.GC(bg, FullGC)
 	vm.setMemoryLimit(vm.MemorySize() + 64<<20)
-	defer vm.setMemoryLimit(^uintptr(0))
+	defer vm.setMemoryLimit(NoLimit)
 	for js, want := range map[string]string{
 		`stringLen("")`:                          "0",
 		`stringLen("abc")`:                       "3",
@@ -318,7 +318,7 @@ func TestURLDoor(t *testing.T) {
 				t.Errorf("%s, %s: the fastest of %d calls took %v, want %v or less", l.name, e.js, tries, best, doorTime)
 			}
 		}
-		vm.setMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(NoLimit)
 	}
 
 	// At the limit, each is made.
@@ -346,7 +346,7 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 	define := func(name string, idx ...int) {
 		b := newBuiltin(name, len(idx), func(a Args) (Value, error) {
 			admit(a, 0, 0, idx...)
-			return UndefinedValue, nil
+			return Value{}, nil
 		})
 		f, err := vm.builtinValue(b)
 		if err != nil {
@@ -358,7 +358,7 @@ func TestURLDoorNineLikeOne(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer set.Free()
-		if _, err := set.Call(bg, UndefinedValue, name, f); err != nil {
+		if _, err := set.Call(bg, Value{}, name, f); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -399,7 +399,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer set.Free()
-	if _, err := set.Call(bg, UndefinedValue, f); err != nil {
+	if _, err := set.Call(bg, Value{}, f); err != nil {
 		t.Fatal(err)
 	}
 	half := strconv.Itoa(whatwgurl.MaxUnits / 2)

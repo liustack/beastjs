@@ -183,7 +183,7 @@ func TestAwaitPlainPromises(t *testing.T) {
 	if err != nil || got != "plain" {
 		t.Fatalf("got %v, %v, want plain", got, err)
 	}
-	v, err := m.Await(ctx, UndefinedValue)
+	v, err := m.Await(ctx, Value{})
 	if err != nil || !v.IsUndefined() {
 		t.Fatalf("got %v, %v, want undefined", v, err)
 	}
@@ -242,7 +242,7 @@ func TestAwaitInsideCall(t *testing.T) {
 	if err := m.SetGlobal("inner", func(p Value) {
 		_, got = m.Await(context.Background(), p)
 
-		_, plain = m.Await(context.Background(), UndefinedValue)
+		_, plain = m.Await(context.Background(), Value{})
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestAwaitClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Close()
-	if _, err := m.Await(context.Background(), UndefinedValue); !errors.Is(err, ErrClosed) {
+	if _, err := m.Await(context.Background(), Value{}); !errors.Is(err, ErrClosed) {
 		t.Fatalf("Await of a closed VM: %v, want ErrClosed", err)
 	}
 }

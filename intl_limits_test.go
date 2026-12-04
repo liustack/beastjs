@@ -114,11 +114,11 @@ func TestIntlLongListTimeout(t *testing.T) {
 		"supportedLocalesOf":  {js: `bridge.supportedLocalesOf("NumberFormat", undefined, bridge._list)`},
 		"resolve": {fn: func(vm *VM) (Value, error) {
 			_, err := goResolve(vm, gointl.ServiceNumberFormat, tags)
-			return UndefinedValue, err
+			return Value{}, err
 		}},
 		"supported": {fn: func(vm *VM) (Value, error) {
 			_, err := goSupported(vm, gointl.ServiceNumberFormat, tags)
-			return UndefinedValue, err
+			return Value{}, err
 		}},
 		"stringArray": {fn: func(vm *VM) (Value, error) { return emitStrings(vm, tags) }},
 	} {
@@ -149,13 +149,13 @@ func TestIntlLongListTimeout(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, err = set.Call(bg, UndefinedValue, n, f)
+				_, err = set.Call(bg, Value{}, n, f)
 				f.Free()
 				if err != nil {
 					t.Fatal(err)
 				}
 			}
-			if _, err := set.Call(bg, UndefinedValue, "_list", list.String()); err != nil {
+			if _, err := set.Call(bg, Value{}, "_list", list.String()); err != nil {
 				t.Fatal(err)
 			}
 			js := c.js
@@ -227,7 +227,7 @@ func TestIntlLongListFirstCheck(t *testing.T) {
 			var tags []string
 			b := newCheckedBuiltin("work", 0, func(a Args) (Value, error) {
 				a.VM().interrupt()
-				return UndefinedValue, fn(a.VM(), tags)
+				return Value{}, fn(a.VM(), tags)
 			})
 			f, err := vm.builtinValue(b)
 			if err != nil {

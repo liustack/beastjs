@@ -42,7 +42,7 @@ func TestStateLifetime(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := get.Call(bg, UndefinedValue, state)
+		got, err := get.Call(bg, Value{}, state)
 		get.Free()
 		state.Free()
 		if err != nil || got != true {

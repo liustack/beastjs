@@ -330,7 +330,7 @@ func (w *worker) step(i int) (keep bool) {
 	case opOOM:
 		// From what the VM holds to a quarter past what a render takes with
 		// no collection: most stop at a random point, some fit.
-		vmtune.MemoryLimit(v.VM, v.MemorySize()+uintptr(w.rng.Int64N(int64(p.grows+p.grows/4)+1)))
+		vmtune.MemoryLimit(v.VM, v.MemorySize()+w.rng.Int64N(p.grows+p.grows/4+1))
 	case opTimeout:
 		timeout = max(50*time.Microsecond, w.randDur(p.took*3/2))
 	case opInterrupt:
@@ -551,7 +551,7 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		if n, err := vmtune.PendingJobs(v.VM); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("%d jobs left after a stop (%s), which ran with %v", n, outcomeNames[out], err))
 		}
-		c, err := v.asyncContext.CallValue(context.Background(), beastjs.UndefinedValue)
+		c, err := v.asyncContext.CallValue(context.Background(), beastjs.Value{})
 		if (err != nil || !c.IsUndefined()) && !(w.s.refusing && isRefusal(err)) {
 			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an async context left after a stop (%s): %v", outcomeNames[out], err))
 		}
@@ -562,9 +562,9 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a stop gave %v, %v", r, err))
 	}
 	if w.rng.IntN(10) == 0 {
-		u := v.MemoryUsage()
+		u := vmtune.Memory(v.VM)
 		if size := v.MemorySize(); u.MallocSize != int64(size) || u.FreeSize < 0 || u.FreeSize > u.MallocSize {
-			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("MemoryUsage after a stop: MallocSize %d FreeSize %d, MemorySize %d", u.MallocSize, u.FreeSize, size))
+			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("the engine's memory after a stop: MallocSize %d FreeSize %d, MemorySize %d", u.MallocSize, u.FreeSize, size))
 		}
 	}
 }

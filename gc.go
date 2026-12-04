@@ -18,7 +18,7 @@ type GCKind int
 const (
 	// FullGC collects every object, cycles too, and gives the small blocks
 	// the runtime keeps for reuse back to its arenas. The GC threshold is
-	// then 1.5 times what is left, unless it is ^uintptr(0).
+	// then 1.5 times what is left, unless it is [NoLimit].
 	FullGC GCKind = iota
 	// YoungGC collects the cycles among the objects made since the last
 	// collection, young or full, and makes those it keeps old. It takes time

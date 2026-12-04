@@ -55,7 +55,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			if _, err := f.Call(bg, UndefinedValue, page, "short text"); err != nil {
+			if _, err := f.Call(bg, Value{}, page, "short text"); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -69,7 +69,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			if _, err := f.Call(bg, UndefinedValue); err != nil {
+			if _, err := f.Call(bg, Value{}); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -80,7 +80,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			if _, err := f.Call(bg, UndefinedValue); err != nil {
+			if _, err := f.Call(bg, Value{}); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -163,7 +163,7 @@ func BenchmarkPublicAPI(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			if _, err := queue.Call(bg, UndefinedValue); err != nil {
+			if _, err := queue.Call(bg, Value{}); err != nil {
 				b.Fatal(err)
 			}
 			if err := m.RunUntilIdle(bg); err != nil {

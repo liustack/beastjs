@@ -56,8 +56,8 @@ var builtins struct {
 // whose length property is length.
 //
 // fn owns the Value it returns, which goes to javascript: a Value fn did not
-// make itself, such as an argument, is returned as its Dup. UndefinedValue
-// and the zero Value return undefined. A Value of another VM is neither
+// make itself, such as an argument, is returned as its Dup. The zero Value
+// returns undefined. A Value of another VM is neither
 // returned nor freed: the call throws a TypeError.
 //
 // A non-nil error is thrown instead, and a Value of the VM returned with it
@@ -119,8 +119,8 @@ func (m *VM) builtinValue(b *Builtin) (Value, error) {
 
 // Args are the arguments of a call of a [Builtin], and the VM that called it.
 // What they return is borrowed: a Value is valid for the duration of the
-// call (see [Value.Dup] to keep one longer). Args are for the goroutine of
-// the call, which holds the VM for it: their methods hold nothing (hold).
+// call (see [Value.Dup] to keep one longer). Use Args only during the call,
+// on its goroutine.
 type Args struct {
 	vm   *VM
 	this jsValue

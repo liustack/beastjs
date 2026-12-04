@@ -185,8 +185,8 @@ func TestKilledVM(t *testing.T) {
 		"Value.Set":         func() error { return v.Set("a", 1) },
 		"Value.Any":         func() error { _, err := v.Any(); return err },
 		"Value.MarshalJSON": func() error { _, err := v.MarshalJSON(); return err },
-		"Value.Call":        func() error { _, err := v.Call(bg, UndefinedValue); return err },
-		"Value.CallValue":   func() error { _, err := v.CallValue(bg, UndefinedValue); return err },
+		"Value.Call":        func() error { _, err := v.Call(bg, Value{}); return err },
+		"Value.CallValue":   func() error { _, err := v.CallValue(bg, Value{}); return err },
 	} {
 		if err := call(); !errors.Is(err, ErrBroken) {
 			t.Errorf("%s after a kill: %v, want an error that matches ErrBroken", name, err)
@@ -209,7 +209,7 @@ func TestKilledVM(t *testing.T) {
 }
 
 // testBuiltin is a Builtin that returns undefined.
-var testBuiltin = NewBuiltin("testBuiltin", 0, func(a Args) (Value, error) { return UndefinedValue, nil })
+var testBuiltin = NewBuiltin("testBuiltin", 0, func(a Args) (Value, error) { return Value{}, nil })
 
 // panicked runs f and returns what it panicked with, or nil.
 func panicked(f func()) (r any) {
@@ -266,7 +266,7 @@ for (let i = 0; i < 64000; i++) kept.push({ i, s: 'v' + i }); undefined`); err !
 	m.h.SetPollInterval(1)
 	before := m.h.Polls()
 	for i := 0; i < 3; i++ {
-		var free, size uintptr
+		var free, size int64
 		if p := panicked(func() { free, size = m.MemoryFree(), m.MemorySize() }); p != nil {
 			t.Fatalf("MemoryFree after a kill, with a poll at every tick, panicked with %v", p)
 		}
@@ -369,9 +369,9 @@ func TestCompileOutOfMemoryLeavesNoMark(t *testing.T) {
 	if _, err := m.Eval(bg, `var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 18) + '})'; 0`); err != nil {
 		t.Fatal(err)
 	}
-	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+	m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 	_, err := m.Eval(bg, `(0, eval)(s); 0`)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	wantOutOfMemory(t, "a compile of 1.5 MB with 1 MB left", err)
 	wantKillWhileFreeing(t, m, "after a compile out of memory")
 }

@@ -89,7 +89,7 @@ func youngVM(t *testing.T, setup string) *VM {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { m.Close() })
-	m.SetGCThreshold(^uintptr(0))
+	m.SetGCThreshold(NoLimit)
 	if _, err := m.Eval(bg, setup); err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func youngVM(t *testing.T, setup string) *VM {
 // that what the roots reach is all there. The engine collects by itself past
 // threshold. It returns what the VM holds after the roots are cleared and a
 // full GC runs, and the bytes the young GCs freed.
-func youngRounds(t *testing.T, young bool, threshold uintptr) (held, freed uintptr) {
+func youngRounds(t *testing.T, young bool, threshold int64) (held, freed int64) {
 	m := youngVM(t, youngSetup)
 	m.SetGCThreshold(threshold)
 	clear := "R.arr.length = 0; R.map.clear(); R.set.clear(); setHidden(null); for (const k of Object.keys(R.obj)) delete R.obj[k]; ''"
@@ -138,11 +138,11 @@ func youngRounds(t *testing.T, young bool, threshold uintptr) (held, freed uintp
 // right, also when the engine collects by itself in between, and in the end
 // the full collection frees as much as it does without young collections.
 func TestYoungGCKeepsReachable(t *testing.T) {
-	base, _ := youngRounds(t, false, ^uintptr(0))
+	base, _ := youngRounds(t, false, NoLimit)
 	for _, tc := range []struct {
 		name      string
-		threshold uintptr
-	}{{"no-engine-gc", ^uintptr(0)}, {"engine-gc", 4 << 20}} {
+		threshold int64
+	}{{"no-engine-gc", NoLimit}, {"engine-gc", 4 << 20}} {
 		t.Run(tc.name, func(t *testing.T) {
 			held, freed := youngRounds(t, true, tc.threshold)
 			t.Logf("held after the last full GC: %d bytes without young GCs, %d with, the young GCs freed %d", base, held, freed)
@@ -399,7 +399,7 @@ func TestYoungGCWeakRecordsOutside(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r, err := get.Call(bg, UndefinedValue, key); err != nil || r != true {
+		if r, err := get.Call(bg, Value{}, key); err != nil || r != true {
 			t.Fatalf("the value of the key the host holds: %v %v", r, err)
 		}
 		get.Free()

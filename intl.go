@@ -218,7 +218,7 @@ var intlInstallBuiltin = newCheckedBuiltin("install", 3, func(a Args) (Value, er
 
 	defer freeValues(args[4:])
 
-	return g.CallValue(context.Background(), UndefinedValue, args...)
+	return g.CallValue(context.Background(), Value{}, args...)
 })
 
 // freeValues frees the Values in l.

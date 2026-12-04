@@ -40,8 +40,8 @@ import (
 // [Value.Get] return Go values, which need none of this, and the methods
 // named the same with Value at the end return a Value.
 //
-// UndefinedValue and the zero Value belong to no VM, hold no reference and
-// are undefined to every VM: freeing one does nothing, and Dup of one panics,
+// The zero Value is javascript's undefined: it belongs to no VM, so every VM
+// takes it, holds no reference, and freeing it does nothing. Dup of it panics,
 // as that is most often a Value used after its Free. Free makes the Value it
 // frees the zero Value, so freeing a Value on the way out of an error, even
 // one not set yet, is safe.
@@ -50,7 +50,7 @@ type Value struct {
 	v  jsValue
 }
 
-// VM returns the VM of v, nil for UndefinedValue and the zero Value.
+// VM returns the VM of v, nil for the zero Value.
 func (v Value) VM() *VM { return v.vm }
 
 // MarshalJSON returns the JSON of v, as JSON.stringify makes it, so that
@@ -88,7 +88,7 @@ func (v Value) Dup() Value {
 }
 
 // Free gives up the reference v holds, and makes v the zero Value. It does
-// nothing for UndefinedValue and the zero Value.
+// nothing for the zero Value.
 func (v *Value) Free() {
 	if hasRefCount(v.v) {
 		// The count of references is in the engine's memory, and the last
@@ -102,7 +102,7 @@ func (v *Value) Free() {
 
 // Any returns v as a Go value, as [VM.Eval] converts it. v stays the
 // caller's. Converting an object or a BigInt runs javascript, inside the eval
-// timeout. UndefinedValue and the zero Value are Undefined{}.
+// timeout. The zero Value is Undefined{}.
 func (v Value) Any() (r any, err error) {
 	m := v.vm
 	if m == nil {
@@ -115,14 +115,14 @@ func (v Value) Any() (r any, err error) {
 	return m.value(v.v, false)
 }
 
-// IsUndefined reports whether v is undefined. UndefinedValue and the zero
-// Value are. It reads only v, so it does not hold its VM (hold).
+// IsUndefined reports whether v is undefined, as the zero Value is. It reads
+// v alone, nothing of its VM.
 func (v Value) IsUndefined() bool {
 	return tag(v.jsValue()) == tagUndefined
 }
 
 // errPropertyNoVM is the error of a property of a Value of no VM.
-var errPropertyNoVM = errors.New("beastjs: a property of a Value of no VM, such as UndefinedValue: undefined has no properties")
+var errPropertyNoVM = errors.New("beastjs: a property of a Value of no VM, such as the zero Value: undefined has no properties")
 
 // Get returns the property name of v as a Go value, as [VM.Eval] converts
 // it, as v[name] reads it in javascript: a getter runs, and so does a Proxy.
@@ -214,7 +214,7 @@ var errCallNoVM = errors.New("cannot call a Value not associated with a VM")
 
 // Call calls v with this and args and returns its value as a Go value, as
 // [VM.Call] does with the same arguments. this is used as it is, not replaced
-// by the global object: UndefinedValue is undefined.
+// by the global object: the zero Value is undefined.
 //
 // A Go error is not among the types an argument converts by, so it goes as
 // its JSON, which for an error of the standard library is {}: pass
@@ -254,13 +254,13 @@ func (v Value) CallValue(ctx context.Context, this Value, args ...any) (r Value,
 }
 
 // NewInt returns the number n. Outside int32 it is a float, which loses
-// precision past 2^53. A number needs nothing of m, so NewInt does not hold
-// it (hold).
+// precision past 2^53. A number needs nothing of m, so NewInt reads nothing
+// of it.
 func (m *VM) NewInt(n int) Value {
 	return Value{vm: m, v: intValue(int64(n))}
 }
 
-// NewFloat64 returns the number n. It does not hold m, as NewInt.
+// NewFloat64 returns the number n. It reads nothing of m, as NewInt.
 func (m *VM) NewFloat64(n float64) Value {
 	return Value{vm: m, v: newFloat(n)}
 }

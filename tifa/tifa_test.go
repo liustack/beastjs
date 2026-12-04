@@ -53,7 +53,7 @@ func hookKinds(t *testing.T, vm *beastjs.VM) string {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	r, err := f.Call(context.Background(), beastjs.UndefinedValue, Hooks())
+	r, err := f.Call(context.Background(), beastjs.Value{}, Hooks())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func BenchmarkMurmur2(b *testing.B) {
 	defer f.Free()
 	style := strings.Repeat("display:flex;align-items:center;padding:8px 16px;", 6)
 	for b.Loop() {
-		if _, err := f.Call(context.Background(), beastjs.UndefinedValue, style); err != nil {
+		if _, err := f.Call(context.Background(), beastjs.Value{}, style); err != nil {
 			b.Fatal(err)
 		}
 	}

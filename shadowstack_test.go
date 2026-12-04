@@ -111,7 +111,7 @@ func shadowRun(t *testing.T, r recursion, limit uintptr) (reached int, used uint
 		t.Fatal(err)
 	}
 	defer m.Close()
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	// A test of depth, not of time: a slow runner takes more than the
 	// default eval timeout for some kinds.
 	m.setEvalTimeout(0)

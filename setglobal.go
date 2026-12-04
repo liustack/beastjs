@@ -104,7 +104,7 @@ func Async(f any) AsyncFunc { return AsyncFunc{f} }
 // The results of a Go function convert:
 //
 //   - nil, a nil pointer, interface or map is null, a nil slice [].
-//     UndefinedValue and the zero Value are undefined, and so is [Undefined].
+//     The zero Value is undefined, and so is [Undefined].
 //   - A bool, an integer, a float and a string become their javascript
 //     value. *big.Int is a BigInt. *Object is its JSON parsed.
 //   - A slice is an array. A map with string or integer keys is an object of

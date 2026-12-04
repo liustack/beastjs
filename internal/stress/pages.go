@@ -55,7 +55,7 @@ type page struct {
 	input string
 	hash  [32]byte      // the SHA-256 of its HTML
 	took  time.Duration // the shortest of its reference renders
-	grows uintptr       // what a render took from the engine with the collector off
+	grows int64         // what a render took from the engine with the collector off
 	push  int           // the calls of Array.prototype.push a render makes
 	polls int64         // the polls of the engine a render makes (-tags testhooks), else 0
 }
@@ -149,7 +149,7 @@ type pvm struct {
 	// live is the memory after the last full collection, need what renders
 	// showed they need, threshold the one the pool set last, young the
 	// renders since the last full collection (pooledVM of tifa)
-	live, need, threshold uintptr
+	live, need, threshold int64
 	young                 int
 	renders               int
 	// stops counts the calls of its renders that a stop ended, after which
@@ -200,14 +200,17 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 			return v, err
 		}
 	}
-	if v.asyncContext, err = vm.CallValue(context.Background(), "(f) => f", beastjs.GetAsyncContext); err != nil {
+	getAsyncContext, _ := beastjs.AsyncContextBuiltins()
+	if v.asyncContext, err = vm.CallValue(context.Background(), "(f) => f", getAsyncContext); err != nil {
 		return v, err
 	}
 	if err := v.gc(beastjs.FullGC); err != nil {
 		return v, err
 	}
 	v.live = vm.MemorySize()
-	v.setThreshold()
+	if err := v.setThreshold(); err != nil {
+		return v, err
+	}
 	if _, err := vm.ReleaseMemory(); err != nil {
 		return v, err
 	}
@@ -264,10 +267,10 @@ func (v *pvm) render(ctx context.Context, input string, timeout time.Duration) (
 		return v.SetTimeout(left)
 	}
 	steps := []func() (any, error){
-		func() (any, error) { return v.reset.Call(ctx, beastjs.UndefinedValue) },
+		func() (any, error) { return v.reset.Call(ctx, beastjs.Value{}) },
 		func() (any, error) { return v.start.Call(ctx, v.global, input) },
 		func() (any, error) { return nil, v.RunUntilIdle(ctx) },
-		func() (any, error) { return v.read.Call(ctx, beastjs.UndefinedValue) },
+		func() (any, error) { return v.read.Call(ctx, beastjs.Value{}) },
 	}
 	var value any
 	for _, step := range steps {
@@ -303,13 +306,13 @@ func (v *pvm) render(ctx context.Context, input string, timeout time.Duration) (
 }
 
 // gcThreshold is that of tifa's pool.
-func gcThreshold(live, need, memory uintptr) uintptr {
+func gcThreshold(live, need, memory int64) int64 {
 	return min(max(2*live, need), live/2+memory/2)
 }
 
-func (v *pvm) setThreshold() {
+func (v *pvm) setThreshold() error {
 	v.threshold = gcThreshold(v.live, v.need, vmMemory)
-	v.SetGCThreshold(v.threshold)
+	return v.SetGCThreshold(v.threshold)
 }
 
 // collect is release and runGC of tifa's pool after a render: a young
@@ -323,7 +326,9 @@ func (v *pvm) collect() error {
 	} else if v.need > 2*v.live {
 		v.need -= (v.need - 2*v.live) / 1024
 	}
-	v.setThreshold()
+	if err := v.setThreshold(); err != nil {
+		return err
+	}
 	v.young++
 	if !engineGC && v.young < fullGCEvery {
 		if err := v.gc(beastjs.YoungGC); err != nil {
@@ -344,7 +349,9 @@ func (v *pvm) full() error {
 	}
 	v.young = 0
 	v.live = v.MemorySize()
-	v.setThreshold()
+	if err := v.setThreshold(); err != nil {
+		return err
+	}
 	_, err := v.ReleaseMemory()
 	return err
 }
@@ -415,7 +422,9 @@ func reference(b *bundle, timeout time.Duration) error {
 			return err
 		}
 		before := v.MemorySize()
-		v.SetGCThreshold(^uintptr(0))
+		if err := v.SetGCThreshold(beastjs.NoLimit); err != nil {
+			return err
+		}
 		if _, err := v.render(context.Background(), p.input, timeout); err != nil {
 			return fmt.Errorf("%s: render with the collector off: %w", p.name, err)
 		}
@@ -424,7 +433,7 @@ func reference(b *bundle, timeout time.Duration) error {
 			return fmt.Errorf("%s: a render with the collector off left %d bytes, less than the %d before it", p.name, after, before)
 		}
 		p.grows = after - before
-		b.grows = max(b.grows, int64(p.grows))
+		b.grows = max(b.grows, p.grows)
 		if err := v.full(); err != nil {
 			return err
 		}

@@ -57,8 +57,8 @@ func TestCallDepthInLevels(t *testing.T) {
 func TestMemorySizeBelowPrevious(t *testing.T) {
 	for _, c := range []struct {
 		js       string
-		previous uintptr
-		percent  uintptr // the most it may count, in percent of previous
+		previous int64
+		percent  int64 // the most it may count, in percent of previous
 	}{
 		{``, 244064, 95},
 		{`globalThis.a = Array.from({length: 1e4}, (_, i) => ({i, s: 'x' + i}))`, 1967208, 95},

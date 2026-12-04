@@ -18,7 +18,7 @@ import (
 const stringOOMSize = 1 << 20
 
 // unitBytes is how many bytes the engine keeps for each character of ch.
-func unitBytes(ch string) uintptr {
+func unitBytes(ch string) int64 {
 	if ch == "é" {
 		return 1
 	}
@@ -28,7 +28,7 @@ func unitBytes(ch string) uintptr {
 // newStringOOMVM returns a VM holding globalThis.s, a string of
 // stringOOMSize copies of ch, and globalThis.o = {s}. Its memory limit then
 // leaves room for 'room' bytes more.
-func newStringOOMVM(t *testing.T, ch string, room uintptr) *VM {
+func newStringOOMVM(t *testing.T, ch string, room int64) *VM {
 	t.Helper()
 	m, err := NewVM(nil)
 	if err != nil {
@@ -41,7 +41,7 @@ func newStringOOMVM(t *testing.T, ch string, room uintptr) *VM {
 		t.Fatal(err)
 	}
 
-	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
+	m.setMemoryLimit(vmMemory(m).Fmalloc_size + room)
 	return m
 }
 
@@ -58,7 +58,7 @@ func wantOutOfMemory(t *testing.T, what string, err error) {
 // wantUsable lifts m's memory limit and checks that the VM converts s now.
 func wantUsable(t *testing.T, m *VM) {
 	t.Helper()
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	v, err := m.Eval(bg, "s")
 	if err != nil {
 		t.Fatalf("reading s with no memory limit: %v", err)
@@ -89,8 +89,8 @@ func TestGoStringNeedsNoRoom(t *testing.T) {
 
 			// Room for the joined rope, half a MiB to spare, but not for its
 			// UTF-8 next to it.
-			m.setMemoryLimit(^uintptr(0))
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + stringOOMSize*unitBytes(ch) + stringOOMSize/2)
+			m.setMemoryLimit(NoLimit)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + stringOOMSize*unitBytes(ch) + stringOOMSize/2)
 			v, err = m.Eval(bg, "s + '!'")
 			if err != nil {
 				t.Fatalf("Eval(s + '!'): %v", err)
@@ -169,8 +169,8 @@ func TestObjectJSON(t *testing.T) {
 			}
 
 			// No room for JSON.stringify(o) itself.
-			m.setMemoryLimit(^uintptr(0))
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + stringOOMSize/2)
+			m.setMemoryLimit(NoLimit)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + stringOOMSize/2)
 			json, err = c.get(m)
 			if err == nil {
 				t.Fatalf("got %d bytes of JSON, want an error", len(json))
@@ -207,7 +207,7 @@ func TestHostFuncArgumentOutOfMemory(t *testing.T) {
 	if !errors.As(err, &e) || e.Name != "InternalError" || e.Message != "out of memory" {
 		t.Fatalf("got error %v, want the out of memory error", err)
 	}
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if v, err := m.Eval(bg, "typeof caught + typeof finished"); err != nil || v != "undefinedundefined" {
 		t.Fatalf("page code saw the out of memory error: %v, %v", v, err)
 	}

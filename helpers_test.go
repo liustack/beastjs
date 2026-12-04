@@ -80,7 +80,7 @@ func runUncatchableThen(t *testing.T, m *VM, js string, after func()) (error, st
 	if err == nil {
 		err = m.RunUntilIdle(bg)
 	}
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	m.setEvalTimeout(0)
 	// Nothing page code queued may run later either.
 	if err := m.RunUntilIdle(bg); err != nil {
@@ -173,7 +173,7 @@ func wantTimeoutWorks(t *testing.T, m *VM) {
 func newUnlimitedVM(t *testing.T) *VM {
 	t.Helper()
 	m := newTestVM(t)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	return m
 }
 

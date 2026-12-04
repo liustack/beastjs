@@ -25,7 +25,7 @@ func newIntlVM(tb testing.TB, zone ...string) *VM {
 	if err != nil {
 		tb.Fatal(err)
 	}
-	vm.setMemoryLimit(^uintptr(0))
+	vm.setMemoryLimit(NoLimit)
 	vm.setEvalTimeout(0)
 
 	tb.Cleanup(func() { vm.Close() })

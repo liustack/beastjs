@@ -64,7 +64,7 @@ func drainVM(t *testing.T, at, after func(m *VM)) *VM {
 // run of its own.
 func TestMemoryFreeKilledInDrain(t *testing.T) {
 	var polls []int64
-	var used uintptr
+	var used int64
 	m := drainVM(t, func(m *VM) {
 		m.h.SetKillGrace(-1)
 		m.h.InterruptAtPoll(m.h.Polls() + 1)
@@ -104,7 +104,7 @@ func TestMemoryFreeKilledInDrain(t *testing.T) {
 		if !inDrain {
 			t.Fatalf("kill at poll %d: the kill was not under js_front_drain", p)
 		}
-		var size, free uintptr
+		var size, free int64
 		if r := panicked(func() { size, free = m.MemorySize(), m.MemoryFree() }); r != nil {
 			t.Fatalf("kill at poll %d: reading the memory panicked with %v", p, r)
 		}

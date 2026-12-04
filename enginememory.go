@@ -15,6 +15,7 @@ import (
 
 	"github.com/liustack/beastjs/internal/cengine"
 	"github.com/liustack/beastjs/internal/hostmem"
+	"github.com/liustack/beastjs/internal/vmtune"
 )
 
 // allocShared returns a copy of the bytes of a SharedBytecode in a read-only
@@ -32,67 +33,18 @@ func freeShared(p uintptr, n int) {
 	}
 }
 
-// jsMemoryUsage is JSMemoryUsage of engine/quickjs.h.
-type jsMemoryUsage struct {
-	MallocSize, MallocLimit, MemoryUsedSize                   int64
-	MallocCount, MemoryUsedCount                              int64
-	AtomCount, AtomSize, StrCount, StrSize                    int64
-	ObjCount, ObjSize, PropCount, PropSize                    int64
-	ShapeCount, ShapeSize                                     int64
-	JSFuncCount, JSFuncSize, JSFuncCodeSize                   int64
-	JSFuncPC2LineCount, JSFuncPC2LineSize                     int64
-	CFuncCount, ArrayCount, FastArrayCount, FastArrayElements int64
-	BinaryObjectCount, BinaryObjectSize                       int64
-	Footprint, FootprintLimit, ChunkCount, ReleaseCandidate   int64
-	RegisterCodeCount, RegisterCodeSize, FreeSize             int64
-}
-
-// memoryUsage returns what JS_ComputeMemoryUsage counts in the runtime of m.
-func (m *VM) memoryUsage() (u MemoryUsage) {
+// computeMemory returns what JS_ComputeMemoryUsage counts in the runtime of
+// m, which it writes in the layout of vmtune.EngineMemory.
+func (m *VM) computeMemory() (u vmtune.EngineMemory) {
 	if m.entered == 0 {
-		m.outer(func() { u = m.memoryUsage() })
+		m.outer(func() { u = m.computeMemory() })
 		return u
 	}
 	p := m.sp
 	m.toEngine()
-	cengine.JS_ComputeMemoryUsage(p+(unsafe.Sizeof(jsMemoryUsage{})+15)&^15, m.rt, p)
+	cengine.JS_ComputeMemoryUsage(p+(unsafe.Sizeof(vmtune.EngineMemory{})+15)&^15, m.rt, p)
 	m.inEngine--
-	s := *(*jsMemoryUsage)(addr(p))
-	return MemoryUsage{
-		MallocSize:         s.MallocSize,
-		MallocLimit:        s.MallocLimit,
-		MallocCount:        s.MallocCount,
-		MemoryUsedSize:     s.MemoryUsedSize,
-		MemoryUsedCount:    s.MemoryUsedCount,
-		AtomCount:          s.AtomCount,
-		AtomSize:           s.AtomSize,
-		StrCount:           s.StrCount,
-		StrSize:            s.StrSize,
-		ObjCount:           s.ObjCount,
-		ObjSize:            s.ObjSize,
-		PropCount:          s.PropCount,
-		PropSize:           s.PropSize,
-		ShapeCount:         s.ShapeCount,
-		ShapeSize:          s.ShapeSize,
-		JSFuncCount:        s.JSFuncCount,
-		JSFuncSize:         s.JSFuncSize,
-		JSFuncCodeSize:     s.JSFuncCodeSize,
-		JSFuncPC2LineCount: s.JSFuncPC2LineCount,
-		JSFuncPC2LineSize:  s.JSFuncPC2LineSize,
-		CFuncCount:         s.CFuncCount,
-		ArrayCount:         s.ArrayCount,
-		FastArrayCount:     s.FastArrayCount,
-		FastArrayElements:  s.FastArrayElements,
-		BinaryObjectCount:  s.BinaryObjectCount,
-		BinaryObjectSize:   s.BinaryObjectSize,
-		Footprint:          s.Footprint,
-		FootprintLimit:     s.FootprintLimit,
-		Chunks:             s.ChunkCount,
-		ReleaseCandidate:   s.ReleaseCandidate,
-		RegisterCodeCount:  s.RegisterCodeCount,
-		RegisterCodeSize:   s.RegisterCodeSize,
-		FreeSize:           s.FreeSize,
-	}
+	return *(*vmtune.EngineMemory)(addr(p))
 }
 
 // releaseMemory gives the free memory of m back to the OS, keeping keep

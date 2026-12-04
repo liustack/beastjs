@@ -23,7 +23,7 @@ func newURLVM(t testing.TB) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vm.setMemoryLimit(^uintptr(0))
+	vm.setMemoryLimit(NoLimit)
 	vm.setEvalTimeout(0)
 	t.Cleanup(func() { vm.Close() })
 	return vm

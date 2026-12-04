@@ -44,7 +44,7 @@ func TestArrayBufferMoveStops(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				m.setMemoryLimit(^uintptr(0))
+				m.setMemoryLimit(NoLimit)
 				if _, err := m.Eval(bg, setup+`; 0`); err != nil {
 					m.Close()
 					t.Fatal(err)

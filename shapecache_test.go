@@ -133,15 +133,15 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 
 	// The smallest limit, in steps of 64 KiB, at which big fits with the
 	// ring empty.
-	fits := func(m *VM, limit uintptr) bool {
+	fits := func(m *VM, limit int64) bool {
 		vmMemory(m)
 		m.setMemoryLimit(limit)
-		defer m.setMemoryLimit(^uintptr(0))
+		defer m.setMemoryLimit(NoLimit)
 		_, err := m.Call(bg, "big", 20000)
 		return err == nil
 	}
-	var limit uintptr
-	for l := uintptr(emptyUse.Fmalloc_size); l < uintptr(emptyUse.Fmalloc_size)+8<<20; l += 64 << 10 {
+	var limit int64
+	for l := emptyUse.Fmalloc_size; l < emptyUse.Fmalloc_size+8<<20; l += 64 << 10 {
 		if fits(empty, l) {
 			limit = l
 			break

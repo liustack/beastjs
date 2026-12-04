@@ -85,10 +85,6 @@ const (
 // stringLenMax is the most characters a string of the engine holds.
 const stringLenMax = cengine.StringLenMax
 
-// engineVersion is the release of QuickJS the engine is (CONFIG_VERSION of
-// the generator).
-const engineVersion = "2026-06-04"
-
 var (
 	null      = jsValue{tag: tagNull}
 	undefined = jsValue{tag: tagUndefined}

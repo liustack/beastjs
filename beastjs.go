@@ -12,13 +12,15 @@
 //
 // # Values
 //
-// Most methods that give a javascript value come in pairs: the one whose name
-// ends in Value returns a [Value] to Free, and the other returns a Go value
-// that needs nothing, as [VM.Eval] and [VM.EvalValue], [VM.Call] and
-// [VM.CallValue], [Value.Call] and [Value.CallValue], [Value.Get] and
-// [Value.GetValue]. [VM.EvalFile], [VM.Await], [VM.GlobalObject] and the
-// methods that make a value, such as [VM.NewObject], return only a Value. A
-// Value is yours only when a method returns it, as [Value] says.
+// A method of [VM] or [Value] whose name ends in Value returns a [Value] to
+// Free. Most come in pairs with a method that returns a Go value that needs
+// nothing, as [VM.Eval] and [VM.EvalValue], [VM.Call] and [VM.CallValue],
+// [Value.Call] and [Value.CallValue], [Value.Get] and [Value.GetValue], and
+// [VM.EvalFileValue] has no such pair. [VM.Await], [VM.GlobalObject] and the
+// methods that make a value, such as [VM.NewObject], return a Value too. A
+// Value is yours only when a method returns it, as [Value] says. [Args]
+// lends all it gives, [Args.Value] too, which reads an argument as a Value as
+// Args.String reads it as a string: the argument stays the caller's.
 //
 // # Intl, Temporal and URL
 //
@@ -40,10 +42,11 @@
 // # Bytecode across versions
 //
 // The bytecode of [VM.Compile], which [SharedBytecode.Bytes] copies out to
-// save, belongs to the release of QuickJS the engine is. Moving to QuickJS
-// 2026-06-04 changed its format, so bytecode an older version compiled no
-// longer loads, and so did the move to 2025-09-13 before it. Compile again
-// after an upgrade.
+// save, belongs to the version of this module that made it: load it only
+// with the same version, and compile again after an upgrade. A program that
+// stores bytecode keys it by the version of the module, as
+// runtime/debug.ReadBuildInfo gives it. Bytecode of another version is not
+// always refused, and can then run wrong or fault.
 //
 // # Links
 //
@@ -67,8 +70,8 @@ var (
 // as a symbol.
 type Unsupported struct{}
 
-// String returns "unsupported Javascript type".
-func (u Unsupported) String() string { return "unsupported Javascript type" }
+// String returns "unsupported javascript type".
+func (u Unsupported) String() string { return "unsupported javascript type" }
 
 // Undefined is the Go value of javascript's undefined. As an argument it is
 // undefined again.
@@ -98,10 +101,6 @@ func (o *Object) MarshalJSON() ([]byte, error) { return []byte(o.json), nil }
 
 // Into decodes the JSON of o into v, as encoding/json.Unmarshal does.
 func (o *Object) Into(v any) error { return json.Unmarshal([]byte(o.json), v) }
-
-// Version returns the release of QuickJS the engine is, such as
-// "2026-06-04".
-func Version() string { return engineVersion }
 
 // Strip says what the functions a VM compiles leave out (see [Options.Strip]):
 // those of the Eval methods and Compile, and those of a script's own eval and
@@ -144,8 +143,3 @@ const (
 	defaultRegExpCache      = 512
 	defaultRegExpCacheBytes = 1 << 20
 )
-
-// UndefinedValue is javascript's undefined as a [Value]. It belongs to no VM,
-// so every VM takes it, it holds no reference, and freeing it does nothing.
-// The zero Value is undefined too.
-var UndefinedValue = Value{v: undefined}

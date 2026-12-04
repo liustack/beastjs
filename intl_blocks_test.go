@@ -60,7 +60,7 @@ func TestIntlLongCallsUseBlocks(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			vm.setMemoryLimit(^uintptr(0))
+			vm.setMemoryLimit(NoLimit)
 			vm.setEvalTimeout(0)
 			setUp(t, vm, c.setup, n)
 			eval(t, vm, c.call)
@@ -136,7 +136,7 @@ func TestIntlKeptBlockWithinLimit(t *testing.T) {
 		eval(t, vm, `c.compare(a, b)`)
 		return hostmem.Kept() - before, hostmem.Blocks() - held
 	}
-	for _, limit := range []uintptr{1 << 30, 0} {
+	for _, limit := range []int64{1 << 30, 0} {
 		vm := newIntlVM(t)
 		if limit != 0 {
 			vm.setMemoryLimit(limit)
@@ -157,7 +157,7 @@ func TestIntlKeptBlockWithinLimit(t *testing.T) {
 	if kept == 0 {
 		t.Fatal("a VM with room for the block under its limit kept none")
 	}
-	vm.setMemoryLimit(vm.MemorySize() + uintptr(kept) + 8<<20)
+	vm.setMemoryLimit(vm.MemorySize() + int64(kept) + 8<<20)
 	if hostmem.Kept()-before != kept {
 		t.Fatalf("a limit with room for the block took it: %d bytes kept, want %d", hostmem.Kept()-before, kept)
 	}

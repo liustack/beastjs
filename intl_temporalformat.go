@@ -54,7 +54,7 @@ var temporalDateFormatCtor = &ctor{
 func temporalDateFormatted(a Args, wantParts, isRange bool) (Value, error) {
 	r, ok, err := formatterOf[*temporalDateFormat](a)
 	if !ok {
-		return UndefinedValue, err
+		return Value{}, err
 	}
 	f := r.f
 	door := openDoor(a)

@@ -195,24 +195,24 @@ var write = beastjs.NewBuiltin("write", 3, func(a beastjs.Args) (beastjs.Value, 
 	if !ok {
 		// Out of memory or a stop of the call, which ends it whatever
 		// is returned.
-		return beastjs.UndefinedValue, nil
+		return beastjs.Value{}, nil
 	}
 	last, _ := a.Bool(2)
 	w := out[int(fd)]
 	if fd == 2 {
 		if err := out[1].Flush(); err != nil {
-			return beastjs.UndefinedValue, err
+			return beastjs.Value{}, err
 		}
 	}
 	if _, err := w.WriteString(s); err != nil {
-		return beastjs.UndefinedValue, err
+		return beastjs.Value{}, err
 	}
 	if last {
 		if err := w.Flush(); err != nil {
-			return beastjs.UndefinedValue, err
+			return beastjs.Value{}, err
 		}
 	}
-	return beastjs.UndefinedValue, nil
+	return beastjs.Value{}, nil
 })
 
 // setup defines print, console and scriptArgs. A line is cut into pieces of
@@ -290,7 +290,7 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 	}
 	if err == nil {
 		var v beastjs.Value
-		if v, err = vm.EvalFile(ctx, name, src); err == nil {
+		if v, err = vm.EvalFileValue(ctx, name, src); err == nil {
 			v.Free()
 		}
 	}
@@ -337,7 +337,7 @@ func define(ctx context.Context, vm *beastjs.VM, argsJSON string) error {
 		return err
 	}
 	defer f.Free()
-	r, err := f.CallValue(ctx, beastjs.UndefinedValue, write, argsJSON)
+	r, err := f.CallValue(ctx, beastjs.Value{}, write, argsJSON)
 	if err == nil {
 		r.Free()
 	}

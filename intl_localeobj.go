@@ -316,12 +316,12 @@ func localeInfo(vm *VM, tag, what string) (Value, error) {
 	case "timeZones":
 		var ok bool
 		if list, ok, err = info.TimeZones(l); err == nil && !ok {
-			return UndefinedValue, nil
+			return Value{}, nil
 		}
 	case "direction":
 		d, err := info.Direction(l)
 		if err != nil || d == "" {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		return emitString(vm, d)

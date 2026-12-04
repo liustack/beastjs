@@ -95,7 +95,7 @@ func TestOuterCallAllocs(t *testing.T) {
 	defer f.Free()
 	for _, c := range outerCtxs(t) {
 		if n := testing.AllocsPerRun(100, func() {
-			if _, err := f.Call(c.ctx, UndefinedValue); err != nil {
+			if _, err := f.Call(c.ctx, Value{}); err != nil {
 				t.Fatal(err)
 			}
 		}); n != 0 {
@@ -121,7 +121,7 @@ func BenchmarkOuterCall(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := f.Call(c.ctx, UndefinedValue); err != nil {
+				if _, err := f.Call(c.ctx, Value{}); err != nil {
 					b.Fatal(err)
 				}
 			}

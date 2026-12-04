@@ -78,7 +78,7 @@ func TestFieldChainUncatchable(t *testing.T) {
 					t.Fatal(err)
 				}
 				if kind == outOfMemory {
-					m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+					m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 				}
 				err, seen := runUncatchable(t, m, `try { go() } catch (e) { seen.push('catch') } finally { seen.push('finally') }`)
 				wantKind(t, err, kind)

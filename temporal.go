@@ -113,6 +113,6 @@ var temporalInstallBuiltin = NewBuiltin("install", 2, func(a Args) (Value, error
 		return Value{}, err
 	}
 	defer formatDuration.Free()
-	return f.CallValue(context.Background(), UndefinedValue, a.Value(0), opNames, b, dateTimeOptionsJSON, format, vm.intlZone(),
+	return f.CallValue(context.Background(), Value{}, a.Value(0), opNames, b, dateTimeOptionsJSON, format, vm.intlZone(),
 		durationOptionsJSON, resolveDuration, formatDuration, a.Value(1))
 })

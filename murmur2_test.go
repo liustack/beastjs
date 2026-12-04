@@ -76,7 +76,7 @@ func TestMurmur2Stops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newMurmur2VM(t)
-			m.setMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(NoLimit)
 			if _, err := m.Eval(bg, c.setup+`; 0`); err != nil {
 				t.Fatal(err)
 			}

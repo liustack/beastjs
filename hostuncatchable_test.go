@@ -23,8 +23,8 @@ var hostCases = []struct {
 	{"timeout", `for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
 	{"timeout dropped", `for (;;);`, true, "InternalError", "interrupted", interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
 	{"interrupt", `stop(); for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.SetGlobal("stop", m.interrupt) }},
-	{"out of memory", `grow()`, false, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
-	{"out of memory dropped", `grow()`, true, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
+	{"out of memory", `grow()`, false, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20) }},
+	{"out of memory dropped", `grow()`, true, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20) }},
 }
 
 // An interrupt or running out of memory in javascript that a host function
@@ -104,7 +104,7 @@ try { noop({ toJSON() { throw bad } }) } catch (e) {}
 			wantKind(t, err, c.kind)
 			wantNoPendingException(t, m)
 			m.setEvalTimeout(0)
-			m.setMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(NoLimit)
 			if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 				t.Errorf("the next call gave %v, %v", r, err)
 			}

@@ -34,7 +34,7 @@ func TestTmpOutOfMemory(t *testing.T) {
 			t.Fatalf("%s failed with %T %v, want the uncatchable out of memory error", what, err, err)
 		}
 	}
-	m.setMemoryLimit(uintptr(m.MemoryUsage().MallocSize) + 128<<10)
+	m.setMemoryLimit(m.MemoryUsage().MallocSize + 128<<10)
 	_, err := m.Eval(bg, src)
 	wantOOM("Eval of a large source", err)
 	_, err = m.Eval(bg, `try { bigEval() } catch (e) { 'caught ' + e }`)

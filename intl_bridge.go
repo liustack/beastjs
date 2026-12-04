@@ -565,7 +565,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		p, ok, err := formatterOf[*pluralFormat](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		return emitString(a.VM(), p.selectNumber(numberArg(a, &door, 1)))
@@ -574,7 +574,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		p, ok, err := formatterOf[*pluralFormat](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		return emitString(a.VM(), p.selectRange(numberArg(a, &door, 1), numberArg(a, &door, 2)))
@@ -583,7 +583,7 @@ var intlBridge = []*Builtin{
 		id, _ := a.Number(0)
 		e := formatters.entry(id)
 		if e == nil {
-			return UndefinedValue, nil
+			return Value{}, nil
 		}
 
 		return emitString(a.VM(), e.options)
@@ -631,7 +631,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		c, ok, err := formatterOf[*collator](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		// go-intl weighs a lone surrogate by its code point, as ICU does, so
@@ -663,7 +663,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		f, ok, err := formatterOf[*relativeTimeFormat](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		v, _ := a.Number(1)
@@ -679,7 +679,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		f, ok, err := formatterOf[*relativeTimeFormat](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		v, _ := a.Number(1)
@@ -708,7 +708,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		f, ok, err := formatterOf[*listFormat](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		n, _ := a.Number(1)
@@ -734,7 +734,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		d, ok, err := formatterOf[*displayNames](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		code, _ := door.Short(1, kindOption)
@@ -756,7 +756,7 @@ var intlBridge = []*Builtin{
 		door := openDoor(a)
 		f, ok, err := formatterOf[*durationFormat](a)
 		if !ok {
-			return UndefinedValue, err
+			return Value{}, err
 		}
 
 		s, _ := door.ShortWTF8(1, kindTemporal)
@@ -803,7 +803,7 @@ var intlBridge = []*Builtin{
 			return Value{}, jsErr(err)
 		}
 
-		return UndefinedValue, nil
+		return Value{}, nil
 	}),
 	// localeNew takes the tag and the options of Intl.Locale, each a string
 	// or undefined, and answers the json of the new Locale's slots.
@@ -871,7 +871,7 @@ var intlBridge = []*Builtin{
 		case err != nil:
 			return Value{}, err
 		case !ok:
-			return UndefinedValue, nil
+			return Value{}, nil
 		case wide != nil:
 			return emitUTF16(a.VM(), wide)
 		}
@@ -907,7 +907,7 @@ func numberFormatted(a Args, wantParts bool) (Value, error) {
 	door := openDoor(a)
 	f, ok, err := formatterOf[*numberFormat](a)
 	if !ok {
-		return UndefinedValue, err
+		return Value{}, err
 	}
 
 	v := numberArg(a, &door, 1)
@@ -931,7 +931,7 @@ func numberRangeFormatted(a Args, wantParts bool) (Value, error) {
 	door := openDoor(a)
 	f, ok, err := formatterOf[*numberFormat](a)
 	if !ok {
-		return UndefinedValue, err
+		return Value{}, err
 	}
 
 	start, end := f.rangeEnd(a, &door, 1), f.rangeEnd(a, &door, 3)
@@ -960,7 +960,7 @@ func numberRangeFormatted(a Args, wantParts bool) (Value, error) {
 func dateFormatted(a Args, wantParts bool) (Value, error) {
 	f, ok, err := formatterOf[*dateTimeFormat](a)
 	if !ok {
-		return UndefinedValue, err
+		return Value{}, err
 	}
 
 	ms, _ := a.Number(1)
@@ -1057,7 +1057,7 @@ var durationFormatBuiltin = newCheckedBuiltin("dfFormat", 3, func(a Args) (Value
 	door := openDoor(a)
 	f, ok, err := formatterOf[*durationFormat](a)
 	if !ok {
-		return UndefinedValue, err
+		return Value{}, err
 	}
 
 	s, _ := door.ShortWTF8(1, kindTemporal)

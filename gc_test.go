@@ -6,12 +6,14 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"errors"
+	"strings"
 	"testing"
 )
 
 // mallocSize is malloc_size as JS_ComputeMemoryUsage reports it, without a GC.
-func mallocSize(m *VM) uintptr {
-	return uintptr(m.MemoryUsage().MallocSize)
+func mallocSize(m *VM) int64 {
+	return m.MemoryUsage().MallocSize
 }
 
 // TestRunGC pins that RunGC frees objects in reference cycles, that
@@ -19,7 +21,7 @@ func mallocSize(m *VM) uintptr {
 // threshold that turns the GC of the engine off.
 func TestRunGC(t *testing.T) {
 	m := newGCVM(t)
-	off := ^uintptr(0) // no GC but the one RunGC runs, and RunGC keeps it so
+	off := int64(NoLimit) // no GC but the one RunGC runs, and RunGC keeps it so
 	m.SetGCThreshold(off)
 	m.GC(bg, FullGC)
 	live := m.MemorySize()
@@ -50,8 +52,8 @@ func TestRunGC(t *testing.T) {
 // collectable is the memory a GC sets the threshold from: MemorySize without
 // the register stack (JS_RegvmStat 9), which counts under the limit but
 // which no GC can free.
-func collectable(m *VM) uintptr {
-	return m.MemorySize() - uintptr(regvmStat(m, 9))
+func collectable(m *VM) int64 {
+	return m.MemorySize() - int64(regvmStat(m, 9))
 }
 
 // TestRunGCSetsTheThreshold pins that RunGC sets the GC threshold to 1.5 times
@@ -59,7 +61,7 @@ func collectable(m *VM) uintptr {
 // itself does, whatever the threshold was.
 func TestRunGCSetsTheThreshold(t *testing.T) {
 	m := newGCVM(t)
-	for _, before := range []uintptr{1, 1 << 20, 1 << 40} {
+	for _, before := range []int64{1, 1 << 20, 1 << 40} {
 		m.SetGCThreshold(before)
 		m.GC(bg, FullGC)
 		live := collectable(m)
@@ -106,5 +108,43 @@ func TestGCThreshold(t *testing.T) {
 	}
 	if lo, hi := live+live/2, live+live/2+(live+live/2)/4; got < lo || got > hi {
 		t.Fatalf("after the engine's GC the threshold is %d, expected 1.5 times what was left (%d to %d)", got, lo, hi)
+	}
+}
+
+// SetGCThreshold takes the bytes as an int64 and NoLimit for none, which
+// GCThreshold gives back, and refuses any other negative number, changing
+// nothing. A closed VM is ErrClosed.
+func TestGCThresholdNoLimit(t *testing.T) {
+	m := newGCVM(t)
+	if err := m.SetGCThreshold(NoLimit); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.GCThreshold(); got != NoLimit {
+		t.Fatalf("GCThreshold %d after SetGCThreshold(NoLimit)", got)
+	}
+	m.GC(bg, FullGC)
+	if got := m.GCThreshold(); got != NoLimit {
+		t.Fatalf("GCThreshold %d after a full GC, want NoLimit kept", got)
+	}
+	if err := m.SetGCThreshold(1 << 20); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []int64{-2, -1 << 40} {
+		if err := m.SetGCThreshold(bad); err == nil || !strings.Contains(err.Error(), "NoLimit") {
+			t.Errorf("SetGCThreshold(%d): %v, want an error that names NoLimit", bad, err)
+		}
+	}
+	if got := m.GCThreshold(); got != 1<<20 {
+		t.Errorf("GCThreshold %d after refused values, want %d", got, 1<<20)
+	}
+	if got := m.MemoryUsage().MallocLimit; got != DefaultMemoryLimit {
+		t.Errorf("MallocLimit %d", got)
+	}
+	m.Close()
+	if err := m.SetGCThreshold(1 << 20); !errors.Is(err, ErrClosed) {
+		t.Errorf("SetGCThreshold after Close: %v", err)
+	}
+	if got := m.GCThreshold(); got != 0 {
+		t.Errorf("GCThreshold %d after Close", got)
 	}
 }

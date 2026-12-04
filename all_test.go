@@ -187,7 +187,7 @@ func TestCallJSONArgFails(t *testing.T) {
 	_, err := m.Call(bg, `(a => a.length)`, big)
 	wantKind(t, err, outOfMemory)
 	wantNoPendingException(t, m)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	wantEval(t, m, `1 + 1`, 2)
 }
 
@@ -443,7 +443,7 @@ func TestProperties(t *testing.T) {
 	if got, err := obj.Get("foo"); err != nil || got != "bar" {
 		t.Fatalf("Get: %v, %v", got, err)
 	}
-	if err := obj.Set("foo", UndefinedValue); err != nil {
+	if err := obj.Set("foo", Value{}); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `'foo' in obj && obj.foo === undefined`, true)
@@ -513,25 +513,25 @@ func TestValueCall(t *testing.T) {
 	}
 	g := evalValueOrFatal(t, m, `(function (s) { return 'got ' + s })`)
 	defer g.Free()
-	if got, err := g.Call(bg, UndefinedValue, "it"); err != nil || got != "got it" {
+	if got, err := g.Call(bg, Value{}, "it"); err != nil || got != "got it" {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
 
 func TestValueCallErrors(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := UndefinedValue.Call(bg, UndefinedValue); err == nil {
+	if _, err := (Value{}).Call(bg, Value{}); err == nil {
 		t.Error("Call of a Value of no VM: no error")
 	}
-	if _, err := UndefinedValue.CallValue(bg, UndefinedValue); err == nil {
+	if _, err := (Value{}).CallValue(bg, Value{}); err == nil {
 		t.Error("CallValue of a Value of no VM: no error")
 	}
 	obj := evalValueOrFatal(t, m, `({})`)
 	defer obj.Free()
-	if _, err := obj.Call(bg, UndefinedValue); err == nil || err.Error() != "cannot call a non-function" {
+	if _, err := obj.Call(bg, Value{}); err == nil || err.Error() != "cannot call a non-function" {
 		t.Errorf("Call of an object: %v", err)
 	}
-	if _, err := obj.CallValue(bg, UndefinedValue); err == nil || err.Error() != "cannot call a non-function" {
+	if _, err := obj.CallValue(bg, Value{}); err == nil || err.Error() != "cannot call a non-function" {
 		t.Errorf("CallValue of an object: %v", err)
 	}
 	f := evalValueOrFatal(t, m, `(function () { return 1 })`)
@@ -562,7 +562,7 @@ func TestValueCallPromise(t *testing.T) {
 	}
 	defer resolve.Free()
 	defer reject.Free()
-	if _, err := resolve.Call(bg, UndefinedValue, "done"); err != nil {
+	if _, err := resolve.Call(bg, Value{}, "done"); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.RunUntilIdle(bg); err != nil {
@@ -676,20 +676,19 @@ func TestRegisterFuncMapValueResult(t *testing.T) {
 	wantEval(t, m, `typeof f().cb + ' ' + f().cb() + ' ' + f().cb()`, "function called called")
 }
 
-// The zero Value and UndefinedValue are undefined everywhere: as arguments,
+// The zero Value is undefined everywhere: as arguments,
 // as this, and to Any and IsUndefined.
 func TestZeroValueIsUndefined(t *testing.T) {
 	m := newTestVM(t)
-	for name, v := range map[string]Value{"zero": {}, "UndefinedValue": UndefinedValue} {
-		if !v.IsUndefined() {
-			t.Errorf("%s: IsUndefined is false", name)
-		}
-		if got, err := v.Any(); err != nil || got != (Undefined{}) {
-			t.Errorf("%s: Any is %v, %v", name, got, err)
-		}
-		if got, err := m.Call(bg, `(function (a) { return a === undefined && this === globalThis })`, v); err != nil || got != true {
-			t.Errorf("%s as an argument: %v, %v", name, got, err)
-		}
+	var v Value
+	if !v.IsUndefined() {
+		t.Error("IsUndefined is false")
+	}
+	if got, err := v.Any(); err != nil || got != (Undefined{}) {
+		t.Errorf("Any is %v, %v", got, err)
+	}
+	if got, err := m.Call(bg, `(function (a) { return a === undefined && this === globalThis })`, v); err != nil || got != true {
+		t.Errorf("as an argument: %v, %v", got, err)
 	}
 	if m.NewInt(0).IsUndefined() {
 		t.Error("the number 0 of a VM is undefined")
@@ -701,16 +700,13 @@ func TestZeroValueIsUndefined(t *testing.T) {
 
 // Dup of a Value of no VM panics: it is most often a Value used after Free.
 func TestDupOfNoVMPanics(t *testing.T) {
-	for _, v := range []Value{{}, UndefinedValue} {
-		func() {
-			defer func() {
-				if recover() == nil {
-					t.Error("Dup of a Value of no VM did not panic")
-				}
-			}()
-			v.Dup()
-		}()
-	}
+	defer func() {
+		if recover() == nil {
+			t.Error("Dup of a Value of no VM did not panic")
+		}
+	}()
+	var v Value
+	v.Dup()
 }
 
 func TestNewValues(t *testing.T) {
@@ -745,16 +741,13 @@ func TestNewValues(t *testing.T) {
 	}
 	g := m.GlobalObject()
 	defer g.Free()
-	if g.VM() != m || o.VM() != m || UndefinedValue.VM() != nil {
+	if g.VM() != m || o.VM() != m || (Value{}).VM() != nil {
 		t.Error("VM is not the VM of the value")
 	}
 }
 
 func TestStaticValues(t *testing.T) {
-	if Version() != engineVersion {
-		t.Errorf("Version is %q", Version())
-	}
-	if (Undefined{}).String() != "undefined" || (Unsupported{}).String() != "unsupported Javascript type" {
+	if (Undefined{}).String() != "undefined" || (Unsupported{}).String() != "unsupported javascript type" {
 		t.Error("the strings of Undefined and Unsupported")
 	}
 	o := &Object{json: `{"a":1}`}
@@ -819,7 +812,7 @@ func TestWellFormed(t *testing.T) {
 	}
 }
 
-// SetMemoryLimit of 0 is the smallest limit, not none, and ^uintptr(0) is
+// setMemoryLimit of 0 is the smallest limit, not none, and NoLimit is
 // none.
 func TestSetMemoryLimitZero(t *testing.T) {
 	m := newTestVM(t)
@@ -829,7 +822,7 @@ func TestSetMemoryLimitZero(t *testing.T) {
 	}
 	_, err := m.Eval(bg, `'x'.repeat(1 << 20)`)
 	wantKind(t, err, outOfMemory)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if m.memoryLimit != 0 {
 		t.Fatalf("no limit is %d", m.memoryLimit)
 	}

@@ -72,7 +72,7 @@ func TestRegExpCache(t *testing.T) {
 // allocations fell. Each limit makes the loop run out at another
 // allocation, with 2.8 to 12 KiB left.
 func TestRegExpCacheMemoryLimit(t *testing.T) {
-	for _, room := range []uintptr{200 << 10, 256 << 10, 260 << 10, 300 << 10} {
+	for _, room := range []int64{200 << 10, 256 << 10, 260 << 10, 300 << 10} {
 		t.Run(fmt.Sprint(room>>10, "KiB"), func(t *testing.T) {
 			m := newTestVM(t)
 			if _, err := m.Eval(bg, makeRegExps); err != nil {
@@ -81,13 +81,13 @@ func TestRegExpCacheMemoryLimit(t *testing.T) {
 			if _, err := m.Call(bg, "make", 300); err != nil {
 				t.Fatal(err)
 			}
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + room)
 			_, err := m.Eval(bg, `var a = []; for (;;) { try { a.push(new RegExp('z' + a.length + '+', 'g'), 'x'.repeat(64) + a.length) } catch (e) { a.push(e) } }`)
 			var e *Error
 			if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 				t.Fatalf("got %v, want an uncatchable out of memory error", err)
 			}
-			m.setMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(NoLimit)
 			if _, err := m.Eval(bg, `a = null`); err != nil {
 				t.Fatal(err)
 			}

@@ -513,7 +513,7 @@ func TestResultWalkAllocs(t *testing.T) {
 		}
 		defer fn.Free()
 		return testing.AllocsPerRun(50, func() {
-			if _, err := fn.Call(bg, UndefinedValue); err != nil {
+			if _, err := fn.Call(bg, Value{}); err != nil {
 				t.Fatal(err)
 			}
 		})

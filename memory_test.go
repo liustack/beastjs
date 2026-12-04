@@ -17,10 +17,10 @@ func TestMemoryUsage(t *testing.T) {
 	m := newBareTestVM(t)
 	before := m.MemoryUsage()
 	if before.MallocSize <= 0 || before.MallocCount <= 0 || before.MemoryUsedSize <= 0 ||
-		before.AtomCount <= 0 || before.ObjCount <= 0 || before.ShapeCount <= 0 || before.CFuncCount <= 0 {
+		before.ObjCount <= 0 || before.Footprint < before.MallocSize {
 		t.Fatalf("a new VM: %+v", before)
 	}
-	if got := uintptr(before.MallocSize); got != m.MemorySize() {
+	if got := before.MallocSize; got != m.MemorySize() {
 		t.Errorf("MallocSize %d, MemorySize %d", got, m.MemorySize())
 	}
 	if before.MallocLimit != DefaultMemoryLimit {
@@ -39,8 +39,7 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 	}{
 		{"ObjCount", before.ObjCount, after.ObjCount, 3000},
 		{"ArrayCount", before.ArrayCount, after.ArrayCount, 1000},
-		{"FastArrayCount", before.FastArrayCount, after.FastArrayCount, 1000},
-		{"FastArrayElements", before.FastArrayElements, after.FastArrayElements, 3000},
+		{"StrSize", before.StrSize, after.StrSize, 10_000},
 		{"StrCount", before.StrCount, after.StrCount, 1000},
 		// The 1000 closures of f share its bytecode, and the script's own
 		// is gone once it has run.
@@ -51,7 +50,7 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 			t.Errorf("%s went from %d to %d, want %d more", c.name, c.before, c.after, c.grew)
 		}
 	}
-	if got := uintptr(after.MallocSize); got != m.MemorySize() {
+	if got := after.MallocSize; got != m.MemorySize() {
 		t.Errorf("MallocSize %d, MemorySize %d", got, m.MemorySize())
 	}
 
@@ -59,8 +58,8 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 	if got := m.MemoryUsage().MallocLimit; got != 64<<20 {
 		t.Errorf("MallocLimit %d, want %d", got, 64<<20)
 	}
-	m.setMemoryLimit(^uintptr(0))
-	if got := m.MemoryUsage().MallocLimit; got != -1 {
+	m.setMemoryLimit(NoLimit)
+	if got := m.MemoryUsage().MallocLimit; got != NoLimit {
 		t.Errorf("MallocLimit %d with no limit, want -1", got)
 	}
 }
@@ -73,7 +72,7 @@ func TestReleaseMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
-	before := m.MemoryUsage()
+	before, offered := m.MemoryUsage(), m.engineMemory().ReleaseCandidate
 	released, err := m.ReleaseMemory()
 	if err != nil {
 		t.Fatal(err)
@@ -84,6 +83,10 @@ func TestReleaseMemory(t *testing.T) {
 	}
 	if after.Footprint > before.Footprint || before.Footprint-after.Footprint > int64(released) {
 		t.Errorf("released %d, footprint %d to %d", released, before.Footprint, after.Footprint)
+	}
+	// The engine offered the memory of the junk back.
+	if got := m.engineMemory().ReleaseCandidate - offered; got < 64<<10 {
+		t.Errorf("the engine offered %d bytes back", got)
 	}
 	if got := evalString(t, m, `String(globalThis.junk)`); got != "null" {
 		t.Errorf("after ReleaseMemory: %s", got)
@@ -146,7 +149,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 				t.Fatalf("got %#v, want an uncatchable out of memory error", e)
 			}
 			wantNoPendingException(t, m)
-			m.setMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(NoLimit)
 			if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 				t.Fatalf("the next call got %v, %v", r, err)
 			}
@@ -160,14 +163,14 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 // again. It can be read at any time, from a Go function too.
 func TestMemoryFree(t *testing.T) {
 	m := newTestVM(t)
-	check := func(what string) (size, free uintptr) {
+	check := func(what string) (size, free int64) {
 		t.Helper()
 		size, free = m.MemorySize(), m.MemoryFree()
 		if free > size {
 			t.Fatalf("%s: MemoryFree %d over MemorySize %d", what, free, size)
 		}
-		if u := m.MemoryUsage(); uintptr(u.FreeSize) != free || uintptr(u.MallocSize) != size {
-			t.Fatalf("%s: MemoryUsage gives %d free of %d, MemoryFree %d of %d", what, u.FreeSize, u.MallocSize, free, size)
+		if u := m.engineMemory(); u.FreeSize != free || u.MallocSize != size {
+			t.Fatalf("%s: the engine counts %d free of %d, MemoryFree %d of %d", what, u.FreeSize, u.MallocSize, free, size)
 		}
 		return size, free
 	}
@@ -214,7 +217,7 @@ func TestMemoryFree(t *testing.T) {
 		t.Errorf("MemorySize %d among garbage, %d alone: the test makes no holes", size1, size2)
 	}
 
-	var inside, insideSize uintptr
+	var inside, insideSize int64
 	defineBuiltin(t, m, "free", NewBuiltin("free", 0, func(a Args) (Value, error) {
 		inside, insideSize = a.VM().MemoryFree(), a.VM().MemorySize()
 		return Value{}, nil
@@ -253,7 +256,7 @@ func BenchmarkMemoryFree(b *testing.B) {
 	b.ReportMetric(float64(m.MemoryUsage().MallocCount), "blocks")
 }
 
-// MemoryUsage counts the register code of the functions that ran, apart from
+// The engine counts the register code of the functions that ran, apart from
 // their bytecode, and in MemoryUsedSize.
 func TestMemoryUsageRegisterCode(t *testing.T) {
 	m := newTestVM(t)
@@ -262,12 +265,12 @@ for (let i = 0; i < 50; i++) fs.push(new Function('a', 'b', 'let s = 0; for (let
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
-	before := m.MemoryUsage()
+	before := m.engineMemory()
 	if _, err := m.Eval(bg, `for (const f of fs) f(0, 10)`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
-	after := m.MemoryUsage()
+	after := m.engineMemory()
 	if after.RegisterCodeCount-before.RegisterCodeCount < 50 || after.RegisterCodeSize-before.RegisterCodeSize < 50*64 {
 		t.Errorf("register code %d functions, %d bytes, then %d, %d: want 50 functions more, of 64 bytes or more", before.RegisterCodeCount, before.RegisterCodeSize, after.RegisterCodeCount, after.RegisterCodeSize)
 	}

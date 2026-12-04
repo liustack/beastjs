@@ -48,7 +48,7 @@ func newCheckedBuiltin(name string, length int, fn func(Args) (Value, error)) *B
 			case nil:
 			case stopped:
 				// The error is pending (see Args.String).
-				v, err = UndefinedValue, nil
+				v, err = Value{}, nil
 			case tooLong:
 				// The door refused an argument longer than its cap.
 				v, err = Value{}, p.(tooLong).error()
