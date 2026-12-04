@@ -176,7 +176,7 @@ func TestCtxStopsCall(t *testing.T) {
 	_, err = m.Eval(far, `for (;;) {}`, EvalGlobal)
 	wantCause(t, "eval timeout", err, context.DeadlineExceeded)
 
-	if got, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || got != 42 {
+	if got, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || got != 42.0 {
 		t.Fatalf("after the stops: %v, %v", got, err)
 	}
 }
@@ -203,7 +203,7 @@ func TestCtxLateCancel(t *testing.T) {
 			}
 			cancel()
 		})
-		if got, err := m.Call(bg, "work"); err != nil || got != 199990000 {
+		if got, err := m.Call(bg, "work"); err != nil || got != 199990000.0 {
 			t.Fatalf("round %d: a late cancel stopped the next call: %v, %v", i, got, err)
 		}
 		wg.Wait()

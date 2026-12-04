@@ -22,6 +22,9 @@ func show(v any) string { return fmt.Sprintf("%T(%v)", v, v) }
 // *big.Int by its value.
 func sameGo(got, want any) bool {
 	switch w := want.(type) {
+	case int:
+		// A number comes to Go as a float64.
+		return got == float64(w)
 	case *Object:
 		g, ok := got.(*Object)
 		return ok && g.json == w.json
@@ -196,7 +199,7 @@ func TestCallValueThis(t *testing.T) {
 	}
 	defer v.Free()
 	got, err := m.Call(bg, `function f(o) { return o.a }; f`, v)
-	if err != nil || got != 42 {
+	if err != nil || got != 42.0 {
 		t.Fatalf("Call: got %v, %v", got, err)
 	}
 	// this is the global object, not obj.
@@ -381,7 +384,7 @@ func TestRegisterFuncArgs(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{`g3()`, "not enough arguments in call to g3"},
 		{`g3(1, 'a', 2)`, "too many arguments in call to g3"},
-		{`g3(3.5, 'a')`, "calling g3: cannot assign float64 to int"},
+		{`g3(3.5, 'a')`, "calling g3: cannot convert argument 1, 3.5, to int"},
 		{`g3(1, undefined)`, "calling g3: cannot assign beastjs.Undefined to string"},
 		{`g3(1, {})`, "calling g3: cannot assign *beastjs.Object to string"},
 	} {
@@ -503,7 +506,7 @@ func TestBytecode(t *testing.T) {
 		t.Errorf("bytecode\n got %s\nwant %s", got, want)
 	}
 	got, err := m.EvalBytecode(bg, code)
-	if err != nil || got != 13188 {
+	if err != nil || got != 13188.0 {
 		t.Fatalf("EvalBytecode: %v, %v", got, err)
 	}
 	v, err := m.EvalBytecodeValue(bg, code)
@@ -511,7 +514,7 @@ func TestBytecode(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer v.Free()
-	if got, err := v.Any(); err != nil || got != 13188 {
+	if got, err := v.Any(); err != nil || got != 13188.0 {
 		t.Fatalf("EvalBytecodeValue: %v, %v", got, err)
 	}
 }
@@ -526,14 +529,14 @@ func TestValueCall(t *testing.T) {
 	}{{100, 123}, {1000, 1023}} {
 		this := evalValueOrFatal(t, m, fmt.Sprintf(`({base: %d})`, c.base))
 		got, err := f.Call(bg, this, 20, 3)
-		if err != nil || got != c.want {
+		if err != nil || got != float64(c.want) {
 			t.Errorf("base %d: got %v, %v, want %d", c.base, got, err, c.want)
 		}
 		v, err := f.CallValue(bg, this, 20, 3)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := v.Any(); err != nil || got != c.want {
+		if got, err := v.Any(); err != nil || got != float64(c.want) {
 			t.Errorf("CallValue base %d: got %v, %v", c.base, got, err)
 		}
 		v.Free()
@@ -615,7 +618,7 @@ func TestRegisterFuncNullArg(t *testing.T) {
 		{f: func(v []int) bool { return v == nil }, src: `f(null)`, want: true},
 		{f: func(v error) bool { return v == nil }, src: `f(null)`, want: true},
 		{f: func(v ...any) bool { return len(v) == 1 && v[0] == nil }, src: `f(null)`, want: true},
-		{f: func(a, b any) bool { return a == nil && b == 42 }, src: `f(null, 42)`, want: true},
+		{f: func(a, b any) bool { return a == nil && b == 42.0 }, src: `f(null, 42)`, want: true},
 		{f: func(v any) bool { return v == Undefined{} }, src: `f(undefined)`, want: true},
 		{f: func(string) {}, src: `f(null)`, err: "cannot assign null to string"},
 		{f: func(int) {}, src: `f(null)`, err: "cannot assign null to int"},
@@ -647,10 +650,10 @@ func TestRegisterHostFuncNullArg(t *testing.T) {
 		got = args
 		return len(args), nil
 	})
-	if n, err := m.Eval(bg, `h(null, 42, undefined, null, 1.5)`, EvalGlobal); err != nil || n != 5 {
+	if n, err := m.Eval(bg, `h(null, 42, undefined, null, 1.5)`, EvalGlobal); err != nil || n != 5.0 {
 		t.Fatalf("got %v, %v", n, err)
 	}
-	if want := []any{nil, 42, Undefined{}, nil, 1.5}; !reflect.DeepEqual(got, want) {
+	if want := []any{nil, 42.0, Undefined{}, nil, 1.5}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
 }
@@ -722,7 +725,7 @@ func TestZeroValueIsUndefined(t *testing.T) {
 	if m.NewInt(0).IsUndefined() {
 		t.Error("the number 0 of a VM is undefined")
 	}
-	if got, err := m.NewInt(0).Any(); err != nil || got != 0 {
+	if got, err := m.NewInt(0).Any(); err != nil || got != 0.0 {
 		t.Errorf("the number 0: %v, %v", got, err)
 	}
 }
@@ -747,7 +750,7 @@ func TestNewValues(t *testing.T) {
 		v    Value
 		want any
 	}{
-		{m.NewInt(7), 7},
+		{m.NewInt(7), 7.0},
 		{m.NewInt(1 << 40), float64(1 << 40)},
 		{m.NewFloat64(0.25), 0.25},
 	} {
@@ -877,7 +880,7 @@ func TestGlobalObject(t *testing.T) {
 func TestEvalThis(t *testing.T) {
 	m := newTestVM(t)
 	obj := evalValueOrFatal(t, m, `({a: 5})`)
-	if got, err := m.EvalThis(bg, obj, `this.a`, EvalGlobal); err != nil || got != 5 {
+	if got, err := m.EvalThis(bg, obj, `this.a`, EvalGlobal); err != nil || got != 5.0 {
 		t.Fatalf("EvalThis: %v, %v", got, err)
 	}
 	obj = evalValueOrFatal(t, m, `({a: 6})`)

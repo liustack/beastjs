@@ -336,7 +336,7 @@ func TestKillWhileFreeing(t *testing.T) {
 			if errors.Is(err, ErrBroken) || polls > gohost.KillPolls {
 				t.Fatalf("%d elements: killed %v after %d polls saw the request, want a stop within KillPolls", c.n, errors.Is(err, ErrBroken), polls)
 			}
-			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
+			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
 				t.Fatalf("%d elements: the VM after the stop: 1+1 got %v, %v", c.n, v, err)
 			}
 			continue

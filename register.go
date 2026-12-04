@@ -10,8 +10,10 @@ package beastjs // import "github.com/liustack/beastjs"
 
 import (
 	"fmt"
+	"math"
 	"math/big"
 	"reflect"
+	"strconv"
 )
 
 // goFunc is a Go function that javascript calls, with what its calls need to
@@ -143,6 +145,16 @@ func (info *goFunc) argCount(m *VM, n int) (jsValue, bool) {
 // TypeError thrown, when it does not convert.
 func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, int64, bool) {
 	t := info.paramType(i)
+	switch tag(x) {
+	case tagInt:
+		if a, ok, done := m.numberArg(info, i, t, float64(jsvToInt32(x))); done {
+			return a, 0, ok
+		}
+	case tagFloat64:
+		if a, ok, done := m.numberArg(info, i, t, jsvToFloat64(x)); done {
+			return a, 0, ok
+		}
+	}
 	g, err := m.value(x, false)
 	if err != nil {
 		m.throwType(fmt.Sprintf("calling %s: argument conversion error: %v", info.name, err))
@@ -161,6 +173,73 @@ func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, int64, bool) 
 		return reflect.Value{}, 0, false
 	}
 	return a, argData(g), true
+}
+
+// The types an argument that is a number converts to without a new value.
+var (
+	intType     = reflect.TypeFor[int]()
+	float64Type = reflect.TypeFor[float64]()
+)
+
+// numberArg converts f, argument i of a call of info that is a number, to t,
+// the type of its parameter, as encoding/json puts a number in a field of
+// that type: an integer type takes an integer in its range, a float type any
+// number, float32 one in its range, and an interface that a float64 fits the
+// float64. done is false for any other type, which takes no number: the
+// caller then says so. ok is false, with the TypeError thrown, for a number
+// that does not fit t.
+func (m *VM) numberArg(info *goFunc, i int, t reflect.Type, f float64) (a reflect.Value, ok, done bool) {
+	switch k := t.Kind(); k {
+	case reflect.Float64:
+		if t == float64Type {
+			return reflect.ValueOf(f), true, true
+		}
+		a = reflect.New(t).Elem()
+		a.SetFloat(f)
+		return a, true, true
+	case reflect.Float32:
+		if !math.IsInf(f, 0) && math.Abs(f) > math.MaxFloat32 {
+			break
+		}
+		a = reflect.New(t).Elem()
+		a.SetFloat(f)
+		return a, true, true
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		// 2^63 is the first float64 past an int64.
+		if f != math.Trunc(f) || f < -(1<<63) || f >= 1<<63 {
+			break
+		}
+		n := int64(f)
+		if t == intType {
+			return reflect.ValueOf(int(n)), true, true
+		}
+		a = reflect.New(t).Elem()
+		if a.OverflowInt(n) {
+			break
+		}
+		a.SetInt(n)
+		return a, true, true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		if f != math.Trunc(f) || f < 0 || f >= 1<<64 {
+			break
+		}
+		n := uint64(f)
+		a = reflect.New(t).Elem()
+		if a.OverflowUint(n) {
+			break
+		}
+		a.SetUint(n)
+		return a, true, true
+	case reflect.Interface:
+		if float64Type.AssignableTo(t) {
+			return reflect.ValueOf(f), true, true
+		}
+		return a, false, false
+	default:
+		return a, false, false
+	}
+	m.throwType(fmt.Sprintf("calling %s: cannot convert argument %d, %s, to %v", info.name, i+1, strconv.FormatFloat(f, 'g', -1, 64), t))
+	return reflect.Value{}, false, true
 }
 
 // argData is the bytes g, an argument converted, holds in Go beyond its size

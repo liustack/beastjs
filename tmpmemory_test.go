@@ -42,7 +42,7 @@ func TestTmpOutOfMemory(t *testing.T) {
 	_, err = m.Eval(bg, `try { bigEvalIgnored() } catch (e) { 'caught ' + e }`, EvalGlobal)
 	wantOOM("Eval of a large source in a Go function that drops the error", err)
 	m.setMemoryLimit(1 << 40)
-	if got, err := m.Eval(bg, src, EvalGlobal); err != nil || got != 1 {
+	if got, err := m.Eval(bg, src, EvalGlobal); err != nil || got != 1.0 {
 		t.Fatalf("with memory again: %v, %v", got, err)
 	}
 }

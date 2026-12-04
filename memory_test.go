@@ -147,7 +147,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 			}
 			wantNoPendingException(t, m)
 			m.setMemoryLimit(^uintptr(0))
-			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
+			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
 				t.Fatalf("the next call got %v, %v", r, err)
 			}
 		})

@@ -301,7 +301,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		if got.Name != "SyntaxError" || got.Message != "m3" || got.Error() != "SyntaxError: m3" {
 			t.Errorf("the next read gave %q, %q, %q", got.Name, got.Message, got.Error())
 		}
-		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
+		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
 			t.Errorf("the next call gave %v, %v", r, err)
 		}
 	}
@@ -359,7 +359,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
+	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
 		t.Errorf("the next call gave %v, %v", r, err)
 	}
 }

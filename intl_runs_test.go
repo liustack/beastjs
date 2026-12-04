@@ -105,7 +105,7 @@ func TestIntlUncuttableRunsTimeout(t *testing.T) {
 			if err := vm.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			if v, err := vm.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
+			if v, err := vm.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
 				t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 			}
 		})

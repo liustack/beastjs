@@ -52,7 +52,7 @@ func TestErrorsIs(t *testing.T) {
 	if got := isWhat(err); got != (want{true, false, false, false, false, false}) {
 		t.Errorf("out of memory: %v matches %v", err, got)
 	}
-	if got, err := limited.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := limited.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Errorf("after out of memory: %v, %v", got, err)
 	}
 

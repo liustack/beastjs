@@ -51,7 +51,7 @@ func TestCloseTwice(t *testing.T) {
 		t.Fatalf("Close after another VM was made: %v", err)
 	}
 	v, err := other.Eval(bg, `answer()`, EvalGlobal)
-	if err != nil || v != int64(42) && v != 42 {
+	if err != nil || v != 42.0 {
 		t.Fatalf("the other VM gives %v, %v", v, err)
 	}
 }
@@ -72,7 +72,7 @@ func TestCloseInsideACall(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, err := m.Eval(bg, `shut() + 1`, EvalGlobal)
-	if err != nil || r != 2 {
+	if err != nil || r != 2.0 {
 		t.Fatalf("the script got %v, %v, want 2", r, err)
 	}
 	if closeErr == nil {

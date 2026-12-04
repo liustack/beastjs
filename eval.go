@@ -22,17 +22,15 @@ import (
 //	null                    nil
 //	undefined               Undefined{}
 //	a boolean               bool
-//	a number that is int32  int
-//	any other number        float64
+//	a number                float64
 //	a string                string, a lone surrogate as U+FFFD
 //	a BigInt                *big.Int
 //	an object, an array     *Object, its JSON
 //	a symbol and the rest   Unsupported{}
 //
-// A number the engine holds as a float, such as the result of some
-// arithmetic, is a float64 even when its value is whole. A module's value is
-// the promise of its evaluation, which Eval does not wait for. An exception
-// is returned as an [*Error].
+// A number is a float64, whole or not, as encoding/json gives one to an any:
+// 1 + 1 is float64(2). A module's value is the promise of its evaluation,
+// which Eval does not wait for. An exception is returned as an [*Error].
 //
 // flags are given to the engine as they are, so other flag bits of QuickJS
 // work too.

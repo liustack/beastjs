@@ -188,7 +188,7 @@ func Sweep(t *testing.T, vm VM, call string, n, piece int) {
 	if len(late) > 0 {
 		t.Errorf("%s, of %v whole with a grace of %v, stopped\n\t%s", call, round(whole), round(grace), strings.Join(late, "\n\t"))
 	}
-	if v, err := vm.Eval(context.Background(), `1+1`, 0); err != nil || v != 2 {
+	if v, err := vm.Eval(context.Background(), `1+1`, 0); err != nil || v != 2.0 {
 		t.Fatalf("the VM after the sweep: 1+1 got %v, %v", v, err)
 	}
 }

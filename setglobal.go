@@ -85,12 +85,18 @@ func Async(f any) AsyncFunc { return AsyncFunc{f} }
 //     owns it.
 //   - Any other Go value: converted as an argument of [VM.Call] is.
 //
-// An argument of a Go function converts as [VM.Eval] converts a value: a
-// number that is int32 is an int, other numbers float64, an object an *Object, null a nil of a parameter that
-// takes one. A parameter of type [Value] gets the argument itself, valid only
-// during the call: to keep it, such as a resolve to call later, keep a Dup.
-// An argument that does not convert to its parameter, or a call with too few
-// or too many arguments, throws a TypeError. A function's length is the
+// An argument of a Go function converts to the type of its parameter, as
+// encoding/json puts a value in a field of that type. A number goes to an
+// integer type when it is an integer in the range of the type, to float64
+// whatever it is, to float32 when it is in its range, and to an interface,
+// such as any, as a float64, however the engine keeps it: a func(n int) takes
+// 16 and 0.5 * 32 alike. Any other value converts as [VM.Eval] converts it:
+// a string to a string, an object to an *Object, null to the nil of a
+// parameter that has one. A parameter of type [Value] gets the argument
+// itself, valid only during the call: to keep it, such as a resolve to call
+// later, keep a Dup. An argument that does not convert to its parameter, such
+// as 1.5 or "16" for an int, or a call with too few or too many arguments,
+// throws a TypeError that names the argument. A function's length is the
 // number of its parameters, a variadic one left out.
 //
 // The results of a Go function convert:

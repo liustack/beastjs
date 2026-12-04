@@ -88,7 +88,7 @@ func TestVMHookStopFalse(t *testing.T) {
 		return a.VM().NewInt(map[bool]int{false: 0, true: 1}[vmhook.Stop(a.VM())]), nil
 	}))
 	m.setEvalTimeout(time.Hour)
-	if v, err := m.Eval(bg, `check()`, EvalGlobal); err != nil || v != 0 {
+	if v, err := m.Eval(bg, `check()`, EvalGlobal); err != nil || v != 0.0 {
 		t.Fatalf("got %v, %v, want 0", v, err)
 	}
 }

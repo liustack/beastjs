@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
-	"math"
 
 	"github.com/liustack/beastjs"
 )
@@ -19,20 +18,13 @@ import (
 // there is no pool of random bytes to keep per VM or to reuse between renders by mistake. Moved
 // here from internal/ssr/random.go of tifa.
 func registerRandom(vm *beastjs.VM) error {
-	return vm.SetGlobal("__tifa_random_bytes__", func(args ...any) (any, error) {
-		if len(args) != 1 {
-			return nil, errors.New("random bytes requires a length")
+	return vm.SetGlobal("__tifa_random_bytes__", func(n int) (string, error) {
+		if n < 0 || n > 65536 {
+			return "", errors.New("random byte length must be an integer from 0 to 65536")
 		}
-		n, ok := args[0].(float64)
-		if i, integral := args[0].(int); integral {
-			n, ok = float64(i), true
-		}
-		if !ok || n < 0 || n > 65536 || n != math.Trunc(n) {
-			return nil, errors.New("random byte length must be an integer from 0 to 65536")
-		}
-		buf := make([]byte, int(n))
+		buf := make([]byte, n)
 		if _, err := rand.Read(buf); err != nil {
-			return nil, err
+			return "", err
 		}
 		return base64.StdEncoding.EncodeToString(buf), nil
 	})

@@ -47,7 +47,7 @@ func TestEvalFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r, err := v.Any(); err != nil || r != 2 {
+	if r, err := v.Any(); err != nil || r != 2.0 {
 		t.Fatalf("got %v, %v", r, err)
 	}
 	v.Free()
@@ -285,7 +285,7 @@ func TestEvalFileModuleName(t *testing.T) {
 		}
 		v.Free()
 	}
-	if got, err := m.Eval(bg, `got`, EvalGlobal); err != nil || got != 7 {
+	if got, err := m.Eval(bg, `got`, EvalGlobal); err != nil || got != 7.0 {
 		t.Fatalf("imported %v, %v", got, err)
 	}
 }

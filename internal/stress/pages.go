@@ -453,7 +453,8 @@ func reference(b *bundle, timeout time.Duration) error {
 		if err != nil {
 			return err
 		}
-		c, ok := n.(int)
+		f, ok := n.(float64)
+		c := int(f)
 		if !ok {
 			return fmt.Errorf("%s: the count of push is %T %v", p.name, n, n)
 		}

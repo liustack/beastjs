@@ -68,7 +68,7 @@ func TestStringNUL(t *testing.T) {
 	if err := m.SetGlobal("length", func(s string) int { gotArg = s; return len(s) }); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := m.Eval(bg, `length("é" + String.fromCharCode(0) + "日本")`, EvalGlobal); err != nil || n != len("é\x00日本") {
+	if n, err := m.Eval(bg, `length("é" + String.fromCharCode(0) + "日本")`, EvalGlobal); err != nil || n != float64(len("é\x00日本")) {
 		t.Errorf("length: got %v, %v, want %d", n, err, len("é\x00日本"))
 	}
 	if gotArg != "é\x00日本" {

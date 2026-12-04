@@ -779,7 +779,7 @@ func TestRegvmDepth(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d, conv := v.(int), regvmStat(m, 0)
+		d, conv := int(v.(float64)), regvmStat(m, 0)
 		t.Logf("%s: depth %d, floor %d (%d converted)", fn, d, floor[fn], conv)
 		if conv < 2 {
 			t.Errorf("%s: the recursion did not run in the register loop", fn)

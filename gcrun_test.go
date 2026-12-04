@@ -54,7 +54,7 @@ func TestGCFinalizerThrows(t *testing.T) {
 	if !errors.As(err, &e) || e.Error() != "TypeError: fin 1" || errors.Is(err, ErrInterrupted) || errors.Is(err, ErrBroken) {
 		t.Fatalf("GC: %v, want the TypeError of the callback", err)
 	}
-	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3 {
+	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3.0 {
 		t.Fatalf("after GC: %v callbacks ran, %v, want 3", got, err)
 	}
 }
@@ -69,7 +69,7 @@ func TestGCFinalizerStops(t *testing.T) {
 	if !errors.Is(err, ErrInterrupted) || !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrBroken) {
 		t.Fatalf("GC: %v, want the stop of the deadline", err)
 	}
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("after the stop: %v, %v", got, err)
 	}
 	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
@@ -211,7 +211,7 @@ func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 		t.Fatalf("GC with an eval timeout of %v, half a collection: %v", took/2, err)
 	}
 	m.setEvalTimeout(time.Second)
-	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3 {
+	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3.0 {
 		t.Fatalf("%v callbacks ran, %v, want 3", got, err)
 	}
 }

@@ -414,7 +414,7 @@ func TestURLDoorSumsTheParts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := v.(int); verdict(got) != want {
+		if got, _ := v.(float64); verdict(int(got)) != want {
 			t.Errorf("%s: verdict %v, want %v", js, v, want)
 		}
 	}

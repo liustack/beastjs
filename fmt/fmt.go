@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"runtime"
 	"unsafe"
@@ -102,7 +103,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 		f    any
 	}{
 		{"printf", func(format string, a ...any) (int, error) {
-			s, give, ok := formatPrintf(vm, format, a)
+			s, give, ok := formatPrintf(vm, format, ints(a))
 			if !ok {
 				return 0, nil
 			}
@@ -110,7 +111,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return write(vm, w(), s)
 		}},
 		{"println", func(a ...any) (int, error) {
-			s, give, ok := formatPrint(vm, a, true)
+			s, give, ok := formatPrint(vm, ints(a), true)
 			if !ok {
 				return 0, nil
 			}
@@ -118,7 +119,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return write(vm, w(), s)
 		}},
 		{"sprint", func(a ...any) beastjs.Value {
-			s, give, ok := formatPrint(vm, a, false)
+			s, give, ok := formatPrint(vm, ints(a), false)
 			if !ok {
 				return beastjs.Value{}
 			}
@@ -126,7 +127,7 @@ func Register(obj beastjs.Value, opts ...Option) error {
 			return newString(vm, s)
 		}},
 		{"sprintf", func(format string, a ...any) beastjs.Value {
-			s, give, ok := formatPrintf(vm, format, a)
+			s, give, ok := formatPrintf(vm, format, ints(a))
 			if !ok {
 				return beastjs.Value{}
 			}
@@ -247,4 +248,18 @@ func newString(vm *beastjs.VM, s string) beastjs.Value {
 		return beastjs.Value{}
 	}
 	return v
+}
+
+// ints makes each number of a, which the VM gives as a float64, an int when
+// it is an integer from -2^31 to 2^31-1, -0 left out, as the verbs of fmt
+// read an integer: %d of 42 writes 42, where of a float64 it writes
+// %!d(float64=42), and a width or a precision of * takes only an int. Other
+// numbers stay float64, as %v writes them.
+func ints(a []any) []any {
+	for i, x := range a {
+		if f, ok := x.(float64); ok && f == math.Trunc(f) && f >= math.MinInt32 && f <= math.MaxInt32 && (f != 0 || !math.Signbit(f)) {
+			a[i] = int(f)
+		}
+	}
+	return a
 }

@@ -65,7 +65,8 @@ func regvmExpect(t *testing.T, m *VM) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	count, ok := n.(int)
+	f, ok := n.(float64)
+	count := int(f)
 	if !ok {
 		t.Fatalf("__rvxN is %T %v", n, n)
 	}

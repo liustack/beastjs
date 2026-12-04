@@ -105,7 +105,7 @@ func TestResultConversionStops(t *testing.T) {
 				r, err := m.Eval(bg, `(r => Array.isArray(r) ? r.length : Object.keys(r).length)(f_`+c.name+`())`, EvalGlobal)
 				stop.end(m)
 				if stop.name == "none" {
-					if err != nil || r != c.n {
+					if err != nil || r != float64(c.n) {
 						t.Errorf("f_%s: %v, %v, want %d", c.name, r, err, c.n)
 					}
 					continue

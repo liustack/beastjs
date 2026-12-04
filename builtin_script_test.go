@@ -54,7 +54,7 @@ func TestCompileRetries(t *testing.T) {
 	if s.code != code {
 		t.Fatal("a good compile was not kept")
 	}
-	if got, err := vm.Eval(bg, `evaluated`, EvalGlobal); err != nil || got != 2 {
+	if got, err := vm.Eval(bg, `evaluated`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("evaluated %v times (%v), want 2", got, err)
 	}
 

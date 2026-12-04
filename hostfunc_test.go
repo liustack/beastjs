@@ -24,14 +24,11 @@ func TestRegisterHostFunc(t *testing.T) {
 	mustHost(t, m, "sum", func(args []any) (any, error) {
 		total := 0.0
 		for _, a := range args {
-			switch x := a.(type) {
-			case int:
-				total += float64(x)
-			case float64:
-				total += x
-			default:
+			x, ok := a.(float64)
+			if !ok {
 				return nil, fmt.Errorf("not a number: %v", a)
 			}
+			total += x
 		}
 		return total, nil
 	})
@@ -54,7 +51,7 @@ func TestRegisterHostFuncValidation(t *testing.T) {
 	if err := m.SetGlobal("nofn", hostFunc(nil)); err == nil {
 		t.Error("a nil function: no error")
 	}
-	add := func(args []any) (any, error) { return args[0].(int) + args[1].(int), nil }
+	add := func(args []any) (any, error) { return args[0].(float64) + args[1].(float64), nil }
 	if err := m.SetGlobal("add", hostFunc(add)); err != nil {
 		t.Fatal(err)
 	}

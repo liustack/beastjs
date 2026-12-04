@@ -30,7 +30,7 @@ func TestNewVMDefaultsOff(t *testing.T) {
 		t.Errorf("memory limit %d after SetMemoryLimit(^uintptr(0)), want none (-1)", got)
 	}
 	// More than the default limit.
-	if v, err := m.Eval(bg, `'x'.repeat(160 << 20).length`, EvalGlobal); err != nil || v != 160<<20 {
+	if v, err := m.Eval(bg, `'x'.repeat(160 << 20).length`, EvalGlobal); err != nil || v != float64(160<<20) {
 		t.Errorf("a string of 160 MiB with no limit: %v, %v", v, err)
 	}
 	for _, d := range []time.Duration{0, -time.Second} {
@@ -52,7 +52,7 @@ func TestDefaultMemoryLimitStops(t *testing.T) {
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
-	if v, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || v != 42 {
+	if v, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || v != 42.0 {
 		t.Fatalf("Eval after: %v, %v", v, err)
 	}
 }

@@ -92,7 +92,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	if engineFramesLeft(m) {
 		t.Error("the engine still has a stack frame")
 	}
-	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2 {
+	if v, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || v != 2.0 {
 		t.Errorf("the VM after the call: %v, %v", v, err)
 	}
 	return err

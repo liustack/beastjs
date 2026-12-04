@@ -161,7 +161,7 @@ func TestDurableOutOfMemory(t *testing.T) {
 	m.setMemoryLimit(DefaultMemoryLimit)
 	wantStop(t, err)
 	wantNoJobs(t, m)
-	if got := durableEval(t, m, `ran`); got != 0 {
+	if got := durableEval(t, m, `ran`); got != 0.0 {
 		t.Fatalf("%v jobs of the call ran", got)
 	}
 }

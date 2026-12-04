@@ -72,14 +72,14 @@ func TestAsyncFuncResolves(t *testing.T) {
 		return 2 * n, nil
 	})
 	got, err := awaitJS(t, m, context.Background(), `double(21)`)
-	if err != nil || got != 42 {
+	if err != nil || got != 42.0 {
 		t.Fatalf("got %v, %v, want 42", got, err)
 	}
 	got, err = awaitJS(t, m, context.Background(), `(async () => {
 		const [a, b] = await Promise.all([double(1), double(2)])
 		return a + b + await double(10)
 	})()`)
-	if err != nil || got != 26 {
+	if err != nil || got != 26.0 {
 		t.Fatalf("got %v, %v, want 26", got, err)
 	}
 }
@@ -175,7 +175,7 @@ func TestAwaitPlainPromises(t *testing.T) {
 	m := newTestVM(t)
 	ctx := context.Background()
 	got, err := awaitJS(t, m, ctx, `Promise.resolve(1).then(v => v + 1)`)
-	if err != nil || got != 2 {
+	if err != nil || got != 2.0 {
 		t.Fatalf("got %v, %v, want 2", got, err)
 	}
 	// Not a promise: the value itself.
@@ -286,7 +286,7 @@ func TestAwaitContext(t *testing.T) {
 	_, err = m.Await(ctx, p)
 	wantCause(t, "Await past its deadline", err, context.DeadlineExceeded)
 	// The VM is good, and the end of ctx was a stop, which dropped the call.
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	close(release)
@@ -313,7 +313,7 @@ func TestAwaitTimeout(t *testing.T) {
 		for (let i = 0; i < 2; i++) { s += await sleep(150); busy(30) }
 		return s
 	})()`)
-	if err != nil || got != 300 {
+	if err != nil || got != 300.0 {
 		t.Fatalf("got %v, %v, want 300", got, err)
 	}
 	start := time.Now()
@@ -322,7 +322,7 @@ func TestAwaitTimeout(t *testing.T) {
 	if d := time.Since(start); d > 5*time.Second {
 		t.Fatalf("the timeout stopped the loop after %v", d)
 	}
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -348,7 +348,7 @@ func TestAwaitInterrupt(t *testing.T) {
 	}()
 	_, err = m.Await(context.Background(), p)
 	wantKind(t, err, interrupted)
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	close(release)
@@ -437,7 +437,7 @@ func TestAsyncFuncUsesVM(t *testing.T) {
 		}()
 		m.Await(context.Background(), p)
 	}()
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -458,10 +458,10 @@ func TestOnlyAwaitApplies(t *testing.T) {
 	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := m.Eval(bg, `got`, EvalGlobal); got != 0 {
+	if got, _ := m.Eval(bg, `got`, EvalGlobal); got != 0.0 {
 		t.Fatalf("got %v before Await, want 0", got)
 	}
-	if got, err := awaitJS(t, m, context.Background(), `p`); err != nil || got != 1 {
+	if got, err := awaitJS(t, m, context.Background(), `p`); err != nil || got != 1.0 {
 		t.Fatalf("got %v, %v, want 1", got, err)
 	}
 }
@@ -499,7 +499,7 @@ func TestAsyncCallsBound(t *testing.T) {
 		t.Fatalf("got %v, want a RangeError that names %d", err, maxAsyncCalls)
 	}
 	close(release)
-	if got, err := awaitJS(t, m, context.Background(), `Promise.all(ps).then(a => a.length)`); err != nil || got != maxAsyncCalls {
+	if got, err := awaitJS(t, m, context.Background(), `Promise.all(ps).then(a => a.length)`); err != nil || got != float64(maxAsyncCalls) {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -538,7 +538,7 @@ func TestAsyncResultMemoryLimit(t *testing.T) {
 	})
 	_, err := awaitJS(t, m, context.Background(), `big()`)
 	wantKind(t, err, outOfMemory)
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -616,7 +616,7 @@ func TestAsyncHandOver(t *testing.T) {
 		defer close(done)
 		vm := <-pool
 		got, err := awaitAny(vm, context.Background(), p)
-		if want := 328350; err != nil || got != want {
+		if want := 328350; err != nil || got != float64(want) {
 			t.Errorf("got %v, %v, want %d", got, err, want)
 		}
 		p.Free()
@@ -647,7 +647,7 @@ func TestAsyncConcurrentVMs(t *testing.T) {
 				return
 			}
 			defer p.Free()
-			if got, err := awaitAny(m, context.Background(), p); err != nil || got != 200*g {
+			if got, err := awaitAny(m, context.Background(), p); err != nil || got != float64(200*g) {
 				t.Errorf("got %v, %v, want %d", got, err, 200*g)
 			}
 		}()
@@ -760,7 +760,7 @@ func TestAsyncArgsHeldFromEngine(t *testing.T) {
 		t.Fatalf("got %v, want %v", err, ErrNeverSettles)
 	}
 	waitDropped(t, m)
-	if got, err := m.Eval(bg, grow, EvalGlobal); err != nil || got != 22<<20 {
+	if got, err := m.Eval(bg, grow, EvalGlobal); err != nil || got != float64(22<<20) {
 		t.Fatalf("after the call: got %v, %v", got, err)
 	}
 }

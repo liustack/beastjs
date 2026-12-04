@@ -334,7 +334,7 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 		t.Fatal(err)
 	}
 
-	if v != 43 {
+	if v != 43.0 {
 		t.Fatalf("reading the stack again gives %v", v)
 	}
 
@@ -427,7 +427,7 @@ function runOp(first, k) {
 		t.Fatal(err)
 	}
 
-	if v != 43 {
+	if v != 43.0 {
 		t.Fatalf("reading the stacks gives %v", v)
 	}
 }

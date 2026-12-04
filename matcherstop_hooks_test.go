@@ -113,7 +113,7 @@ func testStops(t *testing.T, cases []stopCase, points, limit int64, cleanup ...s
 					t.Errorf("stop at poll %d of %d: %d polls of the call saw the request to stop, want at most %d (%d in all, %v)",
 						at, span, loop, limit, m.h.StopPolls(), where)
 				}
-				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
+				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
 					t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 				}
 			}

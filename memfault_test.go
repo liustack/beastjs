@@ -140,7 +140,7 @@ func TestMapRefusedSweep(t *testing.T) {
 				if refused != 0 {
 					absorbed++
 				}
-				if out != 600 {
+				if out != 600.0 {
 					t.Errorf("%s n=%d: result %v", mode.name, n, out)
 				}
 			case errors.As(err, &e) && e.oom:
@@ -148,7 +148,7 @@ func TestMapRefusedSweep(t *testing.T) {
 				if refused == 0 {
 					t.Errorf("%s n=%d: out of memory with no chunk refused", mode.name, n)
 				}
-				if v, err2 := m.Eval(bg, `1 + 1`, EvalGlobal); err2 == nil && v == 2 {
+				if v, err2 := m.Eval(bg, `1 + 1`, EvalGlobal); err2 == nil && v == 2.0 {
 					stillWorks++
 				}
 			default:
@@ -160,7 +160,7 @@ func TestMapRefusedSweep(t *testing.T) {
 			noLeftovers(t)
 			// A VM made after the refusal is as good as new.
 			m2 := plainVM(t)
-			if v, err := m2.Eval(bg, growScript, EvalGlobal); err != nil || v != 600 {
+			if v, err := m2.Eval(bg, growScript, EvalGlobal); err != nil || v != 600.0 {
 				t.Errorf("%s n=%d: the next VM: %v, %v", mode.name, n, v, err)
 			}
 			m2.Close()
@@ -211,7 +211,7 @@ func TestMapRefusedAmongVMs(t *testing.T) {
 				v, err := m.Eval(bg, growScript, EvalGlobal)
 				var e *Error
 				switch {
-				case err == nil && v == 600:
+				case err == nil && v == 600.0:
 					c.renders.Add(1)
 				case errors.As(err, &e) && e.oom:
 					c.oom.Add(1)
@@ -287,7 +287,7 @@ func TestReleaseRefused(t *testing.T) {
 	given, err := m.ReleaseMemory()
 	r.disarm()
 	t.Logf("with every release refused (%d of them): ReleaseMemory gave back %d bytes, error %v", r.refused.Load(), given, err)
-	if v, err := m.Eval(bg, growScript, EvalGlobal); err != nil || v != 600 {
+	if v, err := m.Eval(bg, growScript, EvalGlobal); err != nil || v != 600.0 {
 		t.Fatalf("after the refused release: %v, %v", v, err)
 	}
 	m.GC(bg, FullGC)

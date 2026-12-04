@@ -105,7 +105,7 @@ try { noop({ toJSON() { throw bad } }) } catch (e) {}
 			wantNoPendingException(t, m)
 			m.setEvalTimeout(0)
 			m.setMemoryLimit(^uintptr(0))
-			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
+			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
 				t.Errorf("the next call gave %v, %v", r, err)
 			}
 		})

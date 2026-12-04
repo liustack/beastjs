@@ -198,6 +198,10 @@ func TestRandomBytes(t *testing.T) {
 			t.Errorf("n = %d: %d bytes, %v", n, len(b), err)
 		}
 	}
+	// 16 the engine keeps as a float is 16 too.
+	if got := eval(t, vm, `__tifa_random_bytes__(0.5 * 32).length`); got != 24.0 {
+		t.Errorf("__tifa_random_bytes__(0.5 * 32) gave %v base64 characters, want 24", got)
+	}
 	if eval(t, vm, `__tifa_random_bytes__(32) === __tifa_random_bytes__(32)`) != false {
 		t.Error("two calls gave the same 32 bytes")
 	}

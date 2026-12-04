@@ -317,7 +317,7 @@ func TestBuiltinAcrossVMs(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			v, err := m.Eval(bg, fmt.Sprintf(`let n; for (let i = 0; i < %d; i++) n = count(); n`, calls), EvalGlobal)
-			if err != nil || v != calls {
+			if err != nil || v != float64(calls) {
 				t.Errorf("got %v, %v, want %d", v, err, calls)
 			}
 		}()
@@ -433,7 +433,7 @@ func BenchmarkBuiltinCall(b *testing.B) {
 		return a.VM().NewString("hello " + s)
 	}))
 	if err := m.SetGlobal("addHost", hostFunc(func(args []any) (any, error) {
-		return args[0].(int) + args[1].(int), nil
+		return args[0].(float64) + args[1].(float64), nil
 	})); err != nil {
 		b.Fatal(err)
 	}
@@ -589,7 +589,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 	if !errors.As(err, &e) || !e.interrupted || errors.Is(err, ErrBroken) {
 		t.Fatalf("got %v, want the interrupt", err)
 	}
-	if got, err := m.Eval(bg, `[1, 2].length`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `[1, 2].length`, EvalGlobal); err != nil || got != 2.0 {
 		t.Errorf("after the interrupt: %v, %v", got, err)
 	}
 	for _, idle := range []bool{false, true} {
@@ -609,7 +609,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := n.Any(); got != len(vals) {
+		if got, _ := n.Any(); got != float64(len(vals)) {
 			t.Errorf("outside a call, idle %v: length %v", idle, got)
 		}
 		n.Free()

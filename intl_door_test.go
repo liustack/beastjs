@@ -200,7 +200,7 @@ func TestIntlShortArgumentRefused(t *testing.T) {
 func TestIntlListTagRefused(t *testing.T) {
 	vm := newIntlVM(t)
 	eval(t, vm, `var at = 'en-x-' + 'abcdefgh-'.repeat(1819) + 'abcdefgh', over = at + 'a'; 0`)
-	if got := eval(t, vm, `at.length`); got != maxTag {
+	if got := eval(t, vm, `at.length`); got != float64(maxTag) {
 		t.Fatalf("the tag at the cap has %v units, want %d", got, maxTag)
 	}
 	for _, js := range []string{
@@ -428,7 +428,7 @@ func TestIntlShortCompareFitsFixedRoom(t *testing.T) {
 		t.Run(unit, func(t *testing.T) {
 			vm := newIntlVM(t)
 			eval(t, vm, `var u = '`+unit+`', n = Math.floor(`+strconv.Itoa(half)+` / u.length), a = u.repeat(n), b = 'x' + u.repeat(n - 1), c = new Intl.Collator('en'); c.compare(a, b); 0`)
-			if n := eval(t, vm, `a.length + b.length`); n.(int) > shortCompare {
+			if n := eval(t, vm, `a.length + b.length`); int(n.(float64)) > shortCompare {
 				t.Fatalf("%d units", n)
 			}
 			runtime.GC()

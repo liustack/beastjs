@@ -33,7 +33,7 @@ func (m *VM) value(v jsValue, free bool) (any, error) {
 	case tagUndefined:
 		return Undefined{}, nil
 	case tagInt:
-		return int(jsvToInt32(v)), nil
+		return float64(jsvToInt32(v)), nil
 	case tagBool:
 		return jsvToInt32(v) != 0, nil
 	case tagFloat64:

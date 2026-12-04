@@ -173,7 +173,7 @@ func testRegisterExistingName(t *testing.T) {
 	}
 
 	again("\xe4\xb8") // both are "��"
-	if g, e := eval(`globalThis['��']()`), 3; g != e {
+	if g, e := eval(`globalThis['��']()`), 3; g != float64(e) {
 		t.Errorf("the second function under U+FFFD U+FFFD returns %v, want %v", g, e)
 	}
 
@@ -380,7 +380,7 @@ func TestRegisterFuncArgsRoom(t *testing.T) {
 	}
 	// Arguments that fit convert as before.
 	got, err := m.Eval(bg, `count(...Array(4).fill("x".repeat(4 << 20)))`, EvalGlobal)
-	if err != nil || got != 4 {
+	if err != nil || got != 4.0 {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	var before, after runtime.MemStats
@@ -391,7 +391,7 @@ func TestRegisterFuncArgsRoom(t *testing.T) {
 	if got := after.TotalAlloc - before.TotalAlloc; got > 96<<20 {
 		t.Fatalf("the call allocated %d MiB in Go before it ran out of memory", got>>20)
 	}
-	if got, err := m.Eval(bg, `count("a", "b")`, EvalGlobal); err != nil || got != 2 {
+	if got, err := m.Eval(bg, `count("a", "b")`, EvalGlobal); err != nil || got != 2.0 {
 		t.Fatalf("after: got %v, %v", got, err)
 	}
 }

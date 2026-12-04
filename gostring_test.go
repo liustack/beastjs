@@ -156,7 +156,7 @@ func TestObjectJSON(t *testing.T) {
 			// half as much again while its buffer grows, but not for the
 			// stringOOMSize*2 bytes of its UTF-8 copy next to it.
 			m := newStringOOMVM(t, "é", stringOOMSize*2)
-			if v, err := m.Eval(bg, "JSON.stringify(o).length", EvalGlobal); err != nil || v != stringOOMSize+8 {
+			if v, err := m.Eval(bg, "JSON.stringify(o).length", EvalGlobal); err != nil || v != float64(stringOOMSize+8) {
 				t.Fatalf("JSON.stringify(o).length: %v, %v", v, err)
 			}
 
@@ -237,7 +237,7 @@ func TestErrorFromValueToStringThrows(t *testing.T) {
 	}
 
 	wantNoPendingException(t, m)
-	if v, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || v != 2 {
+	if v, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || v != 2.0 {
 		t.Fatalf("1 + 1 after the failed read: %v, %v", v, err)
 	}
 }
@@ -292,7 +292,7 @@ func TestErrorFromValueGoPanic(t *testing.T) {
 	if p != "boom" {
 		t.Fatalf("recovered %v, want boom", p)
 	}
-	if r, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || r != 2 {
+	if r, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || r != 2.0 {
 		t.Fatalf("1 + 1 after the panic: %v, %v", r, err)
 	}
 }
@@ -341,7 +341,7 @@ func TestThrownPrimitiveLeavesNoException(t *testing.T) {
 		}
 
 		wantNoPendingException(t, m)
-		if v, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || v != 2 {
+		if v, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil || v != 2.0 {
 			t.Fatalf("after %s: got %v, %v, want 2", src, v, err)
 		}
 	}

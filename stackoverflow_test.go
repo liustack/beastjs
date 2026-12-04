@@ -77,7 +77,7 @@ func TestDefaultStackLimit(t *testing.T) {
 
 	// Deep recursion that ends still works: React renders nest deep.
 	v, err = m.Eval(bg, fmt.Sprintf(`function d(n) { return n ? d(n - 1) + 1 : 0 } d(%d)`, deepRecursion), EvalGlobal)
-	if err != nil || v != deepRecursion {
+	if err != nil || v != float64(deepRecursion) {
 		t.Fatalf("recursing %d deep: %v, %v", deepRecursion, v, err)
 	}
 }

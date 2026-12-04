@@ -32,6 +32,10 @@ func moduleBytecode(t *testing.T, src string) []byte {
 // wantEval checks that javascript evaluates to want.
 func wantEval(t *testing.T, m *VM, javascript string, want any) {
 	t.Helper()
+	if n, ok := want.(int); ok {
+		// A number comes to Go as a float64.
+		want = float64(n)
+	}
 	if v, err := m.Eval(bg, javascript, EvalGlobal); err != nil || v != want {
 		t.Fatalf("%s: got %v, %v, want %v", javascript, v, err, want)
 	}
