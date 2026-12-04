@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/liustack/beastjs"
@@ -69,4 +70,13 @@ func ExampleRegister_sprint() {
 	fmt.Print(v)
 	// Output:
 	// [42,"foo",{"bar":2.718281828459045}]
+}
+
+// Register of a Value of no VM, such as the zero Value, is an error, where it
+// panicked.
+func TestRegisterNoVM(t *testing.T) {
+	err := Register(beastjs.Value{})
+	if err == nil || !strings.Contains(err.Error(), "no VM") {
+		t.Fatalf("Register(Value{}): %v", err)
+	}
 }

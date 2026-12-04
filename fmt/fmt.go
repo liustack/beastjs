@@ -8,6 +8,7 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -88,6 +89,9 @@ func Register(obj beastjs.Value, opts ...Option) error {
 	}
 
 	vm := obj.VM()
+	if vm == nil {
+		return errors.New("fmt: Register of a Value of no VM, such as the zero Value: give it an object, normally the global object")
+	}
 	ns, err := vm.NewObject()
 	if err != nil {
 		return err
