@@ -166,8 +166,10 @@ func (v Value) GetValue(name string) (r Value, err error) {
 // Set sets the property name of v to x, as v[name] = x does in strict code: a
 // setter runs, and a write the object refuses, such as one to a frozen
 // object or one a Proxy refuses, is a TypeError. x converts as an argument of
-// [VM.Call] does: a Value is borrowed, and stays the caller's. It runs inside
-// the eval timeout. name is as for [Value.Get].
+// [VM.Call] does: a Value is borrowed, and stays the caller's, and a
+// func(Args) (Value, error) or an [Async] function is named name, as
+// [VM.SetGlobal] names one. It runs inside the eval timeout. name is as for
+// [Value.Get].
 func (v Value) Set(name string, x any) (err error) {
 	m := v.vm
 	if m == nil {
@@ -177,7 +179,7 @@ func (v Value) Set(name string, x any) (err error) {
 		return err
 	}
 	defer m.leave(&err)
-	val, err := m.callArg(x)
+	val, err := m.jsArg(x, validUTF8(name))
 	if err != nil {
 		return err
 	}

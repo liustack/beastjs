@@ -6,6 +6,7 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -198,5 +199,36 @@ func TestValueGetSetMisuse(t *testing.T) {
 	}
 	if _, err := obj.Get("x"); !errors.Is(err, ErrClosed) {
 		t.Errorf("Get after Close: %v, want ErrClosed", err)
+	}
+}
+
+// A Go function Set puts on an object is named as the property, as SetGlobal
+// names one: its name and the frames of its errors say so.
+func TestValueSetNamesGoFunctions(t *testing.T) {
+	m := newTestVM(t)
+	obj, err := m.NewObject()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer obj.Free()
+	if err := obj.Set("fail", func(a Args) (Value, error) {
+		return Value{}, &Error{Name: "RangeError", Message: "no"}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := obj.Set("load", Async(func(ctx context.Context) (int, error) { return 1, nil })); err != nil {
+		t.Fatal(err)
+	}
+	if err := obj.Set("é\xff", func(a Args) (Value, error) { return UndefinedValue, nil }); err != nil {
+		t.Fatal(err)
+	}
+	got, err := m.Call(bg, `o => [o.fail.name, o.load.name, o['é�'].name].join()`, obj)
+	if err != nil || got != "fail,load,é�" {
+		t.Fatalf("names: %q, %v", got, err)
+	}
+	_, err = m.Call(bg, `o => o.fail()`, obj)
+	var e *Error
+	if !errors.As(err, &e) || !strings.Contains(e.Stack, "at fail") {
+		t.Fatalf("the stack of its error: %v", err)
 	}
 }
