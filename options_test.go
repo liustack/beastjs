@@ -46,13 +46,16 @@ func TestOptionsLimits(t *testing.T) {
 	if m.timeout != 0 {
 		t.Errorf("timeout %v, want none (0)", m.timeout)
 	}
-	m = newOptionsVM(t, &Options{MemoryLimit: 8 << 20, Timeout: 30 * time.Millisecond})
-	if got := m.MemoryUsage().MallocLimit; got != 8<<20 {
-		t.Errorf("memory limit %d, want %d", got, 8<<20)
-	}
+	m = newOptionsVM(t, &Options{Timeout: 30 * time.Millisecond})
 	_, err := m.Eval(bg, `for (;;) {}`, EvalGlobal)
 	if !errors.Is(err, ErrInterrupted) {
 		t.Errorf("a loop with a timeout of 30 ms: %v", err)
+	}
+	// The limit has a VM of its own with the default timeout: on a slow
+	// machine, filling 8 MiB can take longer than 30 ms.
+	m = newOptionsVM(t, &Options{MemoryLimit: 8 << 20})
+	if got := m.MemoryUsage().MallocLimit; got != 8<<20 {
+		t.Errorf("memory limit %d, want %d", got, 8<<20)
 	}
 	_, err = m.Eval(bg, `const a = []; for (;;) a.push({x: a.length})`, EvalGlobal)
 	if !errors.Is(err, ErrOutOfMemory) {
