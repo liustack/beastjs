@@ -14,7 +14,7 @@ import (
 	"github.com/liustack/beastjs/internal/cengine"
 )
 
-// engineMemoryUsage holds the fields of JSMemoryUsage the tests read,.
+// engineMemoryUsage holds the fields of JSMemoryUsage the tests read.
 type engineMemoryUsage struct {
 	Fmalloc_size, Fatom_count, Fshape_count, Fobj_count      int64
 	Fjs_func_size, Fjs_func_code_size, Fjs_func_pc2line_size int64
@@ -29,7 +29,7 @@ func vmMemory(m *VM) engineMemoryUsage {
 	if err := m.collect(bg, FullGC); err != nil {
 		panic(err)
 	}
-	u := m.MemoryUsage()
+	u := m.engineMemory()
 	return engineMemoryUsage{Fmalloc_size: u.MallocSize, Fatom_count: u.AtomCount, Fshape_count: u.ShapeCount,
 		Fobj_count: u.ObjCount, Fjs_func_size: u.JSFuncSize, Fjs_func_code_size: u.JSFuncCodeSize,
 		Fjs_func_pc2line_size: u.JSFuncPC2LineSize}
@@ -60,7 +60,7 @@ func engineFramesLeft(m *VM) bool {
 // gives back. It runs inside a call into the engine (a Go function called
 // from javascript).
 func exhaustMemory(m *VM) (blocks []uintptr) {
-	m.jsSetMemoryLimit(uintptr(m.memoryUsage().MallocSize))
+	m.jsSetMemoryLimit(uintptr(m.computeMemory().MallocSize))
 	for size := uintptr(4096); size >= 8; size -= 8 {
 		for {
 			p := cengine.Malloc(m.sp, m.rt, size)

@@ -562,9 +562,9 @@ func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an Eval after a stop gave %v, %v", r, err))
 	}
 	if w.rng.IntN(10) == 0 {
-		u := v.MemoryUsage()
+		u := vmtune.Memory(v.VM)
 		if size := v.MemorySize(); u.MallocSize != int64(size) || u.FreeSize < 0 || u.FreeSize > u.MallocSize {
-			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("MemoryUsage after a stop: MallocSize %d FreeSize %d, MemorySize %d", u.MallocSize, u.FreeSize, size))
+			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("the engine's memory after a stop: MallocSize %d FreeSize %d, MemorySize %d", u.MallocSize, u.FreeSize, size))
 		}
 	}
 }

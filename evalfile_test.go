@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/liustack/beastjs/internal/vmtune"
 )
 
 func newEvalFileVM(t *testing.T) *VM {
@@ -213,7 +215,7 @@ func TestEvalFileSameAsEval(t *testing.T) {
   for (var i = 0; i < 100; i++) a.push({ i: i, s: "v" + i });
   return JSON.stringify(a.slice(95));
 })()`
-	run := func(name string) (result string, goAllocs float64, after MemoryUsage) {
+	run := func(name string) (result string, goAllocs float64, after vmtune.EngineMemory) {
 		m := newEvalFileVM(t)
 		eval := func() string {
 			var v Value
@@ -236,7 +238,7 @@ func TestEvalFileSameAsEval(t *testing.T) {
 		result = eval()
 		goAllocs = testing.AllocsPerRun(20, func() { eval() })
 		m.GC(bg, FullGC)
-		return result, goAllocs, m.MemoryUsage()
+		return result, goAllocs, m.engineMemory()
 	}
 	r0, a0, u0 := run("")
 	for _, name := range []string{"<eval>", "repro.js"} {

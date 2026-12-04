@@ -5,48 +5,40 @@
 
 package beastjs // import "github.com/liustack/beastjs"
 
-import "errors"
+import (
+	"errors"
 
-// MemoryUsage is what a VM holds, as its engine counts it (see
-// [VM.MemoryUsage]). Sizes are in bytes.
+	"github.com/liustack/beastjs/internal/vmtune"
+)
+
+// MemoryUsage is what a VM holds (see [VM.MemoryUsage]). Sizes are in bytes.
 type MemoryUsage struct {
 	// MallocSize is what the VM's allocations take, which [VM.MemorySize]
 	// returns too, and MallocCount how many there are. MallocLimit is the
 	// limit of [Options.MemoryLimit], -1 for none.
 	MallocSize, MallocLimit, MallocCount int64
-	// MemoryUsedSize and MemoryUsedCount are what the objects below take,
-	// counted one by one.
-	MemoryUsedSize, MemoryUsedCount int64
+	// MemoryUsedSize is what the objects, strings, functions and code of the
+	// VM take, counted one by one: less than MallocSize, which counts the
+	// engine's own allocations too.
+	MemoryUsedSize int64
+	// Footprint is the memory the VM took from the system and holds now,
+	// MallocSize and the free memory around it. Released counts the bytes
+	// [VM.ReleaseMemory] has given back to the system so far.
+	Footprint, Released int64
 
-	AtomCount, AtomSize int64
-	StrCount, StrSize   int64
-	ObjCount, ObjSize   int64
-	PropCount, PropSize int64
-	ShapeCount          int64
-	ShapeSize           int64
-	// The functions of javascript, their bytecode and their line tables.
-	JSFuncCount, JSFuncSize, JSFuncCodeSize int64
-	JSFuncPC2LineCount, JSFuncPC2LineSize   int64
-	// Functions of the engine and of Go.
-	CFuncCount int64
-	// ArrayCount counts the arrays, FastArrayCount those that keep their
-	// elements in a plain list, and FastArrayElements those elements.
-	ArrayCount, FastArrayCount, FastArrayElements int64
-	// ArrayBuffers and typed arrays.
-	BinaryObjectCount, BinaryObjectSize int64
-
-	// What the VM took from the system, its limit (0 for none), in how many
-	// chunks, and the bytes [VM.ReleaseMemory] offered back so far.
-	Footprint, FootprintLimit, Chunks, ReleaseCandidate int64
-
-	// The register code the engine made for the functions that ran, at the
-	// first call of each, kept as long as the function: how many functions
-	// and its bytes. JSFuncCodeSize is the bytecode alone. MemoryUsedSize
-	// counts both.
-	RegisterCodeCount, RegisterCodeSize int64
-	// FreeSize is [VM.MemoryFree]: the bytes of MallocSize no block in use
-	// holds.
-	FreeSize int64
+	// The objects of javascript, arrays and functions among them, and the
+	// bytes they take.
+	ObjCount, ObjSize int64
+	// The strings and the bytes they take, apart from the names of
+	// properties and the strings written in the source, which the engine
+	// keeps once each.
+	StrCount, StrSize int64
+	// ArrayCount counts the arrays.
+	ArrayCount int64
+	// JSFuncCount counts the functions of javascript the VM compiled and
+	// keeps, once for each function in the source however many closures it
+	// made.
+	JSFuncCount int64
 }
 
 // MemoryUsage returns what m holds, in more detail than [VM.MemorySize]. It
@@ -56,11 +48,31 @@ type MemoryUsage struct {
 // As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]).
 // After Close it is the zero MemoryUsage.
 func (m *VM) MemoryUsage() MemoryUsage {
+	e := m.engineMemory()
+	return MemoryUsage{
+		MallocSize:     e.MallocSize,
+		MallocLimit:    e.MallocLimit,
+		MallocCount:    e.MallocCount,
+		MemoryUsedSize: e.MemoryUsedSize,
+		Footprint:      e.Footprint,
+		Released:       e.ReleaseCandidate,
+		ObjCount:       e.ObjCount,
+		ObjSize:        e.ObjSize,
+		StrCount:       e.StrCount,
+		StrSize:        e.StrSize,
+		ArrayCount:     e.ArrayCount,
+		JSFuncCount:    e.JSFuncCount,
+	}
+}
+
+// engineMemory returns every count of the engine's memory in m (see
+// internal/vmtune), the zero EngineMemory after Close.
+func (m *VM) engineMemory() vmtune.EngineMemory {
 	defer m.unclaim(m.holdOpen())
 	if m.h == nil {
-		return MemoryUsage{}
+		return vmtune.EngineMemory{}
 	}
-	return m.memoryUsage()
+	return m.computeMemory()
 }
 
 // ReleaseMemory gives the memory that m keeps free back to the system, and

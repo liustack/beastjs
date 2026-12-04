@@ -153,7 +153,7 @@ func TestValueGetSetFreesNames(t *testing.T) {
 	if err := m.GC(bg, FullGC); err != nil {
 		t.Fatal(err)
 	}
-	before := m.MemoryUsage().AtomCount
+	before := m.engineMemory().AtomCount
 	for i := range 10_000 {
 		if _, err := obj.Get(fmt.Sprintf("name%d", i)); err != nil {
 			t.Fatal(err)
@@ -162,7 +162,7 @@ func TestValueGetSetFreesNames(t *testing.T) {
 	if err := m.GC(bg, FullGC); err != nil {
 		t.Fatal(err)
 	}
-	if after := m.MemoryUsage().AtomCount; after > before+100 {
+	if after := m.engineMemory().AtomCount; after > before+100 {
 		t.Fatalf("%d atoms before, %d after reading 10000 names", before, after)
 	}
 }
