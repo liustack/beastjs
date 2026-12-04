@@ -364,10 +364,70 @@ func (m *VM) ExecutePendingJobs(ctx context.Context) (n int, err error) {
 		return 0, err
 	}
 	defer m.leave(&err)
+	return m.runJobs(nil)
+}
+
+// errIdleInCall is the error of RunUntilIdle inside a call into the VM.
+var errIdleInCall = errors.New("beastjs: RunUntilIdle inside a call into the VM, such as from a Go function javascript called: call RunUntilIdle from the Go code that called the VM")
+
+// RunUntilIdle runs the jobs queued in m, the reactions of promises and what
+// follows an await, and applies what its async Go functions return
+// ([Async]), waiting for the calls in flight, until no job is left and no
+// call is in flight, or ctx is done. Nothing runs them on its own: a program
+// that uses promises calls it, such as after each call that starts work, and
+// a pool after each render. What a result or a job starts is run and waited
+// for too. With no async Go function in flight, it runs the jobs and returns.
+//
+// A job that throws does not stop the others, and the first such exception
+// is the error: the VM is good after it. A throw in a then callback is no
+// such job: it rejects the promise then returned. A queue that keeps feeding
+// itself is cut after 1,048,576 jobs, with an error.
+//
+// ctx bounds RunUntilIdle as it bounds any call (see [VM.Eval]). The eval
+// timeout counts the time javascript runs, and not the wait for a Go
+// function, while the deadline of ctx counts both: with no deadline and no
+// cancel, a Go function that never returns keeps RunUntilIdle waiting. A
+// stop of any kind, ctx done before or during the call, the eval timeout or
+// running out of memory, drops the jobs left and the calls in flight, so
+// nothing of them runs later, as at the end of any call a stop ends (see
+// docs/use/api.md). After the panic of a Go function the jobs left stay
+// queued.
+//
+// RunUntilIdle is for the Go code that uses m, not for a Go function that
+// javascript called: there it returns an error, as jobs never run in the
+// middle of a script.
+func (m *VM) RunUntilIdle(ctx context.Context) (err error) {
+	if err = m.enterCtx(ctx); err != nil {
+		return err
+	}
+	defer m.leave(&err)
+	if m.entered != 1 {
+		return errIdleInCall
+	}
+	_, err = m.runJobs(ctx)
+	return err
+}
+
+// runJobs runs the jobs queued in m until none is left, inside a call
+// (enter), and returns how many it ran. With ctx, for RunUntilIdle, it also
+// applies the results of async Go functions, one each time the queue of jobs
+// is empty, and waits for one while ctx allows (nextResult). The first job
+// that throws is the error, once the others ran. An uncatchable error ends
+// it at once.
+func (m *VM) runJobs(ctx context.Context) (n int, err error) {
 	for n < maxPendingJobs {
 		m.endJob()
 		r := m.jsExecutePendingJob()
 		if r == 0 {
+			if ctx != nil {
+				applied, e := m.nextResult(ctx)
+				if e != nil {
+					return n, e
+				}
+				if applied {
+					continue
+				}
+			}
 			return n, err
 		}
 		n++
