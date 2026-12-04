@@ -77,7 +77,7 @@ func TestLongCallsStopAtEveryTimeout(t *testing.T) {
 			defer vm.Close()
 			g := vm.GlobalObject()
 			defer g.Free()
-			if err := Register(g.Dup(), Writer(io.Discard)); err != nil {
+			if err := Register(g, Writer(io.Discard)); err != nil {
 				t.Fatal(err)
 			}
 			setup := sweptSetup

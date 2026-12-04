@@ -30,7 +30,7 @@ func ExampleRegister_printf() {
 
 	defer g.Free()
 
-	if err := Register(g.Dup()); err != nil {
+	if err := Register(g); err != nil {
 		panic(err)
 	}
 
@@ -57,7 +57,7 @@ func ExampleRegister_sprint() {
 
 	defer g.Free()
 
-	if err := Register(g.Dup()); err != nil {
+	if err := Register(g); err != nil {
 		panic(err)
 	}
 

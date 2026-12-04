@@ -30,7 +30,7 @@ func newVM(t *testing.T) *beastjs.VM {
 	t.Cleanup(func() { vm.Close() })
 	g := vm.GlobalObject()
 	defer g.Free()
-	if err := Register(g.Dup()); err != nil {
+	if err := Register(g); err != nil {
 		t.Fatal(err)
 	}
 	return vm

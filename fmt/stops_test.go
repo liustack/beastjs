@@ -135,7 +135,7 @@ func TestWriterInterrupted(t *testing.T) {
 	w := &interrupter{at: 3}
 	g := vm.GlobalObject()
 	defer g.Free()
-	if err := Register(g.Dup(), Writer(w)); err != nil {
+	if err := Register(g, Writer(w)); err != nil {
 		t.Fatal(err)
 	}
 	for _, js := range []string{`fmt.println('x'.repeat(4194304))`, `fmt.printf('%s', 'x'.repeat(4194304))`} {
