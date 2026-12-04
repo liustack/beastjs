@@ -40,7 +40,7 @@ func TestCallReportsFunctionLookupException(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			m.SetMemoryLimit(4 << 20)
+			m.setMemoryLimit(4 << 20)
 			for _, tc := range []struct{ function, name, message string }{
 				// Running out of memory while evaluating the expression.
 				{"new Uint8Array(8 << 20).fill(1) && f", "InternalError", "out of memory"},

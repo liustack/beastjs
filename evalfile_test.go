@@ -158,7 +158,7 @@ func TestEvalFileNameBound(t *testing.T) {
 
 	// A source the memory limit has no room for ends with out of memory
 	// before anything is written, and the VM goes on.
-	m.SetMemoryLimit(1 << 20)
+	m.setMemoryLimit(1 << 20)
 	_, err := m.EvalFile(bg, strings.Repeat("n", 1<<20), "//"+strings.Repeat("x", 4<<20), EvalGlobal)
 	var e *Error
 	if !errors.As(err, &e) || !e.oom {
@@ -337,11 +337,11 @@ func TestEvalFileStops(t *testing.T) {
 		m.GC(bg, FullGC)
 		before := m.MemoryUsage()
 		if how == "timeout" {
-			if err := m.SetEvalTimeout(50 * time.Millisecond); err != nil {
+			if err := m.setEvalTimeout(50 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 		} else {
-			if err := m.SetEvalTimeout(0); err != nil {
+			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			timer := time.AfterFunc(50*time.Millisecond, m.interrupt)

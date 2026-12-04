@@ -315,7 +315,7 @@ func TestTemporalDefaultZone(t *testing.T) {
 
 	defer vm.Close()
 
-	if err := vm.SetTimeZone("Asia/Tokyo"); err != nil {
+	if err := vm.setTimeZone("Asia/Tokyo"); err != nil {
 		t.Fatal(err)
 	}
 	vm.SetClock(func() time.Time { return time.Unix(0, 0) })

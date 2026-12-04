@@ -44,7 +44,7 @@ func TestArrayBufferMoveStops(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				m.SetMemoryLimit(^uintptr(0))
+				m.setMemoryLimit(^uintptr(0))
 				if _, err := m.Eval(bg, setup+`; 0`, EvalGlobal); err != nil {
 					m.Close()
 					t.Fatal(err)
@@ -69,7 +69,7 @@ func TestArrayBufferMoveStops(t *testing.T) {
 			}
 			for k := 1; k <= 5; k++ {
 				m := vm()
-				if err := m.SetEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
+				if err := m.setEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
 					t.Fatal(err)
 				}
 				start := time.Now()
@@ -89,7 +89,7 @@ func TestArrayBufferMoveStops(t *testing.T) {
 					t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the start, in a call of %v)", polls, copyStopPolls, took, call)
 				}
 				t.Logf("stopped after %v of a call of %v, %d polls saw the request", took, call, polls)
-				if err := m.SetEvalTimeout(0); err != nil {
+				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				if v, err := m.Eval(bg, after, EvalGlobal); err != nil || v != want {

@@ -188,7 +188,7 @@ func TestIntlLongWorkRoom(t *testing.T) {
 			vm := newIntlVM(t)
 			setUp(t, vm, c.setup, n)
 			runtime.GC()
-			vm.SetMemoryLimit(vm.MemorySize() + room)
+			vm.setMemoryLimit(vm.MemorySize() + room)
 			s, err := measureStops(t, vm, c.call)
 			if err != nil && !isRangeError(err) && !isOutOfMemory(err) {
 				t.Fatalf("%s: %v", c.call, err)

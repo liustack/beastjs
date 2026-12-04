@@ -80,11 +80,11 @@ func TestMurmur2Stops(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newMurmur2VM(t)
-			m.SetMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(^uintptr(0))
 			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.SetEvalTimeout(10 * time.Millisecond)
+			m.setEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
 			_, err := m.Eval(bg, c.run, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), stopPolls, "")

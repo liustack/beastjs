@@ -58,7 +58,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				m.SetMemoryLimit(^uintptr(0))
+				m.setMemoryLimit(^uintptr(0))
 				if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 					m.Close()
 					t.Fatal(err)
@@ -80,7 +80,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 			}
 			for k := 1; k <= 5; k++ {
 				m := vm()
-				if err := m.SetEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
+				if err := m.setEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
 					t.Fatal(err)
 				}
 				start := time.Now()
@@ -100,7 +100,7 @@ func TestStringCompareCopyStops(t *testing.T) {
 					t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the start, in a call of %v)", polls, copyStopPolls, took, call)
 				}
 				t.Logf("stopped after %v of a call of %v, %d polls saw the request", took, call, polls)
-				if err := m.SetEvalTimeout(0); err != nil {
+				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
@@ -132,7 +132,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		m.SetMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(^uintptr(0))
 		if _, err := m.Eval(bg, exporter, EvalModule); err != nil {
 			m.Close()
 			t.Fatal(err)
@@ -142,7 +142,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 	// one import, which loops once it has the names, then a stop at each
 	// sixth of the time it takes to get there
 	m := vm()
-	if err := m.SetEvalTimeout(time.Second); err != nil {
+	if err := m.setEvalTimeout(time.Second); err != nil {
 		t.Fatal(err)
 	}
 	_, err := m.Eval(bg, importer, EvalModule)
@@ -151,7 +151,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 		m.Close()
 		t.Fatalf("the import got %v, want interrupted in its loop", err)
 	}
-	if err := m.SetEvalTimeout(0); err != nil {
+	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	v, err := m.Eval(bg, `keys`, EvalGlobal)
@@ -169,7 +169,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 	m.Close()
 	for k := 1; k <= 5; k++ {
 		m := vm()
-		if err := m.SetEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
+		if err := m.setEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
 			t.Fatal(err)
 		}
 		start := time.Now()
@@ -189,7 +189,7 @@ func TestModuleExportNamesStop(t *testing.T) {
 			t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the start, in an import of %v)", polls, copyStopPolls, took, call)
 		}
 		t.Logf("stopped after %v of an import of %v, %d polls saw the request", took, call, polls)
-		if err := m.SetEvalTimeout(0); err != nil {
+		if err := m.setEvalTimeout(0); err != nil {
 			t.Fatal(err)
 		}
 		if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {

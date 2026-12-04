@@ -113,13 +113,13 @@ func TestWeakRefKeptThroughLoop(t *testing.T) {
 // timeout stops it.
 func TestWeakRefKeptReleasedAfterTimeout(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`, EvalGlobal); err == nil {
 		t.Fatal("the endless loop returned")
 	}
-	if err := m.SetEvalTimeout(0); err != nil {
+	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `String(w.deref())`, "undefined")

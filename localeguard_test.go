@@ -91,7 +91,7 @@ func TestLocalesWithoutIntlDepth(t *testing.T) {
 	depth := func(mode int) string {
 		m := newTestVM(t)
 		m.jsSetLocaleArgs(mode)
-		m.SetMaxStackSize(300)
+		m.setMaxStackSize(300)
 		return evalString(t, m, deepest)
 	}
 	if drop, refuse := depth(localeArgsDrop), depth(localeArgsRefuse); refuse != drop {

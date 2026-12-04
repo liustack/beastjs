@@ -373,7 +373,7 @@ func TestResultValueTaken(t *testing.T) {
 // Go.
 func TestRegisterFuncArgsRoom(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(32 << 20)
+	m.setMemoryLimit(32 << 20)
 	if err := m.RegisterFunc("count", func(s ...string) int { return len(s) }, false); err != nil {
 		t.Fatal(err)
 	}

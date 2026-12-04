@@ -173,7 +173,7 @@ func registerExhaust(t *testing.T, m *VM, limit uintptr) (release func()) {
 	return func() {
 		freeBlocks(m, blocks)
 		blocks = nil
-		m.SetMemoryLimit(limit)
+		m.setMemoryLimit(limit)
 	}
 }
 
@@ -304,7 +304,7 @@ func testErrorStackOutOfMemory(t *testing.T) {
 
 	defer m.Close()
 
-	m.SetMemoryLimit(4 << 20)
+	m.setMemoryLimit(4 << 20)
 	// The error is made in a call from Go, so its stack is not formatted yet.
 	if _, err := m.Eval(bg, `
 var e = []
@@ -363,7 +363,7 @@ func testErrorStackProxy(t *testing.T) {
 
 	defer m.Close()
 
-	m.SetMemoryLimit(4 << 20)
+	m.setMemoryLimit(4 << 20)
 	if _, err := m.Eval(bg, `
 var held = []
 function deep(n) { return n ? deep(n - 1) : new Error("deep") }

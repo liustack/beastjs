@@ -66,12 +66,12 @@ Object.defineProperty(j, "toJSON", { get: async function () { for (;;) {} } });
 			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
+			if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 			wantKind(t, c.run(t, m), interrupted)
 			wantNoPendingException(t, m)
-			if err := m.SetEvalTimeout(0); err != nil {
+			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			wantEval(t, m, "1 + 1", 2)

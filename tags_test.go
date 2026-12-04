@@ -200,7 +200,7 @@ func TestTagsStop(t *testing.T) {
 			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.SetEvalTimeout(10 * time.Millisecond)
+			m.setEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
 			_, err := m.Eval(bg, c.loop, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), c.limit, "")
@@ -285,13 +285,13 @@ func TestTagsMemoryLimit(t *testing.T) {
 	  }`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.SetMemoryLimit(m.MemorySize() + 4096)
+	m.setMemoryLimit(m.MemorySize() + 4096)
 	_, err := m.Eval(bg, `run()`, EvalGlobal)
 	var e *Error
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if got := evalString(t, m, `String(T.length) + T[0]`); got != "1x" {
 		t.Fatalf("target is %s", got)
 	}
@@ -333,7 +333,7 @@ func TestRegisterTagsRunsNoScript(t *testing.T) {
 		m := newTestVM(t)
 		evalString(t, m, `Object.defineProperty(Array.prototype, 'push', { configurable: true, get() { for (;;) {} } });
 			Object.defineProperty(Function.prototype, 'call', { configurable: true, get() { for (;;) {} } }); 0`)
-		if err := m.SetEvalTimeout(200 * time.Millisecond); err != nil {
+		if err := m.setEvalTimeout(200 * time.Millisecond); err != nil {
 			t.Fatal(err)
 		}
 		done := make(chan error, 2)

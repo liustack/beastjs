@@ -54,16 +54,16 @@ func TestShapeCache(t *testing.T) {
 	}
 
 	shapes := vmMemory(m).Fshape_count
-	if err := m.SetShapeCache(0); err != nil {
+	if err := m.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
 	if got := vmMemory(m).Fshape_count; shapes-got < DefaultShapeCache {
 		t.Errorf("%d shapes with the cache, %d without, want %d fewer", shapes, got, DefaultShapeCache)
 	}
-	if err := m.SetShapeCache(-1); err == nil {
+	if err := m.setShapeCache(-1); err == nil {
 		t.Error("SetShapeCache(-1) took a cache of -1 shapes")
 	}
-	if err := m.SetShapeCache(16); err != nil {
+	if err := m.setShapeCache(16); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Call(bg, "unique", 99); err != nil {
@@ -96,7 +96,7 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := m.SetShapeCache(n); err != nil {
+		if err := m.setShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, fillShapes, EvalGlobal); err != nil {
@@ -120,10 +120,10 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 	// and it has a ring of the same size, but the ring is empty.
 	empty := vm(DefaultShapeCache)
 	defer empty.Close()
-	if err := empty.SetShapeCache(0); err != nil {
+	if err := empty.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
-	if err := empty.SetShapeCache(DefaultShapeCache); err != nil {
+	if err := empty.setShapeCache(DefaultShapeCache); err != nil {
 		t.Fatal(err)
 	}
 	emptyUse := vmMemory(empty)
@@ -135,8 +135,8 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 	// ring empty.
 	fits := func(m *VM, limit uintptr) bool {
 		vmMemory(m)
-		m.SetMemoryLimit(limit)
-		defer m.SetMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(limit)
+		defer m.setMemoryLimit(^uintptr(0))
 		_, err := m.Call(bg, "big", 20000)
 		return err == nil
 	}
@@ -154,7 +154,7 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 		t.Errorf("big fits in %d bytes with the ring empty, not with it full (%d bytes more)", limit, onUse.Fmalloc_size-emptyUse.Fmalloc_size)
 	}
 
-	if err := on.SetShapeCache(0); err != nil {
+	if err := on.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
 	got := vmMemory(on)
@@ -256,7 +256,7 @@ func TestShapeCacheSameResults(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer m.Close()
-		if err := m.SetShapeCache(n); err != nil {
+		if err := m.setShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, shapeWork, EvalGlobal); err != nil {

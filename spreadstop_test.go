@@ -14,11 +14,11 @@ import "testing"
 func TestSpreadStringOutOfMemory(t *testing.T) {
 	for _, call := range []string{`({..."x".repeat(1 << 22)})`, `Object.assign({}, "x".repeat(1 << 22))`} {
 		m := newTestVM(t)
-		m.SetMemoryLimit(32 << 20)
+		m.setMemoryLimit(32 << 20)
 		_, err := m.Eval(bg, call, EvalGlobal)
 		wantOutOfMemory(t, call, err)
 		wantNoPendingException(t, m)
-		m.SetMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(^uintptr(0))
 		if v, err := m.Eval(bg, `JSON.stringify({..."ab"})`, EvalGlobal); err != nil || v != `{"0":"a","1":"b"}` {
 			t.Fatalf("%s: the next call got %v, %v", call, v, err)
 		}

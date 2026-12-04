@@ -78,7 +78,7 @@ type intlVM struct {
 	zoneFixed bool
 }
 
-// SetTimeZone sets the default time zone of m: the one an
+// setTimeZone sets the default time zone of m: the one an
 // Intl.DateTimeFormat without a timeZone option and the toLocale* methods of
 // Date format in, the one resolvedOptions reports, and the one of
 // Temporal.Now.timeZoneId() and of the Now methods called without a zone.
@@ -98,7 +98,7 @@ type intlVM struct {
 // toString and the other methods of Date that are not toLocale* do not
 // follow it. [VM.SetClock] sets the time that Date, Intl and Temporal.Now
 // read.
-func (m *VM) SetTimeZone(name string) error {
+func (m *VM) setTimeZone(name string) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err

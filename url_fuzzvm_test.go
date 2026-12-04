@@ -114,8 +114,8 @@ func FuzzURLVM(f *testing.F) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		vm.SetEvalTimeout(fuzzVMTimeout)
-		vm.SetMemoryLimit([...]uintptr{32 << 20, 4 << 20, 1 << 20}[limit%3])
+		vm.setEvalTimeout(fuzzVMTimeout)
+		vm.setMemoryLimit([...]uintptr{32 << 20, 4 << 20, 1 << 20}[limit%3])
 		for _, g := range [][2]string{{"I", input}, {"B", base}, {"V", value}, {"K", string(rune('0' + setter%10))}} {
 			if err := setGlobalErr(vm, g[0], g[1]); err != nil {
 				var e *Error

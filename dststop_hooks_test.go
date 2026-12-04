@@ -112,7 +112,7 @@ function warm() {}; 0`
 			d := time.Duration(5+3*k) * time.Millisecond
 			stop := func() {}
 			if how == "timeout" {
-				m.SetEvalTimeout(d)
+				m.setEvalTimeout(d)
 			} else {
 				stop = interruptAfter(m, d)
 			}
@@ -121,7 +121,7 @@ function warm() {}; 0`
 			took := time.Since(start)
 			stop()
 			m.h.SetStopTrace(nil)
-			m.SetEvalTimeout(0)
+			m.setEvalTimeout(0)
 			checkStopped(t, m, err, took, gohost.KillPolls, how+": ")
 			t.Logf("%s after %v: %d polls of the loop, %d in all", how, d, loop, m.h.StopPolls())
 			if loop > stopPolls {

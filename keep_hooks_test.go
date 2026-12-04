@@ -56,7 +56,7 @@ func TestSetMemoryLimitKeepRefused(t *testing.T) {
 		return nil
 	})
 	limit := m.MemorySize() + size/2
-	r := recovering(func() { m.SetMemoryLimit(limit) })
+	r := recovering(func() { m.setMemoryLimit(limit) })
 	hostmem.SetFault(nil)
 	if r == nil {
 		t.Fatal("SetMemoryLimit did not panic when the OS refused the block kept")
@@ -64,7 +64,7 @@ func TestSetMemoryLimitKeepRefused(t *testing.T) {
 	if m.memoryLimit != was || m.keep.Size() != size {
 		t.Fatalf("after the refusal: limit %d, %d bytes kept, want %d and %d", m.memoryLimit, m.keep.Size(), was, size)
 	}
-	m.SetMemoryLimit(limit)
+	m.setMemoryLimit(limit)
 	if m.memoryLimit != limit || m.keep.Size() != 0 || hostmem.Blocks() != held {
 		t.Fatalf("SetMemoryLimit again: limit %d, %d bytes kept, %d blocks held", m.memoryLimit, m.keep.Size(), hostmem.Blocks()-held)
 	}
@@ -79,7 +79,7 @@ func TestPressureKeepRefused(t *testing.T) {
 	held := hostmem.Blocks()
 	m, at := keptVM(t, size)
 	defer m.Close()
-	m.SetMemoryLimit(m.MemorySize() + 3*size)
+	m.setMemoryLimit(m.MemorySize() + 3*size)
 	hostmem.SetFault(func(call string, addr, size uintptr) error {
 		if call == "unmap" && addr == at {
 			return errRefused

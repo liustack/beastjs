@@ -140,11 +140,11 @@ func newBareVM() (*VM, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := m.SetShapeCache(DefaultShapeCache); err != nil {
+	if err := m.setShapeCache(DefaultShapeCache); err != nil {
 		m.Close()
 		return nil, err
 	}
-	m.SetMemoryLimit(DefaultMemoryLimit)
+	m.setMemoryLimit(DefaultMemoryLimit)
 	m.timeout = DefaultEvalTimeout
 	m.jsSetLocaleArgs(localeArgsRefuse)
 	m.keep.Max = keepMax
@@ -154,7 +154,7 @@ func newBareVM() (*VM, error) {
 	return m, nil
 }
 
-// SetShapeCache sets how many shapes m keeps once nothing uses them, n from 0,
+// setShapeCache sets how many shapes m keeps once nothing uses them, n from 0,
 // which keeps none, to math.MaxInt32/8. A shape is the list of an object's
 // keys in their order. m keeps the shapes of plain objects: whose prototype is
 // Object.prototype, with at most 32 keys and no symbol key that is not
@@ -167,7 +167,7 @@ func newBareVM() (*VM, error) {
 // 2048 such shapes take about 6 MiB. The table of atoms does not shrink once
 // it grew. An allocation that would pass the memory limit lets go of all the
 // kept shapes first.
-func (m *VM) SetShapeCache(n int) error {
+func (m *VM) setShapeCache(n int) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -181,7 +181,7 @@ func (m *VM) SetShapeCache(n int) error {
 	return nil
 }
 
-// SetRegExpCache sets how many compiled regexps m keeps at most, n, and in how
+// setRegExpCache sets how many compiled regexps m keeps at most, n, and in how
 // many bytes, counting their patterns and flags. It lets go of the regexps
 // kept so far. 0 for either keeps none. A new VM keeps [DefaultRegExpCache]
 // in [DefaultRegExpCacheBytes].
@@ -193,7 +193,7 @@ func (m *VM) SetShapeCache(n int) error {
 // does not let it go when an allocation fails, so a script that runs close to
 // the limit can run out of memory with the cache on where it would not
 // without it.
-func (m *VM) SetRegExpCache(n, bytes int) error {
+func (m *VM) setRegExpCache(n, bytes int) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -205,7 +205,7 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 	return nil
 }
 
-// SetEvalTimeout sets how long a call into javascript may run, d, from the
+// setEvalTimeout sets how long a call into javascript may run, d, from the
 // next call on: each outermost call has d from when it starts, on the
 // monotonic clock, so setting the system clock changes nothing. Each
 // outermost call has the whole of d again, and d counts the time the call
@@ -224,7 +224,7 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 // [ErrorFromValue]. A method that runs no javascript, such as NewAtom or
 // NewObjectValue, has none. A call a Go function makes from javascript, on
 // the same VM, runs in the time left to the outer call.
-func (m *VM) SetEvalTimeout(d time.Duration) error {
+func (m *VM) setEvalTimeout(d time.Duration) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -233,7 +233,7 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 	return nil
 }
 
-// SetMemoryLimit sets the most memory m may take, in bytes, as
+// setMemoryLimit sets the most memory m may take, in bytes, as
 // [VM.MemorySize] counts it. A limit below 128 KiB is taken as 128 KiB, 0
 // too: it is not "no limit". ^uintptr(0) is no limit. A call that would pass
 // the limit ends with an error that matches [ErrOutOfMemory]. A new VM has
@@ -241,7 +241,7 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 //
 // A limit that is too small is not kept to, as m needs memory to make the
 // error itself. How small that is is not promised.
-func (m *VM) SetMemoryLimit(limit uintptr) {
+func (m *VM) setMemoryLimit(limit uintptr) {
 	defer m.unclaim(m.hold())
 	limit = max(limit, 128<<10)
 	if limit != ^uintptr(0) && m.jsGetMemorySize()+m.keep.Size() > limit {
@@ -314,15 +314,15 @@ func (m *VM) MemoryFree() uintptr {
 	return m.jsGetMemoryFree()
 }
 
-// SetMaxStackSize sets how deep javascript calls may nest, 0 for the default
+// setMaxStackSize sets how deep javascript calls may nest, 0 for the default
 // of 5000, at most 10000. A deeper recursion throws a RangeError the script
 // can catch.
-func (m *VM) SetMaxStackSize(threshold uintptr) {
+func (m *VM) setMaxStackSize(threshold uintptr) {
 	defer m.unclaim(m.hold())
 	m.jsSetMaxStackSize(threshold)
 }
 
-// SetStrip sets what the functions m compiles from now on leave out: those of
+// setStrip sets what the functions m compiles from now on leave out: those of
 // the Eval methods and Compile, and those of a script's own eval and new
 // Function. With [StripSource] the toString of a function shows [native
 // code]. [StripDebug] leaves out file names and line and column numbers, so
@@ -332,7 +332,7 @@ func (m *VM) SetMaxStackSize(threshold uintptr) {
 // The bytecode of [VM.Compile] keeps what it left out in every VM that loads
 // it. Compiled on a VM of its own with both, a polyfill looks like a built-in
 // function.
-func (m *VM) SetStrip(s Strip) {
+func (m *VM) setStrip(s Strip) {
 	defer m.unclaim(m.hold())
 	m.jsSetStripInfo(int32(s))
 }
@@ -441,3 +441,29 @@ func (m *VM) OnClose(f func()) {
 	defer m.unclaim(m.hold())
 	m.onClose = append(m.onClose, f)
 }
+
+// The exported setters, until Options replaces them.
+
+// SetEvalTimeout is setEvalTimeout.
+func (m *VM) SetEvalTimeout(d time.Duration) error { return m.setEvalTimeout(d) }
+
+// SetShapeCache is setShapeCache.
+func (m *VM) SetShapeCache(n int) error { return m.setShapeCache(n) }
+
+// SetRegExpCache is setRegExpCache.
+func (m *VM) SetRegExpCache(n, bytes int) error { return m.setRegExpCache(n, bytes) }
+
+// SetMemoryLimit is setMemoryLimit.
+func (m *VM) SetMemoryLimit(limit uintptr) { m.setMemoryLimit(limit) }
+
+// SetMaxStackSize is setMaxStackSize.
+func (m *VM) SetMaxStackSize(threshold uintptr) { m.setMaxStackSize(threshold) }
+
+// SetStrip is setStrip.
+func (m *VM) SetStrip(s Strip) { m.setStrip(s) }
+
+// SetTimeZone is setTimeZone.
+func (m *VM) SetTimeZone(name string) error { return m.setTimeZone(name) }
+
+// TrackRejections is trackRejections.
+func (m *VM) TrackRejections(max int) error { return m.trackRejections(max) }

@@ -213,7 +213,7 @@ func TestEscapeTextStops(t *testing.T) {
 			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			m.SetEvalTimeout(10 * time.Millisecond)
+			m.setEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
 			_, err := m.Eval(bg, c.loop, EvalGlobal)
 			checkStopped(t, m, err, time.Since(start), stopPolls, "")

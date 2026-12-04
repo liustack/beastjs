@@ -71,7 +71,7 @@ func TestSpreadCopyStops(t *testing.T) {
 					loop++
 					where[innermostEngineFunc()]++
 				})
-				if err := m.SetEvalTimeout(max(call*time.Duration(k)/4, time.Millisecond)); err != nil {
+				if err := m.setEvalTimeout(max(call*time.Duration(k)/4, time.Millisecond)); err != nil {
 					t.Fatal(err)
 				}
 				start := time.Now()
@@ -87,7 +87,7 @@ func TestSpreadCopyStops(t *testing.T) {
 					t.Errorf("stop at %d/4 of %v: %d polls of the copy saw the request to stop, want at most %d (%d in all, %v)",
 						k, call, loop, copyStopPolls, m.h.StopPolls(), where)
 				}
-				if err := m.SetEvalTimeout(0); err != nil {
+				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {

@@ -156,9 +156,9 @@ func TestDurableOutOfMemory(t *testing.T) {
 	m := durableVM(t)
 	m.GC(bg, FullGC)
 	durableEval(t, m, `globalThis.ran = 0; for (let i = 0; i < 10; i++) Promise.resolve().then(() => ran++); 0`)
-	m.SetMemoryLimit(m.MemorySize() + 4<<20)
+	m.setMemoryLimit(m.MemorySize() + 4<<20)
 	_, err := m.Eval(bg, `Promise.resolve().then(() => ran++); const a = []; for (;;) a.push({ x: [1, 2, 3] })`, EvalGlobal)
-	m.SetMemoryLimit(DefaultMemoryLimit)
+	m.setMemoryLimit(DefaultMemoryLimit)
 	wantStop(t, err)
 	wantNoJobs(t, m)
 	if got := durableEval(t, m, `ran`); got != 0 {
@@ -217,7 +217,7 @@ run(store, () => { Promise.resolve().then(() => seen.push(name())); stopNow(); s
 // dropped, and those kept before it stay.
 func TestDurableRejections(t *testing.T) {
 	m := durableVM(t)
-	if err := m.TrackRejections(100); err != nil {
+	if err := m.trackRejections(100); err != nil {
 		t.Fatal(err)
 	}
 	durableEval(t, m, `Promise.reject(new Error('before')); 0`)
@@ -401,7 +401,7 @@ func TestDurableErrorFromValue(t *testing.T) {
 // the one it kept is forgotten.
 func TestDurableRejectionsPastMax(t *testing.T) {
 	m := durableVM(t)
-	if err := m.TrackRejections(1); err != nil {
+	if err := m.trackRejections(1); err != nil {
 		t.Fatal(err)
 	}
 	_, err := m.Eval(bg, `Promise.reject(1); Promise.reject(2); Promise.reject(3); stopNow(); spin()`, EvalGlobal)

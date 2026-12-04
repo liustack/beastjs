@@ -21,7 +21,7 @@ func TestVMClockTimeout(t *testing.T) {
 	if got := vm.Now(); !got.Equal(at) {
 		t.Fatalf("Now = %v", got)
 	}
-	if err := vm.SetEvalTimeout(20 * time.Millisecond); err != nil {
+	if err := vm.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()

@@ -18,9 +18,9 @@ import "errors"
 // intlVM is empty: there is no time zone to keep.
 type intlVM struct{}
 
-// SetTimeZone sets the default time zone of m, of Intl and Temporal, which a
+// setTimeZone sets the default time zone of m, of Intl and Temporal, which a
 // build with the tag beastjs_nointl does not have: it returns an error.
-func (m *VM) SetTimeZone(name string) error {
+func (m *VM) setTimeZone(name string) error {
 	return errors.New("beastjs: SetTimeZone in a build with the tag beastjs_nointl, which has no Intl and no Temporal")
 }
 

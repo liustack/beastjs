@@ -163,13 +163,13 @@ func TestModuleAwaitJobThrowsPending(t *testing.T) {
 func TestModuleAwaitTimeout(t *testing.T) {
 	code := moduleBytecode(t, "await null; for (;;) {}\n")
 	m := newTestVM(t)
-	if err := m.SetEvalTimeout(100 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(100 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 
 	_, err := m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
-	if err := m.SetEvalTimeout(0); err != nil {
+	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, "1 + 1", 2)
@@ -183,7 +183,7 @@ func TestModuleTimeoutBeforeAwait(t *testing.T) {
 	const src = "for (;;) {} await 0;\n"
 	code := moduleBytecode(t, src)
 	m := newTestVM(t)
-	if err := m.SetEvalTimeout(100 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(100 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 
@@ -193,7 +193,7 @@ func TestModuleTimeoutBeforeAwait(t *testing.T) {
 	_, err = m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
-	if err := m.SetEvalTimeout(0); err != nil {
+	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, "1 + 1", 2)
@@ -225,14 +225,14 @@ await null; await null; await null;
 globalThis.after = true;
 `)
 	m := newTestVM(t)
-	if err := m.SetEvalTimeout(100 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(100 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 
 	_, err := m.EvalBytecode(bg, code)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
-	if err := m.SetEvalTimeout(0); err != nil {
+	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, "typeof after", "undefined")
@@ -267,9 +267,9 @@ func TestModuleAwaitOutOfMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
 	_, err := m.EvalBytecode(bg, code)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	wantError(t, err, "InternalError", "out of memory")
 	wantKind(t, err, outOfMemory)
 	wantNoPendingException(t, m)

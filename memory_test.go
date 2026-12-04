@@ -55,11 +55,11 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 		t.Errorf("MallocSize %d, MemorySize %d", got, m.MemorySize())
 	}
 
-	m.SetMemoryLimit(64 << 20)
+	m.setMemoryLimit(64 << 20)
 	if got := m.MemoryUsage().MallocLimit; got != 64<<20 {
 		t.Errorf("MallocLimit %d, want %d", got, 64<<20)
 	}
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if got := m.MemoryUsage().MallocLimit; got != -1 {
 		t.Errorf("MallocLimit %d with no limit, want -1", got)
 	}
@@ -136,7 +136,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			m := newTestVM(t)
-			m.SetMemoryLimit(1 << 20)
+			m.setMemoryLimit(1 << 20)
 			v, err := f(m)
 			if err == nil {
 				t.Fatalf("got no error, a Value of tag %d", tag(v.v))
@@ -146,7 +146,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 				t.Fatalf("got %#v, want an uncatchable out of memory error", e)
 			}
 			wantNoPendingException(t, m)
-			m.SetMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(^uintptr(0))
 			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
 				t.Fatalf("the next call got %v, %v", r, err)
 			}

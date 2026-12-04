@@ -76,7 +76,7 @@ func TestIntlStringArgumentOutOfMemory(t *testing.T) {
 		t.Run(js, func(t *testing.T) {
 			vm := newIntlVM(t)
 			eval(t, vm, `new Intl.NumberFormat('en').format(1); 'x'.toLocaleUpperCase('tr'); JSON`)
-			vm.SetMemoryLimit(16 << 20)
+			vm.setMemoryLimit(16 << 20)
 			_, err, pan, _ := evalGuarded(t, vm, `
 				var r = "ok";
 				try {
@@ -162,7 +162,7 @@ func TestIntlLongListTimeout(t *testing.T) {
 			if js == "" {
 				js = `bridge.work()`
 			}
-			if err := vm.SetEvalTimeout(20 * time.Millisecond); err != nil {
+			if err := vm.setEvalTimeout(20 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 			// A late stop is tried again, twice, before it counts, as

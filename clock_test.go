@@ -17,7 +17,7 @@ import (
 func TestHugeEvalTimeout(t *testing.T) {
 	for _, d := range []time.Duration{math.MaxInt64, math.MaxInt64 - time.Second, 290 * 365 * 24 * time.Hour} {
 		m := newTestVM(t)
-		m.SetEvalTimeout(d)
+		m.setEvalTimeout(d)
 		if _, err := m.Eval(bg, `let s = 0; for (let i = 0; i < 1e6; i++) s += i; s`, EvalGlobal); err != nil {
 			t.Fatalf("timeout %v: %v", d, err)
 		}

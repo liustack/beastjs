@@ -68,7 +68,7 @@ func (t *textCut) take(m *VM, n int) bool {
 	return true
 }
 
-// TrackRejections makes m keep the promises that are rejected while no
+// trackRejections makes m keep the promises that are rejected while no
 // handler is attached to them, at most max of them, oldest first, until a
 // handler is attached (then, catch, finally or an await) or
 // [VM.UnhandledRejections] takes them. A rejection past max, or one m has
@@ -99,7 +99,7 @@ func errReadingRejections(name string) error {
 	return fmt.Errorf("beastjs: %s: called while UnhandledRejections reads the rejections", name)
 }
 
-func (m *VM) TrackRejections(max int) (err error) {
+func (m *VM) trackRejections(max int) (err error) {
 	if max < 0 || max > MaxTrackedRejections {
 		return fmt.Errorf("beastjs: TrackRejections(%d): max is from 0 to %d", max, MaxTrackedRejections)
 	}

@@ -37,7 +37,7 @@ func TestInterruptArrayDestructuring(t *testing.T) {
 				}
 				stop := func() {}
 				if how == "timeout" {
-					m.SetEvalTimeout(10 * time.Millisecond)
+					m.setEvalTimeout(10 * time.Millisecond)
 				} else {
 					stop = interruptAfter(m, 10*time.Millisecond)
 				}
@@ -57,7 +57,7 @@ func TestInterruptArrayDestructuring(t *testing.T) {
 				}
 				took := time.Since(start)
 				stop()
-				m.SetEvalTimeout(0)
+				m.setEvalTimeout(0)
 				checkStopped(t, m, err, took, stopPolls, "")
 				if n := regvmStat(m, 0); n < 1 {
 					t.Errorf("%d functions converted: go did not run in the register loop", n)

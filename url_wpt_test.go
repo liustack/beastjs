@@ -23,8 +23,8 @@ func newURLVM(t testing.TB) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vm.SetMemoryLimit(^uintptr(0))
-	vm.SetEvalTimeout(0)
+	vm.setMemoryLimit(^uintptr(0))
+	vm.setEvalTimeout(0)
 	t.Cleanup(func() { vm.Close() })
 	return vm
 }
@@ -82,7 +82,7 @@ func TestURLWPT(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			vm.SetEvalTimeout(0)
+			vm.setEvalTimeout(0)
 			if _, err := vm.Eval(bg, readFile(t, file), EvalGlobal); err != nil {
 				t.Fatal(err)
 			}

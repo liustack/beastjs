@@ -82,7 +82,7 @@ func TestParseStops(t *testing.T) {
 			}
 			call := time.Since(start)
 			for k := 1; k <= 5; k++ {
-				if err := m.SetEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
+				if err := m.setEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
 					t.Fatal(err)
 				}
 				start := time.Now()
@@ -99,7 +99,7 @@ func TestParseStops(t *testing.T) {
 					t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the start, in a call of %v)", n, parseStopPolls, took, call)
 				}
 				t.Logf("stopped after %v of a call of %v, %d polls saw the request", took, call, m.h.StopPolls())
-				if err := m.SetEvalTimeout(0); err != nil {
+				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
@@ -141,7 +141,7 @@ func TestCompileStops(t *testing.T) {
 			whole := time.Since(start)
 			var worst int64
 			for k := 1; k <= 5; k++ {
-				if err := m.SetEvalTimeout(max(whole*time.Duration(k)/6, time.Millisecond)); err != nil {
+				if err := m.setEvalTimeout(max(whole*time.Duration(k)/6, time.Millisecond)); err != nil {
 					t.Fatal(err)
 				}
 				start := time.Now()
@@ -155,7 +155,7 @@ func TestCompileStops(t *testing.T) {
 					t.Fatalf("got %v after %v, want interrupted", err, took)
 				}
 				worst = max(worst, m.h.StopPolls())
-				if err := m.SetEvalTimeout(0); err != nil {
+				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {

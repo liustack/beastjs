@@ -151,7 +151,7 @@ func TestCtxNil(t *testing.T) {
 // takes the next call.
 func TestCtxStopsCall(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.SetEvalTimeout(time.Hour); err != nil {
+	if err := m.setEvalTimeout(time.Hour); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -168,7 +168,7 @@ func TestCtxStopsCall(t *testing.T) {
 	_, err = m.Eval(dl, `for (;;) {}`, EvalGlobal)
 	wantCause(t, "deadline", err, context.DeadlineExceeded)
 
-	if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	far, cancelFar := context.WithTimeout(context.Background(), time.Hour)
@@ -340,7 +340,7 @@ func TestCtxAwait(t *testing.T) {
 // the context counts the wait too.
 func TestEvalTimeoutPerCall(t *testing.T) {
 	m := newTestVM(t)
-	if err := m.SetEvalTimeout(150 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(150 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, `function busy(ms) { const t = Date.now(); while (Date.now() - t < ms) {} }`, EvalGlobal); err != nil {
