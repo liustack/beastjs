@@ -133,7 +133,7 @@ func TestEngineNewerGo(t *testing.T) {
 		if !strings.HasPrefix(filepath.ToSlash(l), "internal/goversion/newer.go:") {
 			t.Fatalf("the build with %s said\n%s\nwant only the errors of internal/goversion", newer, out)
 		}
-		named = named || strings.Contains(l, "beastjs_is_checked_up_to_go1_")
+		named = named || strings.Contains(l, "this_beastjs_release_checked_up_to_go1_")
 	}
 	if !named {
 		t.Fatalf("the build with %s said\n%s\nwant the error that names the Go the engine was checked with", newer, out)
