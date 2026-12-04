@@ -129,3 +129,23 @@ func TestNumberAsyncParams(t *testing.T) {
 		t.Errorf("got %s", s)
 	}
 }
+
+// A small whole number, as a count or an index, converts to an any with no
+// allocation, as Go keeps small integers: 0 to 255 come from a table.
+func TestNumberSmallNoAlloc(t *testing.T) {
+	m := newTestVM(t)
+	for _, js := range []string{`0`, `42`, `255`} {
+		if n := testing.AllocsPerRun(100, func() {
+			if _, err := m.Eval(bg, js, EvalGlobal); err != nil {
+				t.Fatal(err)
+			}
+		}); n != 0 {
+			t.Errorf("Eval(%s) allocates %v times", js, n)
+		}
+	}
+	for js, want := range map[string]any{`0`: 0.0, `255`: 255.0, `256`: 256.0, `-1`: -1.0} {
+		if got, err := m.Eval(bg, js, EvalGlobal); err != nil || got != want {
+			t.Errorf("Eval(%s) is %T %v, %v, want %v", js, got, got, err, want)
+		}
+	}
+}
