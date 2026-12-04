@@ -5,7 +5,7 @@ read_when:
   - 核对哪些 API 或行为和 modernc.org/quickjs v0.25.0 不同
 audience: user
 order: 5
-translatedFrom: 0156bc4950fb
+translatedFrom: 964374a62467
 ---
 
 # 从 modernc.org/quickjs 迁移
@@ -23,7 +23,7 @@ translatedFrom: 0156bc4950fb
 - **每个调用带一个 context。** `Eval`、`EvalValue`、`Compile`、`Call`、`CallValue`、`Value.Call`、`Await` 以及其他执行脚本或调用函数的方法，第一个参数都是 `context.Context`，它结束时调用就停下。`Value.Get`、`Value.Set`、`Value.Any` 和 `MarshalJSON` 不带 `ctx`，它们运行的 getter 只在 eval 超时时停下。原来什么都不传的地方，传 `context.Background()`（[详情](api.zh-CN.md#停下一次调用)）。
 - **Go 函数都走 `SetGlobal`。** `VM.RegisterFunc(name, f, wantThis)` 改成 `VM.SetGlobal(name, f)`，`VM.RegisterHostFunc(name, fn)` 改成 `VM.SetGlobal(name, func(args ...any) (any, error) { return fn(args) })`。最后一个结果是 `error` 的函数，现在出错时抛出这个 error，正常时返回其余的结果，`RegisterFunc` 原来把所有结果放进一个数组返回，error 变成字符串或 null：脚本里 `const [v, err] = f()` 这样的写法要改成 `try` 和 `catch`。要用 `this` 的函数改为接收 `beastjs.Args`，从 `Args.This` 读，写成 `func(a beastjs.Args) (beastjs.Value, error)`（[详情](api.zh-CN.md#从-javascript-调用-go)）。
 - **脚本和模块各有各的方法。** `Eval` 和 `EvalValue` 不再带 flags，只跑脚本，常量 `EvalGlobal` 和 `EvalModule` 删掉了。`VM.EvalModule(ctx, name, js)` 把一个模块跑到结束，顶层 `await` 也算在内，返回它抛出的错误。`Compile(ctx, name, js)` 和 `CompileModule` 返回 `*SharedBytecode`，用 `EvalBytecode(ctx, b)` 运行，要存盘的字节由 `SharedBytecode.Bytes` 给出。`EvalBytecodeValue`、`EvalThis` 和 `EvalThisValue` 删掉了（[详情](api.zh-CN.md#值脚本和模块)）。
-- **按名字读写属性。** `Atom`、`NewAtom`、`Value.Property`，以及 `VM` 和 `Value` 上的 `GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue` 都删掉了：改用 `v.Get(name)`、`v.GetValue(name)` 和 `v.Set(name, x)`。`NewObjectValue` 改名为 `NewObject`。
+- **按名字读写属性。** `Atom`、`NewAtom`、`Value.Property`，以及 `VM` 和 `Value` 上的 `GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue` 都删掉了：改用 `v.Get(name)`、`v.GetValue(name)` 和 `v.Set(name, x)`。`NewObjectValue` 改名为 `NewObject`，`UndefinedValue` 改用零值 `beastjs.Value{}`，比如作为 `Value.Call` 的 `this`。
 - **promise。** `ExecutePendingJobs` 改成 `RunUntilIdle(ctx)`，它还会等还在进行的 `Async` 函数，只返回一个 error。`Value.Then` 和 `NewPromiseCapability` 删掉了：等一个 promise 用 `Await`，从 Go 兑现或拒绝一个 promise 用 `Async` 函数。
 - **只有返回给你的 `Value` 才要你释放。** 你传给方法的 `Value` 还是你的，`fmt.Register` 也不再释放传给它的对象：传全局对象本身，不传它的 `Dup`（[详情](api.zh-CN.md#值脚本和模块)）。
 
