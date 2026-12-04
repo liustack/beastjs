@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 7ea68f1e9258
+translatedFrom: 833eedf53884
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -27,7 +27,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 从 JavaScript 调用 Go
 
-- **`VM.SetGlobal(name, v)`**（Unreleased）：把 Go 函数或值放到全局对象上的唯一入口，属性可写、可配置、不可枚举，和内置对象一样。`v` 可以是 `*Builtin` 或 `func(Args) (Value, error)`，它们什么都不转换，可以是 `Async(f)`，可以是其他任何 Go 函数，参数按它的参数类型转换，结果再转换回去，最后一个结果是 error 时会被抛出，可以是 `Value`，`SetGlobal` 只是借用它，也可以是其他任何 Go 值，像 `Call` 的参数那样转换。全局对象上已有的名字会被替换，不能重新定义的属性会返回 error。`func(Args) (Value, error)` 属于它的 VM，不占进程里 Builtin 的位置，所以闭包里带着某个 VM 状态的函数就交给这里。`RegisterFunc`、`RegisterHostFunc`、`RegisterAsyncFunc`、`NewBuiltinFunction` 和类型 `HostFunc` 都删掉了：把函数交给 `SetGlobal`，`HostFunc` 包成 `func(a Args) (Value, error)`，原来用 `RegisterFunc` 的 `wantThis` 的，改从 `Args.This` 读 `this`。`Call` 和 `Value.Call` 的参数也可以是 `*Builtin` 或 `func(Args) (Value, error)`。[setglobal.go](../../setglobal.go)
+- **`VM.SetGlobal(name, v)`**（Unreleased）：把 Go 函数或值放到全局对象上的唯一入口，属性可写、可配置、不可枚举，和内置对象一样。`v` 可以是 `*Builtin` 或 `func(Args) (Value, error)`，它们什么都不转换，可以是 `Async(f)`，可以是其他任何 Go 函数，参数按它的参数类型转换，结果再转换回去，最后一个结果是 error 时会被抛出，可以是 `Value`，`SetGlobal` 只是借用它，也可以是其他任何 Go 值，像 `Call` 的参数那样转换。全局对象上已有的名字会被替换，不能重新定义的属性会返回 error。`func(Args) (Value, error)` 属于它的 VM，不占进程里 Builtin 的位置，所以闭包里带着某个 VM 状态的函数就交给这里。`RegisterFunc`、`RegisterHostFunc`、`RegisterAsyncFunc`、`NewBuiltinFunction` 和类型 `HostFunc` 都删掉了：把函数交给 `SetGlobal`，`HostFunc` 改成 `func(args ...any) (any, error) { return fn(args) }`，要快就写成 `func(a Args) (Value, error)`，原来用 `RegisterFunc` 的 `wantThis` 的，改从 `Args.This` 读 `this`。`Call` 和 `Value.Call` 的参数也可以是 `*Builtin`、`func(Args) (Value, error)` 或 `Async(f)`。[setglobal.go](../../setglobal.go)
 - **交给 `any` 的数一律是 `float64`**（Unreleased）：`Eval`、`Call`、`Value.Any` 和类型为 `any` 的参数给出的每个数都是 `float64`，不管是不是整数，和 encoding/json 一样。原来引擎按整数存的整数给的是 `int`，所以 `32 / 2` 和 `0.5 * 32` 的类型不一样。Go 函数的参数按它自己的类型转换数，和 encoding/json 填字段一样：`func(n int)` 收 `16` 和 `0.5 * 32` 都行，`func(x float64)` 能收 `16`，`1.5` 或者超出这个类型范围的数会抛出一个 `TypeError`，里面写明是哪个参数。[setglobal.go](../../setglobal.go)
 - **`NewBuiltin(name, length, fn)`**（v0.26.17，交给 `SetGlobal`：Unreleased）：JavaScript 像调用 `Math.max` 那样调用的 Go 函数，不用反射。`fn` 从 `Args` 读参数（`Number`、`String`、`Bool`、`Value`、`This`、`VM`，以及 `Latin1` 或 `UTF16`，按引擎保存字符串的样子读它的字符），这些方法什么都不转换，`fn` 返回一个 `Value`。一次把两个数相加的调用，在 Apple M4 上约 30 ns，用 `SetGlobal` 的 `func(x, y int) int` 则约 165 ns，它靠反射转换参数。一个 Builtin 在每个进程里只创建一次：多个 goroutine 上的 VM 会同时调用它。它返回的 `*Error` 按 `Name` 指定的构造函数抛出（`Error`、`TypeError`、`RangeError`、`SyntaxError`、`ReferenceError` 或 `InternalError`），其他错误都作为 `TypeError` 抛出。[详情](../internals/changes/go-api.md#builtin-a-go-function-called-as-a-built-in)
 - **对长字符串调用 `Args.String`、`Args.WTF8`、`VM.NewString`、`VM.NewStringLatin1` 和 `VM.NewStringUTF16`**（v0.30.3）时，遇到这次调用的 `ctx` 结束、eval 超时或这次调用的不可捕获错误就会停下，和引擎里的循环一样：`String` 和 `WTF8` 返回的 ok 为 false，`NewString` 这几个函数返回那个错误，不返回字符串，这次调用以这个错误结束。`SetGlobal` 的 Go 函数的字符串参数和结果，以及元素很多的结果，也是这样。[详情](../internals/changes/go-api.md#long-strings-and-results-stop-converting-at-the-limits-of-the-call)

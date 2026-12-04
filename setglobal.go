@@ -69,11 +69,12 @@ func Async(f any) AsyncFunc { return AsyncFunc{f} }
 // SetGlobal defines the property name of the global object as v: writable,
 // configurable and not enumerable, as the built-ins are. v is one of:
 //
-//   - A *[Builtin], or a func([Args]) ([Value], error): a function that
-//     converts nothing, as described for Builtin. A func(Args) (Value, error)
-//     belongs to the VM, as any function of SetGlobal does, and takes no place
-//     among the Builtins of the process: a program that makes one for each VM,
-//     with the state of that VM in its closure, gives it here.
+//   - A *[Builtin], or a func([Args]) ([Value], error), also of a type of its
+//     own: a function that converts nothing, as described for Builtin. A
+//     func(Args) (Value, error) belongs to the VM, as any function of
+//     SetGlobal does, and takes no place among the Builtins of the process:
+//     a program that makes one for each VM, with the state of that VM in its
+//     closure, gives it here.
 //   - [Async](f): f runs on a goroutine of its own, and javascript gets a
 //     promise.
 //   - Any other Go function: each argument converts to the type of its
@@ -142,6 +143,10 @@ func Async(f any) AsyncFunc { return AsyncFunc{f} }
 // script, is kept, and SetGlobal returns an error, as it does when the global
 // object is not extensible. The function a property held before is freed
 // once nothing else refers to it.
+//
+// A let, const or class at the top level of a script shadows a global of the
+// same name: SetGlobal still sets the property, but scripts see the binding,
+// and only globalThis.name reaches the property.
 //
 // name is the name javascript sees: invalid UTF-8 in it is U+FFFD a byte, so
 // two Go strings can name one property. An empty name and a NUL byte are

@@ -42,12 +42,16 @@ var errNotFunction = errors.New("cannot call a non-function")
 //	string                                     a string, U+FFFD for each
 //	                                           byte of invalid UTF-8
 //	*big.Int                                   a BigInt, null for nil
+//	*Builtin, func(Args) (Value, error)        a function, as for SetGlobal
+//	AsyncFunc                                  a function that returns a
+//	                                           promise, as for SetGlobal
 //	anything else                              the JSON of encoding/json
 //
 // A type of its own, such as time.Duration, and float32, []byte (base64),
 // structs, maps and *Object go through JSON. So does an error, which most
 // often has no exported field and becomes {}: pass err.Error() instead. A
-// Value of another VM is an error.
+// func(Args) (Value, error) of a type of its own is a function, and any other
+// Go function an error of encoding/json. A Value of another VM is an error.
 func (m *VM) Call(ctx context.Context, function string, args ...any) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err

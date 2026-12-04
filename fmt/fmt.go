@@ -71,10 +71,12 @@ func budget(n, more int64) int64 {
 //
 // They are also the global functions __fmt_printf__, __fmt_println__,
 // __fmt_sprint__ and __fmt_sprintf__. The arguments convert to Go as the
-// arguments of a Go function of [beastjs.VM.SetGlobal] do, and an error of
-// the writer is thrown. An output whose bound is more
-// than the memory limit of the VM allows, or more than 16 MiB in a VM with
-// no limit, ends the call with the out of memory error.
+// arguments of a Go function of [beastjs.VM.SetGlobal] do, but for a whole
+// number in the range of int32, other than -0, which goes to fmt as an int:
+// %d and %x take 3 and 0.5 * 32, and %f takes 3.5 but not 3. An error of the
+// writer is thrown. An output whose bound is more than the memory limit of
+// the VM allows, or more than 16 MiB in a VM with no limit, ends the call
+// with the out of memory error.
 //
 // Register takes obj over and frees it.
 func Register(obj beastjs.Value, opts ...Option) error {
