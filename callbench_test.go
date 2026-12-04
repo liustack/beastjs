@@ -39,7 +39,7 @@ func newCallVM(tb testing.TB, setup, call string) *VM {
 		tb.Fatal(err)
 	}
 	tb.Cleanup(func() { m.Close() })
-	if _, err := m.Eval(bg, `globalThis.loop = (() => { `+setup+`; return function (n) { for (let i = 0; i < n; i++) `+call+` } })()`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.loop = (() => { `+setup+`; return function (n) { for (let i = 0; i < n; i++) `+call+` } })()`); err != nil {
 		tb.Fatal(err)
 	}
 	return m
@@ -88,7 +88,7 @@ func TestOuterCallAllocs(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	f, err := m.EvalValue(bg, "(function () {})", EvalGlobal)
+	f, err := m.EvalValue(bg, "(function () {})")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func BenchmarkOuterCall(b *testing.B) {
 		b.Fatal(err)
 	}
 	defer m.Close()
-	f, err := m.EvalValue(bg, "(function () {})", EvalGlobal)
+	f, err := m.EvalValue(bg, "(function () {})")
 	if err != nil {
 		b.Fatal(err)
 	}

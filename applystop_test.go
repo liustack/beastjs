@@ -36,10 +36,10 @@ rvExpect(spin, fwd, sum, add);`
 	for _, how := range []string{"timeout", "Interrupt"} {
 		t.Run(how, func(t *testing.T) {
 			m := newTestVM(t)
-			if _, err := m.Eval(bg, regvmExpectJS, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, regvmExpectJS); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(bg, src, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, src); err != nil {
 				t.Fatal(err)
 			}
 			if s := regvmExpect(t, m); s != "" {
@@ -78,7 +78,7 @@ rvExpect(spin, fwd, sum, add);`
 					t.Errorf("stack %q: want spin, then apply, then fwd", e.Stack)
 				}
 			}
-			if v, err := m.Eval(bg, `add(3, 4)`, EvalGlobal); err != nil || fmt.Sprint(v) != "7" {
+			if v, err := m.Eval(bg, `add(3, 4)`); err != nil || fmt.Sprint(v) != "7" {
 				t.Errorf("the VM after the stop: %v (%T), %v", v, v, err)
 			}
 			if n := closeLeaked(t, m); n != 0 {

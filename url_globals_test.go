@@ -146,7 +146,7 @@ func TestURLGlobals(t *testing.T) {
 		got.WriteString("== " + c.name + "\n")
 		urlEvalString(t, vm, globalsPrelude)
 		for _, s := range c.scripts {
-			v, err := vm.Eval(bg, s, 0)
+			v, err := vm.Eval(bg, s)
 			if err != nil {
 				got.WriteString("error " + err.Error() + "\n")
 				continue

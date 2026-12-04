@@ -149,7 +149,7 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 	valueType := reflect.TypeFor[Value]()
 	anyType := reflect.TypeFor[any]()
 	obj := func() reflect.Value {
-		v, err := m.NewObjectValue()
+		v, err := m.NewObject()
 		if err != nil {
 			panic(err)
 		}
@@ -223,13 +223,13 @@ func resultShapeOutputs(t *testing.T) map[string]string {
 			})(r);
 			return typeof r + " " + JSON.stringify(r) + (shared ? " shared " + shared : "");
 		}
-	`, EvalGlobal); err != nil {
+	`); err != nil {
 		t.Fatal(err)
 	}
 	out := map[string]string{}
 	for i, name := range names {
 		for j, way := range ways {
-			r, err := m.Eval(bg, fmt.Sprintf("showShape(shape%d_%d, %d)", i, j, j), EvalGlobal)
+			r, err := m.Eval(bg, fmt.Sprintf("showShape(shape%d_%d, %d)", i, j, j))
 			if err != nil {
 				t.Fatalf("%s %s: %v", name, way, err)
 			}

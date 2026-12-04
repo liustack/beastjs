@@ -14,8 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-// Eval evaluates javascript, a script or, with EvalModule in flags, a module,
-// and returns its value as a Go value:
+// Eval evaluates javascript, a script, and returns its value as a Go value:
 //
 //	javascript              Go
 //	----------              --
@@ -29,11 +28,8 @@ import (
 //	a symbol and the rest   Unsupported{}
 //
 // A number is a float64, whole or not, as encoding/json gives one to an any:
-// 1 + 1 is float64(2). A module's value is the promise of its evaluation,
-// which Eval does not wait for. An exception is returned as an [*Error].
-//
-// flags are given to the engine as they are, so other flag bits of QuickJS
-// work too.
+// 1 + 1 is float64(2). An exception is returned as an [*Error]. A module runs
+// with [VM.EvalModule].
 //
 // ctx is the context of the call, as for every method that evaluates a
 // script or calls a function.
@@ -49,12 +45,12 @@ import (
 // bring the stop of the outermost call nearer: when it ends, that call
 // stops too. A ctx that can never end, as context.Background(), costs
 // nothing.
-func (m *VM) Eval(ctx context.Context, javascript string, flags int) (r any, err error) {
+func (m *VM) Eval(ctx context.Context, javascript string) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.jsEval(evalName, javascript, int32(flags))
+	v, err := m.jsEval(evalName, javascript, evalGlobal)
 	if err != nil {
 		return nil, err
 	}
@@ -63,43 +59,36 @@ func (m *VM) Eval(ctx context.Context, javascript string, flags int) (r any, err
 
 // EvalValue is [VM.Eval] that returns the value as a [Value], which the caller
 // frees.
-func (m *VM) EvalValue(ctx context.Context, javascript string, flags int) (r Value, err error) {
+func (m *VM) EvalValue(ctx context.Context, javascript string) (r Value, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
-	return m.evalValue(evalName, javascript, flags)
+	return m.evalValue(evalName, javascript)
 }
 
 // EvalFile is [VM.EvalValue] with name as the file of the script: its stack
 // frames and its syntax errors show name where those of the other Eval
-// methods show <eval>, and a module has name as its module name. No file is
-// read. name is cleaned first: to valid UTF-8 of one line, with no control
-// character, U+2028 or U+2029 (each becomes U+FFFD), of at most 1,024 bytes
-// (cut where a character starts). An empty name is <eval>. A comment
-// "//# sourceURL=NAME" in the script names its frames, and its syntax errors
-// after the comment, NAME in place of name, as in V8, NAME cleaned the same
-// way, and so does one in the code of eval and new Function. Only the name
-// shown changes: import.meta and the base of import() go by name.
-//
-// The name of a module is what tells it apart, so a module name the cleaning
-// would change is an error, and nothing runs. Two modules of the same name
-// both run, and import.meta and an import of that name find the first.
-func (m *VM) EvalFile(ctx context.Context, name, javascript string, flags int) (r Value, err error) {
-	clean := cleanEvalName(name)
-	if flags&evalTypeMask == EvalModule && name != "" && clean != name {
-		return r, fmt.Errorf("beastjs: EvalFile: the module name %.64q is not usable: %s", name, evalNameFault(name))
-	}
+// methods show <eval>. No file is read. name is cleaned first: to valid
+// UTF-8 of one line, with no control character, U+2028 or U+2029 (each
+// becomes U+FFFD), of at most 1,024 bytes (cut where a character starts). An
+// empty name is <eval>. A comment "//# sourceURL=NAME" in the script names
+// its frames, and its syntax errors after the comment, NAME in place of
+// name, as in V8, NAME cleaned the same way, and so does one in the code of
+// eval and new Function. Only the name shown changes: the base of import()
+// goes by name.
+func (m *VM) EvalFile(ctx context.Context, name, javascript string) (r Value, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
 	defer m.leave(&err)
-	return m.evalValue(clean, javascript, flags)
+	return m.evalValue(cleanEvalName(name), javascript)
 }
 
-// evalValue evaluates javascript as the file name, inside a call (enter).
-func (m *VM) evalValue(name, javascript string, flags int) (Value, error) {
-	v, err := m.jsEval(name, javascript, int32(flags))
+// evalValue evaluates javascript, a script, as the file name, inside a call
+// (enter).
+func (m *VM) evalValue(name, javascript string) (Value, error) {
+	v, err := m.jsEval(name, javascript, evalGlobal)
 	if err != nil {
 		return Value{}, err
 	}
@@ -109,96 +98,102 @@ func (m *VM) evalValue(name, javascript string, flags int) (Value, error) {
 	return Value{vm: m, v: v}, nil
 }
 
-// EvalThis is [VM.Eval] with obj as this. It takes obj and frees it when it
-// returns, whatever happens. A Value of another VM is an error, and is
-// neither used nor freed.
-func (m *VM) EvalThis(ctx context.Context, obj Value, javascript string, flags int) (r any, err error) {
-	if m.foreign(obj) {
-		return nil, errForeignValue
+// EvalModule evaluates javascript as an ES module named name and runs it to
+// its end: its top-level await, the jobs it waits for, and the async Go
+// functions ([Async]) it waits for, as [VM.RunUntilIdle] waits for them. What
+// the module throws, or the rejection of an await it does not catch, is the
+// error. A top-level await that nothing can settle any more, with no job left
+// and no async Go function in flight, is an error too, which
+// [ErrNeverSettles] matches. The jobs the module queued and did not wait for
+// stay queued, for RunUntilIdle.
+//
+// name is the module's name: another module imports it by that name, and
+// import.meta and import() go by it. Its stack frames and syntax errors show
+// it, as for [VM.EvalFile]. A name EvalFile would clean is an error, and
+// nothing runs: the name is what tells a module apart. An empty name is
+// <eval>. Two modules of the same name both run, and import.meta and an
+// import of that name find the first.
+//
+// ctx bounds the module and the wait as for any call (see [VM.Eval]). The
+// eval timeout counts the time javascript runs, and not the wait for a Go
+// function, while the deadline of ctx counts both: with no deadline and no
+// cancel, an async Go function that never returns keeps EvalModule waiting.
+// From a Go function that javascript called, EvalModule waits for no async
+// Go function, and a module with a top-level await runs the jobs already
+// queued, those of the script that called the Go function too, in the middle
+// of that script.
+func (m *VM) EvalModule(ctx context.Context, name, javascript string) (err error) {
+	clean := cleanEvalName(name)
+	if name != "" && clean != name {
+		return fmt.Errorf("beastjs: EvalModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
 	}
 	if err = m.enterCtx(ctx); err != nil {
-		obj.Free()
-		return nil, err
+		return err
 	}
 	defer m.leave(&err)
-	// Freed inside the call, before leave gives m back.
-	defer m.jsFreeValue(obj.jsValue())
-	v, err := m.jsEvalThis(obj.jsValue(), javascript, int32(flags))
+	v, err := m.jsEval(clean, javascript, evalModule)
 	if err != nil {
-		return nil, err
-	}
-	return m.value(m.settled(v), true)
-}
-
-// EvalThisValue is [VM.EvalThis] that returns the value as a [Value], which
-// the caller frees. It takes obj as EvalThis does.
-func (m *VM) EvalThisValue(ctx context.Context, obj Value, javascript string, flags int) (r Value, err error) {
-	if m.foreign(obj) {
-		return r, errForeignValue
-	}
-	if err = m.enterCtx(ctx); err != nil {
-		obj.Free()
-		return r, err
-	}
-	defer m.leave(&err)
-	// Freed inside the call, before leave gives m back.
-	defer m.jsFreeValue(obj.jsValue())
-	v, err := m.jsEvalThis(obj.jsValue(), javascript, int32(flags))
-	if err != nil {
-		return r, err
+		return err
 	}
 	if v = m.settled(v); isException(v) {
-		return r, m.errFromException()
+		return m.errFromException()
 	}
-	return Value{vm: m, v: v}, nil
+	r, err := m.await(v, m.asyncWait(ctx), errAwaitPending)
+	if err != nil {
+		return err
+	}
+	m.jsFreeValue(r)
+	return nil
 }
 
-// EvalBytecode loads bytecode that [VM.Compile] made, runs it and returns its
-// value as [VM.Eval] does. this is the global object. A module's top-level
-// await is waited for. Loading, running and converting the value are one
-// call, inside the eval timeout.
+// asyncWait returns ctx for the await of a module in an outermost call,
+// which applies the results of async Go functions and waits for them, and
+// nil inside a call, from a Go function javascript called, where none is
+// applied, as for Await.
+func (m *VM) asyncWait(ctx context.Context) context.Context {
+	if m.entered == 1 {
+		return ctx
+	}
+	return nil
+}
+
+// EvalBytecode loads b, bytecode of [VM.Compile] or [VM.CompileModule], runs
+// it and returns its value as [VM.Eval] does. this is the global object. A
+// module runs to its end as with [VM.EvalModule], the async Go functions it
+// waits for too, and its value is undefined: the eval timeout does not count
+// that wait, and the deadline of ctx does. Loading, running and converting
+// the value are one call, inside the eval timeout. m holds b until it is
+// closed (see [SharedBytecode]): the source text and line tables of its
+// functions stay in b, not in the memory of m.
 //
 // The format of bytecode belongs to the release of QuickJS the engine is, and
 // nothing in it is checked: never load bytecode from a source you do not
 // trust.
-func (m *VM) EvalBytecode(ctx context.Context, bytecode []byte) (r any, err error) {
+func (m *VM) EvalBytecode(ctx context.Context, b *SharedBytecode) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.runBytecode(bytecode)
+	v, err := m.runShared(m.asyncWait(ctx), b)
 	if err != nil {
 		return nil, err
 	}
 	return m.value(v, true)
 }
 
-// EvalBytecodeValue is [VM.EvalBytecode] that returns the value as a
-// [Value], which the caller frees.
-func (m *VM) EvalBytecodeValue(ctx context.Context, bytecode []byte) (r Value, err error) {
-	if err = m.enterCtx(ctx); err != nil {
-		return r, err
-	}
-	defer m.leave(&err)
-	v, err := m.runBytecode(bytecode)
-	if err != nil {
-		return r, err
-	}
-	return Value{vm: m, v: v}, nil
-}
-
-// runBytecode reads bytecode and runs it, inside a call (enter).
-func (m *VM) runBytecode(bytecode []byte) (jsValue, error) {
+// runBytecode reads bytecode and runs it, inside a call (enter), copying all
+// of it into m, for the tests that load bytecode so.
+func (m *VM) runBytecode(wait context.Context, bytecode []byte) (jsValue, error) {
 	obj, err := m.jsReadObject(bytecode, readObjBytecode)
 	if err != nil {
 		return exception, err
 	}
-	return m.evalBytecode(obj)
+	return m.evalBytecode(wait, obj)
 }
 
 // evalBytecode runs obj, a script or a module that was read from bytecode,
 // and returns its value. It takes obj. It runs inside a call (enter).
-func (m *VM) evalBytecode(obj jsValue) (jsValue, error) {
+func (m *VM) evalBytecode(wait context.Context, obj jsValue) (jsValue, error) {
 	if isException(obj) {
 		return exception, m.errFromException()
 	}
@@ -217,7 +212,7 @@ func (m *VM) evalBytecode(obj jsValue) (jsValue, error) {
 		v = m.settled(m.jsEvalFunction(obj))
 		if !isException(v) {
 			var err error
-			if v, err = m.await(v, nil); err != nil {
+			if v, err = m.await(v, wait, errAwaitPending); err != nil {
 				return exception, err
 			}
 			// A module that failed or still waits keeps its top level.
@@ -233,8 +228,18 @@ func (m *VM) evalBytecode(obj jsValue) (jsValue, error) {
 }
 
 // errAwaitPending is the error of a module whose top-level await is still
-// pending once no job is left to run.
-var errAwaitPending = errors.New("beastjs: the module's top-level await is still pending and no job is left to run")
+// pending once no job is left to run, which ErrNeverSettles matches.
+var errAwaitPending error = awaitPending{}
+
+// awaitPending is the type of errAwaitPending.
+type awaitPending struct{}
+
+func (awaitPending) Error() string {
+	return "beastjs: the module's top-level await is still pending and no job is left to run"
+}
+
+// Is makes ErrNeverSettles match it.
+func (awaitPending) Is(target error) bool { return target == ErrNeverSettles }
 
 // await runs the jobs of m until the promise v settles, and returns its value
 // or its error. It takes v. The first job that fails is the error, once v is
@@ -242,16 +247,13 @@ var errAwaitPending = errors.New("beastjs: the module's top-level await is still
 // queued. It does not use js_std_await of qjs, which read state a VM never
 // made when the queue ran dry, and printed the jobs that failed to stderr.
 //
-// With ctx, for Await, it also applies the results of async Go functions,
-// one each time the queue of jobs is empty, and waits for one while ctx
-// allows (nextResult). Without, for the top-level await of a module, it
-// waits for none.
-func (m *VM) await(v jsValue, ctx context.Context) (jsValue, error) {
+// With ctx, for Await and the top-level await of a module in an outermost
+// call, it also applies the results of async Go functions, one each time the
+// queue of jobs is empty, and waits for one while ctx allows (nextResult).
+// Without, inside a call, it waits for none. pending is the error of a v
+// that nothing can settle any more.
+func (m *VM) await(v jsValue, ctx context.Context, pending error) (jsValue, error) {
 	defer m.jsFreeValue(v)
-	pending := errAwaitPending
-	if ctx != nil {
-		pending = ErrNeverSettles
-	}
 	var jobErr error
 	for {
 		switch m.jsPromiseState(v) {
@@ -298,18 +300,44 @@ func (m *VM) await(v jsValue, ctx context.Context) (jsValue, error) {
 	}
 }
 
-// Compile compiles javascript, a script or with EvalModule a module, to
-// bytecode, which [VM.EvalBytecode] or [VM.EvalBytecodeValue] runs. The
-// format of the bytecode belongs to the release of QuickJS the engine is.
-// Compiling is inside the eval timeout.
-func (m *VM) Compile(ctx context.Context, javascript string, flags int) (b []byte, err error) {
+// Compile compiles javascript, a script, to bytecode, which [VM.EvalBytecode]
+// runs on m or on any other VM, as many times as it is loaded. name is the
+// file of the script, as for [VM.EvalFile]. The format of the bytecode
+// belongs to the release of QuickJS the engine is: [SharedBytecode.Bytes]
+// gives it to store. Compiling is inside the eval timeout.
+func (m *VM) Compile(ctx context.Context, name, javascript string) (*SharedBytecode, error) {
+	return m.compile(ctx, cleanEvalName(name), javascript, evalGlobal)
+}
+
+// CompileModule is [VM.Compile] of an ES module named name, as
+// [VM.EvalModule] names one: a name EvalModule refuses is an error.
+func (m *VM) CompileModule(ctx context.Context, name, javascript string) (*SharedBytecode, error) {
+	clean := cleanEvalName(name)
+	if name != "" && clean != name {
+		return nil, fmt.Errorf("beastjs: CompileModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
+	}
+	return m.compile(ctx, clean, javascript, evalModule)
+}
+
+// compile compiles javascript as the file name with flags, and copies the
+// bytecode for VMs to load.
+func (m *VM) compile(ctx context.Context, name, javascript string, flags int) (b *SharedBytecode, err error) {
+	code, err := m.compileBytes(ctx, name, javascript, flags)
+	if err != nil {
+		return nil, err
+	}
+	return NewSharedBytecode(code)
+}
+
+// compileBytes is compile, with the bytecode as it is written.
+func (m *VM) compileBytes(ctx context.Context, name, javascript string, flags int) (b []byte, err error) {
 	// m stays entered until the bytecode is written and the function freed:
 	// the call of eval is one inside it.
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.eval(javascript, flags|evalFlagCompileOnly, true)
+	v, err := m.eval(name, javascript, flags|evalFlagCompileOnly, true)
 	if err != nil {
 		return nil, err
 	}
@@ -320,15 +348,16 @@ func (m *VM) Compile(ctx context.Context, javascript string, flags int) (b []byt
 	return m.writeBytecode(v)
 }
 
-// eval evaluates javascript as the eval methods do, in a call of its own, and
-// returns its value, the exception marker when it threw. inner is set when
-// the code of the package calls it inside a call (enterFor).
-func (m *VM) eval(javascript string, flags int, inner bool) (r jsValue, err error) {
+// eval evaluates javascript as the file name as the eval methods do, in a
+// call of its own, and returns its value, the exception marker when it
+// threw. inner is set when the code of the package calls it inside a call
+// (enterFor).
+func (m *VM) eval(name, javascript string, flags int, inner bool) (r jsValue, err error) {
 	if err = m.enterFor(nil, inner); err != nil {
 		return exception, err
 	}
 	defer m.leave(&err)
-	v, err := m.jsEval(evalName, javascript, int32(flags))
+	v, err := m.jsEval(name, javascript, int32(flags))
 	if err != nil {
 		return exception, err
 	}
@@ -344,30 +373,82 @@ func (m *VM) writeBytecode(v jsValue) ([]byte, error) {
 	return b, nil
 }
 
-// maxPendingJobs is how many jobs ExecutePendingJobs runs at most in one call.
+// maxPendingJobs is how many jobs RunUntilIdle runs at most in one call.
 const maxPendingJobs = 1 << 20
 
-// ExecutePendingJobs runs the jobs queued in m, the reactions of promises and
-// what follows an await, until the queue is empty, and returns how many it
-// ran. Nothing runs them on its own: a program that uses promises calls it,
-// such as at the end of each turn of its event loop.
-//
-// A job that throws does not stop the others, and the first such exception
-// is the error. A throw in a then callback is no such job: it rejects the
-// promise then returned. An uncatchable error ends the call at once: after
-// a stop, the eval timeout, the end of the context of the call or running out of memory, the jobs
-// after it are dropped, as at the end of any call a stop ends (see
-// docs/use/api.md), and after the panic of a Go function they stay queued. A
-// queue that keeps feeding itself is cut after 1,048,576 jobs, with an error.
-func (m *VM) ExecutePendingJobs(ctx context.Context) (n int, err error) {
+// runPending runs the jobs queued in m as RunUntilIdle does, but applies no
+// result of an async Go function and waits for none, and returns how many
+// ran: for the check of internal/stress that a stop left no job
+// (vmtune.PendingJobs), and for the tests that count jobs.
+func (m *VM) runPending(ctx context.Context) (n int, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return 0, err
 	}
 	defer m.leave(&err)
+	return m.runJobs(nil)
+}
+
+// errIdleInCall is the error of RunUntilIdle inside a call into the VM.
+var errIdleInCall = errors.New("beastjs: RunUntilIdle inside a call into the VM, such as from a Go function javascript called: call RunUntilIdle from the Go code that called the VM")
+
+// RunUntilIdle runs the jobs queued in m, the reactions of promises and what
+// follows an await, and applies what its async Go functions return
+// ([Async]), waiting for the calls in flight, until no job is left and no
+// call is in flight, or ctx is done. Nothing runs them on its own: a program
+// that uses promises calls it, such as after each call that starts work, and
+// a pool after each render. What a result or a job starts is run and waited
+// for too. With no async Go function in flight, it runs the jobs and returns.
+//
+// A job that throws does not stop the others, and the first such exception
+// is the error: the VM is good after it. A throw in a then callback is no
+// such job: it rejects the promise then returned. A queue that keeps feeding
+// itself is cut after 1,048,576 jobs, with an error.
+//
+// ctx bounds RunUntilIdle as it bounds any call (see [VM.Eval]). The eval
+// timeout counts the time javascript runs, and not the wait for a Go
+// function, while the deadline of ctx counts both: with no deadline and no
+// cancel, a Go function that never returns keeps RunUntilIdle waiting. A
+// stop of any kind, ctx done before or during the call, the eval timeout or
+// running out of memory, drops the jobs left and the calls in flight, so
+// nothing of them runs later, as at the end of any call a stop ends (see
+// docs/use/api.md). After the panic of a Go function the jobs left stay
+// queued.
+//
+// RunUntilIdle is for the Go code that uses m, not for a Go function that
+// javascript called: there it returns an error, as jobs never run in the
+// middle of a script.
+func (m *VM) RunUntilIdle(ctx context.Context) (err error) {
+	if err = m.enterCtx(ctx); err != nil {
+		return err
+	}
+	defer m.leave(&err)
+	if m.entered != 1 {
+		return errIdleInCall
+	}
+	_, err = m.runJobs(ctx)
+	return err
+}
+
+// runJobs runs the jobs queued in m until none is left, inside a call
+// (enter), and returns how many it ran. With ctx, for RunUntilIdle, it also
+// applies the results of async Go functions, one each time the queue of jobs
+// is empty, and waits for one while ctx allows (nextResult). The first job
+// that throws is the error, once the others ran. An uncatchable error ends
+// it at once.
+func (m *VM) runJobs(ctx context.Context) (n int, err error) {
 	for n < maxPendingJobs {
 		m.endJob()
 		r := m.jsExecutePendingJob()
 		if r == 0 {
+			if ctx != nil {
+				applied, e := m.nextResult(ctx)
+				if e != nil {
+					return n, e
+				}
+				if applied {
+					continue
+				}
+			}
 			return n, err
 		}
 		n++

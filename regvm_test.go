@@ -583,7 +583,7 @@ func TestRegvmMicro(t *testing.T) {
 		calls = append(calls, call{"hasOwnBench", []any{i, 1000}})
 	}
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, regvmMicro, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, regvmMicro); err != nil {
 		t.Fatal(err)
 	}
 	var out strings.Builder
@@ -648,7 +648,7 @@ func TestRegvmRun(t *testing.T) {
 		return
 	}
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, regvmMicro, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, regvmMicro); err != nil {
 		t.Fatal(err)
 	}
 	fn := name + "Bench"
@@ -768,14 +768,14 @@ func TestRegvmDepth(t *testing.T) {
 			// takes more stack than now ends it before the count
 			m.setMaxStackSize(maxCallDepthLimit)
 		}
-		if _, err := m.Eval(bg, regvmDepthScript(), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, regvmDepthScript()); err != nil {
 			t.Fatal(err)
 		}
 		_, err := m.Call(bg, fn)
 		if err == nil || !strings.Contains(err.Error(), "RangeError") {
 			t.Fatalf("%s: %v, want a RangeError", fn, err)
 		}
-		v, err := m.Eval(bg, "depthO.d", EvalGlobal)
+		v, err := m.Eval(bg, "depthO.d")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -813,11 +813,11 @@ func TestRegexpDepth(t *testing.T) {
 		{"group", `(n) => new RegExp("(?:".repeat(n) + "a" + ")".repeat(n)).test("a")`},
 		{"class", `(n) => new RegExp("[".repeat(n) + "a" + "]".repeat(n), "v").test("a")`},
 	} {
-		if _, err := m.Eval(bg, "var nest = "+c.js, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, "var nest = "+c.js); err != nil {
 			t.Fatal(err)
 		}
 		runs := func(n int) (bool, error) {
-			v, err := m.Eval(bg, fmt.Sprintf("nest(%d)", n), EvalGlobal)
+			v, err := m.Eval(bg, fmt.Sprintf("nest(%d)", n))
 			if err == nil && v != true {
 				t.Fatalf("%s: nesting %d gave %v, want true", c.name, n, v)
 			}
@@ -848,7 +848,7 @@ func TestRegexpDepth(t *testing.T) {
 		}
 	}
 	for _, re := range []string{`/^(?:(?=a)a)*$/`, `/^(?:(?=(a))a)*$/`, `/^(?:(?!b)a)*$/`, `/^(?:(?<=a|^)a)*$/`} {
-		if v, err := m.Eval(bg, re+".test('a'.repeat(1 << 22))", EvalGlobal); err != nil || v != true {
+		if v, err := m.Eval(bg, re+".test('a'.repeat(1 << 22))"); err != nil || v != true {
 			t.Errorf("%s on 4194304 characters: %v %v, want true", re, v, err)
 		}
 	}
@@ -904,7 +904,7 @@ func regvmReact(t *testing.T, n int) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, string(src), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, string(src)); err != nil {
 		t.Fatal(err)
 	}
 	html, err := m.Call(bg, "render")
@@ -971,21 +971,13 @@ func regvmPage(t *testing.T, n int, page string) {
 		}
 	}
 	for _, p := range []string{"prelude/iterator-shim.js", "bundles/bench.js"} {
-		if _, err := m.Eval(bg, read(p), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, read(p)); err != nil {
 			t.Fatalf("%s: %v", p, err)
 		}
 	}
 	json := read("in/bench/" + page + ".json")
 	g := m.GlobalObject()
-	rr, err := m.NewAtom("renderResult")
-	if err != nil {
-		t.Fatal(err)
-	}
-	st, err := m.NewAtom("startRender")
-	if err != nil {
-		t.Fatal(err)
-	}
-	start, err := g.GetPropertyValue(st)
+	start, err := g.GetValue("startRender")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -993,10 +985,10 @@ func regvmPage(t *testing.T, n int, page string) {
 		if _, err := start.Call(bg, g, json); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if err := m.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
-		r, err := g.Property(rr)
+		r, err := g.Get("renderResult")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1004,7 +996,7 @@ func regvmPage(t *testing.T, n int, page string) {
 		if !ok {
 			t.Fatalf("no renderResult after the jobs ran: %T", r)
 		}
-		if err := g.SetProperty(rr, Undefined{}); err != nil {
+		if err := g.Set("renderResult", Undefined{}); err != nil {
 			t.Fatal(err)
 		}
 		return s

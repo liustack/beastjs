@@ -11,13 +11,12 @@ import (
 )
 
 // TestValueOfAnotherVM gives a string and an object of VM b to every entry of
-// VM a that takes a Value: as the value and the receiver of the property
-// methods, as the this of EvalThis, as an argument and the this of a call, to
-// NewArray, and as the result of a Go function, alone, in a slice, in a map
-// and among several results. Each refuses it before it reaches the engine:
-// a method with an error, a Go function by throwing a TypeError. b's values
-// stay b's, with their counts as they were, so b frees them and closes with
-// nothing of a in it, and a closes with nothing of b.
+// VM a that takes a Value: as the value of a property, as an argument and
+// the this of a call, to NewArray, and as the result of a Go function, alone,
+// in a slice, in a map and among several results. Each refuses it before it
+// reaches the engine: a method with an error, a Go function by throwing a
+// TypeError. b's values stay b's, with their counts as they were, so b frees
+// them and closes with nothing of a in it, and a closes with nothing of b.
 func TestValueOfAnotherVM(t *testing.T) {
 	a := newTestVM(t)
 	b := newTestVM(t)
@@ -26,30 +25,22 @@ func TestValueOfAnotherVM(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer str.Free()
-	obj, err := b.EvalValue(bg, `({ p: 1 })`, EvalGlobal)
+	obj, err := b.EvalValue(bg, `({ p: 1 })`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	mine, err := a.EvalValue(bg, `({})`, EvalGlobal)
+	mine, err := a.EvalValue(bg, `({})`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer mine.Free()
-	p := atomOrFatal(t, a, "p")
 
 	methods := []struct {
 		name string
 		run  func() error
 	}{
-		{"SetPropertyValue of its value", func() error { return a.SetPropertyValue(mine, p, str) }},
-		{"SetPropertyValue of its receiver", func() error { return a.SetPropertyValue(obj, p, a.NewInt(1)) }},
-		{"SetProperty of its receiver", func() error { return a.SetProperty(obj, p, 1) }},
-		{"SetProperty of its value", func() error { return a.SetProperty(mine, p, str) }},
-		{"GetPropertyValue", func() error { _, err := a.GetPropertyValue(obj, p); return err }},
-		{"GetProperty", func() error { _, err := a.GetProperty(obj, p); return err }},
-		{"EvalThis", func() error { _, err := a.EvalThis(bg, obj, `this.p`, EvalGlobal); return err }},
-		{"EvalThisValue", func() error { _, err := a.EvalThisValue(bg, obj, `this.p`, EvalGlobal); return err }},
+		{"Value.Set of its value", func() error { return mine.Set("p", str) }},
 		{"Call", func() error { _, err := a.Call(bg, `(x => x)`, str); return err }},
 		{"Value.Call of its this", func() error {
 			f := evalValueOrFatal(t, a, `(function () { return this })`)
@@ -80,7 +71,7 @@ func TestValueOfAnotherVM(t *testing.T) {
 		if err := a.SetGlobal(f.name, f.f); err != nil {
 			t.Fatal(err)
 		}
-		got, err := a.Eval(bg, `try { `+f.name+`(); 'returned' } catch (e) { e.constructor.name }`, EvalGlobal)
+		got, err := a.Eval(bg, `try { `+f.name+`(); 'returned' } catch (e) { e.constructor.name }`)
 		if err != nil || got != "TypeError" {
 			t.Errorf("%s: got %v, %v, want a TypeError", f.name, got, err)
 		}
@@ -89,7 +80,7 @@ func TestValueOfAnotherVM(t *testing.T) {
 	if err := a.SetGlobal("theirsFromHost", hostFunc(func([]any) (any, error) { return obj, nil })); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := a.Eval(bg, `try { theirsFromHost(); 'returned' } catch (e) { e.constructor.name }`, EvalGlobal); err != nil || got != "TypeError" {
+	if got, err := a.Eval(bg, `try { theirsFromHost(); 'returned' } catch (e) { e.constructor.name }`); err != nil || got != "TypeError" {
 		t.Errorf("theirsFromHost: got %v, %v, want a TypeError", got, err)
 	}
 
@@ -109,7 +100,6 @@ func TestValueOfAnotherVM(t *testing.T) {
 // and the result of a Go function, alone or in a slice.
 func TestValueOfNoVM(t *testing.T) {
 	m := newTestVM(t)
-	p := atomOrFatal(t, m, "p")
 	var v Value
 	if err := m.SetGlobal("one", func() Value { return v }); err != nil {
 		t.Fatal(err)
@@ -138,28 +128,28 @@ func TestValueOfNoVM(t *testing.T) {
 
 			obj := evalValueOrFatal(t, m, `({ p: 1 })`)
 			defer obj.Free()
-			if err := m.SetPropertyValue(obj, p, v); err != nil {
+			if err := obj.Set("p", v); err != nil {
 				t.Fatal(err)
 			}
-			r, err = m.EvalThis(bg, obj.Dup(), `typeof this.p`, EvalGlobal)
-			typeOf("SetPropertyValue", r, err)
+			r, err = m.Call(bg, `o => typeof o.p`, obj)
+			typeOf("Value.Set", r, err)
 
 			f := evalValueOrFatal(t, m, `(function () { 'use strict'; return typeof this })`)
 			defer f.Free()
 			r, err = f.Call(bg, v)
 			typeOf("Value.Call of its this", r, err)
 
-			if _, err := m.GetProperty(v, p); err == nil {
-				t.Error("GetProperty of undefined gave no error")
+			if _, err := v.Get("p"); err == nil {
+				t.Error("Get of undefined gave no error")
 			}
 
-			r, err = m.Eval(bg, `typeof one()`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof one()`)
 			typeOf("the result of a Go function", r, err)
-			r, err = m.Eval(bg, `typeof slice()[0]`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof slice()[0]`)
 			typeOf("a slice a Go function returns", r, err)
-			r, err = m.Eval(bg, `typeof asAny()`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof asAny()`)
 			typeOf("an any a Go function returns", r, err)
-			r, err = m.Eval(bg, `typeof host()`, EvalGlobal)
+			r, err = m.Eval(bg, `typeof host()`)
 			typeOf("the value of a host function", r, err)
 		})
 	}

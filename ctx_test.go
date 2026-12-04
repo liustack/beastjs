@@ -47,52 +47,43 @@ func canceledCtx() context.Context {
 // came, so a pool that keeps a VM after a stop finds the same VM either way.
 func TestCtxDoneBeforeCall(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `globalThis.ran = 0; globalThis.jobs = 0; function f() { ran++ }`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.ran = 0; globalThis.jobs = 0; function f() { ran++ }`); err != nil {
 		t.Fatal(err)
 	}
-	f, err := m.EvalValue(bg, `f`, EvalGlobal)
+	f, err := m.EvalValue(bg, `f`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	code, err := m.Compile(bg, `ran++`, EvalGlobal)
+	code, err := m.Compile(bg, "", `ran++`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	shared, err := NewSharedBytecode(code)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer shared.Close()
+	defer code.Close()
 	done := canceledCtx()
 	for name, call := range map[string]func() error{
-		"Eval":                    func() error { _, err := m.Eval(done, `ran++`, EvalGlobal); return err },
-		"EvalValue":               func() error { _, err := m.EvalValue(done, `ran++`, EvalGlobal); return err },
-		"EvalFile":                func() error { _, err := m.EvalFile(done, "a.js", `ran++`, EvalGlobal); return err },
-		"EvalThis":                func() error { _, err := m.EvalThis(done, m.GlobalObject(), `ran++`, EvalGlobal); return err },
-		"EvalThisValue":           func() error { _, err := m.EvalThisValue(done, m.GlobalObject(), `ran++`, EvalGlobal); return err },
-		"EvalBytecode":            func() error { _, err := m.EvalBytecode(done, code); return err },
-		"EvalBytecodeValue":       func() error { _, err := m.EvalBytecodeValue(done, code); return err },
-		"EvalSharedBytecode":      func() error { _, err := m.EvalSharedBytecode(done, shared); return err },
-		"EvalSharedBytecodeValue": func() error { _, err := m.EvalSharedBytecodeValue(done, shared); return err },
-		"Compile":                 func() error { _, err := m.Compile(done, `ran++`, EvalGlobal); return err },
-		"Call":                    func() error { _, err := m.Call(done, "f"); return err },
-		"CallValue":               func() error { _, err := m.CallValue(done, "f"); return err },
-		"Value.Call":              func() error { _, err := f.Call(done, UndefinedValue); return err },
-		"Value.CallValue":         func() error { _, err := f.CallValue(done, UndefinedValue); return err },
-		"ExecutePendingJobs":      func() error { _, err := m.ExecutePendingJobs(done); return err },
-		"Await":                   func() error { _, err := m.Await(done, UndefinedValue); return err },
-		"GC":                      func() error { return m.GC(done, FullGC) },
+		"Eval":            func() error { _, err := m.Eval(done, `ran++`); return err },
+		"EvalValue":       func() error { _, err := m.EvalValue(done, `ran++`); return err },
+		"EvalFile":        func() error { _, err := m.EvalFile(done, "a.js", `ran++`); return err },
+		"EvalBytecode":    func() error { _, err := m.EvalBytecode(done, code); return err },
+		"Compile":         func() error { _, err := m.Compile(done, "", `ran++`); return err },
+		"Call":            func() error { _, err := m.Call(done, "f"); return err },
+		"CallValue":       func() error { _, err := m.CallValue(done, "f"); return err },
+		"Value.Call":      func() error { _, err := f.Call(done, UndefinedValue); return err },
+		"Value.CallValue": func() error { _, err := f.CallValue(done, UndefinedValue); return err },
+		"RunUntilIdle":    func() error { return m.RunUntilIdle(done) },
+		"Await":           func() error { _, err := m.Await(done, UndefinedValue); return err },
+		"GC":              func() error { return m.GC(done, FullGC) },
 	} {
-		if _, err := m.Eval(bg, `Promise.resolve().then(() => { jobs++ })`, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, `Promise.resolve().then(() => { jobs++ })`); err != nil {
 			t.Fatal(err)
 		}
 		wantCause(t, name, call(), context.Canceled)
-		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		if n, err := m.runPending(bg); n != 0 || err != nil {
 			t.Fatalf("after %s with a done context %d jobs ran, %v, want the job queued before it dropped", name, n, err)
 		}
 	}
-	if got, err := m.Eval(bg, `[ran, jobs]`, EvalGlobal); err != nil || got.(*Object).String() != `[0,0]` {
+	if got, err := m.Eval(bg, `[ran, jobs]`); err != nil || got.(*Object).String() != `[0,0]` {
 		t.Fatalf("after the calls with a done context: %v, %v, want [0,0]", got, err)
 	}
 }
@@ -116,12 +107,12 @@ func TestCtxDoneBeforeCallDropsAsync(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	p, err := m.EvalValue(bg, `wait()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `wait()`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer p.Free()
-	_, err = m.Eval(canceledCtx(), `1`, EvalGlobal)
+	_, err = m.Eval(canceledCtx(), `1`)
 	wantCause(t, "Eval", err, context.Canceled)
 	select {
 	case <-canceled:
@@ -137,10 +128,10 @@ func TestCtxDoneBeforeCallDropsAsync(t *testing.T) {
 func TestCtxNil(t *testing.T) {
 	m := newTestVM(t)
 	//lint:ignore SA1012 the nil context is what is tested
-	if _, err := m.Eval(nil, `globalThis.ran = 1`, EvalGlobal); !errors.Is(err, errNilCtx) { //nolint:staticcheck
+	if _, err := m.Eval(nil, `globalThis.ran = 1`); !errors.Is(err, errNilCtx) { //nolint:staticcheck
 		t.Fatalf("Eval with a nil context: %v", err)
 	}
-	if got, _ := m.Eval(bg, `globalThis.ran`, EvalGlobal); got != (Undefined{}) {
+	if got, _ := m.Eval(bg, `globalThis.ran`); got != (Undefined{}) {
 		t.Fatalf("a call with a nil context ran: %v", got)
 	}
 }
@@ -157,7 +148,7 @@ func TestCtxStopsCall(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
 	start := time.Now()
-	_, err := m.Eval(ctx, `for (;;) {}`, EvalGlobal)
+	_, err := m.Eval(ctx, `for (;;) {}`)
 	wantCause(t, "cancel", err, context.Canceled)
 	if d := time.Since(start); d > time.Second {
 		t.Fatalf("the cancel took %v to stop the call", d)
@@ -165,7 +156,7 @@ func TestCtxStopsCall(t *testing.T) {
 
 	dl, cancelDL := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancelDL()
-	_, err = m.Eval(dl, `for (;;) {}`, EvalGlobal)
+	_, err = m.Eval(dl, `for (;;) {}`)
 	wantCause(t, "deadline", err, context.DeadlineExceeded)
 
 	if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
@@ -173,10 +164,10 @@ func TestCtxStopsCall(t *testing.T) {
 	}
 	far, cancelFar := context.WithTimeout(context.Background(), time.Hour)
 	defer cancelFar()
-	_, err = m.Eval(far, `for (;;) {}`, EvalGlobal)
+	_, err = m.Eval(far, `for (;;) {}`)
 	wantCause(t, "eval timeout", err, context.DeadlineExceeded)
 
-	if got, err := m.Eval(bg, `6 * 7`, EvalGlobal); err != nil || got != 42.0 {
+	if got, err := m.Eval(bg, `6 * 7`); err != nil || got != 42.0 {
 		t.Fatalf("after the stops: %v, %v", got, err)
 	}
 }
@@ -188,7 +179,7 @@ func TestCtxStopsCall(t *testing.T) {
 // time.
 func TestCtxLateCancel(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `function work() { let s = 0; for (let i = 0; i < 20000; i++) s += i; return s }`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `function work() { let s = 0; for (let i = 0; i < 20000; i++) s += i; return s }`); err != nil {
 		t.Fatal(err)
 	}
 	for i := range 300 {
@@ -222,13 +213,13 @@ func TestCtxCancelAsCallLeaves(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	defer func() { leaveHook = nil }()
-	if _, err := m.Eval(ctx, `1`, EvalGlobal); err != nil {
+	if _, err := m.Eval(ctx, `1`); err != nil {
 		t.Fatalf("the call that returned as its context was canceled: %v", err)
 	}
 	if leaveHook != nil {
 		t.Fatal("the hook did not run")
 	}
-	got, err := m.Eval(bg, `let s = 0; for (let i = 0; i < 300000; i++) s += i; s`, EvalGlobal)
+	got, err := m.Eval(bg, `let s = 0; for (let i = 0; i < 300000; i++) s += i; s`)
 	if err != nil || got != 44999850000.0 {
 		t.Fatalf("the next call: %v, %v", got, err)
 	}
@@ -243,7 +234,7 @@ func TestCtxInnerCall(t *testing.T) {
 	var inner context.Context
 	var innerErr error
 	if err := m.SetGlobal("inner", func(src string) {
-		_, innerErr = m.Eval(inner, src, EvalGlobal)
+		_, innerErr = m.Eval(inner, src)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -251,15 +242,15 @@ func TestCtxInnerCall(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	inner = ctx
 	time.AfterFunc(20*time.Millisecond, cancel)
-	_, err := m.Eval(bg, `inner('for (;;) {}'); 'went on'`, EvalGlobal)
+	_, err := m.Eval(bg, `inner('for (;;) {}'); 'went on'`)
 	wantCause(t, "the inner call", innerErr, context.Canceled)
 	wantCause(t, "the outer call", err, context.Canceled)
 
 	inner = canceledCtx()
-	_, err = m.Eval(bg, `globalThis.after = 0; inner('globalThis.ran = 1'); for (;;) { after++ }`, EvalGlobal)
+	_, err = m.Eval(bg, `globalThis.after = 0; inner('globalThis.ran = 1'); for (;;) { after++ }`)
 	wantCause(t, "the inner call with a done context", innerErr, context.Canceled)
 	wantCause(t, "the outer call of an inner call with a done context", err, context.Canceled)
-	if got, _ := m.Eval(bg, `globalThis.ran`, EvalGlobal); got != (Undefined{}) {
+	if got, _ := m.Eval(bg, `globalThis.ran`); got != (Undefined{}) {
 		t.Fatalf("the inner call with a done context ran: %v", got)
 	}
 
@@ -271,24 +262,24 @@ func TestCtxInnerCall(t *testing.T) {
 		`globalThis.j = 0; Promise.resolve().then(() => { j++ }); inner('1'); 'went on'`,
 		`globalThis.j = 0; Promise.resolve().then(() => { j++ }); try { inner('1') } catch { } 'went on'`,
 	} {
-		got, err := m.Eval(bg, src, EvalGlobal)
+		got, err := m.Eval(bg, src)
 		wantCause(t, "the inner call with a done context", innerErr, context.Canceled)
 		if err == nil {
 			t.Fatalf("%s: the outer call returned %v, want the stop of the inner context", src, got)
 		}
 		wantCause(t, "the outer call of an inner call with a done context that ends at once", err, context.Canceled)
-		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		if n, err := m.runPending(bg); n != 0 || err != nil {
 			t.Fatalf("%s: %d jobs ran after the stop, %v, want them dropped", src, n, err)
 		}
 	}
 
 	late, cancelLate := context.WithCancel(context.Background())
 	inner = late
-	if got, err := m.Eval(bg, `inner('1'); 'went on'`, EvalGlobal); err != nil || got != "went on" || innerErr != nil {
+	if got, err := m.Eval(bg, `inner('1'); 'went on'`); err != nil || got != "went on" || innerErr != nil {
 		t.Fatalf("an inner call: %v, %v, %v", got, err, innerErr)
 	}
 	cancelLate()
-	if got, err := m.Eval(bg, `let s = 0; for (let i = 0; i < 300000; i++) s += i; s`, EvalGlobal); err != nil || got != 44999850000.0 {
+	if got, err := m.Eval(bg, `let s = 0; for (let i = 0; i < 300000; i++) s += i; s`); err != nil || got != 44999850000.0 {
 		t.Fatalf("after a late cancel of an inner call: %v, %v", got, err)
 	}
 }
@@ -306,7 +297,7 @@ func TestCtxAwait(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	p, err := m.EvalValue(bg, `block()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `block()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +315,7 @@ func TestCtxAwait(t *testing.T) {
 		t.Fatalf("Await of the dropped call: %v, want ErrNeverSettles", err)
 	}
 
-	q, err := m.EvalValue(bg, `Promise.resolve().then(() => { for (;;) {} })`, EvalGlobal)
+	q, err := m.EvalValue(bg, `Promise.resolve().then(() => { for (;;) {} })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +334,7 @@ func TestEvalTimeoutPerCall(t *testing.T) {
 	if err := m.setEvalTimeout(150 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `function busy(ms) { const t = Date.now(); while (Date.now() - t < ms) {} }`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `function busy(ms) { const t = Date.now(); while (Date.now() - t < ms) {} }`); err != nil {
 		t.Fatal(err)
 	}
 	for i := range 3 {
@@ -357,7 +348,7 @@ func TestEvalTimeoutPerCall(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	p, err := m.EvalValue(bg, `(async () => { busy(50); await sleep(300); busy(50); return 'done' })()`, EvalGlobal)
+	p, err := m.EvalValue(bg, `(async () => { busy(50); await sleep(300); busy(50); return 'done' })()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -368,7 +359,7 @@ func TestEvalTimeoutPerCall(t *testing.T) {
 	}
 	v.Free()
 
-	q, err := m.EvalValue(bg, `sleep(300)`, EvalGlobal)
+	q, err := m.EvalValue(bg, `sleep(300)`)
 	if err != nil {
 		t.Fatal(err)
 	}

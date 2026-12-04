@@ -6,6 +6,7 @@
 package beastjs // import "github.com/liustack/beastjs"
 
 import (
+	"context"
 	"errors"
 	"unsafe"
 
@@ -190,7 +191,8 @@ func hookArgs(args any) Args {
 }
 
 // The functions of internal/vmtune, with which the programs of this module
-// change the limits of a VM they tune while it runs.
+// change the limits of a VM they tune while it runs, and count its jobs.
 func init() {
 	vmtune.MemoryLimit = func(vm any, limit uintptr) { vm.(*VM).setMemoryLimit(limit) }
+	vmtune.PendingJobs = func(vm any) (int, error) { return vm.(*VM).runPending(context.Background()) }
 }

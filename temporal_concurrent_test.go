@@ -42,13 +42,13 @@ func TestTemporalConcurrentVMs(t *testing.T) {
 
 			<-start
 			for range 3 {
-				v, err := vm.Eval(bg, probe, EvalGlobal)
+				v, err := vm.Eval(bg, probe)
 				if err != nil {
 					t.Error(err)
 					return
 				}
 				got[w] = fmt.Sprint(v)
-				v, err = vm.Eval(bg, `Temporal.Now.instant().toString() + ' ' + Temporal.Now.zonedDateTimeISO('Pacific/Chatham').offset`, EvalGlobal)
+				v, err = vm.Eval(bg, `Temporal.Now.instant().toString() + ' ' + Temporal.Now.zonedDateTimeISO('Pacific/Chatham').offset`)
 				if err != nil {
 					t.Error(err)
 					return

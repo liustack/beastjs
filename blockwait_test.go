@@ -23,7 +23,7 @@ func TestBlockWaitEndsWithTheCall(t *testing.T) {
 function cyc(n) { for (var i = 0; i < n; i++) { var a = {i: i}; a.self = a } }
 function near(k) { for (var i = 0; i < k; i++) 'x'.repeat(6000) }
 function first(k) { near(k); return 'x'.repeat(1 << 20).length }
-function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.length }`, EvalGlobal); err != nil {
+function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.length }`); err != nil {
 		t.Fatal(err)
 	}
 	// the bytes of one cycle, with the collections of the threshold off and

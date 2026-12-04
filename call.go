@@ -85,7 +85,7 @@ func (m *VM) CallValue(ctx context.Context, function string, args ...any) (r Val
 // evalFunction evaluates the source of a function for Call, and returns the
 // value and the global object, for the caller to free.
 func (m *VM) evalFunction(function string) (f, g jsValue, err error) {
-	f, err = m.jsEval(evalName, function, EvalGlobal)
+	f, err = m.jsEval(evalName, function, evalGlobal)
 	if err != nil {
 		return f, g, err
 	}
@@ -167,12 +167,12 @@ func (m *VM) callArgs(args []any) ([]jsValue, error) {
 	return vals, nil
 }
 
-// callArg converts one argument of a call, or the value of SetProperty.
+// callArg converts one argument of a call, or the value of Value.Set.
 func (m *VM) callArg(a any) (jsValue, error) {
 	return m.jsArg(a, "")
 }
 
-// jsArg converts a, an argument of a call, the value of SetProperty or of
+// jsArg converts a, an argument of a call, the value of Value.Set or of
 // SetGlobal, to a new javascript value. A func(Args) (Value, error), also of
 // a type of its own, and an AsyncFunc become a function named name.
 func (m *VM) jsArg(a any, name string) (jsValue, error) {
@@ -261,7 +261,7 @@ func uintValue(n uint64) jsValue {
 
 // bigIntValue is the BigInt of x, which the engine makes of its literal.
 func (m *VM) bigIntValue(x *big.Int) (jsValue, error) {
-	v, err := m.eval(x.String()+"n", EvalGlobal, true)
+	v, err := m.eval(evalName, x.String()+"n", evalGlobal, true)
 	if err == nil && isException(v) {
 		err = m.errFromException()
 	}

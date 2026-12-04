@@ -33,14 +33,14 @@ func Example_ping() {
 	go func() {
 		server := pipe(toClient, toServer)
 		defer server.Close()
-		if _, err := server.Eval(context.Background(), `send(receive() + ' reply')`, beastjs.EvalGlobal); err != nil {
+		if _, err := server.Eval(context.Background(), `send(receive() + ' reply')`); err != nil {
 			panic(err)
 		}
 	}()
 
 	client := pipe(toServer, toClient)
 	defer client.Close()
-	fmt.Println(client.Eval(context.Background(), `send('ping'); receive();`, beastjs.EvalGlobal))
+	fmt.Println(client.Eval(context.Background(), `send('ping'); receive();`))
 	// Output:
 	// ping reply <nil>
 }

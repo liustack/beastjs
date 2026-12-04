@@ -9,7 +9,6 @@ JS_DefinePropertyValueStr
 JS_DefinePropertyValueUint32
 JS_Eval
 JS_EvalFunction
-JS_EvalThis
 JS_ExecutePendingJob
 JS_FreeAtom
 JS_FreeCString

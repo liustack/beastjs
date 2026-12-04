@@ -32,7 +32,7 @@ func newVM(t testing.TB) *beastjs.VM {
 
 func eval(t testing.TB, vm *beastjs.VM, js string) any {
 	t.Helper()
-	v, err := vm.Eval(context.Background(), js, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), js)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -48,7 +48,7 @@ const kinds = `(names) => names.map((n) => {
 
 func hookKinds(t *testing.T, vm *beastjs.VM) string {
 	t.Helper()
-	f, err := vm.EvalValue(context.Background(), kinds, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(context.Background(), kinds)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func BenchmarkMurmur2(b *testing.B) {
 	if err := RegisterHook(vm, "__tifa_murmur2__"); err != nil {
 		b.Fatal(err)
 	}
-	f, err := vm.EvalValue(context.Background(), `(s) => { let n = 0; for (let i = 0; i < 1000; i++) n += __tifa_murmur2__(s).length; return n }`, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(context.Background(), `(s) => { let n = 0; for (let i = 0; i < 1000; i++) n += __tifa_murmur2__(s).length; return n }`)
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -229,7 +229,7 @@ c.set({ name: 'inner' })
 seen.push(c.get().name)
 globalThis.deleted = Reflect.deleteProperty(globalThis, '__tifa_async_context__') && !('__tifa_async_context__' in globalThis)
 `)
-	if _, err := vm.ExecutePendingJobs(context.Background()); err != nil {
+	if err := vm.RunUntilIdle(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if got := eval(t, vm, `JSON.stringify(seen) + ' ' + deleted`); got != `["inner","outer"] true` {

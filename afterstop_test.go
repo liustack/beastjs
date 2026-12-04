@@ -36,7 +36,7 @@ globalThis.p2 = g.next();
 // out of memory, then closes m.
 func wholeAfterStop(t *testing.T, m *VM, what string) {
 	t.Helper()
-	v, err := m.EvalValue(bg, `({ a: 1 })`, EvalGlobal)
+	v, err := m.EvalValue(bg, `({ a: 1 })`)
 	if err != nil {
 		t.Fatalf("%s: EvalValue after the stop: %v", what, err)
 	}
@@ -55,10 +55,10 @@ func wholeAfterStop(t *testing.T, m *VM, what string) {
 			t.Errorf("%s: GC %d after the stop: %v", what, kind, err)
 		}
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
-		t.Errorf("%s: ExecutePendingJobs after the stop: %v", what, err)
+	if err := m.RunUntilIdle(bg); err != nil {
+		t.Errorf("%s: RunUntilIdle after the stop: %v", what, err)
 	}
-	if got, err := m.Eval(bg, `typeof g.next() + 2`, EvalGlobal); err != nil || got != "object2" {
+	if got, err := m.Eval(bg, `typeof g.next() + 2`); err != nil || got != "object2" {
 		t.Errorf("%s: Eval after the stop: %v, %v", what, got, err)
 	}
 	h := m.h
@@ -76,13 +76,13 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `for (;;) {}`), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `for (;;) {}`)); err != nil {
 			t.Fatal(err)
 		}
 		if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 			t.Fatal(err)
 		}
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 		var e *Error
 		if !errors.As(err, &e) || !e.uncatchable || !e.interrupted || errors.Is(err, ErrBroken) {
 			t.Fatalf("the jobs ended with %v, want a stop that is no kill", err)
@@ -97,11 +97,11 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `const a = []; for (;;) a.push(new Array(1000).fill(2));`), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `const a = []; for (;;) a.push(new Array(1000).fill(2));`)); err != nil {
 			t.Fatal(err)
 		}
 		m.setMemoryLimit(m.MemorySize() + 8<<20)
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 		var e *Error
 		if !errors.As(err, &e) || !e.uncatchable || !e.oom {
 			t.Fatalf("the jobs ended with %v, want out of memory", err)
@@ -113,7 +113,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `1`), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `1`)); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := killedVMWith(t, m, nestedEntries["Eval"]); !errors.Is(err, ErrBroken) {
@@ -129,7 +129,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 				t.Errorf("%s after a kill panicked with %v", name, p)
 			}
 		}
-		if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+		if _, err := m.Eval(bg, `1`); !errors.Is(err, ErrBroken) {
 			t.Errorf("Eval after a kill: %v, want an error that matches ErrBroken", err)
 		}
 		if p := panicked(func() { m.MemoryUsage() }); p != brokenPanic {

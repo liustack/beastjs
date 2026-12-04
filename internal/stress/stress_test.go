@@ -103,7 +103,7 @@ func makeStop(t *testing.T, o *beastjs.Options, js string) error {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	_, err = vm.Eval(context.Background(), js, beastjs.EvalGlobal)
+	_, err = vm.Eval(context.Background(), js)
 	if err == nil {
 		t.Fatalf("%s ran to its end", js)
 	}
@@ -118,7 +118,7 @@ func makeKilled(t *testing.T) error {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	_, err = vm.Eval(context.Background(), `Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`, beastjs.EvalGlobal)
+	_, err = vm.Eval(context.Background(), `Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`)
 	if !errors.Is(err, beastjs.ErrBroken) {
 		t.Fatalf("the loop gave %v, want a kill", err)
 	}

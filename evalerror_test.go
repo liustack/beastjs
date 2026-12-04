@@ -24,7 +24,7 @@ func TestEvalError(t *testing.T) {
 		return e
 	}
 
-	_, err := m.Eval(bg, "function hello(name) {\n  syntax error\n}\n", EvalModule)
+	err := m.EvalModule(bg, "", "function hello(name) {\n  syntax error\n}\n")
 	e := asErr(err)
 	if e.Name != "SyntaxError" || e.Message == "" || e.FileName != "<eval>" || e.LineNumber != 2 || e.ColumnNumber <= 0 || e.Stack == "" {
 		t.Errorf("syntax error: %#v", e)
@@ -33,19 +33,19 @@ func TestEvalError(t *testing.T) {
 		t.Errorf("syntax error: Error() is %q", e.Error())
 	}
 
-	_, err = m.Eval(bg, "\n\nnope();\n", EvalGlobal)
+	_, err = m.Eval(bg, "\n\nnope();\n")
 	e = asErr(err)
 	if e.Name != "ReferenceError" || !strings.Contains(e.Message, "nope") || !strings.Contains(e.Stack, "<eval>") || e.LineNumber != 0 {
 		t.Errorf("reference error: %#v", e)
 	}
 
-	_, err = m.Eval(bg, `throw new Error('boom')`, EvalGlobal)
+	_, err = m.Eval(bg, `throw new Error('boom')`)
 	e = asErr(err)
 	if e.Error() != "Error: boom" || e.Name != "Error" || e.Message != "boom" {
 		t.Errorf("thrown Error: %#v", e)
 	}
 
-	_, err = m.Eval(bg, `throw 42`, EvalGlobal)
+	_, err = m.Eval(bg, `throw 42`)
 	e = asErr(err)
 	if e.Error() != "42" || e.Name != "" || e.Message != "" {
 		t.Errorf("thrown 42: %#v", e)

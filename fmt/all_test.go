@@ -30,11 +30,11 @@ func ExampleRegister_printf() {
 
 	defer g.Free()
 
-	if err := Register(g.Dup()); err != nil {
+	if err := Register(g); err != nil {
 		panic(err)
 	}
 
-	v, err := vm.Eval(context.Background(), `fmt.printf('Math.PI=%v\n', Math.PI)`, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), `fmt.printf('Math.PI=%v\n', Math.PI)`)
 	if err != nil {
 		panic(err)
 	}
@@ -57,11 +57,11 @@ func ExampleRegister_sprint() {
 
 	defer g.Free()
 
-	if err := Register(g.Dup()); err != nil {
+	if err := Register(g); err != nil {
 		panic(err)
 	}
 
-	v, err := vm.Eval(context.Background(), `fmt.sprint([2*21, 'foo', {bar: Math.exp(1)}])`, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), `fmt.sprint([2*21, 'foo', {bar: Math.exp(1)}])`)
 	if err != nil {
 		panic(err)
 	}

@@ -53,71 +53,46 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 		patch string
 		run   func(t *testing.T, m *VM) error
 	}{
-		{"GetProperty", "", func(t *testing.T, m *VM) error {
+		{"Value.Get", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			_, err := m.GetProperty(obj, atomOrFatal(t, m, "x"))
+			_, err := obj.Get("x")
 			return err
 		}},
-		{"GetPropertyValue", "", func(t *testing.T, m *VM) error {
+		{"Value.GetValue", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			v, err := m.GetPropertyValue(obj, atomOrFatal(t, m, "x"))
+			v, err := obj.GetValue("x")
 			if err == nil {
 				v.Free()
 			}
 			return err
 		}},
-		{"Value.Property", "", func(t *testing.T, m *VM) error {
+		{"Value.Set", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			_, err := obj.Property(atomOrFatal(t, m, "x"))
-			return err
+			return obj.Set("x", 1)
 		}},
-		{"Value.GetPropertyValue", "", func(t *testing.T, m *VM) error {
+		{"Value.Set of a Value", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
 			defer obj.Free()
-			v, err := obj.GetPropertyValue(atomOrFatal(t, m, "x"))
-			if err == nil {
-				v.Free()
-			}
-			return err
+			return obj.Set("x", m.NewInt(1))
 		}},
-		{"SetProperty", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return m.SetProperty(obj, atomOrFatal(t, m, "x"), 1)
-		}},
-		{"SetPropertyValue", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return m.SetPropertyValue(obj, atomOrFatal(t, m, "x"), m.NewInt(1))
-		}},
-		{"Value.SetProperty", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return obj.SetProperty(atomOrFatal(t, m, "x"), 1)
-		}},
-		{"Value.SetPropertyValue", "", func(t *testing.T, m *VM) error {
-			obj := evalValueOrFatal(t, m, "hostile")
-			defer obj.Free()
-			return obj.SetPropertyValue(atomOrFatal(t, m, "x"), m.NewInt(1))
-		}},
-		{"GetProperty of a proxy", "", func(t *testing.T, m *VM) error {
+		{"Value.Get of a proxy", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "proxy")
 			defer obj.Free()
-			_, err := m.GetProperty(obj, atomOrFatal(t, m, "z"))
+			_, err := obj.Get("z")
 			return err
 		}},
-		{"SetProperty of a proxy", "", func(t *testing.T, m *VM) error {
+		{"Value.Set of a proxy", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "proxy")
 			defer obj.Free()
-			return m.SetProperty(obj, atomOrFatal(t, m, "z"), 1)
+			return obj.Set("z", 1)
 		}},
-		{"SetProperty of a frozen object, error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
+		{"Value.Set of a frozen object, error read", `Object.defineProperty(TypeError.prototype, "name", { get() { spin(); return "TypeError" }, configurable: true })`, func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "frozen")
 			defer obj.Free()
-			return m.SetProperty(obj, atomOrFatal(t, m, "b"), 1)
+			return obj.Set("b", 1)
 		}},
 		{"Value.MarshalJSON", "", func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "hostile")
@@ -137,10 +112,10 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			_, err := v.Any()
 			return err
 		}},
-		{"GetProperty of a BigInt", `BigInt.prototype.toString = function () { spin(); return "1" }`, func(t *testing.T, m *VM) error {
+		{"Value.Get of a BigInt", `BigInt.prototype.toString = function () { spin(); return "1" }`, func(t *testing.T, m *VM) error {
 			obj := evalValueOrFatal(t, m, "({ b: 12345678901234567890n })")
 			defer obj.Free()
-			_, err := m.GetProperty(obj, atomOrFatal(t, m, "b"))
+			_, err := obj.Get("b")
 			return err
 		}},
 		{"EvalBytecode result toJSON", "", func(t *testing.T, m *VM) error {
@@ -149,15 +124,6 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 		}},
 		{"EvalBytecode result BigInt", `BigInt.prototype.toString = function () { spin(); return "1" }`, func(t *testing.T, m *VM) error {
 			_, err := m.EvalBytecode(bg, compileOrFatal(t, m, "makeBigInt()"))
-			return err
-		}},
-		{"EvalSharedBytecode result toJSON", "", func(t *testing.T, m *VM) error {
-			b, err := NewSharedBytecode(compileOrFatal(t, m, "hostile"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer b.Close()
-			_, err = m.EvalSharedBytecode(bg, b)
 			return err
 		}},
 		{"ErrorFromValue name getter", "", func(t *testing.T, m *VM) error {
@@ -195,11 +161,11 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			}
 			defer m.Close()
 
-			if _, err := m.Eval(bg, setup, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, setup); err != nil {
 				t.Fatal(err)
 			}
 			if c.patch != "" {
-				if _, err := m.Eval(bg, c.patch, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, c.patch); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -228,29 +194,20 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 
 func evalValueOrFatal(t *testing.T, m *VM, src string) Value {
 	t.Helper()
-	v, err := m.EvalValue(bg, src, EvalGlobal)
+	v, err := m.EvalValue(bg, src)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}
 	return v
 }
 
-func compileOrFatal(t *testing.T, m *VM, src string) []byte {
+func compileOrFatal(t *testing.T, m *VM, src string) *SharedBytecode {
 	t.Helper()
-	b, err := m.Compile(bg, src, EvalGlobal)
+	b, err := m.Compile(bg, "", src)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}
 	return b
-}
-
-func atomOrFatal(t *testing.T, m *VM, s string) Atom {
-	t.Helper()
-	a, err := m.NewAtom(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return a
 }
 
 // TestErrorFromValueTimeout reads an error whose name getter and toString run
@@ -270,7 +227,7 @@ globalThis.slowName = new TypeError("m1");
 Object.defineProperty(slowName, "name", { get() { spin(); return "N" } });
 globalThis.slowString = new RangeError("m2");
 slowString.toString = function () { spin(); return "T" };
-globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
+globalThis.plain = new SyntaxError("m3");`); err != nil {
 		t.Fatal(err)
 	}
 	// read reads the error in name with the eval timeout given, and gets it with
@@ -301,7 +258,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		if got.Name != "SyntaxError" || got.Message != "m3" || got.Error() != "SyntaxError: m3" {
 			t.Errorf("the next read gave %q, %q, %q", got.Name, got.Message, got.Error())
 		}
-		if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
+		if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 			t.Errorf("the next call gave %v, %v", r, err)
 		}
 	}
@@ -325,7 +282,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	// The read is stopped by the deadline of the script, and the interrupt
 	// ends the script too, whatever the host function returns.
 	start := time.Now()
-	r, err := m.Eval(bg, `readNested(); spin(); "done"`, EvalGlobal)
+	r, err := m.Eval(bg, `readNested(); spin(); "done"`)
 	if d := time.Since(start); d > 700*time.Millisecond {
 		t.Errorf("the call took %v", d)
 	}
@@ -347,7 +304,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	start = time.Now()
-	r, err = m.Eval(bg, `readQuick(); spin(); "done"`, EvalGlobal)
+	r, err = m.Eval(bg, `readQuick(); spin(); "done"`)
 	if d := time.Since(start); d > 290*time.Millisecond {
 		t.Errorf("the call took %v, the timeout is 200 ms and spin runs 300 ms", d)
 	}
@@ -359,7 +316,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
+	if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 		t.Errorf("the next call gave %v, %v", r, err)
 	}
 }

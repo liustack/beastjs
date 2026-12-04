@@ -38,7 +38,7 @@ func TestGCStopsJSLoop(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			m.Eval(ctx, `let acc = 0; for (let i = 0; ; i++) { acc += i * i }`, beastjs.EvalGlobal)
+			m.Eval(ctx, `let acc = 0; for (let i = 0; ; i++) { acc += i * i }`)
 		}()
 	}
 	read := func() *metrics.Float64Histogram {

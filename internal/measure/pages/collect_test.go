@@ -55,7 +55,7 @@ func TestTimeRendersWithCollection(t *testing.T) {
 	}
 	// a render and the collection after it: the cycle the render left is freed before the next
 	// one, and the last one's before the test reads it
-	missed, err := r.vm.Eval(context.Background(), "JSON.stringify(cycles.missed.concat(cycles.renders - cycles.freed))", 0)
+	missed, err := r.vm.Eval(context.Background(), "JSON.stringify(cycles.missed.concat(cycles.renders - cycles.freed))")
 	if err != nil {
 		t.Fatal(err)
 	}

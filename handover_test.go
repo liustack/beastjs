@@ -50,7 +50,7 @@ var reenterBuiltin = NewBuiltin("reenter", 1, func(a Args) (Value, error) {
 	sp := m.sp
 	if n > 0 {
 		// The level below, in the same VM, whose frames start above sp.
-		v, err := m.EvalValue(bg, handoverJS(int(n)+10, int(n)-1), EvalGlobal)
+		v, err := m.EvalValue(bg, handoverJS(int(n)+10, int(n)-1))
 		if err != nil {
 			return Value{}, err
 		}
@@ -71,7 +71,7 @@ func newHandoverVM(t *testing.T) *VM {
 	t.Helper()
 	m := newTestVM(t)
 	defineBuiltin(t, m, "reenter", reenterBuiltin)
-	if _, err := m.Eval(bg, burnJS, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, burnJS); err != nil {
 		t.Fatal(err)
 	}
 	return m
@@ -92,7 +92,7 @@ func TestHandover(t *testing.T) {
 
 	// Two levels of the same VM below the outer one, with a GC of Go at
 	// the innermost.
-	if _, err := m.Eval(bg, handoverJS(1, 2), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, handoverJS(1, 2)); err != nil {
 		t.Fatal(err)
 	}
 	wantIdle(t, m)
@@ -105,7 +105,7 @@ func TestHandover(t *testing.T) {
 	}
 	wantIdle(t, m)
 	handover = nil
-	if _, err := m.Eval(bg, handoverJS(1, 2), EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, handoverJS(1, 2)); err != nil {
 		t.Fatalf("after the panic: %v", err)
 	}
 	wantIdle(t, m)
@@ -121,12 +121,12 @@ func TestHandoverGoexit(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		m.Eval(bg, handoverJS(1, 2), EvalGlobal)
+		m.Eval(bg, handoverJS(1, 2))
 		t.Error("Eval returned after a Goexit")
 	}()
 	<-done
 	wantIdle(t, m)
-	if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+	if _, err := m.Eval(bg, `1`); !errors.Is(err, ErrBroken) {
 		t.Fatalf("Eval after the Goexit: %v, want an error that matches ErrBroken", err)
 	}
 }

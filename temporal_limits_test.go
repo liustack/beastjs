@@ -39,12 +39,12 @@ func TestTemporalStringArgumentOutOfMemory(t *testing.T) {
 					for (let i = 0; i < 15; i++) s = s + s;
 					`+js+`;
 				} catch (e) { r = "caught " + e; }
-				r`, EvalGlobal)
+				r`)
 			if r, _ := got.(string); err != nil || !strings.HasPrefix(r, "caught RangeError") {
 				t.Fatalf("got %v, %v, want a RangeError", got, err)
 			}
 			vm.setMemoryLimit(vm.MemorySize() + 16<<10)
-			_, err = vm.Eval(bg, `var s = "1".repeat(100); try { `+js+` } catch (e) { "caught " + e }`, EvalGlobal)
+			_, err = vm.Eval(bg, `var s = "1".repeat(100); try { `+js+` } catch (e) { "caught " + e }`)
 			var e *Error
 			if !errors.As(err, &e) || !e.uncatchable || !e.oom {
 				t.Fatalf("got %v, want the uncatchable out of memory error", err)
@@ -73,7 +73,7 @@ func TestTemporalFormatCachesAfterClose(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, err = vm.Eval(bg, fmt.Sprintf(c.js, i), EvalGlobal)
+				_, err = vm.Eval(bg, fmt.Sprintf(c.js, i))
 				vm.Close()
 				if err != nil {
 					t.Fatal(err)
@@ -112,7 +112,7 @@ func TestTemporalToStringBounded(t *testing.T) {
 		`Temporal.PlainYearMonth.from({year: 275700, month: 13, calendar: 'ethiopic'}).toString({calendarName: 'critical'})`,
 		`Temporal.PlainDate.from('+275760-09-13').toLocaleString('hi-u-nu-adlm', {era: 'long', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', calendar: 'ethiopic'})`,
 	} {
-		got, err := vm.Eval(bg, js, EvalGlobal)
+		got, err := vm.Eval(bg, js)
 		if err != nil {
 			t.Errorf("%s: %v", js, err)
 			continue
@@ -163,7 +163,7 @@ func TestTemporalRoomCoversGo(t *testing.T) {
 			room := vmhook.Room
 			vmhook.Room = func(any) int64 { return took - 1 }
 			defer func() { vmhook.Room = room }()
-			_, err := vm.Eval(bg, src, EvalGlobal)
+			_, err := vm.Eval(bg, src)
 			var e *Error
 			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("Go took %d bytes, and with one less of room the call gave %v, want the out of memory error", took, err)

@@ -34,7 +34,7 @@ func TestShapeCache(t *testing.T) {
 
 	defer m.Close()
 
-	if _, err := m.Eval(bg, uniqueKeys, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, uniqueKeys); err != nil {
 		t.Fatal(err)
 	}
 
@@ -99,7 +99,7 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 		if err := m.setShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, fillShapes, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, fillShapes); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Call(bg, "fill", defaultShapeCache); err != nil {
@@ -259,7 +259,7 @@ func TestShapeCacheSameResults(t *testing.T) {
 		if err := m.setShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Eval(bg, shapeWork, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, shapeWork); err != nil {
 			t.Fatal(err)
 		}
 		var s string

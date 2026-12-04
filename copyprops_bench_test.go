@@ -164,7 +164,7 @@ function f() {}
 var s = { color: 'red' };
 var base = createReact('div', { a: 'base', z: 'last' });
 function loop(n) { for (var i = 0; i < n; i++) `+call+` }
-`, EvalGlobal); err != nil {
+`); err != nil {
 						b.Fatal(err)
 					}
 					b.ResetTimer()

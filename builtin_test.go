@@ -24,7 +24,7 @@ func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 
 	defer f.Free()
 
-	set, err := m.EvalValue(bg, `(name, f) => { globalThis[name] = f }`, EvalGlobal)
+	set, err := m.EvalValue(bg, `(name, f) => { globalThis[name] = f }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func defineBuiltin(t testing.TB, m *VM, name string, b *Builtin) {
 // evalString evaluates js on m and returns its result as a string.
 func evalString(t testing.TB, m *VM, js string) string {
 	t.Helper()
-	v, err := m.Eval(bg, js, EvalGlobal)
+	v, err := m.Eval(bg, js)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -316,7 +316,7 @@ func TestBuiltinAcrossVMs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			v, err := m.Eval(bg, fmt.Sprintf(`let n; for (let i = 0; i < %d; i++) n = count(); n`, calls), EvalGlobal)
+			v, err := m.Eval(bg, fmt.Sprintf(`let n; for (let i = 0; i < %d; i++) n = count(); n`, calls))
 			if err != nil || v != float64(calls) {
 				t.Errorf("got %v, %v, want %d", v, err, calls)
 			}
@@ -369,21 +369,21 @@ func TestBuiltinUncatchable(t *testing.T) {
 	m := newTestVM(t)
 	defineBuiltin(t, m, "nested", NewBuiltin("nested", 0, func(a Args) (Value, error) {
 		a.VM().interrupt()
-		_, err := a.VM().Eval(bg, `for (;;);`, EvalGlobal)
+		_, err := a.VM().Eval(bg, `for (;;);`)
 		return a.VM().NewString(fmt.Sprint(err))
 	}))
 	defineBuiltin(t, m, "nestedError", NewBuiltin("nestedError", 0, func(a Args) (Value, error) {
 		a.VM().interrupt()
-		_, err := a.VM().Eval(bg, `for (;;);`, EvalGlobal)
+		_, err := a.VM().Eval(bg, `for (;;);`)
 		return Value{}, err
 	}))
 	defineBuiltin(t, m, "nestedOtherError", NewBuiltin("nestedOtherError", 0, func(a Args) (Value, error) {
 		a.VM().interrupt()
-		a.VM().Eval(bg, `for (;;);`, EvalGlobal)
+		a.VM().Eval(bg, `for (;;);`)
 		return Value{}, &Error{Name: "RangeError", Message: "not this one"}
 	}))
 	for _, f := range []string{"nested", "nestedError", "nestedOtherError"} {
-		_, err := m.Eval(bg, `globalThis.seen = []; try { `+f+`() } catch (e) { seen.push('catch') }`, EvalGlobal)
+		_, err := m.Eval(bg, `globalThis.seen = []; try { `+f+`() } catch (e) { seen.push('catch') }`)
 		wantError(t, err, "InternalError", "interrupted")
 		wantKind(t, err, interrupted)
 		if got := evalString(t, m, `seen.join()`); got != "" {
@@ -456,12 +456,12 @@ func BenchmarkBuiltinCall(b *testing.B) {
 		{"Args", `addArgs(i, 1)`},
 	} {
 		b.Run(c.name, func(b *testing.B) {
-			if _, err := m.Eval(bg, `function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, `function run(n) { for (let i = 0; i < n; i++) `+c.body+` }`); err != nil {
 				b.Fatal(err)
 			}
 
 			b.ResetTimer()
-			if _, err := m.Eval(bg, fmt.Sprintf(`run(%d)`, b.N), EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, fmt.Sprintf(`run(%d)`, b.N)); err != nil {
 				b.Fatal(err)
 			}
 		})
@@ -593,7 +593,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 		got, gotErr = a.VM().NewArray(vals...)
 		return got, gotErr
 	}))
-	_, err := m.Eval(bg, `long(); 1`, EvalGlobal)
+	_, err := m.Eval(bg, `long(); 1`)
 	var e *Error
 	if !errors.As(gotErr, &e) || !e.uncatchable || !e.interrupted || got != (Value{}) {
 		t.Fatalf("NewArray after Interrupt: %v, %v, want no array and the interrupt", got, gotErr)
@@ -601,7 +601,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 	if !errors.As(err, &e) || !e.interrupted || errors.Is(err, ErrBroken) {
 		t.Fatalf("got %v, want the interrupt", err)
 	}
-	if got, err := m.Eval(bg, `[1, 2].length`, EvalGlobal); err != nil || got != 2.0 {
+	if got, err := m.Eval(bg, `[1, 2].length`); err != nil || got != 2.0 {
 		t.Errorf("after the interrupt: %v, %v", got, err)
 	}
 	for _, idle := range []bool{false, true} {
@@ -612,11 +612,7 @@ func TestNewArrayInterrupted(t *testing.T) {
 		if err != nil {
 			t.Fatalf("outside a call, idle %v: %v", idle, err)
 		}
-		length, err := m.NewAtom("length")
-		if err != nil {
-			t.Fatal(err)
-		}
-		n, err := a.GetPropertyValue(length)
+		n, err := a.GetValue("length")
 		a.Free()
 		if err != nil {
 			t.Fatal(err)

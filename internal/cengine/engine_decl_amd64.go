@@ -109,7 +109,7 @@ func JS_Eval(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uint
 func JS_EvalFunction(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr) (r0, r1 uintptr)
 func JS_EvalFunctionInternal(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr, a6 uintptr, a7 uintptr)
 func JS_EvalObject(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr)
-func JS_EvalThis(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr, a6 uintptr, a7 uintptr) (r0, r1 uintptr)
+func JS_EvalThis(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr, a6 uintptr, a7 uintptr)
 func JS_ExecutePendingJob(a0 uintptr, a1 uintptr, a2 uintptr) uintptr
 func JS_FlattenIntoArray(a0 uintptr, a1 uintptr)
 func JS_FreeAtom(a0 uintptr, a1 uintptr, a2 uintptr)

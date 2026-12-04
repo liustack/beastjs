@@ -34,7 +34,7 @@ func checkFormattingCorpus(t *testing.T, name string, vm *VM) {
 		t.Fatal("missing Chromium 156 corpus")
 	}
 	for _, c := range corpus.Cases {
-		got, err := vm.Eval(bg, c[0], EvalGlobal)
+		got, err := vm.Eval(bg, c[0])
 		value := ""
 		if err != nil {
 			e, ok := err.(*Error)

@@ -89,7 +89,7 @@ func TestIntlUncuttableRunsTimeout(t *testing.T) {
 				t.Fatal(err)
 			}
 			start := time.Now()
-			_, err := vm.Eval(bg, c.call, EvalGlobal)
+			_, err := vm.Eval(bg, c.call)
 			took := time.Since(start)
 			if errors.Is(err, ErrBroken) {
 				t.Fatalf("killed after %v, want the interrupt", took)
@@ -105,7 +105,7 @@ func TestIntlUncuttableRunsTimeout(t *testing.T) {
 			if err := vm.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
-			if v, err := vm.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2.0 {
+			if v, err := vm.Eval(bg, `1+1`); err != nil || v != 2.0 {
 				t.Fatalf("the VM after the stop: 1+1 got %v, %v", v, err)
 			}
 		})
@@ -120,7 +120,7 @@ func TestIntlSegmenterAfterStop(t *testing.T) {
 	if err := vm.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.Eval(bg, `segs.containing(0)`, EvalGlobal); err == nil {
+	if _, err := vm.Eval(bg, `segs.containing(0)`); err == nil {
 		t.Fatal("the first call was not stopped")
 	}
 	if err := vm.setEvalTimeout(0); err != nil {
@@ -142,7 +142,7 @@ func TestIntlCJKRunRoom(t *testing.T) {
 	eval(t, vm, `var s = '我们今天去北京大学看书'.repeat(800000), g = new Intl.Segmenter('zh', {granularity: 'word'}); g.segment('中文').containing(0); 0`)
 	runtime.GC()
 	vm.setMemoryLimit(vm.MemorySize() + 64<<20)
-	_, err := vm.Eval(bg, `g.segment(s).containing(0)`, EvalGlobal)
+	_, err := vm.Eval(bg, `g.segment(s).containing(0)`)
 	if !isOutOfMemory(err) {
 		t.Fatalf("got %v, want the out of memory error", err)
 	}
@@ -239,7 +239,7 @@ func TestIntlLongReadInterrupt(t *testing.T) {
 				return stop(v)
 			}
 			defer func() { vmhook.Stop = stop }()
-			_, err := vm.Eval(bg, c.call, EvalGlobal)
+			_, err := vm.Eval(bg, c.call)
 			var e *Error
 			if !errors.As(err, &e) || !e.interrupted {
 				t.Fatalf("%s, interrupted at read %d of vmhook.Stop: got %v after %d reads, want the interrupt", c.call, at, err, stops)

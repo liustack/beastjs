@@ -134,11 +134,7 @@ func compile(src string) (*beastjs.SharedBytecode, error) {
 		return nil, err
 	}
 	defer vm.Close()
-	code, err := vm.Compile(context.Background(), src, beastjs.EvalGlobal)
-	if err != nil {
-		return nil, err
-	}
-	return beastjs.NewSharedBytecode(code)
+	return vm.Compile(context.Background(), "", src)
 }
 
 // pvm is a VM of a pool, with the state tifa's pool keeps for it.
@@ -193,14 +189,14 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 		return v, err
 	}
 	vm.SetClock(func() time.Time { return fixedNow })
-	if _, err := vm.EvalSharedBytecode(context.Background(), b.code); err != nil {
+	if _, err := vm.EvalBytecode(context.Background(), b.code); err != nil {
 		return v, err
 	}
 	for _, t := range []struct {
 		v   *beastjs.Value
 		src string
 	}{{&v.global, "globalThis"}, {&v.reset, resetResult}, {&v.start, "globalThis.startRender"}, {&v.read, readResult}} {
-		if *t.v, err = vm.EvalValue(context.Background(), t.src, beastjs.EvalGlobal); err != nil {
+		if *t.v, err = vm.EvalValue(context.Background(), t.src); err != nil {
 			return v, err
 		}
 	}
@@ -270,7 +266,7 @@ func (v *pvm) render(ctx context.Context, input string, timeout time.Duration) (
 	steps := []func() (any, error){
 		func() (any, error) { return v.reset.Call(ctx, beastjs.UndefinedValue) },
 		func() (any, error) { return v.start.Call(ctx, v.global, input) },
-		func() (any, error) { return v.ExecutePendingJobs(ctx) },
+		func() (any, error) { return nil, v.RunUntilIdle(ctx) },
 		func() (any, error) { return v.read.Call(ctx, beastjs.UndefinedValue) },
 	}
 	var value any
@@ -435,11 +431,11 @@ func reference(b *bundle, timeout time.Duration) error {
 	}
 	// what a VM that rendered every page and never stopped keeps
 	b.clean = int64(v.MemorySize() - v.MemoryFree())
-	if _, err := v.Eval(context.Background(), countPushJS, beastjs.EvalGlobal); err != nil {
+	if _, err := v.Eval(context.Background(), countPushJS); err != nil {
 		return err
 	}
 	for _, p := range b.pages {
-		if _, err := v.Eval(context.Background(), `globalThis.__stress_pushes = 0`, beastjs.EvalGlobal); err != nil {
+		if _, err := v.Eval(context.Background(), `globalThis.__stress_pushes = 0`); err != nil {
 			return err
 		}
 		html, err := v.render(context.Background(), p.input, timeout)
@@ -449,7 +445,7 @@ func reference(b *bundle, timeout time.Duration) error {
 		if sha256.Sum256([]byte(html)) != p.hash {
 			return fmt.Errorf("%s: a render with push wrapped gave other HTML", p.name)
 		}
-		n, err := v.Eval(context.Background(), `globalThis.__stress_pushes`, beastjs.EvalGlobal)
+		n, err := v.Eval(context.Background(), `globalThis.__stress_pushes`)
 		if err != nil {
 			return err
 		}
@@ -477,6 +473,6 @@ func loadShared() (err error) {
 	if err := tifa.Register(vm); err != nil {
 		return err
 	}
-	_, err = vm.Eval(context.Background(), `new URL('https://a.test/?q'); new Intl.NumberFormat('en').format(1); Temporal.Now.instant(); 0`, beastjs.EvalGlobal)
+	_, err = vm.Eval(context.Background(), `new URL('https://a.test/?q'); new Intl.NumberFormat('en').format(1); Temporal.Now.instant(); 0`)
 	return err
 }

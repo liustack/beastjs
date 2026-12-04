@@ -20,7 +20,7 @@ func main() {
 		panic(err)
 	}
 	defer vm.Close()
-	v, err := vm.Eval(context.Background(), `[new URL('http://Bücher.example/').host, typeof Intl, typeof Temporal].join()`, beastjs.EvalGlobal)
+	v, err := vm.Eval(context.Background(), `[new URL('http://Bücher.example/').host, typeof Intl, typeof Temporal].join()`)
 	if err != nil {
 		panic(err)
 	}

@@ -465,7 +465,7 @@ static int run(const char *path)
         r = JS_ExecutePendingJob(rt, &job_ctx);
         if (r == 0)
             break;
-        /* Like ExecutePendingJobs of the Go API: report the first job
+        /* Like RunUntilIdle of the Go API: report the first job
            that threw, and run the others. */
         if (r < 0) {
             if (failed_job)

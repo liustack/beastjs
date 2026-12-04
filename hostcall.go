@@ -12,9 +12,9 @@ package beastjs // import "github.com/liustack/beastjs"
 // internal/cengine, which sends them to hostCall. The id of a function is the
 // handle of its Go function, or builtinFuncs plus the index of its Builtin:
 // the host of the VM keeps each Go function of SetGlobal, of a func(Args)
-// (Value, error) argument of Call, and of Then under a handle (gohost.VM.Keep), until the engine frees the
-// function object that calls it, which then passes the handle to host_release
-// (JS_NewHostFunctionRelease), or the VM closes.
+// (Value, error) argument of Call under a handle (gohost.VM.Keep), until the
+// engine frees the function object that calls it, which then passes the
+// handle to host_release (JS_NewHostFunctionRelease), or the VM closes.
 
 import (
 	"fmt"
@@ -242,16 +242,6 @@ func (m *VM) newGoFunction(name string, handle, length int32) (jsValue, error) {
 		return jsValue{}, err
 	}
 	return f, nil
-}
-
-// newCallback returns a new function object that calls fn, a handler of
-// Then, and holds it until the engine frees the object.
-func (m *VM) newCallback(name string, fn func(Value)) (jsValue, error) {
-	handle, err := m.keepFunc(callbackFunc(m, name, fn))
-	if err != nil {
-		return jsValue{}, err
-	}
-	return m.newGoFunction(name, handle, 1)
 }
 
 // newBuiltinFunction returns a new function object of b (callBuiltin), or

@@ -42,7 +42,7 @@ func TestKeepWithinLimit(t *testing.T) {
 		t.Fatalf("with no memory limit, the VM keeps %d bytes, want %d", m.keep.Size(), size)
 	}
 	for i := range keepIdle {
-		if _, err := m.Eval(bg, "1", EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, "1"); err != nil {
 			t.Fatal(err)
 		}
 		if kept := m.keep.Size() != 0; kept != (i < keepIdle-1) {
@@ -67,7 +67,7 @@ func TestKeepWithinLimit(t *testing.T) {
 	within()
 
 	// An allocation that needs the room of the block gets it.
-	if _, err := m.Eval(bg, `globalThis.s = 'y'.repeat(9 << 20); s.length`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.s = 'y'.repeat(9 << 20); s.length`); err != nil {
 		t.Fatalf("an allocation that fits once the block goes back: %v", err)
 	}
 	if m.keep.Size() != 0 || hostmem.Blocks() != held {
@@ -79,7 +79,7 @@ func TestKeepWithinLimit(t *testing.T) {
 	if m.keep.Size() != 0 || hostmem.Blocks() != held {
 		t.Fatalf("with no room under the limit, the VM keeps %d bytes, %d blocks held, want 0", m.keep.Size(), hostmem.Blocks()-held)
 	}
-	if _, err := m.Eval(bg, `delete globalThis.s; 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `delete globalThis.s; 0`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
@@ -123,7 +123,7 @@ func TestKeepInEngineFault(t *testing.T) {
 			return m.NewInt(0), nil
 		}
 		defer give()
-		withoutContext(m, func() { m.NewObjectValue() })
+		withoutContext(m, func() { m.NewObject() })
 		return m.NewInt(0), nil
 	}))
 	lowFault(t, evalRecover(m, `inner()`))

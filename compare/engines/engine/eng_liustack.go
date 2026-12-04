@@ -74,7 +74,7 @@ func compileLiustack(name, src string) (Program, error) {
 			return nil, err
 		}
 	}
-	b, err := compileVM.Compile(context.Background(), src, beastjs.EvalGlobal)
+	b, err := compileVM.Compile(context.Background(), "", src)
 	if err != nil {
 		return nil, qjsErr(err, true)
 	}
@@ -95,7 +95,7 @@ func newLiustack(o Options) (VM, error) {
 		vm.Close()
 		return nil, err
 	}
-	if _, err := vm.Eval(context.Background(), PrintShim, beastjs.EvalGlobal); err != nil {
+	if _, err := vm.Eval(context.Background(), PrintShim); err != nil {
 		vm.Close()
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func qjsErr(err error, compile bool) error {
 func (v *liustackVM) Eval(name, src string) (string, error) {
 	ctx, done := v.ctx()
 	defer done()
-	r, err := v.vm.Eval(ctx, src, beastjs.EvalGlobal)
+	r, err := v.vm.Eval(ctx, src)
 	if err != nil {
 		return "", qjsErr(err, false)
 	}
@@ -139,7 +139,7 @@ func (v *liustackVM) Eval(name, src string) (string, error) {
 func (v *liustackVM) Compile(name, src string) (Program, error) {
 	ctx, done := v.ctx()
 	defer done()
-	b, err := v.vm.Compile(ctx, src, beastjs.EvalGlobal)
+	b, err := v.vm.Compile(ctx, "", src)
 	if err != nil {
 		return nil, qjsErr(err, true)
 	}
@@ -149,7 +149,7 @@ func (v *liustackVM) Compile(name, src string) (Program, error) {
 func (v *liustackVM) Run(p Program) (string, error) {
 	ctx, done := v.ctx()
 	defer done()
-	r, err := v.vm.EvalBytecode(ctx, p.([]byte))
+	r, err := v.vm.EvalBytecode(ctx, p.(*beastjs.SharedBytecode))
 	if err != nil {
 		return "", qjsErr(err, false)
 	}
@@ -169,7 +169,7 @@ func (v *liustackVM) Call(fn string) (string, error) {
 func (v *liustackVM) RunJobs() error {
 	ctx, done := v.ctx()
 	defer done()
-	_, err := v.vm.ExecutePendingJobs(ctx)
+	err := v.vm.RunUntilIdle(ctx)
 	if err != nil {
 		return qjsErr(err, false)
 	}
@@ -179,11 +179,11 @@ func (v *liustackVM) RunJobs() error {
 func (v *liustackVM) EvalModule(name, src string) error {
 	ctx, done := v.ctx()
 	defer done()
-	_, err := v.vm.Eval(ctx, src, beastjs.EvalModule)
+	err := v.vm.EvalModule(ctx, name, src)
 	if err != nil {
 		return qjsErr(err, false)
 	}
-	_, err = v.vm.ExecutePendingJobs(ctx)
+	err = v.vm.RunUntilIdle(ctx)
 	if err != nil {
 		return qjsErr(err, false)
 	}

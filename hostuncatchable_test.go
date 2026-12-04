@@ -38,7 +38,7 @@ func TestUncatchableThroughHostFunc(t *testing.T) {
 				m := newTestVM(t)
 				var nestedErr error
 				if err := m.SetGlobal("host", hostFunc(func(args []any) (any, error) {
-					_, err := m.Eval(bg, h.nested, EvalGlobal)
+					_, err := m.Eval(bg, h.nested)
 					nestedErr = err
 					if h.ignore {
 						return "fine", nil
@@ -48,7 +48,7 @@ func TestUncatchableThroughHostFunc(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.grow = () => { const a = []; for (;;) a.push('x'.repeat(256) + a.length) }`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `globalThis.seen = []; globalThis.grow = () => { const a = []; for (;;) a.push('x'.repeat(256) + a.length) }`); err != nil {
 					t.Fatal(err)
 				}
 
@@ -97,7 +97,7 @@ try { noop({ toJSON() { throw bad } }) } catch (e) {}
 			m := newTestVM(t)
 			mustHost(t, m, "noop", func([]any) (any, error) { return nil, nil })
 			c.setup(m)
-			r, err := m.Eval(bg, c.js, EvalGlobal)
+			r, err := m.Eval(bg, c.js)
 			if err == nil {
 				t.Fatalf("the script ran to its end with %v", r)
 			}
@@ -105,7 +105,7 @@ try { noop({ toJSON() { throw bad } }) } catch (e) {}
 			wantNoPendingException(t, m)
 			m.setEvalTimeout(0)
 			m.setMemoryLimit(^uintptr(0))
-			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
+			if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 				t.Errorf("the next call gave %v, %v", r, err)
 			}
 		})

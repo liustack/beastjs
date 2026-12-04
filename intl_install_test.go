@@ -38,7 +38,7 @@ func globalsSeen(own ...string) string {
 		panic(err)
 	}
 	defer vm.Close()
-	names, err := vm.Eval(bg, `JSON.stringify(Object.getOwnPropertyNames(globalThis))`, EvalGlobal)
+	names, err := vm.Eval(bg, `JSON.stringify(Object.getOwnPropertyNames(globalThis))`)
 	if err != nil {
 		panic(err)
 	}
@@ -74,7 +74,7 @@ func TestIntlInstallFailsOnLowMemory(t *testing.T) {
 		eval(t, vm, `JSON`)
 		vm.setMemoryLimit(limit)
 		before := intlShimInstalls.Load()
-		v, err := vm.Eval(bg, firstUse, EvalGlobal)
+		v, err := vm.Eval(bg, firstUse)
 		got := fmt.Sprint(v)
 		if err != nil {
 			got = "error: " + err.Error()
@@ -191,7 +191,7 @@ func TestIntlInstallKeepsInterrupt(t *testing.T) {
 		}
 	}()
 
-	_, err := vm.Eval(bg, `interrupt(); (1234.5).toLocaleString('en-US'); for (;;) {}`, EvalGlobal)
+	_, err := vm.Eval(bg, `interrupt(); (1234.5).toLocaleString('en-US'); for (;;) {}`)
 	if err == nil || lost.Load() {
 		t.Fatalf("got %v, lost the interrupt request: %v", err, lost.Load())
 	}
@@ -242,22 +242,22 @@ func TestIntlInstallInterrupted(t *testing.T) {
 		// Spend k checks' worth of the engine's countdown, so that the
 		// interrupt below lands k instructions later. The stand-in is kept
 		// under a symbol, which seen does not count.
-		if _, err := vm.Eval(bg, fmt.Sprintf(`globalThis[Symbol.for('stand-in')] = Number.prototype.toLocaleString; for (let i = 0; i < %d; i++) {}`, k), EvalGlobal); err != nil {
+		if _, err := vm.Eval(bg, fmt.Sprintf(`globalThis[Symbol.for('stand-in')] = Number.prototype.toLocaleString; for (let i = 0; i < %d; i++) {}`, k)); err != nil {
 			t.Fatal(err)
 		}
 
 		i0, r0 := intlShimInstalls.Load(), interruptedInstalls.Load()
-		_, cut := vm.Eval(bg, `interrupt(); (1234.5).toLocaleString('en-US')`, EvalGlobal)
+		_, cut := vm.Eval(bg, `interrupt(); (1234.5).toLocaleString('en-US')`)
 		i1, r1 := intlShimInstalls.Load(), interruptedInstalls.Load()
 		formatArgs = formatArgs[:0]
-		v, err := vm.Eval(bg, `[(globalThis[Symbol.for('result')] = (1234.5).toLocaleString('en-US')), new Intl.NumberFormat('de').format(1234.5), `+seen+`].join(' ')`, EvalGlobal)
+		v, err := vm.Eval(bg, `[(globalThis[Symbol.for('result')] = (1234.5).toLocaleString('en-US')), new Intl.NumberFormat('de').format(1234.5), `+seen+`].join(' ')`)
 		if got := fmt.Sprint(v); err != nil || got != "1,234.5 1.234,5 0" {
 			// Whether the engine computes wrong or the install left the
 			// wrong state behind.
 			args := strings.Join(formatArgs, "; ")
 			i2, r2 := intlShimInstalls.Load(), interruptedInstalls.Load()
 			formatArgs = formatArgs[:0]
-			d, derr := vm.Eval(bg, installDiagnostics, EvalGlobal)
+			d, derr := vm.Eval(bg, installDiagnostics)
 			t.Fatalf("interrupted %d instructions later: got %q, %v\n"+
 				"first use: %v, installs begun %d, after a cut-short one %d\n"+
 				"second use: installs begun %d, after a cut-short one %d, format got: %s\n"+

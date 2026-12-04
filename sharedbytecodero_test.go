@@ -22,10 +22,10 @@ func TestSharedBytecodeReadOnly(t *testing.T) {
 	shared := newSharedBytecode(t, code)
 	defer shared.Close()
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
+	if _, err := m.EvalBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
-	if !writeFaults(shared.p) {
+	if !writeFaults(shared.s.p) {
 		t.Fatal("a write to the bytes of a SharedBytecode did not fault")
 	}
 	if got, want := evalString(t, m, sharedProbe), evalString(t, newTestVMWith(t, code), sharedProbe); got != want {

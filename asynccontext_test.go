@@ -40,7 +40,7 @@ func openAsyncContextVM(t *testing.T) *VM {
       set(outer)
     }
   }
-}`, EvalGlobal)
+}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,13 +67,13 @@ func openAsyncContextVM(t *testing.T) *VM {
 // global log joined by spaces.
 func asyncContextLog(t *testing.T, vm *VM, script string) string {
 	t.Helper()
-	if _, err := vm.Eval(bg, "globalThis.log = []\n"+script, EvalGlobal); err != nil {
+	if _, err := vm.Eval(bg, "globalThis.log = []\n"+script); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.ExecutePendingJobs(bg); err != nil {
+	if err := vm.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	got, err := vm.Eval(bg, "log.join(' ')", EvalGlobal)
+	got, err := vm.Eval(bg, "log.join(' ')")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestAsyncContextClose(t *testing.T) {
 	vm := openAsyncContextVM(t)
 	if _, err := vm.Eval(bg, `globalThis.pending = new Promise(() => {})
 run({ big: new Array(1e5).fill(1) }, () => pending.then(() => {}))
-set({ n: 'left' })`, EvalGlobal); err != nil {
+set({ n: 'left' })`); err != nil {
 		t.Fatal(err)
 	}
 	if err := vm.Close(); err != nil {
@@ -192,10 +192,10 @@ func TestAsyncContextIsFreed(t *testing.T) {
 	vm := asyncContextVM(t)
 	vm.GC(bg, FullGC)
 	before := vm.MemorySize()
-	if _, err := vm.Eval(bg, `run({ big: new Array(1e6).fill(1) }, () => Promise.resolve().then(() => {}))`, EvalGlobal); err != nil {
+	if _, err := vm.Eval(bg, `run({ big: new Array(1e6).fill(1) }, () => Promise.resolve().then(() => {}))`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := vm.ExecutePendingJobs(bg); err != nil {
+	if err := vm.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	vm.GC(bg, FullGC)

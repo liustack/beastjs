@@ -42,7 +42,7 @@ func regvmApp(t *testing.T, n int, app string) {
 		}
 	}
 	for _, p := range []string{"prelude/fakeintl.js", app + "/bundles/" + app + ".js"} {
-		if _, err := m.Eval(bg, read(p), EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, read(p)); err != nil {
 			t.Fatalf("%s: %v", p, err)
 		}
 	}
@@ -56,15 +56,7 @@ func regvmApp(t *testing.T, n int, app string) {
 		inputs[i] = read(app + "/in/" + filepath.Base(p))
 	}
 	g := m.GlobalObject()
-	rr, err := m.NewAtom("renderResult")
-	if err != nil {
-		t.Fatal(err)
-	}
-	st, err := m.NewAtom("startRender")
-	if err != nil {
-		t.Fatal(err)
-	}
-	start, err := g.GetPropertyValue(st)
+	start, err := g.GetValue("startRender")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,10 +66,10 @@ func regvmApp(t *testing.T, n int, app string) {
 			if _, err := start.Call(bg, g, json); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if err := m.RunUntilIdle(bg); err != nil {
 				t.Fatal(err)
 			}
-			r, err := g.Property(rr)
+			r, err := g.Get("renderResult")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -85,7 +77,7 @@ func regvmApp(t *testing.T, n int, app string) {
 			if !ok {
 				t.Fatalf("no renderResult after the jobs ran: %T", r)
 			}
-			if err := g.SetProperty(rr, Undefined{}); err != nil {
+			if err := g.Set("renderResult", Undefined{}); err != nil {
 				t.Fatal(err)
 			}
 			all.WriteString(s)

@@ -178,7 +178,7 @@ func TestIntlShortArgumentRefused(t *testing.T) {
 			runtime.GC()
 			var before, after runtime.MemStats
 			runtime.ReadMemStats(&before)
-			got, err := vm.Eval(bg, `(function () { try { `+js+`; return "made"; } catch (e) { return String(e); } })()`, EvalGlobal)
+			got, err := vm.Eval(bg, `(function () { try { `+js+`; return "made"; } catch (e) { return String(e); } })()`)
 			runtime.ReadMemStats(&after)
 			if err != nil {
 				t.Fatal(err)
@@ -231,7 +231,7 @@ func TestIntlShortArgumentNoRoom(t *testing.T) {
 	eval(t, vm, `new Intl.NumberFormat('en').format(1); var s = '1'.repeat(1000); 0`)
 	runtime.GC()
 	vm.setMemoryLimit(vm.MemorySize() + 16<<10)
-	_, err := vm.Eval(bg, `try { new Intl.NumberFormat('en').format(s) } catch (e) { 'caught ' + e }`, EvalGlobal)
+	_, err := vm.Eval(bg, `try { new Intl.NumberFormat('en').format(s) } catch (e) { 'caught ' + e }`)
 	var e *Error
 	if !errors.As(err, &e) || !e.uncatchable || !e.oom {
 		t.Fatalf("got %v, want the uncatchable out of memory error", err)
@@ -293,7 +293,7 @@ func TestIntlRoomCoversGo(t *testing.T) {
 			room := vmhook.Room
 			vmhook.Room = func(any) int64 { return took - 1 }
 			defer func() { vmhook.Room = room }()
-			_, err := vm.Eval(bg, src, EvalGlobal)
+			_, err := vm.Eval(bg, src)
 			var e *Error
 			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("Go took %d bytes, and with one less of room the call gave %v, want the out of memory error", took, err)
@@ -340,7 +340,7 @@ func TestIntlListRoomCoversGo(t *testing.T) {
 			room := vmhook.Room
 			vmhook.Room = func(any) int64 { return took - 1 }
 			defer func() { vmhook.Room = room }()
-			_, err := vm.Eval(bg, src, EvalGlobal)
+			_, err := vm.Eval(bg, src)
 			var e *Error
 			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("Go took %d bytes, and with one less of room the call gave %v, want the out of memory error", took, err)
@@ -410,7 +410,7 @@ func TestIntlCaseRoomCoversGo(t *testing.T) {
 			room := vmhook.Room
 			vmhook.Room = func(any) int64 { return took - 1 }
 			defer func() { vmhook.Room = room }()
-			_, err := vm.Eval(bg, src, EvalGlobal)
+			_, err := vm.Eval(bg, src)
 			var e *Error
 			if !errors.As(err, &e) || !e.oom {
 				t.Errorf("Go took %d bytes, and with one less of room the call gave %v, want the out of memory error", took, err)

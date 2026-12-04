@@ -29,7 +29,7 @@ func TestFieldChain(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	got, err := m.Eval(bg, string(src), EvalGlobal)
+	got, err := m.Eval(bg, string(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestFieldChainUncatchable(t *testing.T) {
 				if kind == outOfMemory {
 					fail = growForever
 				}
-				if _, err := m.Eval(bg, `globalThis.seen = []; `+fail+`; `+c.js, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `globalThis.seen = []; `+fail+`; `+c.js); err != nil {
 					t.Fatal(err)
 				}
 				if kind == outOfMemory {

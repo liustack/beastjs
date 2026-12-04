@@ -40,7 +40,7 @@ func TestRegExpManyCaptures(t *testing.T) {
 			} catch (e) {
 				return e.name;
 			}
-		})()`, c.n), EvalGlobal)
+		})()`, c.n))
 		if err != nil {
 			t.Fatalf("%d groups: %v", c.n, err)
 		}
@@ -71,7 +71,7 @@ func TestRegExpDeepCaptures(t *testing.T) {
 			} catch (e) {
 				return e.name + ": " + e.message;
 			}
-		})()`, c.n), EvalGlobal)
+		})()`, c.n))
 		if err != nil {
 			t.Fatalf("%d deep: %v", c.n, err)
 		}
@@ -79,7 +79,7 @@ func TestRegExpDeepCaptures(t *testing.T) {
 			t.Errorf("%d deep: got %s, want %s", c.n, s, c.want)
 		}
 	}
-	if v, err := m.Eval(bg, `/(a)(b)/.exec("ab").length`, EvalGlobal); err != nil || fmt.Sprint(v) != "3" {
+	if v, err := m.Eval(bg, `/(a)(b)/.exec("ab").length`); err != nil || fmt.Sprint(v) != "3" {
 		t.Fatalf("after: %v, %v", v, err)
 	}
 }
@@ -89,17 +89,17 @@ func TestRegExpDeepCaptures(t *testing.T) {
 // uncatchable out of memory error, and with the limit lifted it runs.
 func TestRegExpManyCapturesMemoryLimit(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `var re = new RegExp("(a)".repeat(32767)), s = "a".repeat(32767), r; 0`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var re = new RegExp("(a)".repeat(32767)), s = "a".repeat(32767), r; 0`); err != nil {
 		t.Fatal(err)
 	}
 	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 256<<10)
-	_, err := m.Eval(bg, `try { r = re.exec(s) } catch (e) { r = e } 0`, EvalGlobal)
+	_, err := m.Eval(bg, `try { r = re.exec(s) } catch (e) { r = e } 0`)
 	var e *Error
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
 	m.setMemoryLimit(^uintptr(0))
-	if v, err := m.Eval(bg, `re.exec(s).length`, EvalGlobal); err != nil || fmt.Sprint(v) != "32768" {
+	if v, err := m.Eval(bg, `re.exec(s).length`); err != nil || fmt.Sprint(v) != "32768" {
 		t.Fatalf("after: %v, %v", v, err)
 	}
 }
@@ -122,13 +122,13 @@ func TestRegExpManyCapturesStop(t *testing.T) {
 		} {
 			t.Run(c.name+"/"+w.name, func(t *testing.T) {
 				m := newTestVM(t)
-				if _, err := m.Eval(bg, w.setup, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, w.setup); err != nil {
 					t.Fatal(err)
 				}
 				stop := c.arm(m)
 				defer stop()
 				start := time.Now()
-				_, err := m.Eval(bg, w.loop, EvalGlobal)
+				_, err := m.Eval(bg, w.loop)
 				checkStopped(t, m, err, time.Since(start), stepStopPolls, "")
 			})
 		}
@@ -183,12 +183,12 @@ func TestRegExpCaptureLoopsStop(t *testing.T) {
 		for _, w := range captureLoops {
 			t.Run(c.name+"/"+w.name, func(t *testing.T) {
 				m := newTestVM(t)
-				if _, err := m.Eval(bg, w.setup, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, w.setup); err != nil {
 					t.Fatal(err)
 				}
 				stop := c.arm(m)
 				start := time.Now()
-				_, err := m.Eval(bg, w.loop, EvalGlobal)
+				_, err := m.Eval(bg, w.loop)
 				took := time.Since(start)
 				stop()
 				m.setEvalTimeout(0)
@@ -196,7 +196,7 @@ func TestRegExpCaptureLoopsStop(t *testing.T) {
 					t.Fatalf("killed after %v, want the interrupt", took)
 				}
 				checkStopped(t, m, err, took, gohost.KillPolls, "")
-				if v, err := m.Eval(bg, `/(a)(b)/.exec("ab").length`, EvalGlobal); err != nil || fmt.Sprint(v) != "3" {
+				if v, err := m.Eval(bg, `/(a)(b)/.exec("ab").length`); err != nil || fmt.Sprint(v) != "3" {
 					t.Fatalf("after: %v, %v", v, err)
 				}
 			})

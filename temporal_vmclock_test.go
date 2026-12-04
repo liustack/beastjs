@@ -19,9 +19,9 @@ func TestTemporalVMClock(t *testing.T) {
 	vm.SetClock(func() time.Time { return at })
 	// A saved native function and an Intl formatter created at module load must
 	// continue reading the VM's current clock after it changes.
-	code, err := vm.Compile(bg, `const now = Date.now; const f = new Intl.DateTimeFormat('en-US', {timeZone:'UTC', dateStyle:'full', timeStyle:'long'});
+	code, err := vm.CompileModule(bg, "", `const now = Date.now; const f = new Intl.DateTimeFormat('en-US', {timeZone:'UTC', dateStyle:'full', timeStyle:'long'});
  globalThis.readClock = () => [now(), new Date().getTime(), Date() === new Date(now()).toString(), Temporal.Now.instant().epochMilliseconds, f.format() === f.format(now()), JSON.stringify(f.formatToParts()) === JSON.stringify(f.formatToParts(now())), String(Temporal.Now.instant().epochNanoseconds)].join('|');
- globalThis.loadedClock = readClock();`, EvalModule)
+ globalThis.loadedClock = readClock();`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestTemporalVMClock(t *testing.T) {
 	check := func(expr string) {
 		t.Helper()
 		want := fmt.Sprintf("%d|%d|true|%d|true|true|%d", at.UnixMilli(), at.UnixMilli(), at.UnixMilli(), at.UnixNano())
-		got, err := vm.Eval(bg, expr, EvalGlobal)
+		got, err := vm.Eval(bg, expr)
 		if err != nil || got != want {
 			t.Fatalf("%s = %v, %v, want %s", expr, got, err, want)
 		}
@@ -40,17 +40,17 @@ func TestTemporalVMClock(t *testing.T) {
 	for _, next := range []time.Time{time.Unix(-1, 999999999), time.Unix(1800000000, 987654321)} {
 		at = next
 		check("readClock()")
-		if _, err := vm.Eval(bg, `Promise.resolve().then(() => { globalThis.laterClock = readClock() })`, EvalGlobal); err != nil {
+		if _, err := vm.Eval(bg, `Promise.resolve().then(() => { globalThis.laterClock = readClock() })`); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := vm.ExecutePendingJobs(bg); err != nil {
+		if err := vm.RunUntilIdle(bg); err != nil {
 			t.Fatal(err)
 		}
 		check("laterClock")
 	}
 	vm.SetClock(nil)
 	before := time.Now().UnixMilli()
-	got, err := vm.Eval(bg, `Date.now()`, EvalGlobal)
+	got, err := vm.Eval(bg, `Date.now()`)
 	if err != nil {
 		t.Fatal(err)
 	}

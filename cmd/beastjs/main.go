@@ -290,12 +290,12 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 	}
 	if err == nil {
 		var v beastjs.Value
-		if v, err = vm.EvalFile(ctx, name, src, beastjs.EvalGlobal); err == nil {
+		if v, err = vm.EvalFile(ctx, name, src); err == nil {
 			v.Free()
 		}
 	}
 	if err == nil {
-		_, err = vm.ExecutePendingJobs(ctx)
+		err = vm.RunUntilIdle(ctx)
 	}
 	if err == nil {
 		return exitOK
@@ -322,16 +322,17 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 // register sets the VM up as tifa's renderer does: what tifa.Register defines
 // (the functions named __tifa_*), then fmt, which tifa does not have.
 func register(vm *beastjs.VM) error {
-	err := tifa.Register(vm)
-	if err == nil {
-		err = qjsfmt.Register(vm.GlobalObject())
+	if err := tifa.Register(vm); err != nil {
+		return err
 	}
-	return err
+	g := vm.GlobalObject()
+	defer g.Free()
+	return qjsfmt.Register(g)
 }
 
 // define runs setup with the write Builtin and the script arguments.
 func define(ctx context.Context, vm *beastjs.VM, argsJSON string) error {
-	f, err := vm.EvalValue(ctx, setup, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(ctx, setup)
 	if err != nil {
 		return err
 	}

@@ -91,13 +91,13 @@ func main() {
 	defer vm.Close()
 
 	ctx := context.Background()
-	v, err := vm.Eval(ctx, `new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`, beastjs.EvalGlobal)
+	v, err := vm.Eval(ctx, `new Date(0).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})`)
 	fmt.Println(v, err) // 1970/1/1 08:00:00 <nil>
 
 	// A call ends with its ctx, or after 10 s or at 128 MiB: Options.Timeout and Options.MemoryLimit change those.
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
-	_, err = vm.Eval(ctx, `try { for (;;) {} } catch (e) { 'caught' }`, beastjs.EvalGlobal)
+	_, err = vm.Eval(ctx, `try { for (;;) {} } catch (e) { 'caught' }`)
 	if errors.Is(err, context.DeadlineExceeded) {
 		fmt.Println("timed out, and no catch saw it")
 	}

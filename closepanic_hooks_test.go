@@ -32,7 +32,7 @@ func TestCloseSharedDropPanics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.EvalSharedBytecode(bg, b); err != nil {
+	if _, err := m.EvalBytecode(bg, b); err != nil {
 		t.Fatal(err)
 	}
 	b.Close() // m holds the last hold
@@ -42,7 +42,7 @@ func TestCloseSharedDropPanics(t *testing.T) {
 	m.OnClose(func() { ran = append(ran, 2) })
 
 	hostmem.SetFault(func(call string, addr, size uintptr) error {
-		if call == "unmap" && addr == b.p {
+		if call == "unmap" && addr == b.s.p {
 			return errRefused
 		}
 		return nil
@@ -50,7 +50,7 @@ func TestCloseSharedDropPanics(t *testing.T) {
 	r := closeRecovering(m)
 	hostmem.SetFault(nil)
 	// Give the mapping back, which the refused drop left.
-	if err := hostmem.UnmapReadOnly(b.p, b.n); err != nil {
+	if err := hostmem.UnmapReadOnly(b.s.p, b.s.n); err != nil {
 		t.Fatal(err)
 	}
 	if r == nil {

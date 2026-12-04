@@ -15,7 +15,7 @@ import (
 // evalTrue evaluates js, which is to give true.
 func evalTrue(t *testing.T, m *VM, js string) {
 	t.Helper()
-	r, err := m.Eval(context.Background(), js, EvalGlobal)
+	r, err := m.Eval(context.Background(), js)
 	if err != nil {
 		t.Fatalf("%s: %v", js, err)
 	}
@@ -145,7 +145,7 @@ func TestSetGlobalAsync(t *testing.T) {
 	mustSetGlobal(t, m, "later", Async(func(ctx context.Context, n int) (int, error) { return n + 1, nil }))
 	mustSetGlobal(t, m, "fails", Async(func(ctx context.Context) error { return errors.New("async no") }))
 	ctx := context.Background()
-	p, err := m.EvalValue(ctx, `later(41).then((n) => n === 42)`, EvalGlobal)
+	p, err := m.EvalValue(ctx, `later(41).then((n) => n === 42)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +158,7 @@ func TestSetGlobalAsync(t *testing.T) {
 	if g, _ := r.Any(); g != true {
 		t.Errorf("later(41) gave %v", g)
 	}
-	q, err := m.EvalValue(ctx, `fails().catch((e) => e.message)`, EvalGlobal)
+	q, err := m.EvalValue(ctx, `fails().catch((e) => e.message)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestSetGlobalAsync(t *testing.T) {
 // A Value is borrowed: the caller still owns it.
 func TestSetGlobalValue(t *testing.T) {
 	m := newTestVM(t)
-	v, err := m.EvalValue(context.Background(), `({ a: 1 })`, EvalGlobal)
+	v, err := m.EvalValue(context.Background(), `({ a: 1 })`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestSetGlobalReplace(t *testing.T) {
 	evalTrue(t, m, `x() === "f"`)
 	mustSetGlobal(t, m, "Array", 5)
 	evalTrue(t, m, `Array === 5`)
-	if _, err := m.Eval(context.Background(), `var fixed = 1`, EvalGlobal); err != nil {
+	if _, err := m.Eval(context.Background(), `var fixed = 1`); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"undefined", "NaN", "fixed"} {
@@ -268,7 +268,7 @@ func TestCallFuncArgs(t *testing.T) {
 	}
 }
 
-// Async(f) as an argument of Call, or the value of SetProperty, is a
+// Async(f) as an argument of Call, or the value of Value.Set, is a
 // function that returns a promise, as it is for SetGlobal.
 func TestCallAsyncArg(t *testing.T) {
 	m := newTestVM(t)
@@ -276,19 +276,15 @@ func TestCallAsyncArg(t *testing.T) {
 	if _, err := m.Call(bg, `(f) => { globalThis.host = {fetch: f} }`, double); err != nil {
 		t.Fatal(err)
 	}
-	obj, err := m.EvalValue(bg, `globalThis.other = {}`, EvalGlobal)
+	obj, err := m.EvalValue(bg, `globalThis.other = {}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	atom, err := m.NewAtom("fetch")
-	if err != nil {
+	if err := obj.Set("fetch", double); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SetProperty(obj, atom, double); err != nil {
-		t.Fatal(err)
-	}
-	p, err := m.EvalValue(bg, `Promise.all([host.fetch(4), other.fetch(5)]).then(([a, b]) => a === 8 && b === 10)`, EvalGlobal)
+	p, err := m.EvalValue(bg, `Promise.all([host.fetch(4), other.fetch(5)]).then(([a, b]) => a === 8 && b === 10)`)
 	if err != nil {
 		t.Fatal(err)
 	}

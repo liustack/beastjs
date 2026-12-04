@@ -45,7 +45,7 @@ func TestURLParallelVMs(t *testing.T) {
 			}
 			return out;
 		})()`
-		v, err := vm.Eval(bg, src, EvalGlobal)
+		v, err := vm.Eval(bg, src)
 		if err != nil {
 			t.Error(err)
 			return ""

@@ -63,7 +63,7 @@ function loopEmpty(n) { loop(n, empty) }
 function loopReact(n) { loop(n, reactEscape) }
 function loopTifa(n) { loop(n, tifaCached) }
 function loopEsc(n) { loop(n, esc) }
-`, EvalGlobal); err != nil {
+`); err != nil {
 					b.Fatal(err)
 				}
 				name := map[string]string{"empty": "loopEmpty", "react": "loopReact", "tifa": "loopTifa", "esc": "loopEsc"}[f]

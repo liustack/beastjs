@@ -23,7 +23,7 @@ func finalizerVM(t *testing.T, fin string) *VM {
 	m := newTestVM(t)
 	if _, err := m.Eval(bg, `globalThis.done = []
 		globalThis.reg = new FinalizationRegistry(held => { `+fin+` })
-		;(() => { for (let i = 0; i < 3; i++) reg.register({}, i) })()`, EvalGlobal); err != nil {
+		;(() => { for (let i = 0; i < 3; i++) reg.register({}, i) })()`); err != nil {
 		t.Fatal(err)
 	}
 	return m
@@ -36,10 +36,10 @@ func TestGCRunsFinalizers(t *testing.T) {
 		if err := m.GC(bg, kind); err != nil {
 			t.Fatalf("GC %d: %v", kind, err)
 		}
-		if got, err := m.Eval(bg, `done.sort().join()`, EvalGlobal); err != nil || got != "0,1,2" {
+		if got, err := m.Eval(bg, `done.sort().join()`); err != nil || got != "0,1,2" {
 			t.Fatalf("GC %d: the callbacks ran for %v, %v, want 0,1,2", kind, got, err)
 		}
-		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		if n, err := m.runPending(bg); n != 0 || err != nil {
 			t.Fatalf("GC %d left %d jobs, %v", kind, n, err)
 		}
 	}
@@ -54,7 +54,7 @@ func TestGCFinalizerThrows(t *testing.T) {
 	if !errors.As(err, &e) || e.Error() != "TypeError: fin 1" || errors.Is(err, ErrInterrupted) || errors.Is(err, ErrBroken) {
 		t.Fatalf("GC: %v, want the TypeError of the callback", err)
 	}
-	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3.0 {
+	if got, err := m.Eval(bg, `done.length`); err != nil || got != 3.0 {
 		t.Fatalf("after GC: %v callbacks ran, %v, want 3", got, err)
 	}
 }
@@ -69,10 +69,10 @@ func TestGCFinalizerStops(t *testing.T) {
 	if !errors.Is(err, ErrInterrupted) || !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrBroken) {
 		t.Fatalf("GC: %v, want the stop of the deadline", err)
 	}
-	if got, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
+	if got, err := m.Eval(bg, `1 + 1`); err != nil || got != 2.0 {
 		t.Fatalf("after the stop: %v, %v", got, err)
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+	if n, err := m.runPending(bg); n != 0 || err != nil {
 		t.Fatalf("the stop left %d jobs, %v", n, err)
 	}
 	if err := m.GC(canceledCtx(), FullGC); !errors.Is(err, context.Canceled) {
@@ -174,10 +174,10 @@ func TestGCCtxEndsInTheCollection(t *testing.T) {
 	if err := m.GC(newFlipCtx(), FullGC); !errors.Is(err, context.Canceled) || !errors.Is(err, ErrInterrupted) {
 		t.Fatalf("GC: %v, want the stop of the canceled context", err)
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+	if n, err := m.runPending(bg); n != 0 || err != nil {
 		t.Fatalf("after GC %d jobs ran, %v, want the callbacks dropped", n, err)
 	}
-	if got, err := m.Eval(bg, `done.join()`, EvalGlobal); err != nil || got != "" {
+	if got, err := m.Eval(bg, `done.join()`); err != nil || got != "" {
 		t.Fatalf("the callbacks ran for %v, %v", got, err)
 	}
 }
@@ -187,7 +187,7 @@ func TestGCCtxEndsInTheCollection(t *testing.T) {
 func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 	m := newTestVM(t)
 	m.setMemoryLimit(1 << 30)
-	if _, err := m.Eval(bg, `globalThis.keep = Array.from({length: 1e6}, (_, i) => ({i, next: {i}}))`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.keep = Array.from({length: 1e6}, (_, i) => ({i, next: {i}}))`); err != nil {
 		t.Fatal(err)
 	}
 	took := time.Duration(1<<63 - 1)
@@ -203,7 +203,7 @@ func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 	}
 	if _, err := m.Eval(bg, `globalThis.done = []
 		globalThis.reg = new FinalizationRegistry(held => { for (let i = 0; i < 1e4; i++) {} done.push(held) })
-		;(() => { for (let i = 0; i < 3; i++) reg.register({}, i) })()`, EvalGlobal); err != nil {
+		;(() => { for (let i = 0; i < 3; i++) reg.register({}, i) })()`); err != nil {
 		t.Fatal(err)
 	}
 	m.setEvalTimeout(took / 2)
@@ -211,7 +211,7 @@ func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 		t.Fatalf("GC with an eval timeout of %v, half a collection: %v", took/2, err)
 	}
 	m.setEvalTimeout(time.Second)
-	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3.0 {
+	if got, err := m.Eval(bg, `done.length`); err != nil || got != 3.0 {
 		t.Fatalf("%v callbacks ran, %v, want 3", got, err)
 	}
 }
@@ -226,14 +226,14 @@ func TestGCNested(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := m.Eval(bg, `globalThis.log = []; Promise.resolve().then(() => log.push('job'))
-			gc(); log.push('after gc'); [log.join(), done.length].join()`, EvalGlobal)
+			gc(); log.push('after gc'); [log.join(), done.length].join()`)
 		if err != nil || got != "after gc,0" {
 			t.Fatalf("GC %d inside a call: %v, %v, want after gc,0: no job and no callback in the script", kind, got, err)
 		}
-		if n, err := m.ExecutePendingJobs(bg); n != 4 || err != nil {
+		if n, err := m.runPending(bg); n != 4 || err != nil {
 			t.Fatalf("GC %d inside a call: %d jobs ran after the script, %v, want the job and the 3 callbacks", kind, n, err)
 		}
-		if got, err := m.Eval(bg, `[log.join(), done.sort().join()].join()`, EvalGlobal); err != nil || got != "after gc,job,0,1,2" {
+		if got, err := m.Eval(bg, `[log.join(), done.sort().join()].join()`); err != nil || got != "after gc,job,0,1,2" {
 			t.Fatalf("GC %d inside a call: after the jobs %v, %v", kind, got, err)
 		}
 	}

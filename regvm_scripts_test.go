@@ -30,12 +30,12 @@ func regvmScriptRun(t *testing.T, src string) (string, int) {
 	if err := m.SetGlobal("gc", hostFunc(func([]any) (any, error) { m.collect(bg, FullGC); return nil, nil })); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, regvmExpectJS, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, regvmExpectJS); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(bg, src, EvalGlobal)
+	r, err := m.Eval(bg, src)
 	if err == nil {
-		_, err = m.ExecutePendingJobs(bg)
+		err = m.RunUntilIdle(bg)
 	}
 	out := fmt.Sprintf("%v\nerror: %v", r, err)
 	out += regvmExpect(t, m)
@@ -57,11 +57,11 @@ function rvExpect() {
 // regvmExpect returns a line for each function given to rvExpect that has
 // no register code (JS_RegvmFuncStat 0 is not 1), as rvdiff writes one.
 func regvmExpect(t *testing.T, m *VM) string {
-	n, err := m.Eval(bg, "__rvxN", EvalGlobal)
+	n, err := m.Eval(bg, "__rvxN")
 	if err != nil {
 		t.Fatal(err)
 	}
-	names, err := m.Eval(bg, `__rvxNames.join("\n")`, EvalGlobal)
+	names, err := m.Eval(bg, `__rvxNames.join("\n")`)
 	if err != nil {
 		t.Fatal(err)
 	}

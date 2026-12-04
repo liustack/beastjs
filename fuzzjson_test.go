@@ -61,7 +61,7 @@ func FuzzJSON(f *testing.F) {
 		var out Value
 		var evalErr error
 		m.call("the JSON script", func() error {
-			out, evalErr = m.EvalValue(bg, fuzzJSONScript, EvalGlobal)
+			out, evalErr = m.EvalValue(bg, fuzzJSONScript)
 			return evalErr
 		})
 		if evalErr != nil {
@@ -82,7 +82,7 @@ func FuzzJSON(f *testing.F) {
 			var mjErr error
 			m.call("MarshalJSON", func() error {
 				var v Value
-				if v, mjErr = m.EvalValue(bg, `V`, EvalGlobal); mjErr != nil {
+				if v, mjErr = m.EvalValue(bg, `V`); mjErr != nil {
 					return mjErr
 				}
 				defer v.Free()

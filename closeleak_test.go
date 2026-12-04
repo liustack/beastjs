@@ -15,7 +15,7 @@ func TestCloseWithValueLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.GlobalObject() // never freed
-	if _, err := m.EvalValue(bg, `({a: [1, 2, 3]})`, EvalGlobal); err != nil {
+	if _, err := m.EvalValue(bg, `({a: [1, 2, 3]})`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Close(); err != nil {
@@ -25,7 +25,7 @@ func TestCloseWithValueLeft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `1 + 1`); err != nil {
 		t.Fatal(err)
 	}
 	m.Close()

@@ -14,18 +14,17 @@ import (
 // moduleBytecode compiles the module src in a VM of its own. A module made
 // from a string has the same name as any other, so evaluating it in the VM
 // that compiled it would find the compiled module, not a new one.
-func moduleBytecode(t *testing.T, src string) []byte {
+func moduleBytecode(t *testing.T, src string) *SharedBytecode {
 	t.Helper()
 	c, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	code, err := c.Compile(bg, src, EvalModule)
+	code, err := c.CompileModule(bg, "", src)
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	return code
 }
 
@@ -36,7 +35,7 @@ func wantEval(t *testing.T, m *VM, javascript string, want any) {
 		// A number comes to Go as a float64.
 		want = float64(n)
 	}
-	if v, err := m.Eval(bg, javascript, EvalGlobal); err != nil || v != want {
+	if v, err := m.Eval(bg, javascript); err != nil || v != want {
 		t.Fatalf("%s: got %v, %v, want %v", javascript, v, err, want)
 	}
 }
@@ -68,20 +67,14 @@ func TestModuleAwaitPending(t *testing.T) {
 	wantEval(t, m, "1 + 1", 2)
 }
 
-// TestModuleAwaitGoResolves evaluates a module that waits for a promise a Go
-// function returned. EvalBytecode returns errAwaitPending, and once Go
-// resolves it, ExecutePendingJobs runs the rest of the module.
+// TestModuleAwaitGoResolves evaluates a module that waits for a promise that
+// Go resolves later, through a function the script gave it. EvalBytecode
+// returns errAwaitPending, and once Go resolves it, RunUntilIdle runs the
+// rest of the module.
 func TestModuleAwaitGoResolves(t *testing.T) {
 	code := moduleBytecode(t, "globalThis.got = await later()\n")
 	m := newTestVM(t)
-	var pc *PromiseCapability
-	if err := m.SetGlobal("later", func() Value {
-		var err error
-		if pc, err = m.NewPromiseCapability(); err != nil {
-			t.Fatal(err)
-		}
-		return pc.Promise
-	}); err != nil {
+	if _, err := m.Eval(bg, `globalThis.later = () => new Promise(r => { globalThis.resolveLater = r })`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -89,12 +82,10 @@ func TestModuleAwaitGoResolves(t *testing.T) {
 		t.Fatalf("got %v, want errAwaitPending", err)
 	}
 
-	if _, err := pc.Resolve.Call(bg, UndefinedValue, "from Go"); err != nil {
+	if _, err := m.Call(bg, "resolveLater", "from Go"); err != nil {
 		t.Fatal(err)
 	}
-	pc.Resolve.Free()
-	pc.Reject.Free()
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 
@@ -127,7 +118,7 @@ func TestModuleAwaitRejects(t *testing.T) {
 
 // TestModuleAwaitJobThrows evaluates a module next to a job that throws. The
 // error does not stop the wait: the module runs to its end, and EvalBytecode
-// returns the job's error, as ExecutePendingJobs would. No job is left.
+// returns the job's error, as RunUntilIdle would. No job is left.
 func TestModuleAwaitJobThrows(t *testing.T) {
 	code := moduleBytecode(t, throwingJob+"globalThis.steps = []; await null; steps.push('a'); await null; steps.push('b')\n")
 	m := newTestVM(t)
@@ -135,7 +126,7 @@ func TestModuleAwaitJobThrows(t *testing.T) {
 	wantError(t, err, "TypeError", "resolve throws")
 	wantKind(t, err, thrown)
 	wantEval(t, m, "steps.join()", "a,b")
-	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+	if n, err := m.runPending(bg); n != 0 || err != nil {
 		t.Fatalf("jobs left: %d, %v", n, err)
 	}
 }
@@ -191,7 +182,7 @@ func TestModuleTimeoutBeforeAwait(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := m.Eval(bg, src, EvalModule)
+	err := m.EvalModule(bg, "", src)
 	wantKind(t, err, interrupted)
 	wantNoPendingException(t, m)
 	_, err = m.EvalBytecode(bg, code)
@@ -267,7 +258,7 @@ func TestModuleAwaitPanic(t *testing.T) {
 func TestModuleAwaitOutOfMemory(t *testing.T) {
 	code := moduleBytecode(t, "await null; fail()\n")
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, growForever, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, growForever); err != nil {
 		t.Fatal(err)
 	}
 

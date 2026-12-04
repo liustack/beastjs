@@ -102,7 +102,7 @@ func goStringCases() []string {
 // them.
 func TestNewStringSameAsEngine(t *testing.T) {
 	m := newTestVM(t)
-	eq, err := m.EvalValue(bg, `(a, b) => a === b`, EvalGlobal)
+	eq, err := m.EvalValue(bg, `(a, b) => a === b`)
 	if err != nil {
 		t.Fatal(err)
 	}

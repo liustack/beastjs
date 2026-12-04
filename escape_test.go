@@ -117,7 +117,7 @@ func TestEscapeText(t *testing.T) {
 	if err := m.registerEscapeText("esc"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, escapeReference, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, escapeReference); err != nil {
 		t.Fatal(err)
 	}
 	if got := evalString(t, m, escapeDriver); got != "ok true" {
@@ -151,7 +151,7 @@ func TestRegisterEscapeText(t *testing.T) {
 	if got := evalString(t, other, `typeof __escape`); got != "undefined" {
 		t.Fatalf("another VM has __escape: %s", got)
 	}
-	if _, err := m.Eval(bg, `var first = __escape`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var first = __escape`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.registerEscapeText("__escape"); err != nil {
@@ -162,7 +162,7 @@ func TestRegisterEscapeText(t *testing.T) {
 	}
 
 	// it replaces what a script assigned, and keeps what cannot be replaced
-	if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.assigned = 1; var declared = 2`); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.registerEscapeText("assigned"); err != nil {
@@ -210,12 +210,12 @@ func TestEscapeTextStops(t *testing.T) {
 			if err := m.registerEscapeText("esc"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
+			if _, err := m.Eval(bg, c.setup+`; 0`); err != nil {
 				t.Fatal(err)
 			}
 			m.setEvalTimeout(10 * time.Millisecond)
 			start := time.Now()
-			_, err := m.Eval(bg, c.loop, EvalGlobal)
+			_, err := m.Eval(bg, c.loop)
 			checkStopped(t, m, err, time.Since(start), stopPolls, "")
 		})
 	}
@@ -228,7 +228,7 @@ func TestEscapeTextTooLong(t *testing.T) {
 	if err := m.registerEscapeText("esc"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `var s = '&'.repeat(1 << 28)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `var s = '&'.repeat(1 << 28)`); err != nil {
 		if strings.Contains(err.Error(), "out of memory") {
 			t.Skip("no memory for a string of 2**28 units")
 		}

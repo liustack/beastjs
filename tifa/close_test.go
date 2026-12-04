@@ -52,7 +52,7 @@ func TestRegisterManyVMs(t *testing.T) {
 			vm.Close()
 			t.Fatal(err)
 		}
-		got, err := vm.Eval(context.Background(), use, beastjs.EvalGlobal)
+		got, err := vm.Eval(context.Background(), use)
 		vm.Close()
 		if i == 0 {
 			want = got

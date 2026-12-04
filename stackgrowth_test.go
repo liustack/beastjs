@@ -48,7 +48,7 @@ direct(t) + '|' + mapped(t)`
 	done := make(chan result)
 	go func() {
 		before := stackAddress()
-		v, err := m.Eval(bg, strings.Replace(js, "DEPTH", "1500", 1), EvalGlobal)
+		v, err := m.Eval(bg, strings.Replace(js, "DEPTH", "1500", 1))
 		done <- result{v, err, stackAddress() != before}
 	}()
 	r := <-done

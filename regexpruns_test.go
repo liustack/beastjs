@@ -70,7 +70,7 @@ func TestRegExpLongRunsMatchTheSame(t *testing.T) {
 		if (g.exec(r('ab', 2999) + 'a') !== null)
 			bad.push('6000 groups: a match of a string one short');
 		return bad.join('\n');
-	})()`, EvalGlobal)
+	})()`)
 	if err != nil {
 		t.Fatal(err)
 	}

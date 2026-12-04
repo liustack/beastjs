@@ -29,7 +29,7 @@ const murmur2Hook = `(hash) => {
 }`
 
 func registerHash(vm *beastjs.VM) error {
-	define, err := vm.EvalValue(context.Background(), murmur2Hook, beastjs.EvalGlobal)
+	define, err := vm.EvalValue(context.Background(), murmur2Hook)
 	if err != nil {
 		return err
 	}

@@ -16,7 +16,7 @@ import (
 // throws or the stack of a caught error, and returns that stack.
 func sourceURLStack(t *testing.T, m *VM, src string) string {
 	t.Helper()
-	v, err := m.Eval(bg, src, EvalGlobal)
+	v, err := m.Eval(bg, src)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}
@@ -63,13 +63,13 @@ var code = "function f() {}\nthrow new Error('module')\n//# sourceMappingURL=dat
 new AsyncFunction("__vite_ssr_exports__", "__vite_ssr_import_meta__", "__vite_ssr_import__",
   '"use strict";\n' + code)({}, {}, null).catch(e => { stack = e.stack });
 `
-	if _, err := m.Eval(bg, vite, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, vite); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	stack, err := m.Eval(bg, `stack`, EvalGlobal)
+	stack, err := m.Eval(bg, `stack`)
 	if s, ok := stack.(string); err != nil || !ok || !strings.Contains(s, "at anonymous (/src/app.tsx:5:") {
 		t.Fatalf("the module of Vite: stack %q, %v", stack, err)
 	}
@@ -132,7 +132,7 @@ func TestSourceURLEval(t *testing.T) {
 // *Error. One before it names the file the comment would have taken back.
 func TestSourceURLSyntaxError(t *testing.T) {
 	m := newEvalFileVM(t)
-	_, err := m.Eval(bg, "//# sourceURL=syn.js\nvar = ;", EvalGlobal)
+	_, err := m.Eval(bg, "//# sourceURL=syn.js\nvar = ;")
 	var e *Error
 	if !errors.As(err, &e) || e.Name != "SyntaxError" || e.FileName != "syn.js" || e.LineNumber != 2 || !strings.Contains(e.Stack, "syn.js:2:") {
 		t.Fatalf("got %#v", err)
@@ -163,30 +163,26 @@ func TestSourceURLEvalFile(t *testing.T) {
 	if !strings.Contains(stack, "(comment.js:1:") || strings.Contains(stack, "host.js") {
 		t.Fatalf("stack %q", stack)
 	}
-	_, err := m.EvalFile(bg, "host.js", "var = ;\n//# sourceURL=late.js", EvalGlobal)
+	_, err := m.EvalFile(bg, "host.js", "var = ;\n//# sourceURL=late.js")
 	var e *Error
 	if !errors.As(err, &e) || e.FileName != "host.js" {
 		t.Fatalf("a syntax error before the comment: %v", err)
 	}
-	_, err = m.EvalFile(bg, "host.js", "const [0, //# sourceURL=ahead.js\n x] = []", EvalGlobal)
+	_, err = m.EvalFile(bg, "host.js", "const [0, //# sourceURL=ahead.js\n x] = []")
 	if !errors.As(err, &e) || e.FileName != "host.js" {
 		t.Fatalf("a syntax error before a comment read ahead: %v", err)
 	}
 
-	v, err := m.EvalFile(bg, "mod.js", "export function f() { throw new Error('x') }\n//# sourceURL=frames.js", EvalModule)
-	if err != nil {
+	if err := m.EvalModule(bg, "mod.js", "export function f() { throw new Error('x') }\n//# sourceURL=frames.js"); err != nil {
 		t.Fatal(err)
 	}
-	v.Free()
-	v, err = m.EvalFile(bg, "main.js", `import { f } from "mod.js"; try { f() } catch (e) { globalThis.stack = e.stack }`, EvalModule)
-	if err != nil {
+	if err := m.EvalModule(bg, "main.js", `import { f } from "mod.js"; try { f() } catch (e) { globalThis.stack = e.stack }`); err != nil {
 		t.Fatal(err)
 	}
-	v.Free()
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(bg, `stack`, EvalGlobal)
+	r, err := m.Eval(bg, `stack`)
 	if s, ok := r.(string); err != nil || !ok || !strings.Contains(s, "at f (frames.js:1:") || !strings.Contains(s, "(main.js:1:") {
 		t.Fatalf("module stack %q, %v", r, err)
 	}
@@ -208,22 +204,20 @@ func TestSourceURLModuleName(t *testing.T) {
 			"globalThis.stack = new Error().stack\n" +
 			`import("./dep.js").then(n => { globalThis.fromModule = n.x })` + "\n//# sourceURL=display/view.js"},
 	} {
-		v, err := m.EvalFile(bg, c.name, c.src, EvalModule)
-		if err != nil {
+		if err := m.EvalModule(bg, c.name, c.src); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
-		v.Free()
 	}
 	v, err := m.EvalFile(bg, "app/script.js", `import("./dep.js").then(n => { globalThis.fromScript = n.x })`+
-		"\n//# sourceURL=display/script.js", EvalGlobal)
+		"\n//# sourceURL=display/script.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	v.Free()
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(bg, `JSON.stringify([typeof meta, meta === otherMeta, fromModule, fromScript, stack])`, EvalGlobal)
+	r, err := m.Eval(bg, `JSON.stringify([typeof meta, meta === otherMeta, fromModule, fromScript, stack])`)
 	if want := `["object",false,"app","app","    at <anonymous> (display/view.js:2:29)\n"]`; err != nil || r != want {
 		t.Fatalf("got %v, %v, want %s", r, err, want)
 	}
@@ -233,7 +227,7 @@ func TestSourceURLModuleName(t *testing.T) {
 // stacks, and the name of the compile.
 func TestSourceURLBytecode(t *testing.T) {
 	m := newEvalFileVM(t)
-	b, err := m.Compile(bg, "function f() { throw new Error('x') }\nf()\n//# sourceURL=bc.js", EvalGlobal)
+	b, err := m.Compile(bg, "", "function f() { throw new Error('x') }\nf()\n//# sourceURL=bc.js")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +236,7 @@ func TestSourceURLBytecode(t *testing.T) {
 	if !errors.As(err, &e) || !strings.Contains(e.Stack, "at f (bc.js:1:") || !strings.Contains(e.Stack, "(bc.js:2:") {
 		t.Fatalf("got %v", err)
 	}
-	b, err = m.Compile(bg, "throw new Error('x')", EvalGlobal)
+	b, err = m.Compile(bg, "", "throw new Error('x')")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +265,7 @@ func TestSourceURLName(t *testing.T) {
 		strings.Repeat("n", 1<<20),
 	} {
 		want := cleanEvalName(name)
-		v, err := m.EvalFile(bg, "", "Error().stack\n//# sourceURL="+name, EvalGlobal)
+		v, err := m.EvalFile(bg, "", "Error().stack\n//# sourceURL="+name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -287,7 +281,7 @@ func TestSourceURLName(t *testing.T) {
 		{`eval("Error().stack\n//# sourceURL=a\ud800b")`, "a\uFFFD\uFFFD\uFFFDb"},
 		{`eval("Error().stack\n//# sourceURL=" + "a".repeat(1022) + "\udfff")`, strings.Repeat("a", 1022)},
 	} {
-		r, err := m.Eval(bg, c.src, EvalGlobal)
+		r, err := m.Eval(bg, c.src)
 		if s, ok := r.(string); err != nil || !ok || !strings.HasPrefix(s, "    at <eval> ("+c.want+":1:6)\n") {
 			t.Errorf("%.60s: stack %.80q, %v, want the name %.40q", c.src, r, err, c.want)
 		}
@@ -304,7 +298,7 @@ func TestSourceURLNone(t *testing.T) {
 		{`Function("return Error().stack")()`, "    at anonymous (<input>:3:13)\n    at <eval> (<eval>:1:33)\n"},
 		{`Function("return Error().stack // sourceURL=no.js")()`, "    at anonymous (<input>:3:13)\n    at <eval> (<eval>:1:52)\n"},
 	} {
-		r, err := m.Eval(bg, c.code, EvalGlobal)
+		r, err := m.Eval(bg, c.code)
 		if s, ok := r.(string); err != nil || !ok || s != c.want {
 			t.Errorf("%s: stack %q, %v, want %q", c.code, r, err, c.want)
 		}

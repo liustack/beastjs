@@ -77,7 +77,7 @@ func Have(vm *beastjs.VM, names []string) (map[string]string, error) {
 	if len(names) == 0 {
 		return have, nil
 	}
-	f, err := vm.EvalValue(context.Background(), kindsOf, beastjs.EvalGlobal)
+	f, err := vm.EvalValue(context.Background(), kindsOf)
 	if err != nil {
 		return nil, err
 	}

@@ -86,22 +86,22 @@ func errorStackText(t *testing.T, src string, call bool) string {
 	}
 
 	if call {
-		if _, err := m.Eval(bg, "function run() {\n"+src+"\n}", EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, "function run() {\n"+src+"\n}"); err != nil {
 			t.Fatal(err)
 		}
 
 		if _, err := m.Call(bg, "run"); err != nil {
 			t.Fatal(err)
 		}
-	} else if _, err := m.Eval(bg, src, EvalGlobal); err != nil {
+	} else if _, err := m.Eval(bg, src); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 
-	result, err := m.Eval(bg, "globalThis.result", EvalGlobal)
+	result, err := m.Eval(bg, "globalThis.result")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,11 +122,11 @@ func errorStackText(t *testing.T, src string, call bool) string {
 	}
 
 	// The stack read by ErrorFromValue when Eval and Call fail.
-	_, err = m.Eval(bg, "function thrower(m) { throw new TypeError(m) }\nfunction outer() { thrower('eval') }\nouter()", EvalGlobal)
+	_, err = m.Eval(bg, "function thrower(m) { throw new TypeError(m) }\nfunction outer() { thrower('eval') }\nouter()")
 	section("eval", err)
 	_, err = m.Call(bg, "thrower", "call")
 	section("call", err)
-	_, err = m.Eval(bg, "undefined.x", EvalGlobal)
+	_, err = m.Eval(bg, "undefined.x")
 	section("engine", err)
 
 	// A host function that fails is a native frame.
@@ -134,23 +134,23 @@ func errorStackText(t *testing.T, src string, call bool) string {
 		t.Fatal(err)
 	}
 
-	_, err = m.Eval(bg, "function callsHost() { hostFail() }\ncallsHost()", EvalGlobal)
+	_, err = m.Eval(bg, "function callsHost() { hostFail() }\ncallsHost()")
 	section("host function", err)
 	_, err = m.Call(bg, "callsHost")
 	section("host function called", err)
-	v, err := m.Eval(bg, "(function () { try { callsHost() } catch (e) { return e.stack } })()", EvalGlobal)
+	v, err := m.Eval(bg, "(function () { try { callsHost() } catch (e) { return e.stack } })()")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	fmt.Fprintf(&b, "\n== go: host function caught\n%v", v)
 
-	// A rejected promise reached through ExecutePendingJobs.
-	if _, err := m.Eval(bg, "Promise.resolve().then(function job() { null.y })", EvalGlobal); err != nil {
+	// A rejected promise reached through RunUntilIdle.
+	if _, err := m.Eval(bg, "Promise.resolve().then(function job() { null.y })"); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 
@@ -212,7 +212,7 @@ function make(n) {
 	return kept.length
 }
 function drop() { kept = undefined }
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -274,7 +274,7 @@ func TestErrorStackTopLevel(t *testing.T) {
 
 		before := vmMemory(m)
 		script := "(function load() {\n" + funcs.String() + "\tfunction make() { return " + make + " }\n\tglobalThis.sentinel = make()\n})()\n"
-		if _, err := m.Eval(bg, script, EvalGlobal); err != nil {
+		if _, err := m.Eval(bg, script); err != nil {
 			t.Fatal(err)
 		}
 
@@ -310,7 +310,7 @@ func testErrorStackOutOfMemory(t *testing.T) {
 var e = []
 function deep(n) { return n ? deep(n - 1) : new Error("deep") }
 function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -319,7 +319,7 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 	}
 
 	release := registerExhaust(t, m, 4<<20)
-	v, err := m.Eval(bg, `exhaust(); typeof e[0].stack`, EvalGlobal)
+	v, err := m.Eval(bg, `exhaust(); typeof e[0].stack`)
 	release()
 	t.Logf("reading the stack with no memory left: %v, %v", v, err)
 	if err != nil {
@@ -329,7 +329,7 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 	}
 
 	// The stack reads as the stack of the same error made the same way.
-	v, err = m.Eval(bg, `e[0].stack === e[1].stack && e[0].stack.split("\n").length`, EvalGlobal)
+	v, err = m.Eval(bg, `e[0].stack === e[1].stack && e[0].stack.split("\n").length`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ function make() { for (var i = 0; i < 2; i++) e.push(deep(40)) }
 	}
 
 	// The VM works again, and so do new stacks.
-	v, err = m.Eval(bg, `(function f() { return new Error("after").stack })()`, EvalGlobal)
+	v, err = m.Eval(bg, `(function f() { return new Error("after").stack })()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +394,7 @@ function runOps(first) {
 function runOp(first, k) {
 	return ops[k % ops.length](held[first + k], wraps[Math.floor(k / ops.length)])
 }
-`, EvalGlobal); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -402,7 +402,7 @@ function runOp(first, k) {
 		t.Fatal(err)
 	}
 
-	v, err := m.Eval(bg, `runOps(0)`, EvalGlobal)
+	v, err := m.Eval(bg, `runOps(0)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,14 +415,14 @@ function runOp(first, k) {
 	// afterwards.
 	release := registerExhaust(t, m, 4<<20)
 	for k := range 22 {
-		_, err := m.Eval(bg, fmt.Sprintf(`exhaust(); runOp(22, %d)`, k), EvalGlobal)
+		_, err := m.Eval(bg, fmt.Sprintf(`exhaust(); runOp(22, %d)`, k))
 		release()
 		if err != nil {
 			wantOutOfMemory(t, fmt.Sprintf("operation %d", k), err)
 		}
 	}
 
-	v, err = m.Eval(bg, `held.every(e => e.stack === held[44].stack) && held[44].stack.split("\n").length`, EvalGlobal)
+	v, err = m.Eval(bg, `held.every(e => e.stack === held[44].stack) && held[44].stack.split("\n").length`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +456,7 @@ func TestErrorStackConcurrent(t *testing.T) {
 var kept = []
 function vm%[1]d_inner(n) { return new Error("e" + n) }
 function vm%[1]d_outer(n) { kept.push(vm%[1]d_inner(n)); if (kept.length > 50) kept.shift(); return kept[kept.length - 1].stack }
-`, i), EvalGlobal); err != nil {
+`, i)); err != nil {
 				errs <- err
 				return
 			}
@@ -503,7 +503,7 @@ func TestErrorStackFirstUseRace(t *testing.T) {
 var plain = { stack: 17 }
 function read() { let s = 0; for (let i = 0; i < 1000; i++) s += plain.stack; return s }
 function create() { return new Error("first") }
-`, EvalGlobal); err != nil {
+`); err != nil {
 			t.Fatal(err)
 		}
 

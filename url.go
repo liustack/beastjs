@@ -85,7 +85,7 @@ func (m *VM) installURL(global Value) error {
 	}
 	defer fns.Free()
 	for i, name := range urlGlobals {
-		maker, err := urlItem(m, fns, i)
+		maker, err := urlItem(fns, i)
 		if err != nil {
 			return err
 		}
@@ -104,12 +104,8 @@ func (m *VM) installURL(global Value) error {
 }
 
 // urlItem is the i-th element of the array a, which url_stub.js returned.
-func urlItem(vm *VM, a Value, i int) (Value, error) {
-	idx, err := vm.NewAtom(strconv.Itoa(i))
-	if err != nil {
-		return Value{}, err
-	}
-	return a.GetPropertyValue(idx)
+func urlItem(a Value, i int) (Value, error) {
+	return a.GetValue(strconv.Itoa(i))
 }
 
 // urlLoadBuiltin loads url.js on the VM of its call, for url_stub.js, and returns

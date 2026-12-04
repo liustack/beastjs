@@ -80,7 +80,7 @@ func TestInterruptStopsEval(t *testing.T) {
 		m.interrupt()
 	}()
 
-	_, err = m.Eval(bg, `for (;;) {}`, EvalGlobal)
+	_, err = m.Eval(bg, `for (;;) {}`)
 	if e, ok := err.(*Error); !ok || !e.interrupted {
 		t.Fatalf("got %v, want an interrupt", err)
 	}

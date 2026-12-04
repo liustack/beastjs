@@ -29,7 +29,7 @@ func TestNewCloseInParallel(t *testing.T) {
 					errs <- err
 					return
 				}
-				if _, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil {
+				if _, err := m.Eval(bg, `1 + 1`); err != nil {
 					errs <- err
 					return
 				}

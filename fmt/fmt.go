@@ -8,7 +8,6 @@
 package fmt // import "github.com/liustack/beastjs/fmt"
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"math"
@@ -78,21 +77,24 @@ func budget(n, more int64) int64 {
 // the VM allows, or more than 16 MiB in a VM with no limit, ends the call
 // with the out of memory error.
 //
-// Register takes obj over and frees it.
+// Register borrows obj: it stays the caller's.
 func Register(obj beastjs.Value, opts ...Option) error {
-	defer obj.Free()
-
 	o := options{}
 	for _, f := range opts {
 		f(&o)
 	}
 
-	// EvalThis takes over the value it is given as this: each call gets a
-	// reference of its own.
 	vm := obj.VM()
-	if _, err := vm.EvalThis(context.Background(), obj.Dup(), "this.fmt = {}", beastjs.EvalGlobal); err != nil {
+	ns, err := vm.NewObject()
+	if err != nil {
 		return err
 	}
+	defer ns.Free()
+	if err := obj.Set("fmt", ns); err != nil {
+		return err
+	}
+	global := vm.GlobalObject()
+	defer global.Free()
 
 	w := func() io.Writer {
 		if o.w != nil {
@@ -138,12 +140,17 @@ func Register(obj beastjs.Value, opts ...Option) error {
 		}},
 	}
 	for _, f := range funcs {
-		global := "__fmt_" + f.name + "__"
-		if err := vm.SetGlobal(global, f.f); err != nil {
+		name := "__fmt_" + f.name + "__"
+		if err := vm.SetGlobal(name, f.f); err != nil {
 			return err
 		}
-
-		if _, err := vm.EvalThis(context.Background(), obj.Dup(), "this.fmt."+f.name+" = "+global, beastjs.EvalGlobal); err != nil {
+		fn, err := global.GetValue(name)
+		if err != nil {
+			return err
+		}
+		err = ns.Set(f.name, fn)
+		fn.Free()
+		if err != nil {
 			return err
 		}
 	}

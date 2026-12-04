@@ -27,7 +27,7 @@ func TestRunGC(t *testing.T) {
 		t.Fatalf("MemorySize %d, malloc_size %d", live, mallocSize(m))
 	}
 
-	if _, err := m.Eval(bg, "garbage(20000)", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "garbage(20000)"); err != nil {
 		t.Fatal(err)
 	}
 	grown := m.MemorySize()
@@ -82,7 +82,7 @@ func TestGCThreshold(t *testing.T) {
 		t.Fatalf("GCThreshold %d, SetGCThreshold set %d", got, set)
 	}
 	// No object, no GC.
-	if _, err := m.Eval(bg, "1 + 1", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "1 + 1"); err != nil {
 		t.Fatal(err)
 	}
 	if got := m.GCThreshold(); got != set {
@@ -97,7 +97,7 @@ func TestGCThreshold(t *testing.T) {
 	m.GC(bg, FullGC)
 	live = collectable(m)
 	m.SetGCThreshold(set)
-	if _, err := m.Eval(bg, "garbage(100000)", EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, "garbage(100000)"); err != nil {
 		t.Fatal(err)
 	}
 	got := m.GCThreshold()

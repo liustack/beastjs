@@ -53,7 +53,7 @@ func TestEval(t *testing.T) {
 		{`[];`, &Object{json: `[]`}},
 		{`[1,2,3];`, &Object{json: `[1,2,3]`}},
 	} {
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if err != nil {
 			t.Errorf("%s: %v", c.src, err)
 			continue
@@ -62,7 +62,7 @@ func TestEval(t *testing.T) {
 			t.Errorf("%s: got %s, want %s", c.src, show(got), show(c.want))
 		}
 	}
-	_, err := m.Eval(bg, `throw new Error('FAIL')`, EvalGlobal)
+	_, err := m.Eval(bg, `throw new Error('FAIL')`)
 	if err == nil || err.Error() != "Error: FAIL" {
 		t.Errorf("throw: got %v, want Error: FAIL", err)
 	}
@@ -78,7 +78,7 @@ func TestEvalBigInt(t *testing.T) {
 		{`0n`, "0"},
 		{`-1n`, "-1"},
 	} {
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if err != nil {
 			t.Fatalf("%s: %v", c.src, err)
 		}
@@ -193,7 +193,7 @@ func TestCallJSONArgFails(t *testing.T) {
 
 func TestCallValueThis(t *testing.T) {
 	m := newTestVM(t)
-	v, err := m.EvalValue(bg, `var obj = {a: 42, g() { return this }}; obj`, EvalGlobal)
+	v, err := m.EvalValue(bg, `var obj = {a: 42, g() { return this }}; obj`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ type T struct {
 
 func TestRegisterFuncResults(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.Eval(bg, `({x: [1, "y"]})`, EvalGlobal)
+	obj, err := m.Eval(bg, `({x: [1, "y"]})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +325,7 @@ func TestRegisterFuncResults(t *testing.T) {
 		{`r21()`, &Object{json: `{"A":511,"B":"foo"}`}},
 		{`r9() === true && r10() === false && r22() === 542`, true},
 	} {
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if err != nil {
 			t.Errorf("%s: %v", c.src, err)
 			continue
@@ -348,7 +348,7 @@ func TestRegisterFuncArgs(t *testing.T) {
 		{"g7", func(s string, args ...any) string { return fmt.Sprintf(s, args...) }},
 		{"g8", func(a Args) (Value, error) {
 			this := a.This()
-			if err := this.SetProperty(atomOrFatal(t, m, "foo"), 522); err != nil {
+			if err := this.Set("foo", 522); err != nil {
 				return Value{}, err
 			}
 			return this.Dup(), nil
@@ -372,7 +372,7 @@ func TestRegisterFuncArgs(t *testing.T) {
 		{`var b = {foo: 521, g8}; b.g8()`, &Object{json: `{"foo":522}`}},
 		{`g10({foo: 533})`, &Object{json: `[534,{"foo":533}]`}},
 	} {
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if err != nil {
 			t.Errorf("%s: %v", c.src, err)
 			continue
@@ -388,14 +388,14 @@ func TestRegisterFuncArgs(t *testing.T) {
 		{`g3(1, undefined)`, "calling g3: cannot assign beastjs.Undefined to string"},
 		{`g3(1, {})`, "calling g3: cannot assign *beastjs.Object to string"},
 	} {
-		_, err := m.Eval(bg, c.src, EvalGlobal)
+		_, err := m.Eval(bg, c.src)
 		wantError(t, err, "TypeError", c.want)
 	}
 }
 
 func TestObjectValueFree(t *testing.T) {
 	m := newTestVM(t)
-	v, err := m.EvalValue(bg, `({a: 1})`, EvalGlobal)
+	v, err := m.EvalValue(bg, `({a: 1})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,71 +406,49 @@ func TestObjectValueFree(t *testing.T) {
 	v.Free() // the zero Value: nothing to do
 }
 
-func TestAtoms(t *testing.T) {
-	m := newTestVM(t)
-	foo, err := m.NewAtom("foo")
-	if err != nil || foo == atomNull {
-		t.Fatalf("NewAtom(foo): %v, %v", foo, err)
-	}
-	bar, err := m.NewAtom("bar")
-	if err != nil || bar == atomNull || bar == foo {
-		t.Fatalf("NewAtom(bar): %v, %v (foo %v)", bar, err, foo)
-	}
-	if again, err := m.NewAtom("foo"); err != nil || again != foo {
-		t.Fatalf("NewAtom(foo) again: %v, %v", again, err)
-	}
-}
-
 func TestProperties(t *testing.T) {
 	m := newTestVM(t)
-	obj, err := m.EvalValue(bg, `globalThis.obj = {}; obj`, EvalGlobal)
+	obj, err := m.EvalValue(bg, `globalThis.obj = {}; obj`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	foo := atomOrFatal(t, m, "foo")
 
 	s, err := m.NewString("bar")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SetPropertyValue(obj, foo, s); err != nil {
+	if err := obj.Set("foo", s); err != nil {
 		t.Fatal(err)
 	}
 	s.Free()
 	wantEval(t, m, `obj.foo;`, "bar")
 
-	if err := m.SetProperty(obj, foo, "baz"); err != nil {
+	if err := obj.Set("foo", "baz"); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `obj.foo;`, "baz")
-	if err := obj.SetProperty(foo, "bar"); err != nil {
+	if err := obj.Set("foo", "bar"); err != nil {
 		t.Fatal(err)
 	}
 
-	v, err := m.GetPropertyValue(obj, foo)
+	v, err := obj.GetValue("foo")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, err := v.Any(); err != nil || got != "bar" {
-		t.Fatalf("GetPropertyValue: %v, %v", got, err)
+		t.Fatalf("GetValue: %v, %v", got, err)
 	}
 	v.Free()
-	if got, err := m.GetProperty(obj, foo); err != nil || got != "bar" {
-		t.Fatalf("GetProperty: %v, %v", got, err)
+	if got, err := obj.Get("foo"); err != nil || got != "bar" {
+		t.Fatalf("Get: %v, %v", got, err)
 	}
-	if got, err := obj.Property(foo); err != nil || got != "bar" {
-		t.Fatalf("Property: %v, %v", got, err)
-	}
-	if got, err := obj.GetProperty(UndefinedValue, foo); err != nil || got != "bar" {
-		t.Fatalf("Value.GetProperty: %v, %v", got, err)
-	}
-	if err := obj.SetPropertyValue(foo, UndefinedValue); err != nil {
+	if err := obj.Set("foo", UndefinedValue); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `'foo' in obj && obj.foo === undefined`, true)
-	if v, err := obj.GetPropertyValue(foo); err != nil || !v.IsUndefined() {
-		t.Fatalf("Value.GetPropertyValue: %v, %v", v, err)
+	if v, err := obj.GetValue("foo"); err != nil || !v.IsUndefined() {
+		t.Fatalf("GetValue: %v, %v", v, err)
 	}
 }
 
@@ -481,13 +459,12 @@ func TestSetPropertyRefused(t *testing.T) {
 	p := evalValueOrFatal(t, m, `globalThis.t = {x: 0}; new Proxy(t, {defineProperty() { return false }})`)
 	defer p.Free()
 	for _, name := range []string{"x", "y"} {
-		atom := atomOrFatal(t, m, name)
 		var e *Error
-		if err := m.SetProperty(p, atom, 1); !errors.As(err, &e) || e.Name != "TypeError" {
-			t.Errorf("SetProperty %s: got %v, want a TypeError", name, err)
+		if err := p.Set(name, 1); !errors.As(err, &e) || e.Name != "TypeError" {
+			t.Errorf("Set %s: got %v, want a TypeError", name, err)
 		}
-		if err := m.SetPropertyValue(p, atom, m.NewInt(1)); !errors.As(err, &e) || e.Name != "TypeError" {
-			t.Errorf("SetPropertyValue %s: got %v, want a TypeError", name, err)
+		if err := p.Set(name, m.NewInt(1)); !errors.As(err, &e) || e.Name != "TypeError" {
+			t.Errorf("Set %s of a Value: got %v, want a TypeError", name, err)
 		}
 	}
 	wantEval(t, m, `JSON.stringify(t)`, `{"x":0}`)
@@ -497,25 +474,17 @@ func TestSetPropertyRefused(t *testing.T) {
 // its format, the expected bytes change with it.
 func TestBytecode(t *testing.T) {
 	m := newTestVM(t)
-	code, err := m.Compile(bg, `42 * 314;`, EvalGlobal)
+	code, err := m.Compile(bg, "", `42 * 314;`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const want = "10000c000600a801000100020000000801aa0100000000bd2abe3a019acd29a801000400001b0600"
-	if got := hex.EncodeToString(code); got != want {
+	if got := hex.EncodeToString(code.Bytes()); got != want {
 		t.Errorf("bytecode\n got %s\nwant %s", got, want)
 	}
 	got, err := m.EvalBytecode(bg, code)
 	if err != nil || got != 13188.0 {
 		t.Fatalf("EvalBytecode: %v, %v", got, err)
-	}
-	v, err := m.EvalBytecodeValue(bg, code)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer v.Free()
-	if got, err := v.Any(); err != nil || got != 13188.0 {
-		t.Fatalf("EvalBytecodeValue: %v, %v", got, err)
 	}
 }
 
@@ -588,7 +557,7 @@ func TestValueCallPromise(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `new Promise((res, rej) => goAsync(res, rej)).then(v => { globalThis.out = 'ok: ' + v }, e => { globalThis.out = 'err: ' + e })`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `new Promise((res, rej) => goAsync(res, rej)).then(v => { globalThis.out = 'ok: ' + v }, e => { globalThis.out = 'err: ' + e })`); err != nil {
 		t.Fatal(err)
 	}
 	defer resolve.Free()
@@ -596,7 +565,7 @@ func TestValueCallPromise(t *testing.T) {
 	if _, err := resolve.Call(bg, UndefinedValue, "done"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `globalThis.out`, "ok: done")
@@ -630,7 +599,7 @@ func TestRegisterFuncNullArg(t *testing.T) {
 		if err := m.SetGlobal("f", c.f); err != nil {
 			t.Fatal(err)
 		}
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if c.err != "" {
 			if err == nil || !strings.Contains(err.Error(), c.err) {
 				t.Errorf("%T %s: got %v, %v, want an error with %q", c.f, c.src, got, err, c.err)
@@ -650,7 +619,7 @@ func TestRegisterHostFuncNullArg(t *testing.T) {
 		got = args
 		return len(args), nil
 	})
-	if n, err := m.Eval(bg, `h(null, 42, undefined, null, 1.5)`, EvalGlobal); err != nil || n != 5.0 {
+	if n, err := m.Eval(bg, `h(null, 42, undefined, null, 1.5)`); err != nil || n != 5.0 {
 		t.Fatalf("got %v, %v", n, err)
 	}
 	if want := []any{nil, 42.0, Undefined{}, nil, 1.5}; !reflect.DeepEqual(got, want) {
@@ -682,7 +651,7 @@ func TestRegisterFuncMapResult(t *testing.T) {
 		if err := m.SetGlobal("f", c.f); err != nil {
 			t.Fatal(err)
 		}
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if c.err != "" {
 			if err == nil || !strings.Contains(err.Error(), c.err) {
 				t.Errorf("%T: got %v, %v, want an error with %q", c.f, got, err, c.err)
@@ -766,13 +735,13 @@ func TestNewValues(t *testing.T) {
 	if got, err := s.Any(); err != nil || got != "a�b" {
 		t.Errorf("NewString: %q, %v", got, err)
 	}
-	o, err := m.NewObjectValue()
+	o, err := m.NewObject()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer o.Free()
 	if b, err := o.MarshalJSON(); err != nil || string(b) != "{}" {
-		t.Errorf("NewObjectValue: %s, %v", b, err)
+		t.Errorf("NewObject: %s, %v", b, err)
 	}
 	g := m.GlobalObject()
 	defer g.Free()
@@ -858,7 +827,7 @@ func TestSetMemoryLimitZero(t *testing.T) {
 	if m.memoryLimit != 128<<10 {
 		t.Fatalf("the limit of 0 is %d", m.memoryLimit)
 	}
-	_, err := m.Eval(bg, `'x'.repeat(1 << 20)`, EvalGlobal)
+	_, err := m.Eval(bg, `'x'.repeat(1 << 20)`)
 	wantKind(t, err, outOfMemory)
 	m.setMemoryLimit(^uintptr(0))
 	if m.memoryLimit != 0 {
@@ -873,32 +842,5 @@ func TestGlobalObject(t *testing.T) {
 	defer g.Free()
 	if got, err := m.Call(bg, `(o => o === globalThis)`, g); err != nil || got != true {
 		t.Fatalf("got %v, %v", got, err)
-	}
-}
-
-// EvalThis runs with this set to obj, and takes obj.
-func TestEvalThis(t *testing.T) {
-	m := newTestVM(t)
-	obj := evalValueOrFatal(t, m, `({a: 5})`)
-	if got, err := m.EvalThis(bg, obj, `this.a`, EvalGlobal); err != nil || got != 5.0 {
-		t.Fatalf("EvalThis: %v, %v", got, err)
-	}
-	obj = evalValueOrFatal(t, m, `({a: 6})`)
-	v, err := m.EvalThisValue(bg, obj, `this`, EvalGlobal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer v.Free()
-	if got, err := v.Any(); err != nil || got.(*Object).json != `{"a":6}` {
-		t.Fatalf("EvalThisValue: %v, %v", got, err)
-	}
-	other := newTestVM(t)
-	foreign := evalValueOrFatal(t, other, `({})`)
-	defer foreign.Free()
-	if _, err := m.EvalThis(bg, foreign, `1`, EvalGlobal); !errors.Is(err, errForeignValue) {
-		t.Fatalf("EvalThis of a Value of another VM: %v", err)
-	}
-	if _, err := m.EvalThisValue(bg, foreign, `1`, EvalGlobal); !errors.Is(err, errForeignValue) {
-		t.Fatalf("EvalThisValue of a Value of another VM: %v", err)
 	}
 }

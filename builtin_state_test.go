@@ -17,7 +17,7 @@ func TestStateLifetime(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		keys, err := vm.Eval(bg, "JSON.stringify(Reflect.ownKeys(globalThis).map(String))", EvalGlobal)
+		keys, err := vm.Eval(bg, "JSON.stringify(Reflect.ownKeys(globalThis).map(String))")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,11 +26,11 @@ func TestStateLifetime(t *testing.T) {
 			t.Fatal(err)
 		}
 		state.Free()
-		after, err := vm.Eval(bg, "JSON.stringify(Reflect.ownKeys(globalThis).map(String))", EvalGlobal)
+		after, err := vm.Eval(bg, "JSON.stringify(Reflect.ownKeys(globalThis).map(String))")
 		if err != nil || after != keys {
 			t.Fatalf("private state exposed: %v %v", after, err)
 		}
-		if _, err := vm.Eval(bg, "globalThis.globalThis = null", EvalGlobal); err != nil {
+		if _, err := vm.Eval(bg, "globalThis.globalThis = null"); err != nil {
 			t.Fatal(err)
 		}
 		vm.GC(bg, FullGC)
@@ -38,7 +38,7 @@ func TestStateLifetime(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		get, err := vm.EvalValue(bg, "s => s.temporal === undefined && s.locale === undefined", EvalGlobal)
+		get, err := vm.EvalValue(bg, "s => s.temporal === undefined && s.locale === undefined")
 		if err != nil {
 			t.Fatal(err)
 		}

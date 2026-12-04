@@ -28,7 +28,7 @@ func TestMemoryUsage(t *testing.T) {
 	}
 
 	if _, err := m.Eval(bg, `globalThis.kept = []
-for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), f() { return i } }, [i, i + 1])`, EvalGlobal); err != nil {
+for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), f() { return i } }, [i, i + 1])`); err != nil {
 		t.Fatal(err)
 	}
 	after := m.MemoryUsage()
@@ -69,7 +69,7 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 // a Go function that javascript called.
 func TestReleaseMemory(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `globalThis.junk = Array.from({ length: 10000 }, (_, i) => ({ i })); junk = null`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.junk = Array.from({ length: 10000 }, (_, i) => ({ i })); junk = null`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
@@ -94,7 +94,7 @@ func TestReleaseMemory(t *testing.T) {
 		_, inside = a.VM().ReleaseMemory()
 		return Value{}, nil
 	}))
-	if _, err := m.Eval(bg, `release()`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `release()`); err != nil {
 		t.Fatal(err)
 	}
 	if inside == nil || !strings.Contains(inside.Error(), "runs javascript") {
@@ -116,7 +116,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 			_, err := m.Call(bg, "String", big)
 			return Value{}, err
 		},
-		"NewObjectValue": func(m *VM) (Value, error) {
+		"NewObject": func(m *VM) (Value, error) {
 			// Fill the memory, so that an object fails.
 			var kept []Value
 			defer func() {
@@ -125,7 +125,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 				}
 			}()
 			for range 1 << 20 {
-				v, err := m.NewObjectValue()
+				v, err := m.NewObject()
 				if err != nil || isException(v.v) {
 					return v, err
 				}
@@ -147,7 +147,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 			}
 			wantNoPendingException(t, m)
 			m.setMemoryLimit(^uintptr(0))
-			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2.0 {
+			if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 				t.Fatalf("the next call got %v, %v", r, err)
 			}
 		})
@@ -184,7 +184,7 @@ func TestMemoryFree(t *testing.T) {
 	globalThis.kept = null
 	for (let i = 0; i < all.length; i += 16) { all[i].next = kept; kept = all[i] }
 	undefined
-}`, EvalGlobal); err != nil {
+}`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
@@ -198,11 +198,11 @@ func TestMemoryFree(t *testing.T) {
 	}
 	// The same 4000 objects made again, with no garbage between: the same
 	// bytes in use, in fewer arenas.
-	if _, err := m.Eval(bg, `kept = null`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `kept = null`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
-	if _, err := m.Eval(bg, `for (let i = 0; i < 64000; i += 16) kept = { i, s: 'v' + i, next: kept }; undefined`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `for (let i = 0; i < 64000; i += 16) kept = { i, s: 'v' + i, next: kept }; undefined`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
@@ -219,7 +219,7 @@ func TestMemoryFree(t *testing.T) {
 		inside, insideSize = a.VM().MemoryFree(), a.VM().MemorySize()
 		return Value{}, nil
 	}))
-	if _, err := m.Eval(bg, `{ const junk = []; for (let i = 0; i < 1000; i++) junk.push({ i }); free() }`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `{ const junk = []; for (let i = 0; i < 1000; i++) junk.push({ i }); free() }`); err != nil {
 		t.Fatal(err)
 	}
 	if inside > insideSize || insideSize == 0 {
@@ -243,7 +243,7 @@ func BenchmarkMemoryFree(b *testing.B) {
 	globalThis.kept = null
 	for (let i = 0; i < all.length; i += 16) { all[i].next = kept; kept = all[i] }
 	undefined
-}`, EvalGlobal); err != nil {
+}`); err != nil {
 		b.Fatal(err)
 	}
 	m.GC(bg, FullGC)
@@ -258,12 +258,12 @@ func BenchmarkMemoryFree(b *testing.B) {
 func TestMemoryUsageRegisterCode(t *testing.T) {
 	m := newTestVM(t)
 	if _, err := m.Eval(bg, `globalThis.fs = []
-for (let i = 0; i < 50; i++) fs.push(new Function('a', 'b', 'let s = 0; for (let j = a; j < b; j++) s += j * ' + i + '; return s'))`, EvalGlobal); err != nil {
+for (let i = 0; i < 50; i++) fs.push(new Function('a', 'b', 'let s = 0; for (let j = a; j < b; j++) s += j * ' + i + '; return s'))`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)
 	before := m.MemoryUsage()
-	if _, err := m.Eval(bg, `for (const f of fs) f(0, 10)`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `for (const f of fs) f(0, 10)`); err != nil {
 		t.Fatal(err)
 	}
 	m.GC(bg, FullGC)

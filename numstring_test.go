@@ -26,7 +26,7 @@ func TestNumberToStringNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	got, err := m.Eval(bg, string(src), EvalGlobal)
+	got, err := m.Eval(bg, string(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestNumberToStringShortest(t *testing.T) {
     }
   }
   return out.join("\n");
-})()`, EvalGlobal)
+})()`)
 	if err != nil {
 		t.Fatal(err)
 	}

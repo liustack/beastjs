@@ -106,7 +106,7 @@ func TestTemporalTamper(t *testing.T) {
 				if after {
 					temporalEval(t, vm, `Temporal.PlainDate.from('2024-01-05').toString(); new Date(0).toTemporalInstant(); Temporal.PlainDate.from('2024-01-05').toLocaleString()`)
 				}
-				if _, err := vm.Eval(bg, src+";undefined", EvalGlobal); err != nil {
+				if _, err := vm.Eval(bg, src+";undefined"); err != nil {
 					t.Fatal(err)
 				}
 				// The probes compare errors by constructor, which a page

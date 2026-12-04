@@ -177,7 +177,7 @@ func measureCalls(t testing.TB, vm *VM, js string) (grown, room []int64, err err
 	}
 	admitHook = func(n int64) { need = n }
 	defer func() { callHook, admitHook = nil, nil }()
-	_, err = vm.Eval(bg, quiet(js), EvalGlobal)
+	_, err = vm.Eval(bg, quiet(js))
 	return
 }
 
@@ -292,11 +292,7 @@ func setGlobal(t testing.TB, vm *VM, name, s string) {
 	t.Helper()
 	g := vm.GlobalObject()
 	defer g.Free()
-	a, err := vm.NewAtom(name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := vm.SetProperty(g, a, s); err != nil {
+	if err := g.Set(name, s); err != nil {
 		t.Fatal(err)
 	}
 }

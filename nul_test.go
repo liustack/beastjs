@@ -39,7 +39,7 @@ func TestStringNUL(t *testing.T) {
 		{`"é" + String.fromCharCode(0) + "日本"`, "é\x00日本"},
 		{`"x".repeat(600) + String.fromCharCode(0) + "y".repeat(600)`, rope},
 	} {
-		got, err := m.Eval(bg, c.src, EvalGlobal)
+		got, err := m.Eval(bg, c.src)
 		if err != nil || got != c.want {
 			t.Errorf("%s: got %s, %v, want %s", c.src, clip(got), err, clip(c.want))
 		}
@@ -53,7 +53,7 @@ func TestStringNUL(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	r, err := m.Eval(bg, `const back = echo("a\u0000b"); [back.length, back.charCodeAt(1), back.charCodeAt(4), back === "a\u0000ba\u0000b"]`, EvalGlobal)
+	r, err := m.Eval(bg, `const back = echo("a\u0000b"); [back.length, back.charCodeAt(1), back.charCodeAt(4), back === "a\u0000ba\u0000b"]`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,35 +68,31 @@ func TestStringNUL(t *testing.T) {
 	if err := m.SetGlobal("length", func(s string) int { gotArg = s; return len(s) }); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := m.Eval(bg, `length("é" + String.fromCharCode(0) + "日本")`, EvalGlobal); err != nil || n != float64(len("é\x00日本")) {
+	if n, err := m.Eval(bg, `length("é" + String.fromCharCode(0) + "日本")`); err != nil || n != float64(len("é\x00日本")) {
 		t.Errorf("length: got %v, %v, want %d", n, err, len("é\x00日本"))
 	}
 	if gotArg != "é\x00日本" {
 		t.Errorf("the string parameter got %s", clip(gotArg))
 	}
 
-	obj, err := m.EvalValue(bg, `({k: "a" + String.fromCharCode(0) + "b"})`, EvalGlobal)
+	obj, err := m.EvalValue(bg, `({k: "a" + String.fromCharCode(0) + "b"})`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer obj.Free()
-	k, err := m.NewAtom("k")
-	if err != nil {
-		t.Fatal(err)
+	if got, err := obj.Get("k"); err != nil || got != "a\x00b" {
+		t.Errorf("Get: got %s, %v", clip(got), err)
 	}
-	if got, err := obj.Property(k); err != nil || got != "a\x00b" {
-		t.Errorf("Property: got %s, %v", clip(got), err)
-	}
-	pv, err := m.GetPropertyValue(obj, k)
+	pv, err := obj.GetValue("k")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, err := pv.Any(); err != nil || got != "a\x00b" {
-		t.Errorf("GetPropertyValue: got %s, %v", clip(got), err)
+		t.Errorf("GetValue: got %s, %v", clip(got), err)
 	}
 	pv.Free()
 
-	o, err := m.Eval(bg, `({k: "a" + String.fromCharCode(0) + "b"})`, EvalGlobal)
+	o, err := m.Eval(bg, `({k: "a" + String.fromCharCode(0) + "b"})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,24 +110,24 @@ func TestStringNUL(t *testing.T) {
 	}
 	// The bytes are Go's own: what the engine does next leaves them alone.
 	kept := string(b)
-	if _, err := m.Eval(bg, `for (let i = 0; i < 1000; i++) "z".repeat(100 + i) + i`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `for (let i = 0; i < 1000; i++) "z".repeat(100 + i) + i`); err != nil {
 		t.Fatal(err)
 	}
 	if string(b) != kept {
 		t.Errorf("the JSON changed to %s", b)
 	}
 
-	_, err = m.Eval(bg, `throw new Error("x" + String.fromCharCode(0) + "y")`, EvalGlobal)
+	_, err = m.Eval(bg, `throw new Error("x" + String.fromCharCode(0) + "y")`)
 	var e *Error
 	if !errors.As(err, &e) || e.Name != "Error" || e.Message != "x\x00y" || err.Error() != "Error: x\x00y" {
 		t.Errorf("a thrown Error: %#v", err)
 	}
-	_, err = m.Eval(bg, `throw "p" + String.fromCharCode(0) + "q"`, EvalGlobal)
+	_, err = m.Eval(bg, `throw "p" + String.fromCharCode(0) + "q"`)
 	if err == nil || err.Error() != "p\x00q" {
 		t.Errorf("a thrown string: %v", err)
 	}
 
-	if n, err := m.Eval(bg, `1n << 70n`, EvalGlobal); err != nil || fmt.Sprint(n) != "1180591620717411303424" {
+	if n, err := m.Eval(bg, `1n << 70n`); err != nil || fmt.Sprint(n) != "1180591620717411303424" {
 		t.Errorf("1n << 70n: %v, %v", n, err)
 	}
 }

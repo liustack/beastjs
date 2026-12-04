@@ -186,7 +186,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		urlEvalString(t, vm, `JSON; ''`)
 		vm.GC(bg, FullGC)
 		vm.setMemoryLimit(vm.MemorySize() + limit)
-		v, err := vm.Eval(bg, works, EvalGlobal)
+		v, err := vm.Eval(bg, works)
 		got := fmt.Sprint(v)
 		if err != nil {
 			got = "error: " + err.Error()
@@ -286,10 +286,10 @@ func TestURLFirstUseInterrupted(t *testing.T) {
 		})); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := vm.Eval(bg, fmt.Sprintf(`for (let i = 0; i < %d; i++) {}`, k), EvalGlobal); err != nil {
+		if _, err := vm.Eval(bg, fmt.Sprintf(`for (let i = 0; i < %d; i++) {}`, k)); err != nil {
 			t.Fatal(err)
 		}
-		_, err = vm.Eval(bg, `interrupt(); new globalThis.URL('http://h/a').pathname; for (;;) {}`, EvalGlobal)
+		_, err = vm.Eval(bg, `interrupt(); new globalThis.URL('http://h/a').pathname; for (;;) {}`)
 		urlWantUncatchable(t, err, true)
 		first := *loads
 		if got := urlEvalString(t, vm, works); got != worksGave {

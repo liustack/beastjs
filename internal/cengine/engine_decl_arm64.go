@@ -108,7 +108,7 @@ func JS_Eval(a0 uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uint
 func JS_EvalFunction(a0 uintptr, a1 uintptr, a2, a3 uintptr) (r0, r1 uintptr)
 func JS_EvalFunctionInternal(a0 uintptr, a1 uintptr)
 func JS_EvalObject(a0 uintptr, a1 uintptr, a2, a3 uintptr, a4 uintptr)
-func JS_EvalThis_block(a0 uintptr, a1 uintptr) (r0, r1 uintptr)
+func JS_EvalThis(a0 uintptr, a1 uintptr)
 func JS_ExecutePendingJob(a0 uintptr, a1 uintptr, a2 uintptr) uintptr
 func JS_FlattenIntoArray(a0 uintptr, a1 uintptr)
 func JS_FreeAtom(a0 uintptr, a1 uintptr, a2 uintptr)
@@ -1856,22 +1856,6 @@ func JS_DefinePropertyValueUint32(a0 uintptr, a1 uintptr, a2, a3 uintptr, a4 uin
 	*(*uintptr)(packedSlot(a0 + 40)) = a6
 	*(*uintptr)(packedSlot(a0 + 48)) = a7
 	return JS_DefinePropertyValueUint32_block(a0+64, a0)
-}
-
-// JS_EvalThis stores its arguments in a block at the shadow pointer for
-// JS_EvalThis_block (gen.PackedGo).
-func JS_EvalThis(a0 uintptr, a1 uintptr, a2, a3 uintptr, a4 uintptr, a5 uintptr, a6 uintptr, a7 uintptr) (r0, r1 uintptr) {
-	if (a0+64)&(1<<shadowSizeLog2-1) < 64 {
-		panic("cengine: the block of JS_EvalThis ends past the shadow-stack region")
-	}
-	*(*uintptr)(packedSlot(a0 + 0)) = a1
-	*(*uintptr)(packedSlot(a0 + 8)) = a2
-	*(*uintptr)(packedSlot(a0 + 16)) = a3
-	*(*uintptr)(packedSlot(a0 + 24)) = a4
-	*(*uintptr)(packedSlot(a0 + 32)) = a5
-	*(*uintptr)(packedSlot(a0 + 40)) = a6
-	*(*uintptr)(packedSlot(a0 + 48)) = a7
-	return JS_EvalThis_block(a0+64, a0)
 }
 
 // JS_GetPropertyInternal stores its arguments in a block at the shadow pointer for

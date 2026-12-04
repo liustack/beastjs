@@ -29,18 +29,18 @@ func TestErrorsIs(t *testing.T) {
 	type want = [6]bool // oom, interrupted, broken, closed, deadline, canceled
 	m := newTestVM(t)
 
-	_, err := m.Eval(bg, `throw new InternalError('interrupted')`, EvalGlobal)
+	_, err := m.Eval(bg, `throw new InternalError('interrupted')`)
 	if err == nil {
 		// No InternalError in the global object: throw one made as the
 		// engine names its own.
-		_, err = m.Eval(bg, `const e = new Error('interrupted'); e.name = 'InternalError'; throw e`, EvalGlobal)
+		_, err = m.Eval(bg, `const e = new Error('interrupted'); e.name = 'InternalError'; throw e`)
 	}
 	if got := isWhat(err); got != (want{}) {
 		t.Errorf("a thrown error named as a stop matches %v", got)
 	}
 
 	m.setEvalTimeout(10 * time.Millisecond)
-	_, err = m.Eval(bg, `for (;;) {}`, EvalGlobal)
+	_, err = m.Eval(bg, `for (;;) {}`)
 	if got := isWhat(err); got != (want{false, true, false, false, true, false}) {
 		t.Errorf("the eval timeout: %v matches %v", err, got)
 	}
@@ -48,11 +48,11 @@ func TestErrorsIs(t *testing.T) {
 
 	limited := newTestVM(t)
 	limited.setMemoryLimit(4 << 20)
-	_, err = limited.Eval(bg, `(() => { const a = []; for (;;) a.push({}) })()`, EvalGlobal)
+	_, err = limited.Eval(bg, `(() => { const a = []; for (;;) a.push({}) })()`)
 	if got := isWhat(err); got != (want{true, false, false, false, false, false}) {
 		t.Errorf("out of memory: %v matches %v", err, got)
 	}
-	if got, err := limited.Eval(bg, `1 + 1`, EvalGlobal); err != nil || got != 2.0 {
+	if got, err := limited.Eval(bg, `1 + 1`); err != nil || got != 2.0 {
 		t.Errorf("after out of memory: %v, %v", got, err)
 	}
 
@@ -60,7 +60,7 @@ func TestErrorsIs(t *testing.T) {
 	if got := isWhat(err); !got[1] || !got[2] || got[0] || got[3] {
 		t.Errorf("a kill: %v matches %v, want ErrInterrupted and ErrBroken", err, got)
 	}
-	if _, err := killed.Eval(bg, `1`, EvalGlobal); isWhat(err) != (want{false, false, true, false, false, false}) {
+	if _, err := killed.Eval(bg, `1`); isWhat(err) != (want{false, false, true, false, false, false}) {
 		t.Errorf("a call after a kill: %v matches %v, want only ErrBroken", err, isWhat(err))
 	}
 }
@@ -72,7 +72,7 @@ func TestClosedVM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := m.EvalValue(bg, `(function () {})`, EvalGlobal)
+	f, err := m.EvalValue(bg, `(function () {})`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,25 +80,24 @@ func TestClosedVM(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, call := range map[string]func() error{
-		"Eval":               func() error { _, err := m.Eval(bg, `1`, EvalGlobal); return err },
-		"EvalValue":          func() error { _, err := m.EvalValue(bg, `1`, EvalGlobal); return err },
-		"EvalFile":           func() error { _, err := m.EvalFile(bg, "a.js", `1`, EvalGlobal); return err },
-		"EvalBytecode":       func() error { _, err := m.EvalBytecode(bg, []byte{1}); return err },
-		"Compile":            func() error { _, err := m.Compile(bg, `1`, EvalGlobal); return err },
-		"Call":               func() error { _, err := m.Call(bg, "f"); return err },
-		"CallValue":          func() error { _, err := m.CallValue(bg, "f"); return err },
-		"Value.Call":         func() error { _, err := f.Call(bg, UndefinedValue); return err },
-		"ExecutePendingJobs": func() error { _, err := m.ExecutePendingJobs(bg); return err },
-		"Await":              func() error { _, err := m.Await(bg, UndefinedValue); return err },
-		"NewString":          func() error { _, err := m.NewString("s"); return err },
-		"NewObjectValue":     func() error { _, err := m.NewObjectValue(); return err },
-		"NewArray":           func() error { _, err := m.NewArray(); return err },
-		"NewAtom":            func() error { _, err := m.NewAtom("a"); return err },
-		"SetGlobal":          func() error { return m.SetGlobal("f", func() {}) },
-		"SetGlobal Async":    func() error { return m.SetGlobal("g", Async(func(context.Context) error { return nil })) },
-		"ReleaseMemory":      func() error { _, err := m.ReleaseMemory(); return err },
-		"SetEvalTimeout":     func() error { return m.setEvalTimeout(time.Second) },
-		"Value.Any":          func() error { _, err := f.Any(); return err },
+		"Eval":            func() error { _, err := m.Eval(bg, `1`); return err },
+		"EvalValue":       func() error { _, err := m.EvalValue(bg, `1`); return err },
+		"EvalFile":        func() error { _, err := m.EvalFile(bg, "a.js", `1`); return err },
+		"EvalBytecode":    func() error { _, err := m.EvalBytecode(bg, junkBytecode(t)); return err },
+		"Compile":         func() error { _, err := m.Compile(bg, "", `1`); return err },
+		"Call":            func() error { _, err := m.Call(bg, "f"); return err },
+		"CallValue":       func() error { _, err := m.CallValue(bg, "f"); return err },
+		"Value.Call":      func() error { _, err := f.Call(bg, UndefinedValue); return err },
+		"RunUntilIdle":    func() error { return m.RunUntilIdle(bg) },
+		"Await":           func() error { _, err := m.Await(bg, UndefinedValue); return err },
+		"NewString":       func() error { _, err := m.NewString("s"); return err },
+		"NewObject":       func() error { _, err := m.NewObject(); return err },
+		"NewArray":        func() error { _, err := m.NewArray(); return err },
+		"SetGlobal":       func() error { return m.SetGlobal("f", func() {}) },
+		"SetGlobal Async": func() error { return m.SetGlobal("g", Async(func(context.Context) error { return nil })) },
+		"ReleaseMemory":   func() error { _, err := m.ReleaseMemory(); return err },
+		"SetEvalTimeout":  func() error { return m.setEvalTimeout(time.Second) },
+		"Value.Any":       func() error { _, err := f.Any(); return err },
 	} {
 		var err error
 		if p := panicked(func() { err = call() }); p != nil {
@@ -125,7 +124,7 @@ func TestFaultIsAnError(t *testing.T) {
 	}
 	var callErr error
 	withoutContext(m, func() {
-		if p := panicked(func() { _, callErr = m.Eval(bg, `1`, EvalGlobal) }); p != nil {
+		if p := panicked(func() { _, callErr = m.Eval(bg, `1`) }); p != nil {
 			t.Fatalf("the fault panicked: %v", p)
 		}
 	})
@@ -136,7 +135,7 @@ func TestFaultIsAnError(t *testing.T) {
 	if !errors.As(callErr, &re) {
 		t.Fatalf("the error %v does not unwrap to the runtime error of the fault", callErr)
 	}
-	if _, err := m.Eval(bg, `1`, EvalGlobal); !errors.Is(err, ErrBroken) {
+	if _, err := m.Eval(bg, `1`); !errors.Is(err, ErrBroken) {
 		t.Fatalf("the call after the fault: %v, want ErrBroken", err)
 	}
 	if err := m.Close(); err != nil {

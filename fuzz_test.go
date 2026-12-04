@@ -131,7 +131,7 @@ func fuzzReasoned(err error) bool {
 	}
 	switch s := err.Error(); {
 	case strings.HasPrefix(s, "beastjs: aborted draining after"):
-		return true // a job queue that feeds itself (ExecutePendingJobs)
+		return true // a job queue that feeds itself (RunUntilIdle)
 	case s == "failed to get BigInt.toString()", s == "big.Int.SetString failed":
 		return true // the script replaced BigInt.prototype.toString
 	}
@@ -149,11 +149,14 @@ func (f *fuzzVM) noException(what string) {
 	}
 }
 
-// eval runs EvalValue and frees what it returns.
+// eval runs EvalValue and frees what it returns, or EvalModule.
 func (f *fuzzVM) eval(what, js string, flags int) bool {
 	f.t.Helper()
 	return f.call(what, func() error {
-		v, err := f.EvalValue(bg, js, flags)
+		if flags == evalModule {
+			return f.EvalModule(bg, "", js)
+		}
+		v, err := f.EvalValue(bg, js)
 		if err == nil {
 			v.Free()
 		}
@@ -164,8 +167,8 @@ func (f *fuzzVM) eval(what, js string, flags int) bool {
 // jobs runs the pending jobs.
 func (f *fuzzVM) jobs() bool {
 	f.t.Helper()
-	return f.call("ExecutePendingJobs", func() error {
-		_, err := f.ExecutePendingJobs(bg)
+	return f.call("RunUntilIdle", func() error {
+		err := f.RunUntilIdle(bg)
 		return err
 	})
 }
@@ -175,11 +178,7 @@ func (f *fuzzVM) set(name, s string) {
 	f.t.Helper()
 	g := f.GlobalObject()
 	defer g.Free()
-	a, err := f.NewAtom(name)
-	if err != nil {
-		f.t.Fatal(err)
-	}
-	if err := f.SetProperty(g, a, s); err != nil {
+	if err := g.Set(name, s); err != nil {
 		var e *Error
 		if errors.As(err, &e) && e.oom {
 			f.t.Skip("no room for the input under the memory limit")
@@ -320,9 +319,9 @@ func FuzzEval(f *testing.F) {
 		if len(src) > fuzzMaxInput {
 			return
 		}
-		flags := EvalGlobal
+		flags := evalGlobal
 		if mode&1 != 0 {
-			flags = EvalModule
+			flags = evalModule
 		}
 		strip := Strip(mode>>1) & (StripSource | StripDebug)
 		limit := int(mode >> 3)
@@ -336,13 +335,17 @@ func FuzzEval(f *testing.F) {
 
 		m = newFuzzVM(t, limit)
 		m.setStrip(strip)
-		var code []byte
+		var code *SharedBytecode
 		if m.call("Compile", func() (err error) {
-			code, err = m.Compile(bg, src, flags)
+			if flags == evalModule {
+				code, err = m.CompileModule(bg, "", src)
+			} else {
+				code, err = m.Compile(bg, "", src)
+			}
 			return err
 		}) && code != nil {
 			ran := m.call("EvalBytecode", func() error {
-				v, err := m.EvalBytecodeValue(bg, code)
+				v, err := m.evalSharedValue(bg, code)
 				if err == nil {
 					v.Free()
 				}

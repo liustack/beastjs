@@ -10,6 +10,16 @@
 // from QuickJS, is written in C and ships as Go assembly that is checked in,
 // so building the package needs no C compiler.
 //
+// # Values
+//
+// Most methods that give a javascript value come in pairs: the one whose name
+// ends in Value returns a [Value] to Free, and the other returns a Go value
+// that needs nothing, as [VM.Eval] and [VM.EvalValue], [VM.Call] and
+// [VM.CallValue], [Value.Call] and [Value.CallValue], [Value.Get] and
+// [Value.GetValue]. [VM.EvalFile], [VM.Await], [VM.GlobalObject] and the
+// methods that make a value, such as [VM.NewObject], return only a Value. A
+// Value is yours only when a method returns it, as [Value] says.
+//
 // # Intl, Temporal and URL
 //
 // Every VM has Intl, in every locale Chromium has, Temporal, URL and
@@ -29,10 +39,11 @@
 //
 // # Bytecode across versions
 //
-// The bytecode of [VM.Compile] belongs to the release of QuickJS the engine
-// is. Moving to QuickJS 2026-06-04 changed its format, so bytecode an older
-// version compiled no longer loads, and so did the move to 2025-09-13 before
-// it. Compile again after an upgrade.
+// The bytecode of [VM.Compile], which [SharedBytecode.Bytes] copies out to
+// save, belongs to the release of QuickJS the engine is. Moving to QuickJS
+// 2026-06-04 changed its format, so bytecode an older version compiled no
+// longer loads, and so did the move to 2025-09-13 before it. Compile again
+// after an upgrade.
 //
 // # Links
 //
@@ -92,10 +103,6 @@ func (o *Object) Into(v any) error { return json.Unmarshal([]byte(o.json), v) }
 // "2026-06-04".
 func Version() string { return engineVersion }
 
-// Atom is the number by which a VM knows a property name (see
-// [VM.NewAtom]). It is a uint32.
-type Atom = uint32
-
 // Strip says what the functions a VM compiles leave out (see [Options.Strip]):
 // those of the Eval methods and Compile, and those of a script's own eval and
 // new Function. The bytecode of [VM.Compile] keeps what it left out in every VM
@@ -113,16 +120,11 @@ const (
 	StripDebug Strip = 2
 )
 
-// The flags of the eval methods: a script, or an ES module. A program may add
-// other flag bits of QuickJS, which the engine is given as they are.
+// The flags of JS_Eval for a script and for an ES module.
 const (
-	EvalGlobal = 0
-	EvalModule = 1
+	evalGlobal = 0
+	evalModule = 1
 )
-
-// evalTypeMask is the bits of the flags that say what kind of code an eval
-// runs.
-const evalTypeMask = 3
 
 // DefaultMemoryLimit is the memory limit of a new VM, in bytes, and
 // DefaultTimeout its timeout (see [Options.MemoryLimit] and

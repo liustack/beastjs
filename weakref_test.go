@@ -25,7 +25,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 
 	var inner any
 	if err := m.SetGlobal("look", func() {
-		inner, _ = m.Eval(bg, `String(w3.deref()?.c)`, EvalGlobal)
+		inner, _ = m.Eval(bg, `String(w3.deref()?.c)`)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -35,10 +35,11 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 	}
 	wantEval(t, m, `String(w3.deref())`, "undefined")
 
-	// A Go function that runs the jobs inside javascript does not end the
-	// job of the call it is in, with jobs to run and with none.
+	// Running the jobs inside javascript, as no method of the API does any
+	// more, does not end the job of the call it is in, with jobs to run and
+	// with none.
 	if err := m.SetGlobal("drain", func() {
-		if _, err := m.ExecutePendingJobs(bg); err != nil {
+		if _, err := m.runPending(bg); err != nil {
 			t.Error(err)
 		}
 	}); err != nil {
@@ -52,7 +53,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 	// runs: here Call converts an argument after it evaluated the function.
 	got, err := m.Call(bg, `(globalThis.w5 = new WeakRef({}), () => String(w5.deref() !== undefined))`,
 		mutJSON{func() {
-			if _, err := m.ExecutePendingJobs(bg); err != nil {
+			if _, err := m.runPending(bg); err != nil {
 				t.Error(err)
 			}
 		}})
@@ -64,7 +65,7 @@ func TestWeakRefKeptDuringJob(t *testing.T) {
 	wantEval(t, m, `globalThis.seen = []; Promise.resolve()
 		.then(() => { globalThis.wj = new WeakRef({}); seen.push(wj.deref() !== undefined) })
 		.then(() => seen.push(wj.deref() !== undefined)); 'ok'`, "ok")
-	if _, err := m.ExecutePendingJobs(bg); err != nil {
+	if err := m.RunUntilIdle(bg); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `seen.join()`, "true,false")
@@ -116,7 +117,7 @@ func TestWeakRefKeptReleasedAfterTimeout(t *testing.T) {
 	if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Eval(bg, `globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`, EvalGlobal); err == nil {
+	if _, err := m.Eval(bg, `globalThis.w = new WeakRef({ e: 5 }); for (;;) {}`); err == nil {
 		t.Fatal("the endless loop returned")
 	}
 	if err := m.setEvalTimeout(0); err != nil {

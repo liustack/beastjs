@@ -56,7 +56,7 @@ func measureStops(t *testing.T, vm *VM, src string) (stopSpans, error) {
 		return stop(vm)
 	}
 	defer func() { vmhook.Stop = stop }()
-	_, err := vm.Eval(bg, "(function () { "+src+"; })(); 0", EvalGlobal)
+	_, err := vm.Eval(bg, "(function () { "+src+"; })(); 0")
 	span()
 	return s, err
 }
