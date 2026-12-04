@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 230c8383aa84
+translatedFrom: 5dbff356beb3
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -23,14 +23,15 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **`Args.StringLen(i)`**（v0.30.3）：字符串参数的长度，按 JavaScript 的算法以 UTF-16 码元计，读的时候既不转换也不拼接字符串，所以 Builtin 可以在读任何内容之前，就拒绝对它来说太长的字符串。不管字符串多长，它花的时间都一样，也不分配内存。[详情](../internals/changes/go-api.md#argsstringlen-reads-the-length-of-a-string-in-place)
 - **`VM.NewArray(vals...)`**（v0.26.17）：用 Go 里的值创建一个数组，创建方式和数组字面量一样，所以页面放在 `Array.prototype` 上的 setter 永远不会运行。[详情](../internals/changes/go-api.md#newarray)
 - **`GetAsyncContext` 和 `SetAsyncContext`**（v0.28.5）：两个 Builtin，读取和设置 promise 任务随身带着的一个对象。`then` 或 `await` 运行时，带的是它注册时设置的那个对象，所以基于它们写的 `AsyncLocalStorage` 在 `await` 之后也能找到自己的 store，和 Node 一样。从不设置这个对象的 VM，运行 promise 和以前一样。[详情](../internals/changes/go-api.md#the-async-context-of-promise-jobs)
-- **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，VM 关闭时 `ctx` 被取消。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。等待由 `ctx` 限制。`Interrupt` 两者都能结束：JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
+- **`VM.RegisterAsyncFunc(name, f)` 和 `VM.Await(ctx, v)`**（v0.33.9）：会阻塞的 Go 函数，比如向服务器发一个请求，在自己的 goroutine 上运行，JavaScript 拿到一个 promise。`f` 的形式是 `func(ctx context.Context, args...) (R, error)`，`f` 返回时、VM 关闭时，以及一次停下结束对 VM 的调用时，`ctx` 都会被取消，停下会丢掉还在进行的调用。`Await` 在使用 VM 的那个 goroutine 上运行 VM 的任务，兑现或拒绝这些 promise，直到传给它的 promise 有了结果，然后返回它的值。VM 没有事件循环，也没有自己的 goroutine：两次调用之间什么都不运行，JavaScript 只能碰到 `f` 碰到的东西。eval 超时只计 JavaScript 在 `Await` 里运行的时间，不计等待的时间。等待由 `ctx` 限制。`Interrupt` 两者都能结束：JavaScript 在下一次轮询时停下，等待立刻结束。`f` 返回的错误会让 promise 被拒绝，`f` 的 panic 会从 `Await` 继续抛出，一个 VM 同时最多运行 1,024 个这样的调用。[async.go](../../async.go)
 - **`ErrNeverSettles`**（v0.33.10）：用 `errors.Is(err, beastjs.ErrNeverSettles)` 能认出 `Await` 的这种错误：promise 永远不会有结果，因为没有待办的任务，也没有进行中的异步 Go 函数调用。它和 promise 被拒绝、`ctx` 结束或被中断的错误都区分得开。[async.go](../../async.go)
 
 ## 错误
 
 - **`*Error` 的字段 `Uncatchable`、`OutOfMemory` 和 `Interrupted`**（v0.26.7）：调用为什么结束，任何脚本都伪造不了。[详情](../internals/changes/go-api.md#error-says-why-a-call-ended)
-- **停下之后 VM 还能做什么**（v0.31.7）：以 `Uncatchable` 为真结束的调用，会让 VM 处于两种状态之一。tifa 在任何一次渲染失败后都会关掉 VM，所以在 tifa 里这两种状态都无关紧要。
-  - eval 超时或 `Interrupt`（`Interrupted`）之后，或者内存耗尽（`OutOfMemory`）之后，只要 `errors.Is(err, ErrKilled)` 为 false，每个方法都能用：读取值、`MemoryUsage`、`RunGC`、继续调用，以及 `Close`，它会释放 VM 持有的一切。但当时正在进行的异步工作（一个 `await`、一个 promise 任务、一个异步生成器）可能永远完成不了，所以本该由它兑现或拒绝的 promise 可能一直停在 pending：继续留着这个 VM 的程序不能等待这样的 promise。
+- **停下之后 VM 还能做什么**（v0.31.7，停下清掉什么：未发布）：以 `Uncatchable` 为真结束的调用，会让 VM 处于两种状态之一。tifa 在任何一次渲染失败后都会关掉 VM，所以在 tifa 里这两种状态都无关紧要。
+  - eval 超时或 `Interrupt`（`Interrupted`）之后，或者内存耗尽（`OutOfMemory`）之后，只要 `errors.Is(err, ErrKilled)` 为 false，每个方法都能用：读取值、`MemoryUsage`、`RunGC`、继续调用，以及 `Close`，它会释放 VM 持有的一切。被停下的最外层调用不会把它的异步工作留给下一次调用：队列里还没跑的任务都被丢掉，包括 `FinalizationRegistry` 的回调，之前的调用留给 `ExecutePendingJobs` 的也一样，`RegisterAsyncFunc` 函数还在进行的调用被丢掉，它们的 `ctx` 被取消，`SetAsyncContext` 设的异步上下文回到这次调用开始时的那个，`TrackRejections` 在这次调用里记下的拒绝被忘掉。这些工作本该兑现或拒绝的 promise 会一直停在 pending，对其中一个调用 `Await`，等到没有任务、也没有别的调用在进行时，返回 `ErrNeverSettles`。
+  - 这样停下之后，JavaScript 自己留下的状态不变，和 V8 里 `TerminateExecution` 之后一样。被跳过的 `finally` 永远不会再跑，所以它本该恢复的计数或变量保持停下时的值。写了一半的缓存保持写了一半：第一次用到时才准备所需数据的库，比如 Highlight.js 编译一种语言，之后每次调用都可能失败。在 pending 时存进变量的 promise（`cache ??= load()`）永远停在 pending。求值途中被停下的模块被记成失败，之后每次 `import` 它都会被拒绝。初始化被停下的全局 `let` 一直处于未初始化状态。停下之后继续留着 VM 的程序，要预料到脚本会出这类错误：最稳妥的做法是出第一个这类错误时就关掉 VM。
   - VM 被杀掉之后（`errors.Is(err, ErrKilled)`），它只能用来 `Close`。`Interrupt`、`MemorySize`、`MemoryFree` 和 `GCThreshold` 仍然能用，会返回 error 的方法返回一个能匹配 `ErrKilled` 的错误，其余的方法（包括 `MemoryUsage` 和 `RunGC`）会 panic。
 
   返回了值的调用不会在 VM 里留下还没处理的异常，哪怕之前停过。

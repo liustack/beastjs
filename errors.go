@@ -199,7 +199,7 @@ func (m *VM) errorFrom(v jsValue, t *textCut, inner bool) (e *Error) {
 	// Registered first, so that it runs after leave: leave sets err when the
 	// script of the read was killed.
 	defer func() {
-		if err != nil {
+		if errors.Is(err, ErrKilled) {
 			e = killedError()
 		}
 	}()
@@ -207,6 +207,9 @@ func (m *VM) errorFrom(v jsValue, t *textCut, inner bool) (e *Error) {
 	e, ok := m.readError(v, t)
 	if !ok {
 		e, _ = m.takeExceptionCut(t)
+		// leave tells a stop that ends the outermost call from err, as it
+		// does for every other call (endCall).
+		err = e
 	}
 	return e
 }

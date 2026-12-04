@@ -83,10 +83,14 @@ type vmState struct {
 	// asyncCalls counts the calls of async Go functions in flight, from
 	// their start to Await applying their results, asyncBytes what they
 	// are charged toward the memory limit, and asyncHead links those that
-	// started and are not applied (async.go).
-	asyncCalls int
-	asyncBytes int64
-	asyncHead  *asyncCall
+	// started and are not applied (async.go). asyncDropped counts the calls
+	// a stop dropped (dropAsyncCalls) that are not given back yet: their
+	// places among the calls in flight and their charge are held until
+	// their goroutines return (reclaimAsync).
+	asyncCalls   int
+	asyncDropped int
+	asyncBytes   int64
+	asyncHead    *asyncCall
 
 	// registered are the names RegisterFunc and RegisterHostFunc took, as
 	// javascript sees them, with the handle of each function.

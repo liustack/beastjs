@@ -341,9 +341,11 @@ const maxPendingJobs = 1 << 20
 //
 // A job that throws does not stop the others, and the first such exception
 // is the error. A throw in a then callback is no such job: it rejects the
-// promise then returned. An uncatchable error, such as the eval timeout,
-// ends the call at once, and the jobs after it stay queued. A queue that
-// keeps feeding itself is cut after 1,048,576 jobs, with an error.
+// promise then returned. An uncatchable error ends the call at once: after
+// a stop, the eval timeout, Interrupt or running out of memory, the jobs
+// after it are dropped, as at the end of any call a stop ends (see
+// docs/use/api.md), and after the panic of a Go function they stay queued. A
+// queue that keeps feeding itself is cut after 1,048,576 jobs, with an error.
 func (m *VM) ExecutePendingJobs() (n int, err error) {
 	if err = m.enter(); err != nil {
 		return 0, err

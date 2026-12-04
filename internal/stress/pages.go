@@ -64,6 +64,10 @@ type bundle struct {
 	name  string
 	code  *beastjs.SharedBytecode
 	pages []*page
+	// clean is what a VM that never stopped keeps after a full collection,
+	// once it rendered every page, and grows the most a render of one of
+	// the pages takes with the collector off (reference)
+	clean, grows int64
 }
 
 // openBundles compiles the bundles of kinds in the repository repo and reads
@@ -145,8 +149,10 @@ type pvm struct {
 	*beastjs.VM
 	b  *bundle
 	id int
-	// the functions a render calls, taken once as tifa's Load takes them
-	global, reset, start, read beastjs.Value
+	// the functions a render calls, taken once as tifa's Load takes them,
+	// and getAsyncContext, which reads the async context of the VM (not
+	// tifa's)
+	global, reset, start, read, asyncContext beastjs.Value
 	// live is the memory after the last full collection, need what renders
 	// showed they need, threshold the one the pool set last, young the
 	// renders since the last full collection (pooledVM of tifa)
@@ -156,9 +162,12 @@ type pvm struct {
 	// stops counts the calls of its renders that a stop ended, after which
 	// it went on: an Interrupt, the eval timeout or the memory limit.
 	stops int
-	// steady says it is never killed and goes on after every stop, so that
-	// it lives the whole run.
+	// steady says it is never killed and goes on after every stop, until a
+	// render fails after one: it lives the whole run otherwise.
 	steady bool
+	// lastStops says how its last renders that gave no HTML ended, the last
+	// four, oldest first
+	lastStops []string
 	// pushes says Array.prototype.push is wrapped for a kill (killJS).
 	pushes bool
 	killed bool
@@ -200,6 +209,9 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 			return v, err
 		}
 	}
+	if v.asyncContext, err = vm.NewBuiltinFunction(beastjs.GetAsyncContext); err != nil {
+		return v, err
+	}
 	vm.RunGC()
 	if err := v.finalize(timeout); err != nil {
 		return v, err
@@ -216,7 +228,7 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 // nothing, and Close is what frees them.
 func (v *pvm) close() error {
 	v.closed = true
-	for _, x := range []*beastjs.Value{&v.global, &v.reset, &v.start, &v.read} {
+	for _, x := range []*beastjs.Value{&v.global, &v.reset, &v.start, &v.read, &v.asyncContext} {
 		x.Free()
 	}
 	return v.Close()
@@ -423,10 +435,13 @@ func reference(b *bundle, timeout time.Duration) error {
 			return fmt.Errorf("%s: a render with the collector off left %d bytes, less than the %d before it", p.name, after, before)
 		}
 		p.grows = after - before
+		b.grows = max(b.grows, int64(p.grows))
 		if err := v.full(); err != nil {
 			return err
 		}
 	}
+	// what a VM that rendered every page and never stopped keeps
+	b.clean = int64(v.MemorySize() - v.MemoryFree())
 	if _, err := v.Eval(countPushJS, beastjs.EvalGlobal); err != nil {
 		return err
 	}

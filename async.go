@@ -62,11 +62,15 @@ var awaitWaitHook func()
 // text of Error. An argument that does not convert, and too few or too many
 // arguments, also reject it: the call itself throws nothing.
 //
-// ctx is canceled when the VM closes, and what f returns after Close is
-// dropped. Await does not cancel it: a call goes on when the Await that waits
-// for it ends early, and what it returns waits for the next Await, of
-// whatever goroutine uses the VM then. A VM goes back to a pool with its calls
-// in flight unless the program closes it.
+// ctx is canceled when f returns, when the VM closes, and when a stop (the
+// eval timeout, Interrupt or running out of memory) ends a call into the
+// VM: a stop drops every call in flight, and what f returns after it, or
+// after Close, is dropped, a panic too, and its promise stays pending. A
+// dropped call keeps its place among the 1,024, and its charge, until f
+// returns. Await does not cancel a call otherwise: a call goes on when the
+// Await that waits for it ends early with ctx done, and what it returns
+// waits for the next Await, of whatever goroutine uses the VM then. A VM
+// goes back to a pool with its calls in flight unless the program closes it.
 //
 // f must not use the VM, its Values included: it runs while the goroutine of
 // the VM runs other calls. A use while Await waits panics as a call of
@@ -105,7 +109,7 @@ func (m *VM) RegisterAsyncFunc(name string, f any) error {
 func newAsyncFunc(name string, f any) (*goFunc, int32, error) {
 	ft := reflect.TypeOf(f)
 	if ft.NumIn() == 0 || ft.In(0) != contextType {
-		return nil, 0, fmt.Errorf("async func %s: its first parameter must be a context.Context, which is canceled when the VM closes", name)
+		return nil, 0, fmt.Errorf("async func %s: its first parameter must be a context.Context, which is canceled when the call ends, a stop drops it or the VM closes", name)
 	}
 	nout := ft.NumOut()
 	if nout < 1 || nout > 2 || ft.Out(nout-1) != errorType {
@@ -148,8 +152,11 @@ type asyncState struct {
 	// Await last looked.
 	wake chan struct{}
 
-	mu     sync.Mutex
-	done   []*asyncCall
+	mu   sync.Mutex
+	done []*asyncCall
+	// ended are the calls a stop dropped whose functions returned since the
+	// goroutine of the VM last gave back their places (reclaimAsync).
+	ended  []*asyncCall
 	closed bool
 }
 
@@ -165,6 +172,12 @@ type asyncCall struct {
 	// prev and next link the calls not applied (VM.asyncHead), which only
 	// the goroutine of the VM reads and writes.
 	prev, next *asyncCall
+	// cancel cancels the context of the call: the goroutine of the call
+	// does as its function returns, and a stop before (dropAsyncCalls).
+	cancel context.CancelFunc
+	// dropped is set, under the mutex of asyncState, when a stop dropped the
+	// call: finish then hands it over as ended, not done.
+	dropped bool
 
 	out      []reflect.Value
 	p        any
@@ -175,16 +188,22 @@ type asyncCall struct {
 func (s *asyncState) run(c *asyncCall, args []reflect.Value) {
 	defer func() {
 		c.p = recover()
+		c.cancel()
 		s.finish(c)
 	}()
 	c.out = c.info.fn.Call(args)
 	c.returned = true
 }
 
-// finish queues c for the next Await, unless the VM closed.
+// finish queues c for the next Await, or among the calls whose places are to
+// be given back when a stop dropped it, unless the VM closed.
 func (s *asyncState) finish(c *asyncCall) {
 	s.mu.Lock()
-	if !s.closed {
+	switch {
+	case s.closed:
+	case c.dropped:
+		s.ended = append(s.ended, c)
+	default:
 		s.done = append(s.done, c)
 	}
 	s.mu.Unlock()
@@ -221,6 +240,7 @@ func (s *asyncState) close() {
 	s.mu.Lock()
 	s.closed = true
 	s.done = nil
+	s.ended = nil
 	s.mu.Unlock()
 	s.cancel()
 }
@@ -237,12 +257,26 @@ const asyncCallBytes = 8 << 10
 // convert, as a conversion can run javascript that calls again, and gives it
 // back when it does not start.
 func (m *VM) callAsync(info *goFunc, argc int32, argv uintptr) jsValue {
-	if m.asyncCalls >= maxAsyncCalls {
+	if m.asyncCalls+m.asyncDropped >= maxAsyncCalls {
+		m.reclaimAsync()
+	}
+	if m.asyncCalls+m.asyncDropped >= maxAsyncCalls {
 		m.jsThrowError(errorKindRange, fmt.Sprintf("calling %s: %d calls of async Go functions are in flight in this VM, the most it runs at once: wait for some to finish before starting more", info.name, maxAsyncCalls))
 		return m.rejectedThrown()
 	}
 	m.asyncCalls++
 	c := &asyncCall{info: info}
+	// The javascript an argument runs as it converts may call a Go function
+	// that panics, and the panic goes on through here: the call gives back
+	// its place and its charge first. startAsync links c only at its end,
+	// past anything that can panic, so c is never in the list here.
+	defer func() {
+		if p := recover(); p != nil {
+			m.asyncCalls--
+			m.uncharge(c.bytes)
+			panic(p)
+		}
+	}()
 	r := m.startAsync(c, argc, argv)
 	if !isException(r) {
 		return r
@@ -287,7 +321,9 @@ func (m *VM) startAsync(c *asyncCall, argc int32, argv uintptr) jsValue {
 	}
 	m.asyncHead = c
 	s := m.intr.async.Load()
-	args[0] = reflect.ValueOf(s.ctx)
+	ctx, cancel := context.WithCancel(s.ctx)
+	c.cancel = cancel
+	args[0] = reflect.ValueOf(ctx)
 	go s.run(c, args)
 	return promise
 }
@@ -332,6 +368,65 @@ func (m *VM) freeAsyncCalls() {
 		m.jsFreeValue(c.reject)
 	}
 	m.asyncHead = nil
+}
+
+// dropAsyncCalls drops every call not applied, as a stop ends the outermost
+// call (endCall): the context of each is canceled, its resolve and reject are
+// freed, so its promise stays pending, and what it returns is dropped, a
+// panic too, as after Close. A call that returned already gives back its
+// place and its charge now, and one that runs gives them back once its
+// function returns (reclaimAsync), as the goroutine holds its arguments
+// until then.
+func (m *VM) dropAsyncCalls() {
+	if m.asyncHead == nil {
+		return
+	}
+	s := m.intr.async.Load()
+	s.mu.Lock()
+	for c := m.asyncHead; c != nil; c = c.next {
+		c.dropped = true
+	}
+	s.ended = append(s.ended, s.done...)
+	s.done = nil
+	s.mu.Unlock()
+	for c := m.asyncHead; c != nil; {
+		next := c.next
+		c.cancel()
+		m.jsFreeValue(c.resolve)
+		m.jsFreeValue(c.reject)
+		c.resolve, c.reject, c.prev, c.next = undefined, undefined, nil, nil
+		m.asyncCalls--
+		m.asyncDropped++
+		c = next
+	}
+	m.asyncHead = nil
+	if m.asyncCalls != 0 {
+		panic(fmt.Sprintf("beastjs: %d calls of async Go functions counted in flight after all were dropped", m.asyncCalls))
+	}
+	m.reclaimAsync()
+}
+
+// reclaimAsync gives back the places and the charge of the calls a stop
+// dropped whose functions have returned, inside a call: the next outermost
+// one (enterFor), the start of an async call when all places are taken, and
+// Await. A result that holds references hands them back, as a result that
+// is not applied does.
+func (m *VM) reclaimAsync() {
+	if m.asyncDropped == 0 {
+		return
+	}
+	s := m.intr.async.Load()
+	s.mu.Lock()
+	ended := s.ended
+	s.ended = nil
+	s.mu.Unlock()
+	for _, c := range ended {
+		m.asyncDropped--
+		m.uncharge(c.bytes)
+		if c.returned && c.info.refs {
+			m.dropResult(c.out[0])
+		}
+	}
 }
 
 // rejectedThrown returns a promise rejected with the exception pending, or
@@ -393,7 +488,8 @@ func (m *VM) settle(fn, v jsValue) bool {
 //
 // The eval timeout counts the time javascript runs inside Await, and not the
 // wait. ctx bounds the wait. Interrupt ends both: javascript at its next
-// poll, and a wait at once, with the same interrupted error. The VM is good
+// poll, and a wait at once, with the same interrupted error, and as any stop
+// it drops the calls in flight (see [VM.RegisterAsyncFunc]). The VM is good
 // after any of these.
 //
 // Await is for the Go code that uses m, not for a Go function that
@@ -432,6 +528,7 @@ func (m *VM) nextResult(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	for {
+		m.reclaimAsync()
 		if c := s.next(); c != nil {
 			m.endJob()
 			return true, m.applyAsync(c)

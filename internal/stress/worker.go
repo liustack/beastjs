@@ -14,6 +14,7 @@ import (
 	"runtime/debug"
 	"runtime/pprof"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -83,18 +84,14 @@ func (c *counts) total() int64 {
 	return t
 }
 
-// allowed says whether a render that op o made may end with out: on a VM
-// that never stopped, a normal render gives its HTML and a render under a
-// stop gives its HTML or the error of that stop. On a VM that went on after a
-// stop, a render may also fail cleanly: async work of the render that
-// stopped may never settle (docs/use/api.md), and the page code that stopped
-// halfway may throw.
-func allowed(o op, reused bool, out outcome) bool {
+// allowed says whether a render that op o made may end with out: a normal
+// render gives its HTML and a render under a stop gives its HTML or the error
+// of that stop. A page error (pageError) is none of these: on a VM that went
+// on after a stop it is the state the stop left in javascript (step).
+func allowed(o op, out outcome) bool {
 	switch out {
 	case outHTML:
 		return true
-	case outThrown, outUnresolved, outResult:
-		return reused
 	case outInterrupted:
 		return o == opTimeout || o == opInterrupt || o == opKill
 	case outBudget:
@@ -107,6 +104,16 @@ func allowed(o op, reused bool, out outcome) bool {
 		return o == opAbort
 	}
 	return false
+}
+
+// pageError says whether out is an error of the page: an exception it threw,
+// a result that is not HTML or work left pending. A VM that never stopped
+// gives none. One that went on after a stop may, from the state the stop left
+// in javascript that no host can put back (docs/use/api.md): a finally that
+// did not run, a cache written halfway, a memoized promise pending for good.
+// The engine leaves nothing of the stopped call in the VM (checkAfterStop).
+func pageError(out outcome) bool {
+	return out == outThrown || out == outUnresolved || out == outResult
 }
 
 // classify says how a render ended. A kill must give the error docs/use/api.md
@@ -373,8 +380,21 @@ func (w *worker) step(i int) (keep bool) {
 	if out == outHTML && w.s.aborts.Load() > 0 {
 		w.s.htmlAfterAbort.Add(1)
 	}
-	if !allowed(o, reused, out) && !(w.s.refusing && out == outOOM) {
+	if reused && pageError(out) {
+		// tifa's pool: the VM of a failed render is closed, and a VM that
+		// stopped before is not trusted with the next one.
+		w.s.stale(w.id, v, opNames[o], p.name, out, detail)
+		w.closeVM(v, "after a page error that followed a stop")
+		return false
+	}
+	if !allowed(o, out) && !(w.s.refusing && out == outOOM) {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("%s (VM of %d renders, %d stops before): %s", outcomeNames[out], v.renders, v.stops, detail))
+	}
+	if out != outHTML {
+		v.lastStops = append(v.lastStops, fmt.Sprintf("%s %s: %s, render %d", opNames[o], p.name, outcomeNames[out], v.renders))
+		if len(v.lastStops) > 4 {
+			v.lastStops = v.lastStops[1:]
+		}
 	}
 
 	if out == outKilled {
@@ -396,7 +416,7 @@ func (w *worker) step(i int) (keep bool) {
 			w.s.retired.Add(1)
 			return false
 		}
-		w.checkAfterStop(v, o, p)
+		w.checkAfterStop(v, o, p, out)
 	} else if v.pushes {
 		// push is still wrapped: the VM is done
 		w.closeVM(v, "after a kill that never came")
@@ -446,10 +466,10 @@ func (w *worker) after(v *pvm, o op, p *page, it *interrupter) bool {
 		switch {
 		case w.s.refusing && fout == outOOM:
 			w.s.finalizeFails.Add(1)
-		case !v.reusedAfterStop() || fout == outOther || fout == outInterrupted || fout == outOOM || fout == outKilled:
-			w.s.unexpected(w.id, v.id, opNames[o]+" finalize", p.name, fmt.Sprintf("%s: %s", outcomeNames[fout], detail))
+		case v.reusedAfterStop() && pageError(fout):
+			w.s.stale(w.id, v, opNames[o]+" finalize", p.name, fout, detail)
 		default:
-			w.s.finalizeFails.Add(1)
+			w.s.unexpected(w.id, v.id, opNames[o]+" finalize", p.name, fmt.Sprintf("%s: %s", outcomeNames[fout], detail))
 		}
 		if fout == outKilled {
 			v.killed = true
@@ -507,11 +527,23 @@ func (w *worker) checkKilled(v *pvm, o op, p *page) {
 }
 
 // checkAfterStop holds a VM a stop that was not a kill ended a call of to
-// docs/use/api.md: every method works.
-func (w *worker) checkAfterStop(v *pvm, o op, p *page) {
+// docs/use/api.md: every method works, and after a stop of the engine (out
+// is interrupted or out of memory) nothing of the stopped call is left for
+// the next: no job, and the async context the call started with, none.
+func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
 	if err := v.SetEvalTimeout(w.s.cfg.renderTimeout); err != nil {
 		w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("SetEvalTimeout after a stop: %v", err))
 		return
+	}
+	if out == outInterrupted || out == outOOM {
+		if n, err := v.ExecutePendingJobs(); (n != 0 || err != nil) && !(w.s.refusing && isRefusal(err)) {
+			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("%d jobs left after a stop (%s), which ran with %v", n, outcomeNames[out], err))
+		}
+		c, err := v.asyncContext.CallValue(beastjs.UndefinedValue)
+		if (err != nil || !c.IsUndefined()) && !(w.s.refusing && isRefusal(err)) {
+			w.s.unexpected(w.id, v.id, opNames[o], p.name, fmt.Sprintf("an async context left after a stop (%s): %v", outcomeNames[out], err))
+		}
+		c.Free()
 	}
 	r, err := v.Eval(`6 * 7`, beastjs.EvalGlobal)
 	if (err != nil || r != 42) && !(w.s.refusing && isRefusal(err)) {
@@ -533,7 +565,19 @@ func (w *worker) measure(v *pvm) {
 		return
 	}
 	size, free := v.MemorySize(), v.MemoryFree()
-	w.s.steady.record(w.id, v.b.name, int64(size-free), int64(size), v.renders)
+	kept := int64(size - free)
+	w.s.steady.record(w.id, v.b.name, kept, int64(size), v.renders)
+	if v.stops == 0 {
+		return
+	}
+	// What a stop leaves kept, as React's state of the render it stopped,
+	// is bounded: at most what one render takes, and slack for the caches,
+	// over a VM that rendered every page and never stopped.
+	excess := kept - v.b.clean
+	w.s.steady.excess(v.b.name, excess)
+	if bound := v.b.grows + w.s.cfg.slack; excess > bound {
+		w.s.unexpected(w.id, v.id, "measure", "", fmt.Sprintf("a steady VM that stopped %d times keeps %d KiB more than one that never stopped, past %d KiB (last stops: %s)", v.stops, excess>>10, bound>>10, strings.Join(v.lastStops, "; ")))
+	}
 }
 
 func (w *worker) updateEngine() {

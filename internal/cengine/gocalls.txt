@@ -82,6 +82,7 @@ JS_SetShapeCache
 JS_SetStripInfo
 JS_SetUncatchableException
 JS_StartCall
+JS_StopCall
 JS_TakeDroppedRejections
 JS_TakeRejection
 JS_Throw

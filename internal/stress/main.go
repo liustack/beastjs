@@ -77,6 +77,9 @@ type stress struct {
 	ids                                        atomic.Int64
 	loaded, closed, retired, kills, interrupts atomic.Int64
 	finalizeFails                              atomic.Int64
+	// staleErrors are the page errors of VMs that went on after a stop,
+	// each of which closed its VM (stale)
+	staleErrors atomic.Int64
 	// aborts of the engine, and the renders that gave the right HTML after the
 	// first of them
 	aborts, htmlAfterAbort atomic.Int64
@@ -108,10 +111,38 @@ func (s *stress) unexpected(worker, vm int, what, page, detail string) {
 	}
 }
 
-// steadyVMs keeps the last measure of each steady VM.
+// stale records a page error on v, a VM that went on after a stop: the
+// state the stop left in javascript, which the run counts and prints, with
+// the stop before it, and which closes v as tifa closes the VM of a failed
+// render. It is no failure: no host can put that state back (pageError).
+func (s *stress) stale(worker int, v *pvm, what, page string, out outcome, detail string) {
+	n := s.staleErrors.Add(1)
+	if n > 200 {
+		return
+	}
+	s.logMu.Lock()
+	defer s.logMu.Unlock()
+	fmt.Fprintf(s.cfg.log, "STALE worker %d vm %d (steady %v, %d renders, %d stops) %s %s: %s %.600s; last stops: %s\n",
+		worker, v.id, v.steady, v.renders, v.stops, what, page, outcomeNames[out], detail, strings.Join(v.lastStops, "; "))
+}
+
+// steadyVMs keeps the last measure of each steady VM, and the most each
+// bundle's steady VMs that stopped kept over one that never stopped.
 type steadyVMs struct {
 	mu   sync.Mutex
 	last map[string][3]int64 // kept, size, renders
+	most map[string]int64
+}
+
+func (st *steadyVMs) excess(bundle string, n int64) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if st.most == nil {
+		st.most = map[string]int64{}
+	}
+	if m, ok := st.most[bundle]; !ok || n > m {
+		st.most[bundle] = n
+	}
 }
 
 func (st *steadyVMs) record(worker int, bundle string, kept, size int64, renders int) {
@@ -394,6 +425,25 @@ func (s *stress) report(took time.Duration, ser *series) {
 			}
 		}
 	}
+	var reused int64
+	for o := range nOps {
+		for x := range nOutcomes {
+			reused += s.counts.n[1][o][x].Load()
+		}
+	}
+	stale := s.staleErrors.Load()
+	ratio := "none"
+	if stale > 0 {
+		ratio = fmt.Sprintf("1 in %d", reused/stale)
+	}
+	fmt.Fprintf(w, "stress: %d page errors on VMs that went on after a stop, each closing its VM, in %d renders of such VMs (%s)\n", stale, reused, ratio)
+	s.steady.mu.Lock()
+	for _, b := range s.bundles {
+		if m, ok := s.steady.most[b.name]; ok {
+			fmt.Fprintf(w, "stress: %s: a steady VM that stopped kept at most %d KiB more than one that never stopped (%d KiB), bound %d KiB\n", b.name, m>>10, b.clean>>10, (b.grows+s.cfg.slack)>>10)
+		}
+	}
+	s.steady.mu.Unlock()
 	ser.summary(w)
 	fmt.Fprintf(w, "stress: %d failures\n", s.failures.Load())
 }

@@ -1173,10 +1173,21 @@ func (m *VM) jsClearKeptObjects() {
 
 // jsStartCall tells the engine that the outermost call starts
 // (JS_StartCall): the wait of the collections before large blocks that the
-// last call left ends, inside the entry of the call (enter).
+// last call left ends, and the engine keeps what jsStopCall puts back after
+// a stop, inside the entry of the call (enter).
 func (m *VM) jsStartCall() {
 	m.toEngine()
 	cengine.JS_StartCall(m.sp, m.rt)
+	m.inEngine--
+}
+
+// jsStopCall ends the outermost call that a stop ended (JS_StopCall): the
+// jobs queued are dropped, the async context the call started with is put
+// back, and the rejections kept since it started are forgotten. It runs
+// inside the entry of the call (leave).
+func (m *VM) jsStopCall() {
+	m.toEngine()
+	cengine.JS_StopCall(m.sp, m.rt)
 	m.inEngine--
 }
 

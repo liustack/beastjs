@@ -1710,6 +1710,60 @@ static void test_rejections_mark(void)
     host_free_runtime(rt);
 }
 
+/* JS_StopCall ends a call as if its stop had let the call finish its work
+   in the next one never: the jobs it queued are dropped, also those of an
+   earlier call still queued, and their promises stay pending, the async
+   context goes back to the one the call started with, and the rejections
+   kept since JS_StartCall are forgotten, those kept before staying. Nothing
+   leaks (host_free_runtime checks), and a call that ends with no stop keeps
+   all. */
+static void test_stop_call(void)
+{
+    JSRuntime *rt = host_new_runtime();
+    JSContext *ctx = JS_NewContext(rt);
+    JSValue ctxfn;
+
+    ctxfn = JS_NewCFunction(ctx, js_context_n, "n", 0);
+    {
+        JSValue g = JS_GetGlobalObject(ctx);
+        JS_SetPropertyStr(ctx, g, "n", ctxfn);
+        JS_FreeValue(ctx, g);
+    }
+    CHECK(JS_TrackRejections(rt, 8) == 0, "no memory for the list");
+    CHECK(eval(ctx, "Promise.reject(1); var log = []; Promise.resolve().then(() => log.push('old'))"),
+          "the script threw");
+    set_n(ctx, 1);
+    JS_StartCall(rt);
+    set_n(ctx, 2);
+    CHECK(eval(ctx, "Promise.reject(2); var p = Promise.resolve().then(() => log.push('stopped:' + n()))"),
+          "the script threw");
+    CHECK(JS_IsJobPending(rt), "no job queued");
+    JS_StopCall(rt);
+    CHECK(!JS_IsJobPending(rt), "a job left after the stop");
+    CHECK(n_of(ctx) == 1, "the context after the stop is %d, want 1", n_of(ctx));
+    CHECK(eval_is(ctx, "log.join()", ""), "a job of the stopped call ran");
+    CHECK(eval_is(ctx, "Promise.resolve().then(() => log.push('next:' + n())); 0", "0"), "the next call threw");
+    while (JS_IsJobPending(rt)) {
+        JSContext *c;
+        CHECK(JS_ExecutePendingJob(rt, &c) == 1, "a job of the next call failed");
+    }
+    CHECK(eval_is(ctx, "log.join()", "next:1"), "the jobs of the next call");
+    CHECK(eval_is(ctx, "String(p)", "[object Promise]"), "the promise of the stopped call");
+    CHECK(rejections_are(ctx, "1"), "the rejections after the stop");
+    /* a call that ends with no stop keeps its rejections and its context */
+    JS_StartCall(rt);
+    set_n(ctx, 3);
+    CHECK(eval(ctx, "Promise.reject(3)"), "the script threw");
+    CHECK(n_of(ctx) == 3, "the context of a call with no stop");
+    CHECK(rejections_are(ctx, "3"), "the rejections of a call with no stop");
+    set_n(ctx, -1);
+    JS_StartCall(rt);
+    JS_StopCall(rt);
+    CHECK(n_of(ctx) == -1, "a context after a stop of a call that started with none");
+    JS_FreeContext(ctx);
+    host_free_runtime(rt);
+}
+
 /* The list belongs to the runtime: a reason made in a context that is
    freed is read from another context of the runtime, and freed with no
    leak (host_free_runtime checks). */
@@ -6185,6 +6239,7 @@ int main(void)
     test_rejections_kept();
     test_rejections_max();
     test_rejections_mark();
+    test_stop_call();
     test_rejections_context();
     test_rejections_collected();
     if (failures) {
