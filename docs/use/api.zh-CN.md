@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 2f603985b1a0
+translatedFrom: eec0e7948691
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -18,7 +18,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 建一个 VM
 
-- **`NewVM(*Options)`**（未发布）：VM 的每一项设置都是 `Options` 的一个字段，在建 VM 时给出：`MemoryLimit`（字节数，默认 128 MiB，`NoLimit` 为不限）、`Timeout`（每次最外层调用的时限，默认 10 秒，`NoLimit` 为不限）、`StackDepth`（默认 5000，最大 10000）、`TimeZone`（默认 UTC）、`Clock`（默认 `time.Now`）、`Strip` 和 `TrackRejections`。`*Options` 为 nil 和字段为零值都是默认。没有意义的设置，比如低于 128 KiB 的内存上限、不认识的时区、不是 `NoLimit` 的负数时限，会让 `NewVM` 返回一个说明该怎么给的错误。被它取代的 setter 对这样的值一声不吭地照收：低于 128 KiB 的上限按 128 KiB 算。`SetMemoryLimit`、`SetMaxStackSize`、`SetTimeZone`、`SetStrip`、`TrackRejections`、`SetShapeCache` 和 `SetRegExpCache` 都删掉了，`SetEvalTimeout` 改名为 `SetTimeout`，它理解参数的方式和 `Options.Timeout` 一样：0 是默认值，不是不设时限。`DefaultEvalTimeout` 改名为 `DefaultTimeout`。shape 缓存和正则缓存的大小不再是设置：没有程序改过它们，每个 VM 都留 2048 个 shape 和 512 个正则。`SetTimeout`、`SetClock` 和 `SetGCThreshold` 保留，因为程序会在两次调用之间设它们，比如把时限设成一次渲染剩下的时间。需要给某个 VM 另一个上限的程序，另建一个 VM。[vm.go](../../vm.go)
+- **`NewVM(*Options)`**（未发布）：VM 的每一项设置都是 `Options` 的一个字段，在建 VM 时给出：`MemoryLimit`（字节数，默认 128 MiB，`NoLimit` 为不限）、`Timeout`（每次最外层调用的时限，默认 10 秒，`NoLimit` 为不限）、`StackDepth`（默认 5000，最大 10000）、`TimeZone`（默认 UTC）、`Clock`（默认 `time.Now`）、`Strip` 和 `TrackRejections`。`*Options` 为 nil 和字段为零值都是默认。没有意义的设置，比如低于 128 KiB 的内存上限、超过 10000 的栈深、不是 `NoLimit` 的负数时限，会让 `NewVM` 返回一个说明该怎么给的错误。被它取代的 setter 对这样的值一声不吭地照收：低于 128 KiB 的上限按 128 KiB 算，超过 10000 的栈深按 10000 算。比 128 KiB 高不了多少的上限建得成，但第一次调用就会失败，因为新建的 VM 本身约占 280 KiB。`SetMemoryLimit`、`SetMaxStackSize`、`SetTimeZone`、`SetStrip`、`TrackRejections`、`SetShapeCache` 和 `SetRegExpCache` 都删掉了，`SetEvalTimeout` 改名为 `SetTimeout`，它只收大于 0 的时长或 `NoLimit`，传 0 会返回错误：`SetEvalTimeout` 把 0 当作不设时限，`Options.Timeout` 把 0 当作默认值。按剩余的预算设时限时，先确认它大于 0。`DefaultEvalTimeout` 改名为 `DefaultTimeout`。shape 缓存和正则缓存的大小不再是设置：没有程序改过它们，每个 VM 都留 2048 个 shape 和 512 个正则。`SetTimeout`、`SetClock` 和 `SetGCThreshold` 保留，因为程序会在两次调用之间设它们，比如把时限设成一次渲染剩下的时间。需要给某个 VM 另一个上限的程序，另建一个 VM。[vm.go](../../vm.go)
 
 ## 停下一次调用
 
@@ -52,7 +52,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 内存和 GC
 
-- **`DefaultMemoryLimit` 和 `DefaultTimeout`**（v0.33.8，`DefaultTimeout` 原名 `DefaultEvalTimeout`）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`Options.MemoryLimit` 和 `Options.Timeout` 可以改这两个值，`SetTimeout` 改接下来几次调用的时限，`NoLimit` 去掉其中一个。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
+- **`DefaultMemoryLimit` 和 `DefaultTimeout`**（v0.33.8，`DefaultTimeout` 原名 `DefaultEvalTimeout`）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`Options.MemoryLimit` 和 `Options.Timeout` 可以改这两个值，`SetTimeout` 改之后各次调用的时限，`NoLimit` 去掉其中一个。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
 - **`VM.GC(ctx, kind)`**（未发布）：马上回收，`FullGC` 或 `YoungGC`，然后在 `ctx` 和 eval 超时之下，运行这次回收排进队列的 `FinalizationRegistry` 回调，以及这些回调排进的任务，这样池在两次渲染之间就跑完它们，不留到下一次渲染开头。回收本身停不下来：eval 超时只计回调的时间，`ctx` 的截止时间两者都计。`ctx` 在回收途中结束时，返回一次停下的错误，这次回收排进队列的回调被丢掉。回调抛错时这个错误就是 `GC` 的返回值，VM 之后照常能用。回调运行时被停下，VM 和任何一次停下之后一样。返回的错误能匹配 `ErrBroken` 时，关掉这个 VM。在 JavaScript 调用的 Go 函数里调 `GC` 时只回收，任务和回调留到脚本结束后的下一次 `ExecutePendingJobs` 或 `GC`，因为 promise 任务从不在脚本中途运行。`ExampleVM_GC` 演示 tifa 的池什么时候回收、选 young 还是完整回收、设多大的 GC 阈值。它取代了 `RunGC`（v0.26.17）和 `RunYoungGC`（v0.27.3），那两个会把回调留在队列里，等下一次调用。[gc.go](../../gc.go)
 - **`VM.MemorySize()` 和 `VM.GCThreshold()`**（v0.26.17）：读取 VM 占用的内存和它下一次 GC 的阈值，这样程序可以在两次调用 JavaScript 之间回收内存，并为下一次调用设好阈值。[详情](../internals/changes/go-api.md#rungc-memorysize-and-gcthreshold)
 - **`VM.MemoryUsage()` 和 `VM.ReleaseMemory()`**（v0.26.17，去掉 `keep`：未发布）：按对象、字符串、函数和数组查看 VM 持有什么，并把它留着的空闲内存还给系统，返回还了多少字节。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
