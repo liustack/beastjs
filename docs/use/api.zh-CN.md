@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: 9ab31d99e7af
+translatedFrom: 58801ca0ced1
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -18,7 +18,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 停下一次调用
 
-- **每个运行 JavaScript 的方法，第一个参数都是 `context.Context`**（未发布）：`Eval` 和它的各个变体、`Compile`、`Call`、`CallValue`、`Value.Call`、`Value.CallValue`、`ExecutePendingJobs`、`Await` 和 `GC`。调用在 `ctx` 的截止时间和 eval 超时两者中较早的那个停下，`ctx` 被取消时也停下。已经结束的 `ctx` 在调用进入引擎之前就返回它的错误。这种停下和 eval 超时一样：`catch` 看不到它，调用留下的任务被丢掉（见[错误](#错误)），VM 接着接受下一次调用。调用返回之后才结束的 `ctx` 什么也不会停下。`context.Background()` 没有开销，能取消的 `ctx` 也不让调用多分配内存：引擎在读 eval 超时的地方顺带读它的 done 通道。`Interrupt` 去掉了：改为取消这次调用的 `ctx`。[entry.go](../../entry.go)
+- **每个运行 JavaScript 的方法，第一个参数都是 `context.Context`**（未发布）：`Eval` 和它的各个变体、`Compile`、`Call`、`CallValue`、`Value.Call`、`Value.CallValue`、`ExecutePendingJobs`、`Await` 和 `GC`。调用在 `ctx` 的截止时间和 eval 超时两者中较早的那个停下，`ctx` 被取消时也停下。已经结束的 `ctx` 在任何 JavaScript 运行之前就返回它的错误，这同样算一次停下。这种停下和 eval 超时一样：`catch` 看不到它，还在队列里的任务被丢掉（见[错误](#错误)），VM 接着接受下一次调用。调用返回之后才结束的 `ctx` 什么也不会停下。`context.Background()` 没有开销，能取消的 `ctx` 也不让调用多分配内存：引擎在读 eval 超时的地方顺带读它的 done 通道。`Interrupt` 去掉了：改为取消这次调用的 `ctx`。[entry.go](../../entry.go)
 - **eval 超时按每次最外层调用计**（未发布）：JavaScript 调用的 Go 函数里再发起的调用，和外面那次调用共用剩下的时间，`Await` 等另一个 goroutine 上的 Go 函数的时间不计在内。`ctx` 的截止时间计的是全部时间，等待也算。[vm.go](../../vm.go)
 
 ## 从 JavaScript 调用 Go
@@ -49,7 +49,7 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 ## 内存和 GC
 
 - **`DefaultMemoryLimit` 和 `DefaultEvalTimeout`**（v0.33.8）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`SetMemoryLimit` 和 `SetEvalTimeout` 可以改这两个值，`SetMemoryLimit(^uintptr(0))` 和 `SetEvalTimeout(0)` 去掉它们。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
-- **`VM.GC(ctx, kind)`**（未发布）：马上回收，`FullGC` 或 `YoungGC`，然后在 `ctx` 和 eval 超时之下，运行这次回收排进队列的 `FinalizationRegistry` 回调，以及这些回调排进的任务，这样池在两次渲染之间就跑完它们，不留到下一次渲染开头。回收本身停不下来：eval 超时只计回调的时间，`ctx` 的截止时间两者都计。`ctx` 在回收途中结束时，返回它的错误，回调留在队列里。回调抛错时这个错误就是 `GC` 的返回值，VM 之后照常能用。回调运行时被停下，VM 和任何一次停下之后一样。返回的错误能匹配 `ErrBroken` 时，关掉这个 VM。`ExampleVM_GC` 演示 tifa 的池什么时候回收、选 young 还是完整回收、设多大的 GC 阈值。它取代了 `RunGC`（v0.26.17）和 `RunYoungGC`（v0.27.3），那两个会把回调留在队列里，等下一次调用。[gc.go](../../gc.go)
+- **`VM.GC(ctx, kind)`**（未发布）：马上回收，`FullGC` 或 `YoungGC`，然后在 `ctx` 和 eval 超时之下，运行这次回收排进队列的 `FinalizationRegistry` 回调，以及这些回调排进的任务，这样池在两次渲染之间就跑完它们，不留到下一次渲染开头。回收本身停不下来：eval 超时只计回调的时间，`ctx` 的截止时间两者都计。`ctx` 在回收途中结束时，返回一次停下的错误，这次回收排进队列的回调被丢掉。回调抛错时这个错误就是 `GC` 的返回值，VM 之后照常能用。回调运行时被停下，VM 和任何一次停下之后一样。返回的错误能匹配 `ErrBroken` 时，关掉这个 VM。`ExampleVM_GC` 演示 tifa 的池什么时候回收、选 young 还是完整回收、设多大的 GC 阈值。它取代了 `RunGC`（v0.26.17）和 `RunYoungGC`（v0.27.3），那两个会把回调留在队列里，等下一次调用。[gc.go](../../gc.go)
 - **`VM.MemorySize()` 和 `VM.GCThreshold()`**（v0.26.17）：读取 VM 占用的内存和它下一次 GC 的阈值，这样程序可以在两次调用 JavaScript 之间回收内存，并为下一次调用设好阈值。[详情](../internals/changes/go-api.md#rungc-memorysize-and-gcthreshold)
 - **`VM.MemoryUsage()` 和 `VM.ReleaseMemory()`**（v0.26.17，去掉 `keep`：未发布）：按对象、字符串、函数和数组查看 VM 持有什么，并把它留着的空闲内存还给系统，返回还了多少字节。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
 - **`VM.MemoryFree()`**（v0.31.4）：`MemorySize` 中没有被在用的块占着的那部分：一次回收清掉垃圾后，在存放留下对象的内存区（arena）里留下的空洞，以及 VM 留着复用的已释放块。完整的 `GC` 之后，`MemorySize() - MemoryFree()` 就是留下的对象占的内存，只要留下的还是同样的对象，它就不变，而 `MemorySize` 会随空洞上下波动，所以池可以用它判断一个 VM 是否在变大。`MemoryUsage` 里它叫 `FreeSize`，`MemoryUsage` 还统计跑过的函数的寄存器代码（`RegisterCodeCount`、`RegisterCodeSize`）。[vm.go](../../vm.go)

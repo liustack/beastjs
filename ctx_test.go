@@ -41,11 +41,13 @@ func canceledCtx() context.Context {
 }
 
 // With its context done already, each method that runs javascript runs
-// nothing, returns the error of a stop and leaves the VM as it was: the
-// jobs queued stay, for the next call.
+// nothing and returns the error of a stop, which leaves what a stop at the
+// first poll of the call would: none of the async work queued before it.
+// Which of the two a canceled render meets depends only on when the cancel
+// came, so a pool that keeps a VM after a stop finds the same VM either way.
 func TestCtxDoneBeforeCall(t *testing.T) {
 	m := newTestVM(t)
-	if _, err := m.Eval(bg, `globalThis.ran = 0; function f() { ran++ } Promise.resolve().then(() => { globalThis.job = 1 })`, EvalGlobal); err != nil {
+	if _, err := m.Eval(bg, `globalThis.ran = 0; globalThis.jobs = 0; function f() { ran++ }`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
 	f, err := m.EvalValue(bg, `f`, EvalGlobal)
@@ -80,14 +82,54 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 		"Value.CallValue":         func() error { _, err := f.CallValue(done, UndefinedValue); return err },
 		"ExecutePendingJobs":      func() error { _, err := m.ExecutePendingJobs(done); return err },
 		"Await":                   func() error { _, err := m.Await(done, UndefinedValue); return err },
+		"GC":                      func() error { return m.GC(done, FullGC) },
 	} {
+		if _, err := m.Eval(bg, `Promise.resolve().then(() => { jobs++ })`, EvalGlobal); err != nil {
+			t.Fatal(err)
+		}
 		wantCause(t, name, call(), context.Canceled)
+		if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+			t.Fatalf("after %s with a done context %d jobs ran, %v, want the job queued before it dropped", name, n, err)
+		}
 	}
-	if got, err := m.Eval(bg, `[ran, globalThis.job]`, EvalGlobal); err != nil || got.(*Object).String() != `[0,null]` {
-		t.Fatalf("after the calls with a done context: %v, %v, want [0,null]", got, err)
+	if got, err := m.Eval(bg, `[ran, jobs]`, EvalGlobal); err != nil || got.(*Object).String() != `[0,0]` {
+		t.Fatalf("after the calls with a done context: %v, %v, want [0,0]", got, err)
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 1 || err != nil {
-		t.Fatalf("the job queued before: ran %d, %v, want 1", n, err)
+}
+
+// A call with a context done already drops the calls of async Go functions
+// in flight, as a stop does: the context of the call is canceled and an
+// Await of its promise ends with ErrNeverSettles.
+func TestCtxDoneBeforeCallDropsAsync(t *testing.T) {
+	m := newTestVM(t)
+	gate := make(chan struct{})
+	defer close(gate)
+	canceled := make(chan struct{})
+	if err := m.RegisterAsyncFunc("wait", func(ctx context.Context) (string, error) {
+		select {
+		case <-gate:
+			return "late", nil
+		case <-ctx.Done():
+			close(canceled)
+			return "", ctx.Err()
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := m.EvalValue(bg, `wait()`, EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Free()
+	_, err = m.Eval(canceledCtx(), `1`, EvalGlobal)
+	wantCause(t, "Eval", err, context.Canceled)
+	select {
+	case <-canceled:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the call with a done context did not cancel the async call in flight")
+	}
+	if _, err := m.Await(bg, p); !errors.Is(err, ErrNeverSettles) {
+		t.Fatalf("Await of the dropped call: %v, want ErrNeverSettles", err)
 	}
 }
 

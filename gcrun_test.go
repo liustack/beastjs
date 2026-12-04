@@ -167,17 +167,17 @@ func (c *flipCtx) Err() error {
 	return nil
 }
 
-// A ctx that ends during the collection is the error of GC, and the
-// callbacks stay queued for the next call.
+// A ctx that ends during the collection is the error of GC, a stop: the
+// callbacks the collection queued are dropped, as after any stop.
 func TestGCCtxEndsInTheCollection(t *testing.T) {
 	m := finalizerVM(t, `done.push(held)`)
 	if err := m.GC(newFlipCtx(), FullGC); !errors.Is(err, context.Canceled) || !errors.Is(err, ErrInterrupted) {
 		t.Fatalf("GC: %v, want the stop of the canceled context", err)
 	}
-	if n, err := m.ExecutePendingJobs(bg); n != 3 || err != nil {
-		t.Fatalf("after GC %d jobs ran, %v, want the 3 callbacks", n, err)
+	if n, err := m.ExecutePendingJobs(bg); n != 0 || err != nil {
+		t.Fatalf("after GC %d jobs ran, %v, want the callbacks dropped", n, err)
 	}
-	if got, err := m.Eval(bg, `done.sort().join()`, EvalGlobal); err != nil || got != "0,1,2" {
+	if got, err := m.Eval(bg, `done.join()`, EvalGlobal); err != nil || got != "" {
 		t.Fatalf("the callbacks ran for %v, %v", got, err)
 	}
 }

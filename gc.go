@@ -41,8 +41,8 @@ const (
 // counts only the callbacks: it starts once the collection is over. The
 // deadline of ctx counts the collection too. A ctx that is done before GC
 // starts returns its error and collects nothing, and one that ends during
-// the collection returns its error with the callbacks still queued: call GC
-// again, or close the VM.
+// the collection returns its error. Either is a stop, as one while the
+// callbacks run: the jobs queued are dropped, the callbacks among them.
 //
 // A callback that throws does not stop the others, and the first such
 // exception is the error, as for [VM.ExecutePendingJobs]: the VM is good
@@ -71,9 +71,10 @@ func (m *VM) GC(ctx context.Context, kind GCKind) error {
 
 // collect runs the collection of GC in an entry of its own, with no
 // deadline and no kill, as Close runs the frees: the error of a VM that
-// takes no call or of a ctx done already, and a fault of the engine in the
-// collection as an error that matches ErrBroken. Called from a Go function
-// that javascript called, it collects inside that call.
+// takes no call or of a ctx done already (a stop, stopUnentered), and a
+// fault of the engine in the collection as an error that matches ErrBroken.
+// Called from a Go function that javascript called, it collects inside
+// that call.
 func (m *VM) collect(ctx context.Context, kind GCKind) (err error) {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
@@ -82,7 +83,7 @@ func (m *VM) collect(ctx context.Context, kind GCKind) (err error) {
 	nested := m.entered != 0
 	if !nested {
 		if cause := ctxEnded(ctx); cause != nil {
-			return stoppedError(cause)
+			return m.stopUnentered(cause)
 		}
 	}
 	defer func() {

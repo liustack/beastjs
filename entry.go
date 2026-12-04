@@ -83,9 +83,10 @@ func (m *VM) enter() error {
 // during or after Close, reads nothing Close clears.
 //
 // A ctx that is done already ends the call before it enters the engine,
-// with the error of a stop: an outermost call leaves m as it found it, and
-// a call inside another, from a Go function javascript called, also stops
-// the outermost call, as a ctx that ends during the call does.
+// with the error of a stop: an outermost call drops what a stop at its
+// first poll would (stopUnentered), and a call inside another, from a Go
+// function javascript called, also stops the outermost call, as a ctx that
+// ends during the call does.
 func (m *VM) enterFor(ctx context.Context, inner bool) error {
 	from := m.claim(inner)
 	if err, p := m.refusal(); err != nil || p != nil {
@@ -100,12 +101,13 @@ func (m *VM) enterFor(ctx context.Context, inner bool) error {
 		panic("beastjs: the shadow stack of a VM that runs nothing is not empty")
 	}
 	if cause := m.h.EnterCall(m.timeout, ctx); cause != nil {
-		// A ctx that ended already: nothing is entered.
+		// A ctx that ended already: no javascript runs.
 		if m.entered != 0 {
 			m.h.Stop(cause)
+			m.unclaim(from)
+			return stoppedError(cause)
 		}
-		m.unclaim(from)
-		return stoppedError(cause)
+		return m.stopUnenteredFrom(from, cause)
 	}
 	m.entered++
 	m.depth++
@@ -260,6 +262,40 @@ func (m *VM) endCall(stop bool) (p any) {
 	m.jsClearKeptObjects()
 	m.keep.Idle(keepIdle)
 	return nil
+}
+
+// stopUnentered ends an outermost call whose ctx ended before it entered
+// the engine as a stop at its first poll would, and returns the error of
+// that stop: no javascript runs, and the call leaves nothing of the async
+// work queued before it to the next call (endCall). Which of the two a call
+// meets depends only on when its ctx ended, so it must not change what the
+// VM keeps. It runs in an entry of its own (outer), with m claimed. A fault
+// in it is the error of the call, and the VM is good only for Close.
+func (m *VM) stopUnentered(cause error) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			if m.h == nil || !m.h.Broken() || !isFault(p) {
+				panic(p)
+			}
+			err = &faultError{p}
+		}
+	}()
+	m.outer(func() {
+		m.jsStartCall()
+		m.reclaimAsync()
+		if p := m.endCall(true); p != nil {
+			panic(p)
+		}
+	})
+	return stoppedError(cause)
+}
+
+// stopUnenteredFrom is stopUnentered for enterFor, which claimed m from
+// from: m goes back to it however stopUnentered ends. A function of its own
+// keeps the defer off the path of a call that enters.
+func (m *VM) stopUnenteredFrom(from int32, cause error) error {
+	defer m.unclaim(from)
+	return m.stopUnentered(cause)
 }
 
 // ctxEnded returns why ctx ended: its Err once it is done, and
