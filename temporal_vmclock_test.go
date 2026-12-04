@@ -19,9 +19,9 @@ func TestTemporalVMClock(t *testing.T) {
 	vm.SetClock(func() time.Time { return at })
 	// A saved native function and an Intl formatter created at module load must
 	// continue reading the VM's current clock after it changes.
-	code, err := vm.Compile(bg, `const now = Date.now; const f = new Intl.DateTimeFormat('en-US', {timeZone:'UTC', dateStyle:'full', timeStyle:'long'});
+	code, err := vm.CompileModule(bg, "", `const now = Date.now; const f = new Intl.DateTimeFormat('en-US', {timeZone:'UTC', dateStyle:'full', timeStyle:'long'});
  globalThis.readClock = () => [now(), new Date().getTime(), Date() === new Date(now()).toString(), Temporal.Now.instant().epochMilliseconds, f.format() === f.format(now()), JSON.stringify(f.formatToParts()) === JSON.stringify(f.formatToParts(now())), String(Temporal.Now.instant().epochNanoseconds)].join('|');
- globalThis.loadedClock = readClock();`, EvalModule)
+ globalThis.loadedClock = readClock();`)
 	if err != nil {
 		t.Fatal(err)
 	}

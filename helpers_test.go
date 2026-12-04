@@ -245,3 +245,36 @@ const jsStringCases = `(() => {
   }
   return out.concat(ropes)
 })()`
+
+// compileCode compiles js, a script or with EvalModule a module, and returns
+// its bytecode as it is written, for the tests that read, change or load it
+// whole (evalCopied).
+func (m *VM) compileCode(ctx context.Context, js string, flags int) ([]byte, error) {
+	return m.compileBytes(ctx, evalName, js, flags)
+}
+
+// evalCopied is EvalBytecode of bytecode that it reads as it is, copying all
+// of it into m, for the tests of bytecode that is not shared.
+func (m *VM) evalCopied(ctx context.Context, bytecode []byte) (r any, err error) {
+	if err = m.enterCtx(ctx); err != nil {
+		return nil, err
+	}
+	defer m.leave(&err)
+	v, err := m.runBytecode(m.asyncWait(ctx), bytecode)
+	if err != nil {
+		return nil, err
+	}
+	return m.value(v, true)
+}
+
+// junkBytecode returns bytecode of one byte, for the calls that fail before
+// they read it.
+func junkBytecode(t *testing.T) *SharedBytecode {
+	t.Helper()
+	b, err := NewSharedBytecode([]byte{1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { b.Close() })
+	return b
+}

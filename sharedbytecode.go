@@ -15,11 +15,11 @@ import (
 	"sync/atomic"
 )
 
-// SharedBytecode is bytecode of [VM.Compile] that several VMs load with
-// [VM.EvalSharedBytecode] from one copy. The source text of each function,
-// which its toString returns, and the table that maps its bytecode to lines,
-// which error stacks read, stay in that copy: a VM that loads it does not
-// copy them into its own memory, as [VM.EvalBytecode] does. So they count
+// SharedBytecode is bytecode of [VM.Compile] or [VM.CompileModule], which
+// several VMs load with [VM.EvalBytecode] from one copy. The source text of
+// each function, which its toString returns, and the table that maps its
+// bytecode to lines, which error stacks read, stay in that copy: a VM that
+// loads it does not copy them into its own memory. So they count
 // once for the process, outside the memory of every VM: [Options.MemoryLimit]
 // and [VM.MemorySize] do not count them. Everything else a VM reads from the
 // bytecode, the code of its functions among it, is still its own.
@@ -135,25 +135,9 @@ func (s *sharedBytes) dropLocked() {
 	s.p = 0
 }
 
-// EvalSharedBytecode is like [VM.EvalBytecode], but loads b without copying
-// the source text and line tables of its functions into m (see
-// [SharedBytecode]). m holds b until it is closed.
-func (m *VM) EvalSharedBytecode(ctx context.Context, b *SharedBytecode) (r any, err error) {
-	if err = m.enterCtx(ctx); err != nil {
-		return nil, err
-	}
-	defer m.leave(&err)
-	v, err := m.runShared(m.asyncWait(ctx), b)
-	if err != nil {
-		return nil, err
-	}
-
-	return m.value(v, true)
-}
-
-// EvalSharedBytecodeValue is like [VM.EvalBytecodeValue], but loads b as
-// [VM.EvalSharedBytecode] does.
-func (m *VM) EvalSharedBytecodeValue(ctx context.Context, b *SharedBytecode) (r Value, err error) {
+// evalSharedValue is [VM.EvalBytecode] that returns the value as a Value, which
+// the caller frees, for the scripts of the built-ins.
+func (m *VM) evalSharedValue(ctx context.Context, b *SharedBytecode) (r Value, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return r, err
 	}
@@ -162,7 +146,6 @@ func (m *VM) EvalSharedBytecodeValue(ctx context.Context, b *SharedBytecode) (r 
 	if err != nil {
 		return r, err
 	}
-
 	return Value{vm: m, v: v}, nil
 }
 

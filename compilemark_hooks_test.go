@@ -164,7 +164,7 @@ func TestStoppedResolveFreeNotKilled(t *testing.T) {
 	// call of its own, which starts the count again
 	var counted int64
 	compile := func() error {
-		v, err := m.eval(src, EvalModule|evalFlagCompileOnly, false)
+		v, err := m.eval(evalName, src, EvalModule|evalFlagCompileOnly, false)
 		counted = h.StopPolls()
 		if err != nil {
 			return err

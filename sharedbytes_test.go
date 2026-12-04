@@ -17,11 +17,11 @@ import (
 // until Close.
 func TestSharedBytecodeBytes(t *testing.T) {
 	m := newTestVM(t)
-	code, err := m.Compile(bg, `globalThis.n = 6 * 7`, EvalGlobal)
+	b, err := m.Compile(bg, "", `globalThis.n = 6 * 7`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := NewSharedBytecode(code)
+	code, err := m.compileBytes(bg, evalName, `globalThis.n = 6 * 7`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestSharedBytecodeBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b2.Close()
-	if _, err := m.EvalSharedBytecode(bg, b2); err != nil {
+	if _, err := m.EvalBytecode(bg, b2); err != nil {
 		t.Fatal(err)
 	}
 	wantEval(t, m, `n`, 42)
@@ -52,7 +52,7 @@ func TestSharedBytecodeBytes(t *testing.T) {
 // one a VM loaded only once that VM is closed too.
 func TestSharedBytecodeDropped(t *testing.T) {
 	m := newTestVM(t)
-	code, err := m.Compile(bg, `globalThis.n = 1`, EvalGlobal)
+	code, err := m.compileBytes(bg, evalName, `globalThis.n = 1`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestSharedBytecodeDropped(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := loaded.EvalSharedBytecode(bg, b); err != nil {
+		if _, err := loaded.EvalBytecode(bg, b); err != nil {
 			t.Fatal(err)
 		}
 	}()

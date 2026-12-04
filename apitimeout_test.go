@@ -126,15 +126,6 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 			_, err := m.EvalBytecode(bg, compileOrFatal(t, m, "makeBigInt()"))
 			return err
 		}},
-		{"EvalSharedBytecode result toJSON", "", func(t *testing.T, m *VM) error {
-			b, err := NewSharedBytecode(compileOrFatal(t, m, "hostile"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer b.Close()
-			_, err = m.EvalSharedBytecode(bg, b)
-			return err
-		}},
 		{"ErrorFromValue name getter", "", func(t *testing.T, m *VM) error {
 			e := evalValueOrFatal(t, m, "errorWithGetter")
 			defer e.Free()
@@ -210,9 +201,9 @@ func evalValueOrFatal(t *testing.T, m *VM, src string) Value {
 	return v
 }
 
-func compileOrFatal(t *testing.T, m *VM, src string) []byte {
+func compileOrFatal(t *testing.T, m *VM, src string) *SharedBytecode {
 	t.Helper()
-	b, err := m.Compile(bg, src, EvalGlobal)
+	b, err := m.Compile(bg, "", src)
 	if err != nil {
 		t.Fatalf("%s: %v", src, err)
 	}

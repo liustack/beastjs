@@ -57,7 +57,7 @@ func compileShared(t testing.TB) []byte {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	code, err := m.Compile(bg, sharedScript, EvalGlobal)
+	code, err := m.compileCode(bg, sharedScript, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
+		if _, err := m.EvalBytecode(bg, shared); err != nil {
 			t.Fatal(err)
 		}
 		vms = append(vms, m)
@@ -107,8 +107,8 @@ func TestSharedBytecodeLifetime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.EvalSharedBytecode(bg, shared); err == nil {
-		t.Error("EvalSharedBytecode after Close did not fail")
+	if _, err := m.EvalBytecode(bg, shared); err == nil {
+		t.Error("EvalBytecode after Close did not fail")
 	}
 	m.Close()
 
@@ -139,10 +139,10 @@ func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
 	short := newSharedBytecode(t, code[:at+sharedPad/2])
 	m := newBareTestVM(t)
 	for range 3 {
-		if _, err := m.EvalSharedBytecode(bg, good); err != nil {
+		if _, err := m.EvalBytecode(bg, good); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.EvalSharedBytecode(bg, short); err == nil {
+		if _, err := m.EvalBytecode(bg, short); err == nil {
 			t.Fatal("truncated bytecode loaded")
 		}
 	}
@@ -154,8 +154,8 @@ func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := m.EvalSharedBytecode(bg, good); err == nil {
-		t.Error("EvalSharedBytecode after Close did not fail on a VM that holds the bytes")
+	if _, err := m.EvalBytecode(bg, good); err == nil {
+		t.Error("EvalBytecode after Close did not fail on a VM that holds the bytes")
 	}
 	if err := m.Close(); err != nil {
 		t.Fatal(err)
@@ -168,7 +168,7 @@ func TestSharedBytecodeOneHoldPerVM(t *testing.T) {
 func newTestVMWith(t *testing.T, code []byte) *VM {
 	t.Helper()
 	m := newTestVM(t)
-	if _, err := m.EvalBytecode(bg, code); err != nil {
+	if _, err := m.evalCopied(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	return m
@@ -184,14 +184,14 @@ func TestSharedBytecodeTruncated(t *testing.T) {
 	short := code[:at+sharedPad/2]
 
 	copied := newTestVM(t)
-	_, want := copied.EvalBytecode(bg, short)
+	_, want := copied.evalCopied(bg, short)
 	if want == nil {
 		t.Fatal("a copy of truncated bytecode loaded")
 	}
 	shared := newSharedBytecode(t, short)
 	defer shared.Close()
 	m := newTestVM(t)
-	_, err := m.EvalSharedBytecode(bg, shared)
+	_, err := m.EvalBytecode(bg, shared)
 	if err == nil || err.Error() != want.Error() {
 		t.Fatalf("got %v, want %v", err, want)
 	}
@@ -211,7 +211,7 @@ func TestSharedBytecodeConcurrent(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
+				if _, err := m.EvalBytecode(bg, shared); err != nil {
 					t.Error(err)
 				} else if v, err := m.Eval(bg, sharedProbe, EvalGlobal); err != nil || v != want {
 					t.Errorf("got %v, %v", v, err)
@@ -247,7 +247,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.EvalSharedBytecode(bg, b); err != nil {
+		if _, err := m.EvalBytecode(bg, b); err != nil {
 			t.Fatalf("load %d: %v", i, err)
 		}
 		if !b.s.checked.Load() {
@@ -275,7 +275,7 @@ func TestSharedBytecodeChecksOnce(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.EvalSharedBytecode(bg, bad); err == nil {
+		if _, err := m.EvalBytecode(bg, bad); err == nil {
 			t.Fatalf("load %d of bytes that are no bytecode worked", i)
 		}
 		if bad.s.checked.Load() {

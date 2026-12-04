@@ -109,7 +109,7 @@ func TestEvalBytecodeModuleWaitsForAsync(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 		return "source of " + name, nil
 	})
-	code, err := m.Compile(bg, `globalThis.got = await load('a')`, EvalModule)
+	code, err := m.CompileModule(bg, "", `globalThis.got = await load('a')`)
 	if err != nil {
 		t.Fatal(err)
 	}

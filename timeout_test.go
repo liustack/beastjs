@@ -108,7 +108,7 @@ var nestedEntries = map[string]func(m *VM) error{
 		return err
 	},
 	"EvalBytecode": func(m *VM) error {
-		code, err := m.Compile(bg, `loop()`, EvalGlobal)
+		code, err := m.Compile(bg, "", `loop()`)
 		if err != nil {
 			return err
 		}
@@ -120,7 +120,7 @@ var nestedEntries = map[string]func(m *VM) error{
 		if err != nil {
 			return err
 		}
-		code, err := c.Compile(bg, "await null; loop()\n", EvalModule)
+		code, err := c.CompileModule(bg, "", "await null; loop()\n")
 		c.Close()
 		if err != nil {
 			return err

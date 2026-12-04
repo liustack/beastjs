@@ -332,13 +332,17 @@ func FuzzEval(f *testing.F) {
 
 		m = newFuzzVM(t, limit)
 		m.setStrip(strip)
-		var code []byte
+		var code *SharedBytecode
 		if m.call("Compile", func() (err error) {
-			code, err = m.Compile(bg, src, flags)
+			if flags == EvalModule {
+				code, err = m.CompileModule(bg, "", src)
+			} else {
+				code, err = m.Compile(bg, "", src)
+			}
 			return err
 		}) && code != nil {
 			ran := m.call("EvalBytecode", func() error {
-				v, err := m.EvalBytecodeValue(bg, code)
+				v, err := m.evalSharedValue(bg, code)
 				if err == nil {
 					v.Free()
 				}

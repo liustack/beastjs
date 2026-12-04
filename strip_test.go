@@ -28,7 +28,7 @@ func TestStripSource(t *testing.T) {
 		t.Errorf("a function compiled before lost its source: %q", got)
 	}
 
-	code, err := m.Compile(bg, `function g() { return 2 }`, EvalGlobal)
+	code, err := m.Compile(bg, "", `function g() { return 2 }`)
 	if err != nil {
 		t.Fatal(err)
 	}

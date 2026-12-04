@@ -210,13 +210,13 @@ func TestRegvmPooledRenders(t *testing.T) {
 // the register code of a function is its VM's own.
 func TestRegvmSharedBytecodeVMs(t *testing.T) {
 	m0 := newTestVM(t)
-	code, err := m0.Compile(bg, `function fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
+	code, err := m0.Compile(bg, "", `function fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
 		var counter = (function () { var c = 0; return function () { return ++c; }; })();
-		function work(k) { var s = 0; for (var i = 0; i < 200; i++) s += fib(10) + counter() * k; return s; }`, EvalGlobal)
+		function work(k) { var s = 0; for (var i = 0; i < 200; i++) s += fib(10) + counter() * k; return s; }`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	shared := newSharedBytecode(t, code)
+	shared := code
 	defer shared.Close()
 	var wg sync.WaitGroup
 	results := make([][]any, 6)
@@ -229,7 +229,7 @@ func TestRegvmSharedBytecodeVMs(t *testing.T) {
 			}
 			defer m.Close()
 			if g%2 == 0 {
-				_, err = m.EvalSharedBytecode(bg, shared)
+				_, err = m.EvalBytecode(bg, shared)
 			} else {
 				_, err = m.EvalBytecode(bg, code)
 			}

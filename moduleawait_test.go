@@ -14,18 +14,17 @@ import (
 // moduleBytecode compiles the module src in a VM of its own. A module made
 // from a string has the same name as any other, so evaluating it in the VM
 // that compiled it would find the compiled module, not a new one.
-func moduleBytecode(t *testing.T, src string) []byte {
+func moduleBytecode(t *testing.T, src string) *SharedBytecode {
 	t.Helper()
 	c, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	code, err := c.Compile(bg, src, EvalModule)
+	code, err := c.CompileModule(bg, "", src)
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	return code
 }
 

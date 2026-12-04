@@ -104,7 +104,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 		err = m.RunUntilIdle(bg)
 	}
 	if err == nil {
-		_, err = m.Compile(bg, js, EvalGlobal)
+		_, err = m.Compile(bg, "", js)
 	}
 	m.setMemoryLimit(^uintptr(0))
 	if err != nil {
@@ -136,7 +136,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		v, err := m.eval(js, EvalGlobal|evalFlagCompileOnly, false)
+		v, err := m.eval(evalName, js, EvalGlobal|evalFlagCompileOnly, false)
 		if err != nil || isException(v) {
 			t.Fatal(err)
 		}
@@ -156,7 +156,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := m.EvalBytecode(bg, bc); err != nil {
+			if _, err := m.evalCopied(bg, bc); err != nil {
 				t.Fatalf("room %d: the bytecode written fails: %v", room, err)
 			}
 			m.Close()

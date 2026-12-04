@@ -28,7 +28,7 @@ func newForgingVM(t *testing.T) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stubFn, err := vm.EvalSharedBytecodeValue(bg, code)
+	stubFn, err := vm.evalSharedValue(bg, code)
 	if err != nil {
 		t.Fatal(err)
 	}

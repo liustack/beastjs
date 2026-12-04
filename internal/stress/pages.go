@@ -134,11 +134,7 @@ func compile(src string) (*beastjs.SharedBytecode, error) {
 		return nil, err
 	}
 	defer vm.Close()
-	code, err := vm.Compile(context.Background(), src, beastjs.EvalGlobal)
-	if err != nil {
-		return nil, err
-	}
-	return beastjs.NewSharedBytecode(code)
+	return vm.Compile(context.Background(), "", src)
 }
 
 // pvm is a VM of a pool, with the state tifa's pool keeps for it.
@@ -193,7 +189,7 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 		return v, err
 	}
 	vm.SetClock(func() time.Time { return fixedNow })
-	if _, err := vm.EvalSharedBytecode(context.Background(), b.code); err != nil {
+	if _, err := vm.EvalBytecode(context.Background(), b.code); err != nil {
 		return v, err
 	}
 	for _, t := range []struct {

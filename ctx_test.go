@@ -55,32 +55,25 @@ func TestCtxDoneBeforeCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Free()
-	code, err := m.Compile(bg, `ran++`, EvalGlobal)
+	code, err := m.Compile(bg, "", `ran++`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	shared, err := NewSharedBytecode(code)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer shared.Close()
+	defer code.Close()
 	done := canceledCtx()
 	for name, call := range map[string]func() error{
-		"Eval":                    func() error { _, err := m.Eval(done, `ran++`, EvalGlobal); return err },
-		"EvalValue":               func() error { _, err := m.EvalValue(done, `ran++`, EvalGlobal); return err },
-		"EvalFile":                func() error { _, err := m.EvalFile(done, "a.js", `ran++`, EvalGlobal); return err },
-		"EvalBytecode":            func() error { _, err := m.EvalBytecode(done, code); return err },
-		"EvalBytecodeValue":       func() error { _, err := m.EvalBytecodeValue(done, code); return err },
-		"EvalSharedBytecode":      func() error { _, err := m.EvalSharedBytecode(done, shared); return err },
-		"EvalSharedBytecodeValue": func() error { _, err := m.EvalSharedBytecodeValue(done, shared); return err },
-		"Compile":                 func() error { _, err := m.Compile(done, `ran++`, EvalGlobal); return err },
-		"Call":                    func() error { _, err := m.Call(done, "f"); return err },
-		"CallValue":               func() error { _, err := m.CallValue(done, "f"); return err },
-		"Value.Call":              func() error { _, err := f.Call(done, UndefinedValue); return err },
-		"Value.CallValue":         func() error { _, err := f.CallValue(done, UndefinedValue); return err },
-		"RunUntilIdle":            func() error { return m.RunUntilIdle(done) },
-		"Await":                   func() error { _, err := m.Await(done, UndefinedValue); return err },
-		"GC":                      func() error { return m.GC(done, FullGC) },
+		"Eval":            func() error { _, err := m.Eval(done, `ran++`, EvalGlobal); return err },
+		"EvalValue":       func() error { _, err := m.EvalValue(done, `ran++`, EvalGlobal); return err },
+		"EvalFile":        func() error { _, err := m.EvalFile(done, "a.js", `ran++`, EvalGlobal); return err },
+		"EvalBytecode":    func() error { _, err := m.EvalBytecode(done, code); return err },
+		"Compile":         func() error { _, err := m.Compile(done, "", `ran++`); return err },
+		"Call":            func() error { _, err := m.Call(done, "f"); return err },
+		"CallValue":       func() error { _, err := m.CallValue(done, "f"); return err },
+		"Value.Call":      func() error { _, err := f.Call(done, UndefinedValue); return err },
+		"Value.CallValue": func() error { _, err := f.CallValue(done, UndefinedValue); return err },
+		"RunUntilIdle":    func() error { return m.RunUntilIdle(done) },
+		"Await":           func() error { _, err := m.Await(done, UndefinedValue); return err },
+		"GC":              func() error { return m.GC(done, FullGC) },
 	} {
 		if _, err := m.Eval(bg, `Promise.resolve().then(() => { jobs++ })`, EvalGlobal); err != nil {
 			t.Fatal(err)

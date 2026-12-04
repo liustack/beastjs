@@ -77,7 +77,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 	}{
 		{"Eval", func(m *VM, v Value) { m.Eval(bg, `1`, EvalGlobal) }},
 		{"Call", func(m *VM, v Value) { m.Call(bg, `Math.max`, 1, 2) }},
-		{"Compile", func(m *VM, v Value) { m.Compile(bg, `1`, EvalGlobal) }},
+		{"Compile", func(m *VM, v Value) { m.Compile(bg, "", `1`) }},
 		{"RunUntilIdle", func(m *VM, v Value) { m.runPending(bg) }},
 		{"Close", func(m *VM, v Value) { m.Close() }},
 		{"Value.Free", func(m *VM, v Value) { v.Free() }},
@@ -383,7 +383,7 @@ func TestCompileAndClose(t *testing.T) {
 		wg.Go(func() {
 			<-start
 			compiled = panicOf(func() {
-				if _, err := m.Compile(bg, `function f() { return [1, 2, 3].map(x => x * 2) }`, EvalGlobal); err != nil && !errors.Is(err, ErrClosed) {
+				if _, err := m.Compile(bg, "", `function f() { return [1, 2, 3].map(x => x * 2) }`); err != nil && !errors.Is(err, ErrClosed) {
 					t.Error(err)
 				}
 			})

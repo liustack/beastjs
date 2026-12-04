@@ -106,7 +106,7 @@ func Open(o Options) (_ *Runner, err error) {
 		}
 	}
 	if r.bytecode != nil {
-		_, err = r.vm.EvalSharedBytecode(context.Background(), r.bytecode)
+		_, err = r.vm.EvalBytecode(context.Background(), r.bytecode)
 	} else {
 		_, err = r.vm.Eval(context.Background(), string(src), beastjs.EvalGlobal)
 	}
@@ -160,11 +160,7 @@ func compile(src string, limit uintptr, timeout time.Duration) (*beastjs.SharedB
 		return nil, err
 	}
 	defer vm.Close()
-	code, err := vm.Compile(context.Background(), src, beastjs.EvalGlobal)
-	if err != nil {
-		return nil, err
-	}
-	return beastjs.NewSharedBytecode(code)
+	return vm.Compile(context.Background(), "", src)
 }
 
 // jobs runs the promise jobs until none is left.

@@ -74,7 +74,7 @@ func compileLiustack(name, src string) (Program, error) {
 			return nil, err
 		}
 	}
-	b, err := compileVM.Compile(context.Background(), src, beastjs.EvalGlobal)
+	b, err := compileVM.Compile(context.Background(), "", src)
 	if err != nil {
 		return nil, qjsErr(err, true)
 	}
@@ -139,7 +139,7 @@ func (v *liustackVM) Eval(name, src string) (string, error) {
 func (v *liustackVM) Compile(name, src string) (Program, error) {
 	ctx, done := v.ctx()
 	defer done()
-	b, err := v.vm.Compile(ctx, src, beastjs.EvalGlobal)
+	b, err := v.vm.Compile(ctx, "", src)
 	if err != nil {
 		return nil, qjsErr(err, true)
 	}
@@ -149,7 +149,7 @@ func (v *liustackVM) Compile(name, src string) (Program, error) {
 func (v *liustackVM) Run(p Program) (string, error) {
 	ctx, done := v.ctx()
 	defer done()
-	r, err := v.vm.EvalBytecode(ctx, p.([]byte))
+	r, err := v.vm.EvalBytecode(ctx, p.(*beastjs.SharedBytecode))
 	if err != nil {
 		return "", qjsErr(err, false)
 	}

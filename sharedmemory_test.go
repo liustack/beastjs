@@ -19,11 +19,11 @@ func TestSharedBytecodeSameAsCopy(t *testing.T) {
 	defer shared.Close()
 
 	copied := newTestVM(t)
-	if _, err := copied.EvalBytecode(bg, code); err != nil {
+	if _, err := copied.evalCopied(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
+	if _, err := m.EvalBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 
@@ -45,20 +45,20 @@ func TestSharedBytecodeSameAsCopy(t *testing.T) {
 }
 
 // A module loads from shared bytecode as a script does: its top-level await
-// finishes before EvalSharedBytecode returns, and the VM shows the same source
+// finishes before EvalBytecode returns, and the VM shows the same source
 // text, stacks and line numbers as one that loads a copy, and holds less
 // memory by at least the source of big.
 func TestSharedBytecodeModule(t *testing.T) {
-	code := moduleBytecode(t, sharedModule)
-	shared := newSharedBytecode(t, code)
+	shared := moduleBytecode(t, sharedModule)
 	defer shared.Close()
+	code := shared.Bytes()
 
 	copied := newTestVM(t)
-	if _, err := copied.EvalBytecode(bg, code); err != nil {
+	if _, err := copied.evalCopied(bg, code); err != nil {
 		t.Fatal(err)
 	}
 	m := newTestVM(t)
-	if _, err := m.EvalSharedBytecode(bg, shared); err != nil {
+	if _, err := m.EvalBytecode(bg, shared); err != nil {
 		t.Fatal(err)
 	}
 

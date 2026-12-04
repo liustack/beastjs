@@ -474,25 +474,17 @@ func TestSetPropertyRefused(t *testing.T) {
 // its format, the expected bytes change with it.
 func TestBytecode(t *testing.T) {
 	m := newTestVM(t)
-	code, err := m.Compile(bg, `42 * 314;`, EvalGlobal)
+	code, err := m.Compile(bg, "", `42 * 314;`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const want = "10000c000600a801000100020000000801aa0100000000bd2abe3a019acd29a801000400001b0600"
-	if got := hex.EncodeToString(code); got != want {
+	if got := hex.EncodeToString(code.Bytes()); got != want {
 		t.Errorf("bytecode\n got %s\nwant %s", got, want)
 	}
 	got, err := m.EvalBytecode(bg, code)
 	if err != nil || got != 13188.0 {
 		t.Fatalf("EvalBytecode: %v, %v", got, err)
-	}
-	v, err := m.EvalBytecodeValue(bg, code)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer v.Free()
-	if got, err := v.Any(); err != nil || got != 13188.0 {
-		t.Fatalf("EvalBytecodeValue: %v, %v", got, err)
 	}
 }
 

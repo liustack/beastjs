@@ -162,42 +162,31 @@ func (m *VM) asyncWait(ctx context.Context) context.Context {
 	return nil
 }
 
-// EvalBytecode loads bytecode that [VM.Compile] made, runs it and returns its
-// value as [VM.Eval] does. this is the global object. A module runs to
-// its end as with [VM.EvalModule], the async Go functions it waits for too.
-// Loading, running and converting the value are one call, inside the eval
-// timeout.
+// EvalBytecode loads b, bytecode of [VM.Compile] or [VM.CompileModule], runs
+// it and returns its value as [VM.Eval] does. this is the global object. A
+// module runs to its end as with [VM.EvalModule], the async Go functions it
+// waits for too, and its value is undefined. Loading, running and converting
+// the value are one call, inside the eval timeout. m holds b until it is
+// closed (see [SharedBytecode]): the source text and line tables of its
+// functions stay in b, not in the memory of m.
 //
 // The format of bytecode belongs to the release of QuickJS the engine is, and
 // nothing in it is checked: never load bytecode from a source you do not
 // trust.
-func (m *VM) EvalBytecode(ctx context.Context, bytecode []byte) (r any, err error) {
+func (m *VM) EvalBytecode(ctx context.Context, b *SharedBytecode) (r any, err error) {
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.runBytecode(m.asyncWait(ctx), bytecode)
+	v, err := m.runShared(m.asyncWait(ctx), b)
 	if err != nil {
 		return nil, err
 	}
 	return m.value(v, true)
 }
 
-// EvalBytecodeValue is [VM.EvalBytecode] that returns the value as a
-// [Value], which the caller frees.
-func (m *VM) EvalBytecodeValue(ctx context.Context, bytecode []byte) (r Value, err error) {
-	if err = m.enterCtx(ctx); err != nil {
-		return r, err
-	}
-	defer m.leave(&err)
-	v, err := m.runBytecode(m.asyncWait(ctx), bytecode)
-	if err != nil {
-		return r, err
-	}
-	return Value{vm: m, v: v}, nil
-}
-
-// runBytecode reads bytecode and runs it, inside a call (enter).
+// runBytecode reads bytecode and runs it, inside a call (enter), copying all
+// of it into m, for the tests that load bytecode so.
 func (m *VM) runBytecode(wait context.Context, bytecode []byte) (jsValue, error) {
 	obj, err := m.jsReadObject(bytecode, readObjBytecode)
 	if err != nil {
@@ -305,18 +294,44 @@ func (m *VM) await(v jsValue, ctx context.Context, pending error) (jsValue, erro
 	}
 }
 
-// Compile compiles javascript, a script or with EvalModule a module, to
-// bytecode, which [VM.EvalBytecode] or [VM.EvalBytecodeValue] runs. The
-// format of the bytecode belongs to the release of QuickJS the engine is.
-// Compiling is inside the eval timeout.
-func (m *VM) Compile(ctx context.Context, javascript string, flags int) (b []byte, err error) {
+// Compile compiles javascript, a script, to bytecode, which [VM.EvalBytecode]
+// runs on m or on any other VM, as many times as it is loaded. name is the
+// file of the script, as for [VM.EvalFile]. The format of the bytecode
+// belongs to the release of QuickJS the engine is: [SharedBytecode.Bytes]
+// gives it to store. Compiling is inside the eval timeout.
+func (m *VM) Compile(ctx context.Context, name, javascript string) (*SharedBytecode, error) {
+	return m.compile(ctx, cleanEvalName(name), javascript, EvalGlobal)
+}
+
+// CompileModule is [VM.Compile] of an ES module named name, as
+// [VM.EvalModule] names one: a name EvalModule refuses is an error.
+func (m *VM) CompileModule(ctx context.Context, name, javascript string) (*SharedBytecode, error) {
+	clean := cleanEvalName(name)
+	if name != "" && clean != name {
+		return nil, fmt.Errorf("beastjs: CompileModule: the module name %.64q is not usable: %s", name, evalNameFault(name))
+	}
+	return m.compile(ctx, clean, javascript, EvalModule)
+}
+
+// compile compiles javascript as the file name with flags, and copies the
+// bytecode for VMs to load.
+func (m *VM) compile(ctx context.Context, name, javascript string, flags int) (b *SharedBytecode, err error) {
+	code, err := m.compileBytes(ctx, name, javascript, flags)
+	if err != nil {
+		return nil, err
+	}
+	return NewSharedBytecode(code)
+}
+
+// compileBytes is compile, with the bytecode as it is written.
+func (m *VM) compileBytes(ctx context.Context, name, javascript string, flags int) (b []byte, err error) {
 	// m stays entered until the bytecode is written and the function freed:
 	// the call of eval is one inside it.
 	if err = m.enterCtx(ctx); err != nil {
 		return nil, err
 	}
 	defer m.leave(&err)
-	v, err := m.eval(javascript, flags|evalFlagCompileOnly, true)
+	v, err := m.eval(name, javascript, flags|evalFlagCompileOnly, true)
 	if err != nil {
 		return nil, err
 	}
@@ -327,15 +342,16 @@ func (m *VM) Compile(ctx context.Context, javascript string, flags int) (b []byt
 	return m.writeBytecode(v)
 }
 
-// eval evaluates javascript as the eval methods do, in a call of its own, and
-// returns its value, the exception marker when it threw. inner is set when
-// the code of the package calls it inside a call (enterFor).
-func (m *VM) eval(javascript string, flags int, inner bool) (r jsValue, err error) {
+// eval evaluates javascript as the file name as the eval methods do, in a
+// call of its own, and returns its value, the exception marker when it
+// threw. inner is set when the code of the package calls it inside a call
+// (enterFor).
+func (m *VM) eval(name, javascript string, flags int, inner bool) (r jsValue, err error) {
 	if err = m.enterFor(nil, inner); err != nil {
 		return exception, err
 	}
 	defer m.leave(&err)
-	v, err := m.jsEval(evalName, javascript, int32(flags))
+	v, err := m.jsEval(name, javascript, int32(flags))
 	if err != nil {
 		return exception, err
 	}

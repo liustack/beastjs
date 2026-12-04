@@ -137,16 +137,12 @@ func TestModuleLeavesTopLevelJobsQueued(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	code, err := vm.Compile(context.Background(), `Promise.resolve().then(() => { globalThis.ran = true }); export {}`, beastjs.EvalModule)
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := beastjs.NewSharedBytecode(code)
+	b, err := vm.CompileModule(context.Background(), "", `Promise.resolve().then(() => { globalThis.ran = true }); export {}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	if _, err := vm.EvalSharedBytecode(context.Background(), b); err != nil {
+	if _, err := vm.EvalBytecode(context.Background(), b); err != nil {
 		t.Fatal(err)
 	}
 	if ran, err := vm.Eval(context.Background(), `globalThis.ran === true`, beastjs.EvalGlobal); err != nil || ran != false {

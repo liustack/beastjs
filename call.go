@@ -261,7 +261,7 @@ func uintValue(n uint64) jsValue {
 
 // bigIntValue is the BigInt of x, which the engine makes of its literal.
 func (m *VM) bigIntValue(x *big.Int) (jsValue, error) {
-	v, err := m.eval(x.String()+"n", EvalGlobal, true)
+	v, err := m.eval(evalName, x.String()+"n", EvalGlobal, true)
 	if err == nil && isException(v) {
 		err = m.errFromException()
 	}

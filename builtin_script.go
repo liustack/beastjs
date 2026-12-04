@@ -41,11 +41,7 @@ func (s *builtinScript) Bytecode() (*SharedBytecode, error) {
 	}
 	defer vm.Close()
 	vm.setStrip(StripDebug)
-	b, err := vm.Compile(context.Background(), *s.Src, EvalGlobal)
-	if err != nil {
-		return nil, err
-	}
-	code, err := NewSharedBytecode(b)
+	code, err := vm.Compile(context.Background(), "", *s.Src)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +55,7 @@ func (s *builtinScript) Load(vm *VM) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
-	return vm.EvalSharedBytecodeValue(context.Background(), code)
+	return vm.evalSharedValue(context.Background(), code)
 }
 
 // Forget drops the compiled script, so that the next load compiles it

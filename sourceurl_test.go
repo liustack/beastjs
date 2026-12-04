@@ -233,7 +233,7 @@ func TestSourceURLModuleName(t *testing.T) {
 // stacks, and the name of the compile.
 func TestSourceURLBytecode(t *testing.T) {
 	m := newEvalFileVM(t)
-	b, err := m.Compile(bg, "function f() { throw new Error('x') }\nf()\n//# sourceURL=bc.js", EvalGlobal)
+	b, err := m.Compile(bg, "", "function f() { throw new Error('x') }\nf()\n//# sourceURL=bc.js")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestSourceURLBytecode(t *testing.T) {
 	if !errors.As(err, &e) || !strings.Contains(e.Stack, "at f (bc.js:1:") || !strings.Contains(e.Stack, "(bc.js:2:") {
 		t.Fatalf("got %v", err)
 	}
-	b, err = m.Compile(bg, "throw new Error('x')", EvalGlobal)
+	b, err = m.Compile(bg, "", "throw new Error('x')")
 	if err != nil {
 		t.Fatal(err)
 	}
