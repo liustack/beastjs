@@ -13,6 +13,7 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"reflect"
 )
 
 // errNotFunction is the error of a call of a value that is not a function.
@@ -168,8 +169,8 @@ func (m *VM) callArg(a any) (jsValue, error) {
 }
 
 // jsArg converts a, an argument of a call, the value of SetProperty or of
-// SetGlobal, to a new javascript value. A func(Args) (Value, error) becomes
-// a function named name.
+// SetGlobal, to a new javascript value. A func(Args) (Value, error), also of
+// a type of its own, and an AsyncFunc become a function named name.
 func (m *VM) jsArg(a any, name string) (jsValue, error) {
 	switch x := a.(type) {
 	case nil:
@@ -222,6 +223,11 @@ func (m *VM) jsArg(a any, name string) (jsValue, error) {
 		return exception, m.errFromException()
 	case func(Args) (Value, error):
 		return m.directFunction(name, x)
+	case AsyncFunc:
+		return m.asyncFunction(name, x.f)
+	}
+	if fn, ok := directFunc(a); ok {
+		return m.directFunction(name, fn)
 	}
 	// A MarshalJSON of the program may call m.
 	var b []byte
@@ -265,4 +271,17 @@ func (m *VM) parseJSON(s string) (jsValue, error) {
 		err = m.errFromException()
 	}
 	return v, err
+}
+
+// directType is the type of a func(Args) (Value, error).
+var directType = reflect.TypeFor[func(Args) (Value, error)]()
+
+// directFunc is a as a func(Args) (Value, error) when it is one of a type of
+// its own, such as type handler func(Args) (Value, error).
+func directFunc(a any) (func(Args) (Value, error), bool) {
+	t := reflect.TypeOf(a)
+	if t == nil || t.Kind() != reflect.Func || t == directType || !t.ConvertibleTo(directType) {
+		return nil, false
+	}
+	return reflect.ValueOf(a).Convert(directType).Interface().(func(Args) (Value, error)), true
 }

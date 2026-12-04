@@ -231,10 +231,15 @@ func (m *VM) numberArg(info *goFunc, i int, t reflect.Type, f float64) (a reflec
 		a.SetUint(n)
 		return a, true, true
 	case reflect.Interface:
-		if float64Type.AssignableTo(t) {
-			return reflect.ValueOf(f), true, true
+		if !float64Type.AssignableTo(t) {
+			return a, false, false
 		}
-		return a, false, false
+		// smallNumbers holds it boxed already, so the parameter takes it with
+		// no allocation.
+		if f >= 0 && f < float64(len(smallNumbers)) && f == math.Trunc(f) && !math.Signbit(f) {
+			return reflect.ValueOf(smallNumbers[int(f)]), true, true
+		}
+		return reflect.ValueOf(f), true, true
 	default:
 		return a, false, false
 	}

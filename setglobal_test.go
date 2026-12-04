@@ -267,3 +267,58 @@ func TestCallFuncArgs(t *testing.T) {
 		t.Errorf("got %v", r)
 	}
 }
+
+// Async(f) as an argument of Call, or the value of SetProperty, is a
+// function that returns a promise, as it is for SetGlobal.
+func TestCallAsyncArg(t *testing.T) {
+	m := newTestVM(t)
+	double := Async(func(ctx context.Context, n int) (int, error) { return 2 * n, nil })
+	if _, err := m.Call(bg, `(f) => { globalThis.host = {fetch: f} }`, double); err != nil {
+		t.Fatal(err)
+	}
+	obj, err := m.EvalValue(bg, `globalThis.other = {}`, EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer obj.Free()
+	atom, err := m.NewAtom("fetch")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetProperty(obj, atom, double); err != nil {
+		t.Fatal(err)
+	}
+	p, err := m.EvalValue(bg, `Promise.all([host.fetch(4), other.fetch(5)]).then(([a, b]) => a === 8 && b === 10)`, EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Free()
+	r, err := m.Await(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Free()
+	if got, _ := r.Any(); got != true {
+		t.Errorf("got %v, want true", got)
+	}
+}
+
+// handler is a func(Args) (Value, error) under a name of its own, as
+// http.HandlerFunc names a handler.
+type handler func(Args) (Value, error)
+
+// A func(Args) (Value, error) of a named type runs as the unnamed one, for
+// SetGlobal and as an argument of Call.
+func TestSetGlobalNamedArgsFunc(t *testing.T) {
+	m := newTestVM(t)
+	square := handler(func(a Args) (Value, error) {
+		n, _ := a.Number(0)
+		return a.VM().NewFloat64(n * n), nil
+	})
+	mustSetGlobal(t, m, "square", square)
+	evalTrue(t, m, `square(3) === 9 && square.length === 0`)
+	r, err := m.Call(bg, `(f) => f(4) === 16`, square)
+	if err != nil || r != true {
+		t.Errorf("Call: %v, %v, want true", r, err)
+	}
+}

@@ -149,3 +149,24 @@ func TestNumberSmallNoAlloc(t *testing.T) {
 		}
 	}
 }
+
+// A small whole number given to a parameter of type any takes no allocation
+// of its own, as it took none as an int: a call of func(a, b any) with two
+// such numbers allocates no more than the 3 times the call itself does.
+func TestNumberSmallParamNoAlloc(t *testing.T) {
+	m := newTestVM(t)
+	mustSetGlobal(t, m, "fa", func(a, b any) {})
+	loop, err := m.EvalValue(bg, `(function () { for (let i = 0; i < 100; i++) fa(1, 255) })`, EvalGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer loop.Free()
+	n := testing.AllocsPerRun(20, func() {
+		if _, err := loop.Call(bg, UndefinedValue); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if perCall := n / 100; perCall > 3 {
+		t.Errorf("a call of func(a, b any) with 1 and 255 allocates %v times, want at most 3", perCall)
+	}
+}

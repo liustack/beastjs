@@ -161,17 +161,12 @@ func (m *VM) SetGlobal(name string, v any) (err error) {
 	}
 	defer m.leave(&err)
 	var f jsValue
-	switch x := v.(type) {
-	case AsyncFunc:
-		f, err = m.asyncFunction(jsName, x.f)
-	case func(Args) (Value, error):
-		f, err = m.jsArg(x, jsName)
-	default:
-		if t := reflect.TypeOf(v); t != nil && t.Kind() == reflect.Func {
-			f, err = m.reflectFunction(jsName, v)
-		} else {
-			f, err = m.jsArg(v, jsName)
-		}
+	if t := reflect.TypeOf(v); t != nil && t.Kind() == reflect.Func && !t.ConvertibleTo(directType) {
+		f, err = m.reflectFunction(jsName, v)
+	} else {
+		// A func(Args) (Value, error), of a type of its own too, an
+		// AsyncFunc and every value.
+		f, err = m.jsArg(v, jsName)
 	}
 	if err != nil {
 		return fmt.Errorf("beastjs: SetGlobal %s: %w", name, err)
