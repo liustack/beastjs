@@ -270,13 +270,13 @@ func TestRejectionsRoom(t *testing.T) {
 	if _, err := m.Eval(bg, `var y = "y".repeat(1 << 16); for (var i = 0; i < 16; i++) Promise.reject(y)`); err != nil {
 		t.Fatal(err)
 	}
-	m.setMemoryLimit(m.MemorySize() + uintptr(3*rejectionRoom+rejectionRoom/2))
+	m.setMemoryLimit(m.MemorySize() + int64(3*rejectionRoom+rejectionRoom/2))
 	first, _, err := m.UnhandledRejections()
 	var e *Error
 	if !errors.As(err, &e) || !e.oom || len(first) == 0 || len(first) >= 16 {
 		t.Fatalf("%d reasons, %v, want some and the out of memory error", len(first), err)
 	}
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	rest, _, err := m.UnhandledRejections()
 	if err != nil || len(first)+len(rest) != 16 {
 		t.Fatalf("%d then %d reasons, %v, want 16 in all", len(first), len(rest), err)

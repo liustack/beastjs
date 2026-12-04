@@ -179,7 +179,7 @@ func TestURLStringLen(t *testing.T) {
 	urlEvalString(t, vm, urlRopeJS)
 	vm.GC(bg, FullGC)
 	vm.setMemoryLimit(vm.MemorySize() + 64<<20)
-	defer vm.setMemoryLimit(^uintptr(0))
+	defer vm.setMemoryLimit(NoLimit)
 	for js, want := range map[string]string{
 		`stringLen("")`:                          "0",
 		`stringLen("abc")`:                       "3",
@@ -318,7 +318,7 @@ func TestURLDoor(t *testing.T) {
 				t.Errorf("%s, %s: the fastest of %d calls took %v, want %v or less", l.name, e.js, tries, best, doorTime)
 			}
 		}
-		vm.setMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(NoLimit)
 	}
 
 	// At the limit, each is made.

@@ -15,7 +15,7 @@ import (
 type MemoryUsage struct {
 	// MallocSize is what the VM's allocations take, which [VM.MemorySize]
 	// returns too, and MallocCount how many there are. MallocLimit is the
-	// limit of [Options.MemoryLimit], -1 for none.
+	// limit of [Options.MemoryLimit], [NoLimit] for none.
 	MallocSize, MallocLimit, MallocCount int64
 	// MemoryUsedSize is what the objects, strings, functions and code of the
 	// VM take, counted one by one: less than MallocSize, which counts the
@@ -81,7 +81,7 @@ func (m *VM) engineMemory() vmtune.EngineMemory {
 //
 // It returns an error while m runs javascript, as from a Go function that
 // javascript called, [ErrClosed] after Close and [ErrBroken] after a kill.
-func (m *VM) ReleaseMemory() (released uintptr, err error) {
+func (m *VM) ReleaseMemory() (released int64, err error) {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return 0, err
@@ -90,5 +90,5 @@ func (m *VM) ReleaseMemory() (released uintptr, err error) {
 		return 0, errors.New("beastjs: ReleaseMemory while the VM runs javascript")
 	}
 
-	return m.releaseMemory(0), nil
+	return int64(m.releaseMemory(0)), nil
 }

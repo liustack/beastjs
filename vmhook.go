@@ -194,7 +194,7 @@ func hookArgs(args any) Args {
 // change the limits of a VM they tune while it runs, count its jobs and
 // read every count of its memory.
 func init() {
-	vmtune.MemoryLimit = func(vm any, limit uintptr) { vm.(*VM).setMemoryLimit(limit) }
+	vmtune.MemoryLimit = func(vm any, limit int64) { vm.(*VM).setMemoryLimit(limit) }
 	vmtune.PendingJobs = func(vm any) (int, error) { return vm.(*VM).runPending(context.Background()) }
 	vmtune.Memory = func(vm any) vmtune.EngineMemory { return vm.(*VM).engineMemory() }
 }

@@ -28,7 +28,7 @@ func registered(t *testing.T) *VM {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vm.setMemoryLimit(^uintptr(0))
+	vm.setMemoryLimit(NoLimit)
 	vm.setEvalTimeout(0)
 	t.Cleanup(func() { vm.Close() })
 	return vm
@@ -178,7 +178,7 @@ func TestURLPageFirst(t *testing.T) {
 // limits below the smallest it works with. The use fails, and once memory is
 // back the next one makes the classes and works.
 func TestURLFirstUseOnLowMemory(t *testing.T) {
-	firstUseWith := func(limit uintptr) (*VM, string, int) {
+	firstUseWith := func(limit int64) (*VM, string, int) {
 		loads := countLoads(t)
 		vm := registered(t)
 		// What the engine makes on first touch, as JSON, the page has
@@ -193,7 +193,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		}
 		return vm, got, *loads
 	}
-	lo, hi := uintptr(0), uintptr(4<<20)
+	lo, hi := int64(0), int64(4<<20)
 	if _, got, _ := firstUseWith(hi); got != worksGave {
 		t.Fatalf("first use with %d bytes more: %s", hi, got)
 	}
@@ -217,7 +217,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		if loads != 0 {
 			failedLoads++
 		}
-		vm.setMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(NoLimit)
 		if got := urlEvalString(t, vm, works); got != worksGave {
 			t.Fatalf("after a first use with %d bytes more failed: %q", limit, got)
 		}

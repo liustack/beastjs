@@ -33,7 +33,7 @@ func TestKeepWithinLimit(t *testing.T) {
 	}
 	within := func() {
 		t.Helper()
-		if m.memoryLimit != 0 && m.MemorySize()+m.keep.Size() > m.memoryLimit {
+		if m.memoryLimit != 0 && uintptr(m.MemorySize())+m.keep.Size() > m.memoryLimit {
 			t.Fatalf("the VM uses %d bytes and keeps %d, past its limit of %d", m.MemorySize(), m.keep.Size(), m.memoryLimit)
 		}
 	}
@@ -94,7 +94,7 @@ func TestKeepWithinLimit(t *testing.T) {
 		t.Fatalf("after SetMemoryLimit with no room, the VM keeps %d bytes, %d blocks held, want 0", m.keep.Size(), hostmem.Blocks()-held)
 	}
 
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	take()
 	if m.keep.Size() != size {
 		t.Fatalf("with the limit taken off, the VM keeps %d bytes, want %d", m.keep.Size(), size)

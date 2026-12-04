@@ -84,7 +84,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 		t.Fatal("the call did not end")
 	}
 	m.setEvalTimeout(0)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if n := regvmStat(m, 0); n < 1 {
 		t.Errorf("%d functions converted: the call did not run in the register loop", n)
 	}
@@ -132,7 +132,7 @@ func TestRegvmLimitsMemory(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			err := regvmRun(t, c.js, func(m *VM) {
-				m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 4<<20)
+				m.setMemoryLimit(vmMemory(m).Fmalloc_size + 4<<20)
 			})
 			wantError(t, err, "InternalError", "out of memory")
 			wantKind(t, err, outOfMemory)

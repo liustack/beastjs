@@ -16,8 +16,8 @@
 package vmtune // import "github.com/liustack/beastjs/internal/vmtune"
 
 // MemoryLimit sets the most memory vm may take, in bytes. A limit below
-// 128 KiB, and 0, count as 128 KiB. ^uintptr(0) is none.
-var MemoryLimit func(vm any, limit uintptr)
+// 128 KiB, and 0, count as 128 KiB. beastjs.NoLimit is none.
+var MemoryLimit func(vm any, limit int64)
 
 // PendingJobs runs the jobs queued in vm, as VM.RunUntilIdle does but
 // applying no result of an async Go function and waiting for none, and

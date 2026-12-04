@@ -46,7 +46,7 @@ func TestOutOfMemoryUncatchable(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 			err, seen := runUncatchable(t, m, c.js)
 			wantError(t, err, "InternalError", "out of memory")
 			wantKind(t, err, outOfMemory)
@@ -113,7 +113,7 @@ func TestRegexpOutOfMemory(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 64<<10)
+			m.setMemoryLimit(vmMemory(m).Fmalloc_size + 64<<10)
 			err, seen := runUncatchable(t, m, `try { `+c.js+` } catch (e) { seen.push(e.message) }`)
 			wantError(t, err, "InternalError", "out of memory")
 			wantKind(t, err, outOfMemory)
@@ -202,7 +202,7 @@ func TestUncatchableRunsNoPageCode(t *testing.T) {
 			}
 
 			if c.cause == oom {
-				m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+				m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 			} else {
 				m.setEvalTimeout(50 * time.Millisecond)
 			}
@@ -211,7 +211,7 @@ func TestUncatchableRunsNoPageCode(t *testing.T) {
 				js = `nested()`
 			}
 			_, err := m.Eval(bg, js)
-			m.setMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(NoLimit)
 			m.setEvalTimeout(0)
 			errs := []error{err}
 			if c.nested {

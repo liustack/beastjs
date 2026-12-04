@@ -18,7 +18,7 @@ func TestSpreadStringOutOfMemory(t *testing.T) {
 		_, err := m.Eval(bg, call)
 		wantOutOfMemory(t, call, err)
 		wantNoPendingException(t, m)
-		m.setMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(NoLimit)
 		if v, err := m.Eval(bg, `JSON.stringify({..."ab"})`); err != nil || v != `{"0":"a","1":"b"}` {
 			t.Fatalf("%s: the next call got %v, %v", call, v, err)
 		}

@@ -131,7 +131,7 @@ func Open(o Options) (_ *Runner, err error) {
 		memory = defaultMemory
 	}
 	tifaMode := o.Setup.Mode == Tifa
-	r.pool = pool{vm: r.vm, memory: memory, timeout: o.Timeout, give: tifaMode}
+	r.pool = pool{vm: r.vm, memory: int64(memory), timeout: o.Timeout, give: tifaMode}
 	switch {
 	case o.NoPool || o.Setup.Mode == StandIn && o.React:
 		// The engine's collections only: the stand-in mode ran React's page so, with a young
@@ -351,20 +351,20 @@ func (r *Runner) Close() error {
 // collection runs the jobs it queued (GC), under the timeout.
 type pool struct {
 	vm                            *beastjs.VM
-	memory, live, need, threshold uintptr
+	memory, live, need, threshold int64
 	timeout                       time.Duration
 	young                         int
 	give                          bool
 }
 
 // gcThreshold is that of tifa.
-func gcThreshold(live, need, memory uintptr) uintptr {
+func gcThreshold(live, need, memory int64) int64 {
 	return min(max(2*live, need), live/2+memory/2)
 }
 
-func (p *pool) setThreshold() {
+func (p *pool) setThreshold() error {
 	p.threshold = gcThreshold(p.live, p.need, p.memory)
-	p.vm.SetGCThreshold(p.threshold)
+	return p.vm.SetGCThreshold(p.threshold)
 }
 
 // load is what tifa's Load does after the bundle ran: a full collection with the jobs it queued,
@@ -386,7 +386,9 @@ func (p *pool) full() error {
 func (p *pool) afterFull() error {
 	p.young = 0
 	p.live = p.vm.MemorySize()
-	p.setThreshold()
+	if err := p.setThreshold(); err != nil {
+		return err
+	}
 	if p.give {
 		if _, err := p.vm.ReleaseMemory(); err != nil {
 			return err
@@ -424,7 +426,9 @@ func (p *pool) collect() error {
 	} else if p.need > 2*p.live {
 		p.need -= (p.need - 2*p.live) / 1024
 	}
-	p.setThreshold()
+	if err := p.setThreshold(); err != nil {
+		return err
+	}
 	p.young++
 	if !engineGC && p.young < 256 {
 		if err := p.gc(beastjs.YoungGC); err != nil {

@@ -262,9 +262,9 @@ func TestModuleAwaitOutOfMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+	m.setMemoryLimit(vmMemory(m).Fmalloc_size + 1<<20)
 	_, err := m.EvalBytecode(bg, code)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	wantError(t, err, "InternalError", "out of memory")
 	wantKind(t, err, outOfMemory)
 	wantNoPendingException(t, m)

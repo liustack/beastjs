@@ -54,7 +54,7 @@ const (
 // fuzzLimits are the memory limits a target picks from: room for a script
 // to work, and less, so that running out of memory comes in the parser, the
 // compiler and the built-ins too.
-var fuzzLimits = [...]uintptr{32 << 20, 4 << 20, 1 << 20, 384 << 10}
+var fuzzLimits = [...]int64{32 << 20, 4 << 20, 1 << 20, 384 << 10}
 
 // fuzzContract is the name of the error the scripts of the targets throw
 // when what they check of the engine does not hold.

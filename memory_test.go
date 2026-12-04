@@ -20,7 +20,7 @@ func TestMemoryUsage(t *testing.T) {
 		before.ObjCount <= 0 || before.Footprint < before.MallocSize {
 		t.Fatalf("a new VM: %+v", before)
 	}
-	if got := uintptr(before.MallocSize); got != m.MemorySize() {
+	if got := before.MallocSize; got != m.MemorySize() {
 		t.Errorf("MallocSize %d, MemorySize %d", got, m.MemorySize())
 	}
 	if before.MallocLimit != DefaultMemoryLimit {
@@ -50,7 +50,7 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 			t.Errorf("%s went from %d to %d, want %d more", c.name, c.before, c.after, c.grew)
 		}
 	}
-	if got := uintptr(after.MallocSize); got != m.MemorySize() {
+	if got := after.MallocSize; got != m.MemorySize() {
 		t.Errorf("MallocSize %d, MemorySize %d", got, m.MemorySize())
 	}
 
@@ -58,8 +58,8 @@ for (let i = 0; i < 1000; i++) kept.push({ i, s: 'str' + i + 'x'.repeat(i % 7), 
 	if got := m.MemoryUsage().MallocLimit; got != 64<<20 {
 		t.Errorf("MallocLimit %d, want %d", got, 64<<20)
 	}
-	m.setMemoryLimit(^uintptr(0))
-	if got := m.MemoryUsage().MallocLimit; got != -1 {
+	m.setMemoryLimit(NoLimit)
+	if got := m.MemoryUsage().MallocLimit; got != NoLimit {
 		t.Errorf("MallocLimit %d with no limit, want -1", got)
 	}
 }
@@ -149,7 +149,7 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 				t.Fatalf("got %#v, want an uncatchable out of memory error", e)
 			}
 			wantNoPendingException(t, m)
-			m.setMemoryLimit(^uintptr(0))
+			m.setMemoryLimit(NoLimit)
 			if r, err := m.Eval(bg, `1 + 1`); err != nil || r != 2.0 {
 				t.Fatalf("the next call got %v, %v", r, err)
 			}
@@ -163,13 +163,13 @@ func TestConstructorsOutOfMemory(t *testing.T) {
 // again. It can be read at any time, from a Go function too.
 func TestMemoryFree(t *testing.T) {
 	m := newTestVM(t)
-	check := func(what string) (size, free uintptr) {
+	check := func(what string) (size, free int64) {
 		t.Helper()
 		size, free = m.MemorySize(), m.MemoryFree()
 		if free > size {
 			t.Fatalf("%s: MemoryFree %d over MemorySize %d", what, free, size)
 		}
-		if u := m.engineMemory(); uintptr(u.FreeSize) != free || uintptr(u.MallocSize) != size {
+		if u := m.engineMemory(); u.FreeSize != free || u.MallocSize != size {
 			t.Fatalf("%s: the engine counts %d free of %d, MemoryFree %d of %d", what, u.FreeSize, u.MallocSize, free, size)
 		}
 		return size, free
@@ -217,7 +217,7 @@ func TestMemoryFree(t *testing.T) {
 		t.Errorf("MemorySize %d among garbage, %d alone: the test makes no holes", size1, size2)
 	}
 
-	var inside, insideSize uintptr
+	var inside, insideSize int64
 	defineBuiltin(t, m, "free", NewBuiltin("free", 0, func(a Args) (Value, error) {
 		inside, insideSize = a.VM().MemoryFree(), a.VM().MemorySize()
 		return Value{}, nil

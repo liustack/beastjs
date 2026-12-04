@@ -25,7 +25,7 @@ func TestNewVMDefaults(t *testing.T) {
 // SetMemoryLimit(^uintptr(0)) and SetEvalTimeout(0) take the defaults off.
 func TestNewVMDefaultsOff(t *testing.T) {
 	m := newTestVM(t)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if got := m.MemoryUsage().MallocLimit; got != -1 {
 		t.Errorf("memory limit %d after SetMemoryLimit(^uintptr(0)), want none (-1)", got)
 	}

@@ -65,7 +65,7 @@ var afterFailedInstall = [][2]string{
 func TestIntlInstallFailsOnLowMemory(t *testing.T) {
 	// firstUseWith reports what the first use answers on a fresh VM limited to limit
 	// bytes, and how many installs it started.
-	firstUseWith := func(limit uintptr) (*VM, string, int64) {
+	firstUseWith := func(limit int64) (*VM, string, int64) {
 		vm := newIntlVM(t)
 		// The engine creates some builtins, JSON among them, on first touch,
 		// and one it fails to create for want of memory stays undefined for
@@ -83,7 +83,7 @@ func TestIntlInstallFailsOnLowMemory(t *testing.T) {
 	}
 
 	// Find the smallest limit the first use works with.
-	lo, hi := uintptr(128<<10), uintptr(16<<20)
+	lo, hi := int64(128<<10), int64(16<<20)
 	if _, got, _ := firstUseWith(hi); got != "1,234.5" {
 		t.Fatalf("first use with %d bytes: %s", hi, got)
 	}

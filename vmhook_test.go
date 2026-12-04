@@ -109,7 +109,7 @@ func TestVMHookRoom(t *testing.T) {
 	if n, ok := toFloat(v); !ok || n <= 0 || n >= limit || n < float64(limit-int(m.MemorySize())-1<<20) {
 		t.Fatalf("with a limit of %d and %d taken: got %v", limit, m.MemorySize(), v)
 	}
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if v, err := m.Eval(bg, `room()`); err != nil || fmt.Sprint(v) != "-1" {
 		t.Fatalf("with the limit taken off: got %v, %v, want -1", v, err)
 	}

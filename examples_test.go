@@ -268,7 +268,11 @@ func ExampleVM_GC() {
 		panic(err)
 	}
 	defer m.Close()
-	threshold := func(live uintptr) uintptr { return min(max(2*live, need), live/2+limit/2) }
+	setThreshold := func(live int64) {
+		if err := m.SetGCThreshold(min(max(2*live, need), live/2+limit/2)); err != nil {
+			panic(err)
+		}
+	}
 	collect := func(kind beastjs.GCKind) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
@@ -279,7 +283,7 @@ func ExampleVM_GC() {
 	}
 	collect(beastjs.FullGC)
 	live := m.MemorySize()
-	m.SetGCThreshold(threshold(live))
+	setThreshold(live)
 	young, fulls := 0, 0
 	for range 1000 {
 		set := m.GCThreshold()
@@ -298,7 +302,7 @@ func ExampleVM_GC() {
 		collect(beastjs.FullGC)
 		young, live = 0, m.MemorySize()
 		fulls++
-		m.SetGCThreshold(threshold(live))
+		setThreshold(live)
 		if _, err := m.ReleaseMemory(); err != nil {
 			panic(err)
 		}

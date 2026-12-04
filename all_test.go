@@ -187,7 +187,7 @@ func TestCallJSONArgFails(t *testing.T) {
 	_, err := m.Call(bg, `(a => a.length)`, big)
 	wantKind(t, err, outOfMemory)
 	wantNoPendingException(t, m)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	wantEval(t, m, `1 + 1`, 2)
 }
 
@@ -826,7 +826,7 @@ func TestSetMemoryLimitZero(t *testing.T) {
 	}
 	_, err := m.Eval(bg, `'x'.repeat(1 << 20)`)
 	wantKind(t, err, outOfMemory)
-	m.setMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(NoLimit)
 	if m.memoryLimit != 0 {
 		t.Fatalf("no limit is %d", m.memoryLimit)
 	}

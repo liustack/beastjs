@@ -153,8 +153,9 @@ type Options struct {
 	TrackRejections int
 }
 
-// NoLimit is the value of [Options.MemoryLimit] and [Options.Timeout] that
-// takes the limit off.
+// NoLimit is the value of [Options.MemoryLimit], [Options.Timeout],
+// [VM.SetTimeout] and [VM.SetGCThreshold] that takes the limit off, and what
+// [VM.GCThreshold] and [MemoryUsage].MallocLimit give for none.
 const NoLimit = -1
 
 // minMemoryLimit is the least Options.MemoryLimit.
@@ -243,9 +244,9 @@ func (m *VM) apply(o *Options) error {
 	switch o.MemoryLimit {
 	case 0:
 	case NoLimit:
-		m.setMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(NoLimit)
 	default:
-		m.setMemoryLimit(uintptr(o.MemoryLimit))
+		m.setMemoryLimit(o.MemoryLimit)
 	}
 	if o.TrackRejections > 0 {
 		if err := m.trackRejections(o.TrackRejections); err != nil {
@@ -391,15 +392,18 @@ func (m *VM) setEvalTimeout(d time.Duration) error {
 
 // setMemoryLimit sets the most memory m may take, in bytes, as
 // [VM.MemorySize] counts it. A limit below 128 KiB is taken as 128 KiB, 0
-// too: it is not "no limit". ^uintptr(0) is no limit. A call that would pass
+// too: it is not "no limit". [NoLimit] is no limit. A call that would pass
 // the limit ends with an error that matches [ErrOutOfMemory]. A new VM has
 // [DefaultMemoryLimit].
 //
 // A limit that is too small is not kept to, as m needs memory to make the
 // error itself. How small that is is not promised.
-func (m *VM) setMemoryLimit(limit uintptr) {
+func (m *VM) setMemoryLimit(bytes int64) {
 	defer m.unclaim(m.hold())
-	limit = max(limit, 128<<10)
+	if bytes < 0 && bytes != NoLimit {
+		panic("beastjs: setMemoryLimit of a negative number other than NoLimit")
+	}
+	limit := max(limitBytes(bytes), 128<<10)
 	if limit != ^uintptr(0) && m.jsGetMemorySize()+m.keep.Size() > limit {
 		// The block m keeps does not fit under the new limit. Giving it back
 		// panics when the OS refuses it, with the limit as it was.
@@ -413,45 +417,67 @@ func (m *VM) setMemoryLimit(limit uintptr) {
 }
 
 // SetGCThreshold sets how much memory m may take before the engine runs a
-// collection by itself (see [VM.GCThreshold]). ^uintptr(0) keeps the engine
-// from running one. A pool that collects between renders sets it after each
+// collection by itself (see [VM.GCThreshold]), in bytes. [NoLimit] keeps the
+// engine from running one, and any other number below 0 is an error that
+// changes nothing. A pool that collects between renders sets it after each
 // full collection, to twice what the VM keeps or what a render needs when
 // that is more, at most half way to the memory limit, as ExampleVM_GC does.
-// After Close it does nothing.
-func (m *VM) SetGCThreshold(threshold uintptr) {
-	defer m.unclaim(m.holdOpen())
-	if m.h == nil {
-		return
+// It returns [ErrClosed] after Close and [ErrBroken] after a kill.
+func (m *VM) SetGCThreshold(threshold int64) error {
+	if threshold < 0 && threshold != NoLimit {
+		return fmt.Errorf("beastjs: SetGCThreshold(%d): give 0 or more bytes, or NoLimit for no collection by the engine", threshold)
 	}
-	m.jsSetGCThreshold(threshold)
+	defer m.unclaim(m.holdOpen())
+	if err := m.usable(); err != nil {
+		return err
+	}
+	m.jsSetGCThreshold(limitBytes(threshold))
+	return nil
+}
+
+// limitBytes is the count of the engine for n bytes, 0 or more, or NoLimit,
+// which the engine counts as ^uintptr(0).
+func limitBytes(n int64) uintptr {
+	if n == NoLimit {
+		return ^uintptr(0)
+	}
+	return uintptr(n)
+}
+
+// bytesOf is the count n of the engine as an int64, ^uintptr(0) as NoLimit.
+func bytesOf(n uintptr) int64 {
+	if n == ^uintptr(0) {
+		return NoLimit
+	}
+	return int64(n)
 }
 
 // GCThreshold returns the threshold of the next collection the engine runs by
 // itself. It counts the memory a collection can free: MemorySize without the
 // stack of the register loop. After each full collection, of the engine or of
-// [VM.GC] with FullGC, the threshold is 1.5 times what that memory is then, unless it
-// is ^uintptr(0): so a threshold other than the one SetGCThreshold set says a
-// full collection ran since.
+// [VM.GC] with FullGC, the threshold is 1.5 times what that memory is then,
+// unless it is [NoLimit]: so a threshold other than the one SetGCThreshold
+// set says a full collection ran since.
 //
 // As every method of m, it is not for use by other goroutines at the same
 // time. After Close it is 0. After a kill it still answers.
-func (m *VM) GCThreshold() uintptr {
+func (m *VM) GCThreshold() int64 {
 	defer m.unclaim(m.holdOpen())
 	if m.h == nil {
 		return 0
 	}
-	return m.jsGetGCThreshold()
+	return bytesOf(m.jsGetGCThreshold())
 }
 
 // MemorySize returns the memory m takes, in bytes, as [Options.MemoryLimit]
 // counts it. [VM.MemoryFree] says how much of it no block in use holds. After
 // Close it is 0.
-func (m *VM) MemorySize() uintptr {
+func (m *VM) MemorySize() int64 {
 	defer m.unclaim(m.holdOpen())
 	if m.h == nil {
 		return 0
 	}
-	return m.jsGetMemorySize()
+	return int64(m.jsGetMemorySize())
 }
 
 // MemoryFree returns the bytes of MemorySize that no block in use holds: holes
@@ -462,12 +488,12 @@ func (m *VM) MemorySize() uintptr {
 // replace a VM. It walks the arenas, some tens of microseconds for thousands
 // of them, and may be read at any time, from a Go function javascript called
 // and after a kill too. After Close it is 0.
-func (m *VM) MemoryFree() uintptr {
+func (m *VM) MemoryFree() int64 {
 	defer m.unclaim(m.holdOpen())
 	if m.h == nil {
 		return 0
 	}
-	return m.jsGetMemoryFree()
+	return int64(m.jsGetMemoryFree())
 }
 
 // setMaxStackSize sets how deep javascript calls may nest, 0 for the default

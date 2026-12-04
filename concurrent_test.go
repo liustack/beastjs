@@ -87,7 +87,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"GC FullGC", func(m *VM, v Value) { m.GC(bg, FullGC) }},
 		{"GC YoungGC", func(m *VM, v Value) { m.GC(bg, YoungGC) }},
 		{"SetEvalTimeout", func(m *VM, v Value) { m.setEvalTimeout(0) }},
-		{"SetMemoryLimit", func(m *VM, v Value) { m.setMemoryLimit(^uintptr(0)) }},
+		{"SetMemoryLimit", func(m *VM, v Value) { m.setMemoryLimit(NoLimit) }},
 		{"SetGCThreshold", func(m *VM, v Value) { m.SetGCThreshold(1 << 20) }},
 		{"GCThreshold", func(m *VM, v Value) { m.GCThreshold() }},
 		{"MemorySize", func(m *VM, v Value) { m.MemorySize() }},

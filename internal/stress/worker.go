@@ -330,7 +330,7 @@ func (w *worker) step(i int) (keep bool) {
 	case opOOM:
 		// From what the VM holds to a quarter past what a render takes with
 		// no collection: most stop at a random point, some fit.
-		vmtune.MemoryLimit(v.VM, v.MemorySize()+uintptr(w.rng.Int64N(int64(p.grows+p.grows/4)+1)))
+		vmtune.MemoryLimit(v.VM, v.MemorySize()+w.rng.Int64N(p.grows+p.grows/4+1))
 	case opTimeout:
 		timeout = max(50*time.Microsecond, w.randDur(p.took*3/2))
 	case opInterrupt:

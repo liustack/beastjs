@@ -71,13 +71,13 @@ func TestCompileMarkCleared(t *testing.T) {
 	}
 	mid := (h.Polls() - before) / 2
 	ends := map[string]int{}
-	for room := uintptr(0); room <= 4<<20; room += 16 << 10 {
+	for room := int64(0); room <= 4<<20; room += 16 << 10 {
 		// the collection of vmMemory frees what the calls before left, with
 		// polls, so the stop is armed after it
-		m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
+		m.setMemoryLimit(vmMemory(m).Fmalloc_size + room)
 		h.InterruptAtPoll(h.Polls() + mid)
 		_, err := m.Eval(bg, `(0, eval)(s); 0`)
-		m.setMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(NoLimit)
 		h.InterruptAtPoll(0)
 		var e *Error
 		switch {
@@ -158,7 +158,7 @@ func TestStoppedResolveFreeNotKilled(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	m.SetGCThreshold(^uintptr(0))
+	m.SetGCThreshold(NoLimit)
 	src := importsModule(8000)
 	// counted is StopPolls at the end of the call: taking its exception is a
 	// call of its own, which starts the count again
@@ -235,7 +235,7 @@ func importsModule(n int) string {
 func wantStopsNotKilled(t *testing.T, m *VM, whole, stopped string, flags int) {
 	t.Helper()
 	h := m.h
-	m.SetGCThreshold(^uintptr(0))
+	m.SetGCThreshold(NoLimit)
 	if err := evalAs(m, whole, flags); err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +297,7 @@ func TestModuleCompileStops(t *testing.T) {
 	}
 	b.WriteString("if (globalThis.spin) for (;;) {}")
 	src := b.String()
-	m.SetGCThreshold(^uintptr(0))
+	m.SetGCThreshold(NoLimit)
 	if err := evalAs(m, src, evalModule); err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +374,7 @@ func TestModuleLinkStops(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := importerModule(n)
-	m.SetGCThreshold(^uintptr(0))
+	m.SetGCThreshold(NoLimit)
 	if err := evalAs(m, src, evalModule); err != nil {
 		t.Fatal(err)
 	}
@@ -425,7 +425,7 @@ func TestStoppedLinkNotKilled(t *testing.T) {
 		if err := evalAs(m, exportsModule(n), evalModule); err != nil {
 			t.Fatal(err)
 		}
-		m.SetGCThreshold(^uintptr(0))
+		m.SetGCThreshold(NoLimit)
 		m.GC(bg, FullGC)
 		return m
 	}

@@ -65,7 +65,7 @@ func TestSetMemoryLimitKeepRefused(t *testing.T) {
 		t.Fatalf("after the refusal: limit %d, %d bytes kept, want %d and %d", m.memoryLimit, m.keep.Size(), was, size)
 	}
 	m.setMemoryLimit(limit)
-	if m.memoryLimit != limit || m.keep.Size() != 0 || hostmem.Blocks() != held {
+	if m.memoryLimit != uintptr(limit) || m.keep.Size() != 0 || hostmem.Blocks() != held {
 		t.Fatalf("SetMemoryLimit again: limit %d, %d bytes kept, %d blocks held", m.memoryLimit, m.keep.Size(), hostmem.Blocks()-held)
 	}
 }
@@ -91,7 +91,7 @@ func TestPressureKeepRefused(t *testing.T) {
 	if err == nil {
 		t.Fatal("an allocation that needed the room of a block the OS refused passed")
 	}
-	if m.keep.Size() != size || m.MemorySize()+size > m.memoryLimit {
+	if m.keep.Size() != size || uintptr(m.MemorySize())+size > m.memoryLimit {
 		t.Fatalf("after the refusal: %d bytes kept, %d used, limit %d", m.keep.Size(), m.MemorySize(), m.memoryLimit)
 	}
 	if _, err := m.Eval(bg, "globalThis.s = 'y'.repeat(9 << 20); s.length"); err != nil {
