@@ -25130,6 +25130,9 @@ static JSVarRef *js_closure_define_global_var(JSContext *ctx, JSClosureVar *cv,
                 return NULL;
             var_ref = pr->u.var_ref;
             var_ref1->value = var_ref->value;
+            /* the property keeps its flags: a read-only one stays
+               read-only (var_ref is set for the let below) */
+            var_ref1->is_const = var_ref->is_const;
             var_ref->value = JS_UNINITIALIZED;
             pr->u.var_ref = var_ref1;
             goto add_var_ref;
