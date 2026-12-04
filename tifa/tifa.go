@@ -41,8 +41,8 @@
 //     endChunkForTag. The start tag function returns decline, having changed
 //     nothing, where it cannot be sure to write what React writes.
 //   - __tifa_async_context__: an object with get and set, the async context
-//     of the VM ([beastjs.GetAsyncContext], [beastjs.SetAsyncContext]), which
-//     the AsyncLocalStorage of tifa's host script keeps its stores in.
+//     of the VM ([beastjs.AsyncContextBuiltins]), which the AsyncLocalStorage
+//     of tifa's host script keeps its stores in.
 //
 // The functions of murmur2, escape, copy props and the tags are written in C
 // inside the engine. Their full rules are in escape.go, copyprops.go,

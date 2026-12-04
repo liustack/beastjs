@@ -12,7 +12,7 @@ import (
 )
 
 // asyncContextVM returns a VM, closed when the test ends, whose globals get
-// and set are GetAsyncContext and SetAsyncContext, and run(value, fn), which
+// and set are the Builtins of AsyncContextBuiltins, and run(value, fn), which
 // calls fn with the async context value as AsyncLocalStorage.run does.
 func asyncContextVM(t *testing.T) *VM {
 	t.Helper()
@@ -45,12 +45,16 @@ func openAsyncContextVM(t *testing.T) *VM {
 		t.Fatal(err)
 	}
 	defer define.Free()
-	get, err := vm.builtinValue(GetAsyncContext)
+	getB, setB := AsyncContextBuiltins()
+	if again, _ := AsyncContextBuiltins(); again != getB {
+		t.Fatal("AsyncContextBuiltins gave another Builtin the second time")
+	}
+	get, err := vm.builtinValue(getB)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer get.Free()
-	set, err := vm.builtinValue(SetAsyncContext)
+	set, err := vm.builtinValue(setB)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +162,7 @@ run({ n: 'gen' }, async () => { for await (const v of g()) log.push(String(v)) }
 	}
 }
 
-// The context is an object or none: SetAsyncContext of any other value sets
+// The context is an object or none: the set Builtin given any other value sets
 // none. AsyncLocalStorage keeps its stores in an object.
 func TestAsyncContextIsAnObject(t *testing.T) {
 	vm := asyncContextVM(t)
