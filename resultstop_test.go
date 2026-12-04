@@ -74,7 +74,7 @@ func TestResultConversionStops(t *testing.T) {
 	}{
 		{"interrupt", func(m *VM) {}, func(m *VM) { m.interrupt() }, func(m *VM) {}},
 		{"timeout", func(m *VM) {
-			if err := m.SetEvalTimeout(5 * time.Millisecond); err != nil {
+			if err := m.setEvalTimeout(5 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 		}, func(m *VM) {
@@ -82,7 +82,7 @@ func TestResultConversionStops(t *testing.T) {
 			for !m.h.Stopping() {
 			}
 		}, func(m *VM) {
-			if err := m.SetEvalTimeout(0); err != nil {
+			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 		}},

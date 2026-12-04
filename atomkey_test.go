@@ -25,7 +25,7 @@ func TestAtomKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,12 +67,12 @@ function churn(round) {
 // back: once the keys are dropped, the runtime has the atoms it had. The
 // shape cache is off, as a kept shape holds the atoms of its keys.
 func TestAtomKeysCounts(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	if err := m.SetShapeCache(0); err != nil {
+	if err := m.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Eval(bg, atomKeyChurn, EvalGlobal); err != nil {

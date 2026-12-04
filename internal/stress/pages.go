@@ -129,15 +129,11 @@ func closeBundles(bs []*bundle) error {
 
 // compile is Compile of tifa's renderer.go, for the script form of a bundle.
 func compile(src string) (*beastjs.SharedBytecode, error) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: vmMemory, Timeout: startTimeout})
 	if err != nil {
 		return nil, err
 	}
 	defer vm.Close()
-	vm.SetMemoryLimit(vmMemory)
-	if err := vm.SetEvalTimeout(startTimeout); err != nil {
-		return nil, err
-	}
 	code, err := vm.Compile(context.Background(), src, beastjs.EvalGlobal)
 	if err != nil {
 		return nil, err
@@ -182,7 +178,7 @@ type pvm struct {
 // depth, tifa.Register and the bundle, collected, its threshold set and its
 // free memory given back.
 func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: vmMemory, StackDepth: stackDepth, Timeout: startTimeout})
 	if err != nil {
 		return nil, err
 	}
@@ -193,11 +189,6 @@ func load(b *bundle, id int, timeout time.Duration) (v *pvm, err error) {
 			v = nil
 		}
 	}()
-	vm.SetMemoryLimit(vmMemory)
-	vm.SetMaxStackSize(stackDepth)
-	if err := vm.SetEvalTimeout(startTimeout); err != nil {
-		return v, err
-	}
 	if err := tifa.Register(vm); err != nil {
 		return v, err
 	}
@@ -274,7 +265,7 @@ func (v *pvm) render(ctx context.Context, input string, timeout time.Duration) (
 		if left <= 0 {
 			return errBudget
 		}
-		return v.SetEvalTimeout(left)
+		return v.SetTimeout(left)
 	}
 	steps := []func() (any, error){
 		func() (any, error) { return v.reset.Call(ctx, beastjs.UndefinedValue) },
@@ -477,7 +468,7 @@ func reference(b *bundle, timeout time.Duration) error {
 // loadShared loads every script of URL, Intl and Temporal on a VM set up as
 // tifa sets it up, and closes it.
 func loadShared() (err error) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		return err
 	}

@@ -36,7 +36,7 @@ func TestURLManyVMs(t *testing.T) {
 		if i == manyVMs/10 {
 			before = heapAfterGC()
 		}
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

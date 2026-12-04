@@ -19,7 +19,7 @@ import (
 func TestKeepWithinLimit(t *testing.T) {
 	const size = 4 << 20
 	held := hostmem.Blocks()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestKeepWithinLimit(t *testing.T) {
 
 	// A limit with room for the block keeps it.
 	take()
-	m.SetMemoryLimit(m.MemorySize() + 3*size)
+	m.setMemoryLimit(m.MemorySize() + 3*size)
 	if m.keep.Size() != size {
 		t.Fatalf("after SetMemoryLimit with room, the VM keeps %d bytes, want %d", m.keep.Size(), size)
 	}
@@ -89,12 +89,12 @@ func TestKeepWithinLimit(t *testing.T) {
 	if m.keep.Size() != size {
 		t.Fatalf("with room again, the VM keeps %d bytes, want %d", m.keep.Size(), size)
 	}
-	m.SetMemoryLimit(m.MemorySize() + size/2)
+	m.setMemoryLimit(m.MemorySize() + size/2)
 	if m.keep.Size() != 0 || hostmem.Blocks() != held {
 		t.Fatalf("after SetMemoryLimit with no room, the VM keeps %d bytes, %d blocks held, want 0", m.keep.Size(), hostmem.Blocks()-held)
 	}
 
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	take()
 	if m.keep.Size() != size {
 		t.Fatalf("with the limit taken off, the VM keeps %d bytes, want %d", m.keep.Size(), size)
@@ -110,11 +110,11 @@ func TestKeepWithinLimit(t *testing.T) {
 // first panic and lose the block.
 func TestKeepInEngineFault(t *testing.T) {
 	held := hostmem.Blocks()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.SetMemoryLimit(256 << 20)
+	m.setMemoryLimit(256 << 20)
 	defineBuiltin(t, m, "inner", NewBuiltin("inner", 0, func(a Args) (Value, error) {
 		m := a.VM()
 		_, give, ok := m.goTake(4 << 20)

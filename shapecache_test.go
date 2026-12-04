@@ -23,11 +23,11 @@ function unique(round) {
 }
 `
 
-// A new VM keeps the shapes of plain objects, at most DefaultShapeCache of
+// A new VM keeps the shapes of plain objects, at most defaultShapeCache of
 // them: shapes no later object reuses do not build up, and after
 // SetShapeCache(0) the memory they took is free again.
 func TestShapeCache(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,16 +54,16 @@ func TestShapeCache(t *testing.T) {
 	}
 
 	shapes := vmMemory(m).Fshape_count
-	if err := m.SetShapeCache(0); err != nil {
+	if err := m.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
-	if got := vmMemory(m).Fshape_count; shapes-got < DefaultShapeCache {
-		t.Errorf("%d shapes with the cache, %d without, want %d fewer", shapes, got, DefaultShapeCache)
+	if got := vmMemory(m).Fshape_count; shapes-got < defaultShapeCache {
+		t.Errorf("%d shapes with the cache, %d without, want %d fewer", shapes, got, defaultShapeCache)
 	}
-	if err := m.SetShapeCache(-1); err == nil {
+	if err := m.setShapeCache(-1); err == nil {
 		t.Error("SetShapeCache(-1) took a cache of -1 shapes")
 	}
-	if err := m.SetShapeCache(16); err != nil {
+	if err := m.setShapeCache(16); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Call(bg, "unique", 99); err != nil {
@@ -92,24 +92,24 @@ function big(n) { const a = []; for (let i = 0; i < n; i++) a.push({v: i}); retu
 // to.
 func TestShapeCacheMemoryLimit(t *testing.T) {
 	vm := func(n int) *VM {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := m.SetShapeCache(n); err != nil {
+		if err := m.setShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, fillShapes, EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.Call(bg, "fill", DefaultShapeCache); err != nil {
+		if _, err := m.Call(bg, "fill", defaultShapeCache); err != nil {
 			t.Fatal(err)
 		}
 		return m
 	}
 	off := vm(0)
 	defer off.Close()
-	on := vm(DefaultShapeCache)
+	on := vm(defaultShapeCache)
 	defer on.Close()
 	offUse, onUse := vmMemory(off), vmMemory(on)
 	if onUse.Fmalloc_size-offUse.Fmalloc_size < 4<<20 {
@@ -118,12 +118,12 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 
 	// empty went through the same steps as on, its atom table grew as much
 	// and it has a ring of the same size, but the ring is empty.
-	empty := vm(DefaultShapeCache)
+	empty := vm(defaultShapeCache)
 	defer empty.Close()
-	if err := empty.SetShapeCache(0); err != nil {
+	if err := empty.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
-	if err := empty.SetShapeCache(DefaultShapeCache); err != nil {
+	if err := empty.setShapeCache(defaultShapeCache); err != nil {
 		t.Fatal(err)
 	}
 	emptyUse := vmMemory(empty)
@@ -135,8 +135,8 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 	// ring empty.
 	fits := func(m *VM, limit uintptr) bool {
 		vmMemory(m)
-		m.SetMemoryLimit(limit)
-		defer m.SetMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(limit)
+		defer m.setMemoryLimit(^uintptr(0))
 		_, err := m.Call(bg, "big", 20000)
 		return err == nil
 	}
@@ -154,7 +154,7 @@ func TestShapeCacheMemoryLimit(t *testing.T) {
 		t.Errorf("big fits in %d bytes with the ring empty, not with it full (%d bytes more)", limit, onUse.Fmalloc_size-emptyUse.Fmalloc_size)
 	}
 
-	if err := on.SetShapeCache(0); err != nil {
+	if err := on.setShapeCache(0); err != nil {
 		t.Fatal(err)
 	}
 	got := vmMemory(on)
@@ -251,12 +251,12 @@ function delAdd(seed) {
 // as with it off, across GCs.
 func TestShapeCacheSameResults(t *testing.T) {
 	run := func(n int, fn string, seed int) string {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer m.Close()
-		if err := m.SetShapeCache(n); err != nil {
+		if err := m.setShapeCache(n); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, shapeWork, EvalGlobal); err != nil {
@@ -276,7 +276,7 @@ func TestShapeCacheSameResults(t *testing.T) {
 	for _, fn := range []string{"mixed", "oneByOne", "interleaved", "delAdd"} {
 		for seed := 1; seed <= 3; seed++ {
 			want := run(0, fn, seed)
-			for _, n := range []int{3, DefaultShapeCache} {
+			for _, n := range []int{3, defaultShapeCache} {
 				if got := run(n, fn, seed); got != want {
 					t.Errorf("%s, seed %d, cache of %d: the objects read otherwise than without the cache", fn, seed, n)
 				}

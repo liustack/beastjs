@@ -23,7 +23,7 @@ import (
 // twice: the functions of OnClose ran once, and the id, which another VM may
 // have by then, is left alone.
 func TestCloseUnmapRefusedThenRetried(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestCloseUnmapRefusedThenRetried(t *testing.T) {
 	}
 
 	// The id of m is free for another VM now, and its builtin finds it.
-	other, err := NewVM()
+	other, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

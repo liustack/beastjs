@@ -172,7 +172,7 @@ var builtinStringKinds = []struct {
 // kind of function and each string, and one with a number for comparison.
 // ns/op is per call, loop included.
 func BenchmarkBuiltinString(b *testing.B) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		b.Fatal(err)
 	}

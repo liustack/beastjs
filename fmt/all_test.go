@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 }
 
 func ExampleRegister_printf() {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		panic(err)
 	}
@@ -46,7 +46,7 @@ func ExampleRegister_printf() {
 }
 
 func ExampleRegister_sprint() {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		panic(err)
 	}

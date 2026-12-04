@@ -29,7 +29,7 @@ func TestNoIntlBuild(t *testing.T) {
 	if got := evalString(t, m, `(1.5).toLocaleString()`); got != "1.5" {
 		t.Fatalf("toLocaleString(): got %s", got)
 	}
-	if err := m.SetTimeZone("UTC"); err == nil || !strings.Contains(err.Error(), "beastjs_nointl") {
+	if err := m.setTimeZone("UTC"); err == nil || !strings.Contains(err.Error(), "beastjs_nointl") {
 		t.Fatalf("SetTimeZone: got %v, want an error that names the tag", err)
 	}
 }

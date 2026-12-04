@@ -71,7 +71,7 @@ func TestPrintfAsGo(t *testing.T) {
 // integer, with the string, an object of it and a big int made of both,
 // written a part at a time, in pieces of 5 bytes.
 func FuzzPrintfAsGo(f *testing.F) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		f.Fatal(err)
 	}

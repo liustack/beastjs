@@ -7,7 +7,7 @@ read_when:
   - 给 Go API 加函数或类型（加在这里）
   - 想知道某个函数是哪个版本加入的
   - 不写 Go 就运行引擎（beastjs 命令）
-translatedFrom: e9b156818e44
+translatedFrom: eec0e7948691
 ---
 
 # Eval 和 Call 之外的 Go API
@@ -16,9 +16,13 @@ translatedFrom: e9b156818e44
 
 API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。每个程序都从 `NewVM`、`VM.Eval`、`VM.Call` 和 `Value` 开始。除此之外，还有下面这些函数。每一项都链接到一篇文档，说明它为什么安全、是怎么测量的。v0.31.12 及之前的版本是以 `github.com/liustack/slowjs` 发布的（v0.30.0 到 v0.30.7 是以 `github.com/liustack/quickjs` 发布的），v0.32.0 是以 `github.com/liustack/tifajs` 发布的。
 
+## 建一个 VM
+
+- **`NewVM(*Options)`**（未发布）：VM 的每一项设置都是 `Options` 的一个字段，在建 VM 时给出：`MemoryLimit`（字节数，默认 128 MiB，`NoLimit` 为不限）、`Timeout`（每次最外层调用的时限，默认 10 秒，`NoLimit` 为不限）、`StackDepth`（默认 5000，最大 10000）、`TimeZone`（默认 UTC）、`Clock`（默认 `time.Now`）、`Strip` 和 `TrackRejections`。`*Options` 为 nil 和字段为零值都是默认。没有意义的设置，比如低于 128 KiB 的内存上限、超过 10000 的栈深、不是 `NoLimit` 的负数时限，会让 `NewVM` 返回一个说明该怎么给的错误。被它取代的 setter 对这样的值一声不吭地照收：低于 128 KiB 的上限按 128 KiB 算，超过 10000 的栈深按 10000 算。比 128 KiB 高不了多少的上限建得成，但第一次调用就会失败，因为新建的 VM 本身约占 280 KiB。`SetMemoryLimit`、`SetMaxStackSize`、`SetTimeZone`、`SetStrip`、`TrackRejections`、`SetShapeCache` 和 `SetRegExpCache` 都删掉了，`SetEvalTimeout` 改名为 `SetTimeout`，它只收大于 0 的时长或 `NoLimit`，传 0 会返回错误：`SetEvalTimeout` 把 0 当作不设时限，`Options.Timeout` 把 0 当作默认值。按剩余的预算设时限时，先确认它大于 0。`DefaultEvalTimeout` 改名为 `DefaultTimeout`。shape 缓存和正则缓存的大小不再是设置：没有程序改过它们，每个 VM 都留 2048 个 shape 和 512 个正则。`SetTimeout`、`SetClock` 和 `SetGCThreshold` 保留，因为程序会在两次调用之间设它们，比如把时限设成一次渲染剩下的时间。需要给某个 VM 另一个上限的程序，另建一个 VM。[vm.go](../../vm.go)
+
 ## 停下一次调用
 
-- **每个执行脚本或调用函数的方法，第一个参数都是 `context.Context`**（未发布）：`Eval` 和它的各个变体、`Compile`、`Call`、`CallValue`、`Value.Call`、`Value.CallValue`、`ExecutePendingJobs`、`Await` 和 `GC`。`GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue`、`Value.Property`、`Value.Any`、`Value.MarshalJSON`、`Value.Then`、`ErrorFromValue`、`TrackRejections` 和 `UnhandledRejections` 不带 `ctx`：它们运行的 getter、setter、proxy trap 或 `toJSON` 只在 eval 超时时停下。调用在 `ctx` 的截止时间和 eval 超时两者中较早的那个停下，`ctx` 被取消时也停下。已经结束的 `ctx` 在任何 JavaScript 运行之前就返回它的错误，这同样算一次停下。这种停下和 eval 超时一样：`catch` 看不到它，还在队列里的任务被丢掉（见[错误](#错误)），VM 接着接受下一次调用。调用返回之后才结束的 `ctx` 什么也不会停下。停下的错误能匹配 `ctx.Err()`，匹配不了传给 `context.WithCancelCause` 的原因：要读原因，用 `context.Cause(ctx)`。`context.Background()` 没有开销，能取消的 `ctx` 也不让调用自己多分配内存：引擎在读 eval 超时的地方顺带读它的 done 通道。新建的 `context.WithCancel` 在第一次 `Done` 时才建这个通道，这是 context 包里的一次分配，任何监听取消的做法都免不掉。`Interrupt` 去掉了：改为取消这次调用的 `ctx`。[entry.go](../../entry.go)
+- **每个执行脚本或调用函数的方法，第一个参数都是 `context.Context`**（未发布）：`Eval` 和它的各个变体、`Compile`、`Call`、`CallValue`、`Value.Call`、`Value.CallValue`、`ExecutePendingJobs`、`Await` 和 `GC`。`GetProperty`、`GetPropertyValue`、`SetProperty`、`SetPropertyValue`、`Value.Property`、`Value.Any`、`Value.MarshalJSON`、`Value.Then`、`ErrorFromValue` 和 `UnhandledRejections` 不带 `ctx`：它们运行的 getter、setter、proxy trap 或 `toJSON` 只在 eval 超时时停下。调用在 `ctx` 的截止时间和 eval 超时两者中较早的那个停下，`ctx` 被取消时也停下。已经结束的 `ctx` 在任何 JavaScript 运行之前就返回它的错误，这同样算一次停下。这种停下和 eval 超时一样：`catch` 看不到它，还在队列里的任务被丢掉（见[错误](#错误)），VM 接着接受下一次调用。调用返回之后才结束的 `ctx` 什么也不会停下。停下的错误能匹配 `ctx.Err()`，匹配不了传给 `context.WithCancelCause` 的原因：要读原因，用 `context.Cause(ctx)`。`context.Background()` 没有开销，能取消的 `ctx` 也不让调用自己多分配内存：引擎在读 eval 超时的地方顺带读它的 done 通道。新建的 `context.WithCancel` 在第一次 `Done` 时才建这个通道，这是 context 包里的一次分配，任何监听取消的做法都免不掉。`Interrupt` 去掉了：改为取消这次调用的 `ctx`。[entry.go](../../entry.go)
 - **eval 超时按每次最外层调用计**（未发布）：JavaScript 调用的 Go 函数里再发起的调用，和外面那次调用共用剩下的时间，`Await` 等另一个 goroutine 上的 Go 函数的时间不计在内。`ctx` 的截止时间计的是全部时间，等待也算。[vm.go](../../vm.go)
 
 ## 从 JavaScript 调用 Go
@@ -44,11 +48,11 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **不带 Intl 的构建收到语言环境**（v0.33.8）：用标签 `beastjs_nointl`（v0.34.0）构建时，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 收到语言环境或选项时抛 `TypeError`，消息里写着这个标签，引擎原本会忽略它们。两样都不给时，结果和以前一样。[vm.go](../../vm.go)
 - **在 windows/arm64 机器上，发生故障时 CPU 的状态可能放不进 goroutine 栈下方的空间，这时调用 `NewVM`**（v0.31.12）：返回一个错误，写明 windows 打开了哪种扩展状态，windows 给出了大小时也写上大小，并且不创建 VM。这种情况是：扩展状态是 SME，或者是向量长于 256 位的 SVE，或者 windows 没有说明。在那里发生故障时，写入可能越过栈进到堆里。[详情](../internals/changes/c-engine.md#room-for-a-fault-on-windows)
 - **在 Go 里创建的 `*Error` 的 `Error()`**（v0.26.17）是 `Name: Message`，和 `Error.prototype.toString` 写出来的一样，以前这里是空的。从 JavaScript 拿到的错误保留引擎给的文本。[详情](../internals/changes/go-api.md#error-of-an-error-made-in-go)
-- **`VM.TrackRejections(max)` 和 `VM.UnhandledRejections()`**（v0.31.1）：留下没有处理函数就被拒绝的 promise，最多 `max` 个，在脚本和它的任务跑完之后取出来，每个拒绝原因都读成 `*Error`，其中的文本截到 8 KiB，用来报告没有处理函数接住的拒绝。不开启的话，VM 一个也不留。读取进行的时候，如果它运行的 JavaScript 调用这两个函数，两者都会返回一个错误给这段 JavaScript，并且什么也不改。[详情](../internals/changes/go-api.md#trackrejections-and-unhandledrejections)
+- **`Options.TrackRejections` 和 `VM.UnhandledRejections()`**（v0.31.1 时是 `VM.TrackRejections(max)`，改成选项：未发布）：留下没有处理函数就被拒绝的 promise，最多 `TrackRejections` 个，在脚本和它的任务跑完之后取出来，每个拒绝原因都读成 `*Error`，其中的文本截到 8 KiB，用来报告没有处理函数接住的拒绝。不开启的话，VM 一个也不留。读取进行的时候，如果它运行的 JavaScript 调用 `UnhandledRejections`，它会返回一个错误给这段 JavaScript，并且什么也不改。[详情](../internals/changes/go-api.md#trackrejections-and-unhandledrejections)
 
 ## 内存和 GC
 
-- **`DefaultMemoryLimit` 和 `DefaultEvalTimeout`**（v0.33.8）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`SetMemoryLimit` 和 `SetEvalTimeout` 可以改这两个值，`SetMemoryLimit(^uintptr(0))` 和 `SetEvalTimeout(0)` 去掉它们。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
+- **`DefaultMemoryLimit` 和 `DefaultTimeout`**（v0.33.8，`DefaultTimeout` 原名 `DefaultEvalTimeout`）：新建的 VM 最多占 128 MiB，每次调用最多跑 10 秒，所以程序什么都不设，无休止分配内存或死循环的脚本也会停下并返回 `*Error`，不管脚本怎么 catch。`Options.MemoryLimit` 和 `Options.Timeout` 可以改这两个值，`SetTimeout` 改之后各次调用的时限，`NoLimit` 去掉其中一个。tifa 和 `beastjs` 命令都自己设。[vm.go](../../vm.go)
 - **`VM.GC(ctx, kind)`**（未发布）：马上回收，`FullGC` 或 `YoungGC`，然后在 `ctx` 和 eval 超时之下，运行这次回收排进队列的 `FinalizationRegistry` 回调，以及这些回调排进的任务，这样池在两次渲染之间就跑完它们，不留到下一次渲染开头。回收本身停不下来：eval 超时只计回调的时间，`ctx` 的截止时间两者都计。`ctx` 在回收途中结束时，返回一次停下的错误，这次回收排进队列的回调被丢掉。回调抛错时这个错误就是 `GC` 的返回值，VM 之后照常能用。回调运行时被停下，VM 和任何一次停下之后一样。返回的错误能匹配 `ErrBroken` 时，关掉这个 VM。在 JavaScript 调用的 Go 函数里调 `GC` 时只回收，任务和回调留到脚本结束后的下一次 `ExecutePendingJobs` 或 `GC`，因为 promise 任务从不在脚本中途运行。`ExampleVM_GC` 演示 tifa 的池什么时候回收、选 young 还是完整回收、设多大的 GC 阈值。它取代了 `RunGC`（v0.26.17）和 `RunYoungGC`（v0.27.3），那两个会把回调留在队列里，等下一次调用。[gc.go](../../gc.go)
 - **`VM.MemorySize()` 和 `VM.GCThreshold()`**（v0.26.17）：读取 VM 占用的内存和它下一次 GC 的阈值，这样程序可以在两次调用 JavaScript 之间回收内存，并为下一次调用设好阈值。[详情](../internals/changes/go-api.md#rungc-memorysize-and-gcthreshold)
 - **`VM.MemoryUsage()` 和 `VM.ReleaseMemory()`**（v0.26.17，去掉 `keep`：未发布）：按对象、字符串、函数和数组查看 VM 持有什么，并把它留着的空闲内存还给系统，返回还了多少字节。[详情](../internals/changes/go-api.md#memoryusage-and-releasememory)
@@ -56,20 +60,20 @@ API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 - **young 回收，`GC(ctx, YoungGC)`**（v0.27.3）：只回收上次 GC 之后创建的对象，这样服务器每次渲染后跑一次 young GC，偶尔跑一次完整的 GC，每次 GC 花的时间大约只和一次渲染产生的垃圾相当。[详情](../internals/changes/young-collection.md)
 - **`VM.OnClose(f)`**（v0.27.0）：VM 关闭时运行 `f`，这样在自己的表里按 VM 保存东西的包，可以在这时把它删掉。[详情](../internals/changes/go-api.md#onclose)
 - **`NewSharedBytecode(bytecode)` 和 `VM.EvalSharedBytecode(b)`**（v0.28.1）：载入同一份字节码的 VM，只保存一份其中函数的源码文本和行号表，所以 tifa 示例商店的每个 VM 少占 2.36 MiB，`toString` 和调用栈不变。[详情](../internals/changes/go-api.md#sharedbytecode)
-- **`VM.SetShapeCache(n)` 和 `DefaultShapeCache`**（v0.26.16）：VM 为下一个有相同键的对象留着多少个普通对象的 shape（shape 是引擎的一条记录，记着一个对象有哪些键、按什么顺序）。[详情](../internals/changes/go-api.md#setshapecache-and-defaultshapecache)
+- **留住的 shape**（v0.26.16 时是 `VM.SetShapeCache(n)` 和 `DefaultShapeCache`，现已删除）：VM 为下一个有相同键的对象留着最多 2048 个普通对象的 shape（shape 是引擎的一条记录，记着一个对象有哪些键、按什么顺序）。[详情](../internals/changes/go-api.md#setshapecache-and-defaultshapecache)
 
 ## 源码和时间
 
-- **`VM.SetStrip(s)`** 和 `type Strip`（v0.26.17）：`StripSource` 编译函数时不带源码，所以它们的 `toString` 显示 `[native code]`，`StripDebug` 去掉行号和列号。[详情](../internals/changes/go-api.md#setstrip)
+- **`Options.Strip`** 和 `type Strip`（v0.26.17 时是 `VM.SetStrip(s)`，改成选项：未发布）：`StripSource` 编译函数时不带源码，所以它们的 `toString` 显示 `[native code]`，`StripDebug` 去掉行号和列号。[详情](../internals/changes/go-api.md#setstrip)
 - **`VM.EvalFile(name, javascript, flags)`**（v0.31.0）：把 `name` 当作脚本文件名的 `EvalValue`，所以它的栈帧和语法错误写的是 `repro.js:1:31`，而其他 eval 的都写 `<eval>`。名字会被整理成一行合法的 UTF-8，最多 1,024 字节，整理后会变的模块名会报错。[详情](../internals/changes/go-api.md#evalfile-gives-a-script-a-file-name)
 - **`//# sourceURL=NAME` 注释**（v0.33.9）：从源码编译的代码，不管是 `Eval`、`EvalFile`、`eval`，还是 `new Function` 以及异步函数和生成器的构造函数编译的，都把 `NAME` 当作它在栈帧里的文件名，注释之后才发现的语法错误也用这个名字，和 V8 一样。所以 Vite 的 ModuleRunner 用 `new AsyncFunction` 跑的模块，栈里显示的是它的路径，不再是 `<input>`。在显示出来的名字上，注释比 `EvalFile` 给的名字优先，模块也一样，但只在显示上：`import.meta` 和 `import()` 解析相对路径用的仍是模块名或 `EvalFile` 给的名字，和 V8 一样。和 V8 一样，最后一条这样的注释算数，旧写法 `//@` 也能用，行号还是引擎编译的那份源码的行号：`new Function` 的函数体从第 3 行开始。`NAME` 的整理方式和 `EvalFile` 整理名字的一样。[quickjs.c](../../engine/quickjs.c)（`js_parse_source_url`）
-- **`VM.SetClock(now)` 和 `VM.Now()`**（v0.28.2）：设置和读取 VM 的当前时间，Date、Intl 和 Temporal 都从这里读。传 nil 恢复成真实的时钟。[详情](../internals/changes/time-and-intl.md#one-wall-clock-per-vm)
+- **`VM.SetClock(now)` 和 `VM.Now()`**（v0.28.2）：设置和读取 VM 的当前时间，Date、Intl 和 Temporal 都从这里读。传 nil 恢复成真实的时钟。`Options.Clock` 给新建的 VM 设第一个时钟（未发布）。[详情](../internals/changes/time-and-intl.md#one-wall-clock-per-vm)
 - **`Temporal`**（v0.27.0）：包括 V8 提供的每个类型和方法，由 go-intl 在 Go 里计算，内置 ICU 的 tz 2026e 时区，所以从不读主机的 zoneinfo。`Temporal.Now` 读 VM 的时钟。[详情](../internals/changes/temporal.md)
 - **`URL` 和 `URLSearchParams`**（v0.30.3）：完整实现标准，在 Go 里解析。core-js 发现原生的 URL 通过了它的检查，就什么也不装，所以带着 core-js 的打包文件不用改。它接受的字符串最多 65,536 个 UTF-16 码元，所以一次 Go 调用只要几毫秒：超过这个长度，输入就不算 URL，查询字符串里的名字或值会是 `RangeError`。URL 是 VM 里的对象，受 VM 的内存上限约束，停下会在下一次调用或检查时结束脚本。和 Node 24（ada）不一样的地方，这里按标准来：它检查域名的 Bidi 规则，ASCII 的 `xn--` 标签保持原样，带 `#` 的输入遇到路径不透明（opaque path）的 base 时解析失败，没有 host 的 URL 在 `host` 设为空值时得到空的 host。[详情](../internals/changes/url.md#url-and-urlsearchparams-on-a-go-parser)
 - **`URL` 第一次用到时才建**（v0.33.10）：脚本第一次用到 `URL` 或 `URLSearchParams` 时，才把两个类建出来，所以从不用它们的 VM 省下约 0.7 ms。第一次碰到时内存或栈不够，或者被停下，会像别的调用一样失败，下一次再建。[url.go](../../url.go)
-- **每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`**（v0.34.0）：`NewVM` 给每个 VM 这四样，每样在脚本第一次用到时才建，`toLocaleString` 等接受语言环境的方法用 `Intl`。在 AMD EPYC 7B13 上 `NewVM` 加 `Close` 要 618 µs，不带它们的 VM 是 362 µs，v0.33.10 调三个 `Register` 的是 639 µs。包 `intl`、`temporal`、`url` 的 `Register` 什么也不做，返回 nil。`intl.TimeZone` 和 `temporal.Clock` 已删除，改用 `VM.SetTimeZone` 和 `VM.SetClock`。[vm.go](../../vm.go)
-- **`VM.SetTimeZone(name)`**（v0.34.0）：`Intl` 和 `Temporal.Now` 的默认时区，用 IANA 名字，默认 UTC，传 `""` 也是 UTC。名字不认识时返回错误。脚本第一次用到 `Intl` 或 `Temporal` 之前可以调用任意次，以最后一次为准。用过之后时区就定了，再调用返回错误。[intl.go](../../intl.go)
-- **构建标签 `beastjs_nointl`**（v0.34.0）：二进制里不含 `Intl` 和 `Temporal` 的代码和数据。VM 有 `URL` 和 `URLSearchParams`，没有 `Intl` 和 `Temporal`，`SetTimeZone` 返回错误。只 import 包 `beastjs` 的程序在 linux/amd64 上，带这个标签是 8.5 MB，不带是 20.3 MB。[nointl.go](../../nointl.go)
+- **每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`**（v0.34.0）：`NewVM` 给每个 VM 这四样，每样在脚本第一次用到时才建，`toLocaleString` 等接受语言环境的方法用 `Intl`。在 AMD EPYC 7B13 上 `NewVM` 加 `Close` 要 618 µs，不带它们的 VM 是 362 µs，v0.33.10 调三个 `Register` 的是 639 µs。包 `intl`、`temporal`、`url` 的 `Register` 什么也不做，返回 nil。`intl.TimeZone` 和 `temporal.Clock` 已删除，改用 `Options.TimeZone` 和 `VM.SetClock`。[vm.go](../../vm.go)
+- **`Options.TimeZone`**（v0.34.0 时是 `VM.SetTimeZone(name)`，改成选项：未发布）：`Intl` 和 `Temporal.Now` 的默认时区，用 IANA 名字，默认 UTC，传 `""` 也是 UTC。名字不认识时 `NewVM` 返回错误。[intl.go](../../intl.go)
+- **构建标签 `beastjs_nointl`**（v0.34.0）：二进制里不含 `Intl` 和 `Temporal` 的代码和数据。VM 有 `URL` 和 `URLSearchParams`，没有 `Intl` 和 `Temporal`，`Options` 里给 `TimeZone` 会是错误。只 import 包 `beastjs` 的程序在 linux/amd64 上，带这个标签是 8.5 MB，不带是 20.3 MB。[nointl.go](../../nointl.go)
 - **删除包 `intl`、`temporal` 和 `url`**（v0.35.0）：它们的 `Register` 从 v0.34.0 起就什么也不做，这次随包一起删掉。删掉这些调用和 import 即可：`NewVM` 已经给每个 VM 装好它们原来装的东西。
 
 ## 让 React 渲染更快

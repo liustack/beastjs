@@ -22,7 +22,7 @@ func closeRecovering(m *VM) (r any) {
 // Close runs them all, then panics with the first panic, and Close again does
 // nothing. A Close inside a function returns nil at once.
 func TestCloseCallbackPanics(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

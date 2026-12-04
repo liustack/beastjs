@@ -31,7 +31,7 @@ func TestTemporalStringArgumentOutOfMemory(t *testing.T) {
 		t.Run(js, func(t *testing.T) {
 			vm := newTemporalVM(t)
 			temporalEval(t, vm, `Temporal.PlainDate.from('2024-01-05').toLocaleString('en'); JSON`)
-			vm.SetMemoryLimit(16 << 20)
+			vm.setMemoryLimit(16 << 20)
 			got, err := vm.Eval(bg, `
 				var r = "ok";
 				try {
@@ -43,7 +43,7 @@ func TestTemporalStringArgumentOutOfMemory(t *testing.T) {
 			if r, _ := got.(string); err != nil || !strings.HasPrefix(r, "caught RangeError") {
 				t.Fatalf("got %v, %v, want a RangeError", got, err)
 			}
-			vm.SetMemoryLimit(vm.MemorySize() + 16<<10)
+			vm.setMemoryLimit(vm.MemorySize() + 16<<10)
 			_, err = vm.Eval(bg, `var s = "1".repeat(100); try { `+js+` } catch (e) { "caught " + e }`, EvalGlobal)
 			var e *Error
 			if !errors.As(err, &e) || !e.uncatchable || !e.oom {
@@ -69,7 +69,7 @@ func TestTemporalFormatCachesAfterClose(t *testing.T) {
 			runtime.ReadMemStats(&before)
 			const n = 40
 			for i := range n {
-				vm, err := NewVM()
+				vm, err := NewVM(nil)
 				if err != nil {
 					t.Fatal(err)
 				}

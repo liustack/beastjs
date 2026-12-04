@@ -56,7 +56,7 @@ type vmState struct {
 	id uint32
 	// timeout is the eval timeout, which the outermost enter arms.
 	timeout time.Duration
-	// memoryLimit is the limit of SetMemoryLimit, 0 for none.
+	// memoryLimit is the limit of setMemoryLimit, 0 for none.
 	memoryLimit uintptr
 	// depth counts the calls into javascript in progress, and host the calls
 	// of Go functions from javascript in progress.
@@ -102,16 +102,107 @@ type vmState struct {
 	onClose []func()
 }
 
-// NewVM returns a new VM. It may take [DefaultMemoryLimit] of memory, and a
-// call into it may run for [DefaultEvalTimeout]: [VM.SetMemoryLimit] and
-// [VM.SetEvalTimeout] change either, or take it off.
+// Options are the settings of a new VM. The zero value of each field is its
+// default, which suits a server, and a nil *Options is all defaults. A
+// setting that makes no sense makes [NewVM] return an error that says how to
+// fix it, and no VM.
+type Options struct {
+	// MemoryLimit is the most memory the VM may take, in bytes, as
+	// [VM.MemorySize] counts it. 0 is [DefaultMemoryLimit] (128 MiB) and
+	// [NoLimit] is none. A limit below 128 KiB is an error, as the VM needs
+	// memory to make the error of running out of it, and a limit not far above
+	// it is made but fails its first call: a new VM takes about 280 KiB. A call that would pass
+	// the limit ends with an error that matches [ErrOutOfMemory].
+	MemoryLimit int64
+	// Timeout is how long each outermost call into the VM may run
+	// javascript, from when it starts, on the monotonic clock. Go functions
+	// that javascript calls count, and the time [VM.Await] waits for an
+	// async Go function does not. 0 is [DefaultTimeout] (10 seconds) and
+	// [NoLimit] is none. A call that runs out of time ends with an error
+	// that matches [ErrInterrupted] and [context.DeadlineExceeded]. The
+	// context of a call can end it sooner (see [VM.Eval]). [VM.SetTimeout]
+	// changes it later.
+	Timeout time.Duration
+	// StackDepth is how deep javascript calls may nest. 0 is 5000, and the
+	// most is 10000. A deeper recursion throws a RangeError the script can
+	// catch.
+	StackDepth int
+	// TimeZone is the default time zone of Intl and Temporal: an IANA name,
+	// such as "Europe/Prague", a link, such as "US/Pacific", or an offset,
+	// such as "+05:30". "" is "UTC", whatever the zone of the host. The zone
+	// data is built in: the host's zoneinfo and the TZ variable are never
+	// read. The local time of Date is UTC whatever the zone. A build with
+	// the tag beastjs_nointl has no Intl and no Temporal: any zone but ""
+	// is an error there.
+	TimeZone string
+	// Clock is the wall clock of the VM: Date.now(), new Date(), Intl's
+	// current time and Temporal.Now read it. nil is [time.Now]. It must not
+	// block, and if several VMs share it, it must be safe for concurrent
+	// calls. [VM.SetClock] changes it later. It does not affect
+	// performance.now(), the timeout, Atomics.wait or the random seed.
+	Clock func() time.Time
+	// Strip says what the functions the VM compiles from its first call on
+	// leave out. The built-ins are not stripped. See [Strip].
+	Strip Strip
+	// TrackRejections is how many promises rejected with no handler the VM
+	// keeps, oldest first, until a handler is attached (then, catch, finally
+	// or an await) or [VM.UnhandledRejections] takes them, at most
+	// [MaxTrackedRejections]. A rejection past the limit, or one the VM has no
+	// memory to keep, is counted instead. 0 keeps none, and the VM rejects a
+	// promise as it always did. A kept rejection is a small block under the
+	// memory limit, which stays until it is taken. A call that a stop ends
+	// forgets the rejections kept since it started.
+	TrackRejections int
+}
+
+// NoLimit is the value of [Options.MemoryLimit] and [Options.Timeout] that
+// takes the limit off.
+const NoLimit = -1
+
+// minMemoryLimit is the least Options.MemoryLimit.
+const minMemoryLimit = 128 << 10
+
+// validStrip is every bit of a Strip.
+const validStrip = StripSource | StripDebug
+
+// check returns the error of the first setting of o that makes no sense.
+func (o *Options) check() error {
+	switch {
+	case o.MemoryLimit < NoLimit:
+		return fmt.Errorf("beastjs: Options.MemoryLimit is %d: give a number of bytes, 0 for the default of %d, or NoLimit for none", o.MemoryLimit, DefaultMemoryLimit)
+	case o.MemoryLimit > 0 && o.MemoryLimit < minMemoryLimit:
+		return fmt.Errorf("beastjs: Options.MemoryLimit is %d bytes, the least is %d: give more, or 0 for the default of %d", o.MemoryLimit, minMemoryLimit, DefaultMemoryLimit)
+	case o.Timeout < NoLimit:
+		return fmt.Errorf("beastjs: Options.Timeout is %v: give a duration, 0 for the default of %v, or NoLimit for none", o.Timeout, DefaultTimeout)
+	case o.StackDepth < 0 || o.StackDepth > maxCallDepthLimit:
+		return fmt.Errorf("beastjs: Options.StackDepth is %d: give a depth from 1 to %d, or 0 for the default of %d", o.StackDepth, maxCallDepthLimit, defaultMaxCallDepth)
+	case o.Strip&^validStrip != 0 || o.Strip < 0:
+		return fmt.Errorf("beastjs: Options.Strip is %d: give StripSource, StripDebug, both or neither", int(o.Strip))
+	case o.TrackRejections < 0 || o.TrackRejections > MaxTrackedRejections:
+		return fmt.Errorf("beastjs: Options.TrackRejections is %d: give a number from 0 to %d", o.TrackRejections, MaxTrackedRejections)
+	}
+	return checkTimeZone(o.TimeZone)
+}
+
+// NewVM returns a new VM with the settings of opts, nil for all defaults
+// (see [Options]). By default it may take [DefaultMemoryLimit] of memory, and
+// a call into it may run for [DefaultTimeout]: a script that allocates or
+// runs without end stops there, whatever it catches. It returns an error when
+// a setting of opts makes no sense, or when there is no memory for the VM.
 //
 // Besides the built-ins of ES2023, the VM has URL and URLSearchParams, Intl,
 // with the toLocale* methods and localeCompare that use it, and Temporal
 // (see the package documentation). Each is made the first time a script
 // uses it, so a VM that never does pays only for the names. The default
-// time zone of Intl and Temporal is UTC ([VM.SetTimeZone]).
-func NewVM() (*VM, error) {
+// time zone of Intl and Temporal is UTC ([Options.TimeZone]).
+func NewVM(opts *Options) (*VM, error) {
+	var o Options
+	if opts != nil {
+		o = *opts
+	}
+	if err := o.check(); err != nil {
+		return nil, err
+	}
 	m, err := newBareVM()
 	if err != nil {
 		return nil, err
@@ -122,11 +213,48 @@ func NewVM() (*VM, error) {
 		err = m.installIntl(global)
 	}
 	global.Free()
+	if err == nil {
+		err = m.apply(&o)
+	}
 	if err != nil {
 		m.Close()
 		return nil, err
 	}
 	return m, nil
+}
+
+// apply gives m the settings of o, which check accepted. They come after the
+// install of the built-ins, which runs under the defaults: the limit and the
+// strip are for what the program runs.
+func (m *VM) apply(o *Options) error {
+	if o.StackDepth != 0 {
+		m.setMaxStackSize(uintptr(o.StackDepth))
+	}
+	if o.Strip != 0 {
+		m.setStrip(o.Strip)
+	}
+	if o.TimeZone != "" {
+		if err := m.setTimeZone(o.TimeZone); err != nil {
+			return err
+		}
+	}
+	if o.Clock != nil {
+		m.setClock(o.Clock)
+	}
+	m.timeout, _ = timeoutOf(o.Timeout) // check accepted it
+	switch o.MemoryLimit {
+	case 0:
+	case NoLimit:
+		m.setMemoryLimit(^uintptr(0))
+	default:
+		m.setMemoryLimit(uintptr(o.MemoryLimit))
+	}
+	if o.TrackRejections > 0 {
+		if err := m.trackRejections(o.TrackRejections); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // newBareVM returns a new VM with the settings of NewVM and only the
@@ -140,12 +268,12 @@ func newBareVM() (*VM, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := m.SetShapeCache(DefaultShapeCache); err != nil {
+	if err := m.setShapeCache(defaultShapeCache); err != nil {
 		m.Close()
 		return nil, err
 	}
-	m.SetMemoryLimit(DefaultMemoryLimit)
-	m.timeout = DefaultEvalTimeout
+	m.setMemoryLimit(DefaultMemoryLimit)
+	m.timeout = DefaultTimeout
 	m.jsSetLocaleArgs(localeArgsRefuse)
 	m.keep.Max = keepMax
 	m.keep.Allow = m.mayKeep
@@ -154,20 +282,20 @@ func newBareVM() (*VM, error) {
 	return m, nil
 }
 
-// SetShapeCache sets how many shapes m keeps once nothing uses them, n from 0,
+// setShapeCache sets how many shapes m keeps once nothing uses them, n from 0,
 // which keeps none, to math.MaxInt32/8. A shape is the list of an object's
 // keys in their order. m keeps the shapes of plain objects: whose prototype is
 // Object.prototype, with at most 32 keys and no symbol key that is not
 // registered. The next object made with the same keys then finds its shape
-// kept. A new VM keeps [DefaultShapeCache].
+// kept. A new VM keeps defaultShapeCache.
 //
-// The kept shapes count toward the memory limit (see [VM.SetMemoryLimit]),
+// The kept shapes count toward the memory limit (see [Options.MemoryLimit]),
 // and each holds the atoms of its keys: about 100 bytes for a few keys, and
 // about 3 KiB for 32 keys of ten characters each that no other object has, so
 // 2048 such shapes take about 6 MiB. The table of atoms does not shrink once
 // it grew. An allocation that would pass the memory limit lets go of all the
 // kept shapes first.
-func (m *VM) SetShapeCache(n int) error {
+func (m *VM) setShapeCache(n int) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -181,10 +309,10 @@ func (m *VM) SetShapeCache(n int) error {
 	return nil
 }
 
-// SetRegExpCache sets how many compiled regexps m keeps at most, n, and in how
+// setRegExpCache sets how many compiled regexps m keeps at most, n, and in how
 // many bytes, counting their patterns and flags. It lets go of the regexps
-// kept so far. 0 for either keeps none. A new VM keeps [DefaultRegExpCache]
-// in [DefaultRegExpCacheBytes].
+// kept so far. 0 for either keeps none. A new VM keeps defaultRegExpCache
+// in defaultRegExpCacheBytes.
 //
 // A regexp whose pattern and flags are strings, from a literal, new RegExp,
 // RegExp, compile or the copy split makes, takes the bytecode kept for the
@@ -193,7 +321,7 @@ func (m *VM) SetShapeCache(n int) error {
 // does not let it go when an allocation fails, so a script that runs close to
 // the limit can run out of memory with the cache on where it would not
 // without it.
-func (m *VM) SetRegExpCache(n, bytes int) error {
+func (m *VM) setRegExpCache(n, bytes int) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -205,17 +333,23 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 	return nil
 }
 
-// SetEvalTimeout sets how long a call into javascript may run, d, from the
-// next call on: each outermost call has d from when it starts, on the
-// monotonic clock, so setting the system clock changes nothing. Each
-// outermost call has the whole of d again, and d counts the time the call
-// runs, Go functions that javascript calls included, but not the time
-// [VM.Await] waits for an async Go function to return. The deadline of the
-// context of the call counts all the time, and ends the call when it comes
-// first (see [VM.Eval]). d of 0 or less is no timeout, and so is one longer
-// than the clock can count, about 292 years. A call that runs out of time
-// ends with an error that matches [ErrInterrupted] and
-// [context.DeadlineExceeded]. A new VM has [DefaultEvalTimeout].
+// SetTimeout sets the timeout of the calls from the next one on: d above 0,
+// or [NoLimit] for none. 0 and any other negative d is an error that changes
+// nothing, where [Options.Timeout] reads 0 as [DefaultTimeout]: a program that
+// sets what is left of a budget must not get the default or no limit when the
+// budget is used up, so it checks that what is left is above 0 first. Use
+// [DefaultTimeout] for the default. A pool sets it between two calls into the
+// VM, such as to what is left of the time of a render.
+//
+// Each outermost call has d from when it starts, on the monotonic clock, so
+// setting the system clock changes nothing. Each outermost call has the whole
+// of d again, and d counts the time the call runs, Go functions that
+// javascript calls included, but not the time [VM.Await] waits for an async Go
+// function to return. The deadline of the context of the call counts all the
+// time, and ends the call when it comes first (see [VM.Eval]). A d longer than
+// the clock can count, about 292 years, is no timeout. A call that runs out of
+// time ends with an error that matches [ErrInterrupted] and
+// [context.DeadlineExceeded].
 //
 // The timeout holds for every method that runs javascript: the Eval methods,
 // Compile, the Call methods, ExecutePendingJobs, Value.Then, the property
@@ -224,7 +358,32 @@ func (m *VM) SetRegExpCache(n, bytes int) error {
 // [ErrorFromValue]. A method that runs no javascript, such as NewAtom or
 // NewObjectValue, has none. A call a Go function makes from javascript, on
 // the same VM, runs in the time left to the outer call.
-func (m *VM) SetEvalTimeout(d time.Duration) error {
+func (m *VM) SetTimeout(d time.Duration) error {
+	if d <= 0 && d != NoLimit {
+		return fmt.Errorf("beastjs: SetTimeout(%v): give a duration above 0, DefaultTimeout (%v) for the default, or NoLimit for none (a budget that is used up gives 0 or less: check before setting it)", d, DefaultTimeout)
+	}
+	if d == NoLimit {
+		d = 0
+	}
+	return m.setEvalTimeout(d)
+}
+
+// timeoutOf is the timeout of a VM, 0 for none, that d means as Options.Timeout
+// gives it.
+func timeoutOf(d time.Duration) (time.Duration, error) {
+	switch {
+	case d == 0:
+		return DefaultTimeout, nil
+	case d == NoLimit:
+		return 0, nil
+	case d < 0:
+		return 0, fmt.Errorf("beastjs: a timeout of %v: give a duration, 0 for the default of %v, or NoLimit for none", d, DefaultTimeout)
+	}
+	return d, nil
+}
+
+// setEvalTimeout sets the timeout of the next calls to d, 0 or less for none.
+func (m *VM) setEvalTimeout(d time.Duration) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -233,7 +392,7 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 	return nil
 }
 
-// SetMemoryLimit sets the most memory m may take, in bytes, as
+// setMemoryLimit sets the most memory m may take, in bytes, as
 // [VM.MemorySize] counts it. A limit below 128 KiB is taken as 128 KiB, 0
 // too: it is not "no limit". ^uintptr(0) is no limit. A call that would pass
 // the limit ends with an error that matches [ErrOutOfMemory]. A new VM has
@@ -241,7 +400,7 @@ func (m *VM) SetEvalTimeout(d time.Duration) error {
 //
 // A limit that is too small is not kept to, as m needs memory to make the
 // error itself. How small that is is not promised.
-func (m *VM) SetMemoryLimit(limit uintptr) {
+func (m *VM) setMemoryLimit(limit uintptr) {
 	defer m.unclaim(m.hold())
 	limit = max(limit, 128<<10)
 	if limit != ^uintptr(0) && m.jsGetMemorySize()+m.keep.Size() > limit {
@@ -287,7 +446,7 @@ func (m *VM) GCThreshold() uintptr {
 	return m.jsGetGCThreshold()
 }
 
-// MemorySize returns the memory m takes, in bytes, as [VM.SetMemoryLimit]
+// MemorySize returns the memory m takes, in bytes, as [Options.MemoryLimit]
 // counts it. [VM.MemoryFree] says how much of it no block in use holds. After
 // Close it is 0.
 func (m *VM) MemorySize() uintptr {
@@ -314,15 +473,15 @@ func (m *VM) MemoryFree() uintptr {
 	return m.jsGetMemoryFree()
 }
 
-// SetMaxStackSize sets how deep javascript calls may nest, 0 for the default
+// setMaxStackSize sets how deep javascript calls may nest, 0 for the default
 // of 5000, at most 10000. A deeper recursion throws a RangeError the script
 // can catch.
-func (m *VM) SetMaxStackSize(threshold uintptr) {
+func (m *VM) setMaxStackSize(threshold uintptr) {
 	defer m.unclaim(m.hold())
 	m.jsSetMaxStackSize(threshold)
 }
 
-// SetStrip sets what the functions m compiles from now on leave out: those of
+// setStrip sets what the functions m compiles from now on leave out: those of
 // the Eval methods and Compile, and those of a script's own eval and new
 // Function. With [StripSource] the toString of a function shows [native
 // code]. [StripDebug] leaves out file names and line and column numbers, so
@@ -332,7 +491,7 @@ func (m *VM) SetMaxStackSize(threshold uintptr) {
 // The bytecode of [VM.Compile] keeps what it left out in every VM that loads
 // it. Compiled on a VM of its own with both, a polyfill looks like a built-in
 // function.
-func (m *VM) SetStrip(s Strip) {
+func (m *VM) setStrip(s Strip) {
 	defer m.unclaim(m.hold())
 	m.jsSetStripInfo(int32(s))
 }

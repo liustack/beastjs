@@ -133,7 +133,7 @@ func TestIntlSegmentsInBatches(t *testing.T) {
 func TestIntlSegmentsMemory(t *testing.T) {
 	vm := newIntlVM(t)
 	eval(t, vm, `new Intl.Segmenter('en').segment('a').containing(0); var text = 'a'.repeat(8 << 20); 1`)
-	vm.SetMemoryLimit(64 << 20)
+	vm.setMemoryLimit(64 << 20)
 	runtime.GC()
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)

@@ -21,7 +21,7 @@ func TestVMClockTimeout(t *testing.T) {
 	if got := vm.Now(); !got.Equal(at) {
 		t.Fatalf("Now = %v", got)
 	}
-	if err := vm.SetEvalTimeout(20 * time.Millisecond); err != nil {
+	if err := vm.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()
@@ -37,7 +37,7 @@ func TestVMClockTimeout(t *testing.T) {
 func TestVMClockReleasesCallback(t *testing.T) {
 	for _, how := range []string{"reset", "replace", "close"} {
 		t.Run(how, func(t *testing.T) {
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

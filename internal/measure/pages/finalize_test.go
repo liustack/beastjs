@@ -132,7 +132,7 @@ func TestTopLevelJobsRunAfterTheLoadCollection(t *testing.T) {
 // What the order above rests on: a module without a top-level await, loaded as tifa loads its
 // bundle (Compile as a module, shared bytecode), leaves the jobs its top level queued in the queue.
 func TestModuleLeavesTopLevelJobsQueued(t *testing.T) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

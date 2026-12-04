@@ -12,7 +12,7 @@ import "errors"
 type MemoryUsage struct {
 	// MallocSize is what the VM's allocations take, which [VM.MemorySize]
 	// returns too, and MallocCount how many there are. MallocLimit is the
-	// limit of [VM.SetMemoryLimit], -1 for none.
+	// limit of [Options.MemoryLimit], -1 for none.
 	MallocSize, MallocLimit, MallocCount int64
 	// MemoryUsedSize and MemoryUsedCount are what the objects below take,
 	// counted one by one.

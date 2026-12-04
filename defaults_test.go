@@ -17,15 +17,15 @@ func TestNewVMDefaults(t *testing.T) {
 	if got := m.MemoryUsage().MallocLimit; got != DefaultMemoryLimit {
 		t.Errorf("memory limit %d, want %d", got, DefaultMemoryLimit)
 	}
-	if m.timeout != DefaultEvalTimeout {
-		t.Errorf("eval timeout %v, want %v", m.timeout, DefaultEvalTimeout)
+	if m.timeout != DefaultTimeout {
+		t.Errorf("eval timeout %v, want %v", m.timeout, DefaultTimeout)
 	}
 }
 
 // SetMemoryLimit(^uintptr(0)) and SetEvalTimeout(0) take the defaults off.
 func TestNewVMDefaultsOff(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if got := m.MemoryUsage().MallocLimit; got != -1 {
 		t.Errorf("memory limit %d after SetMemoryLimit(^uintptr(0)), want none (-1)", got)
 	}
@@ -34,7 +34,7 @@ func TestNewVMDefaultsOff(t *testing.T) {
 		t.Errorf("a string of 160 MiB with no limit: %v, %v", v, err)
 	}
 	for _, d := range []time.Duration{0, -time.Second} {
-		if err := m.SetEvalTimeout(d); err != nil {
+		if err := m.setEvalTimeout(d); err != nil {
 			t.Fatal(err)
 		}
 		if m.timeout != d {
@@ -59,7 +59,7 @@ func TestDefaultMemoryLimitStops(t *testing.T) {
 
 // A VM nobody set up stops a script that runs without end at the default
 // timeout, whatever the script catches.
-func TestDefaultEvalTimeoutStops(t *testing.T) {
+func TestDefaultTimeoutStops(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits for the default timeout")
 	}
@@ -72,7 +72,7 @@ func TestDefaultEvalTimeoutStops(t *testing.T) {
 	if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable interrupted error", err)
 	}
-	if took < DefaultEvalTimeout || took > 3*DefaultEvalTimeout {
-		t.Errorf("stopped after %v, want about %v", took, DefaultEvalTimeout)
+	if took < DefaultTimeout || took > 3*DefaultTimeout {
+		t.Errorf("stopped after %v, want about %v", took, DefaultTimeout)
 	}
 }

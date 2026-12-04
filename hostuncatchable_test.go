@@ -20,11 +20,11 @@ var hostCases = []struct {
 	kind             errorKind
 	setup            func(m *VM)
 }{
-	{"timeout", `for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.SetEvalTimeout(50 * time.Millisecond) }},
-	{"timeout dropped", `for (;;);`, true, "InternalError", "interrupted", interrupted, func(m *VM) { m.SetEvalTimeout(50 * time.Millisecond) }},
+	{"timeout", `for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
+	{"timeout dropped", `for (;;);`, true, "InternalError", "interrupted", interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
 	{"interrupt", `stop(); for (;;);`, false, "InternalError", "interrupted", interrupted, func(m *VM) { m.RegisterFunc("stop", m.interrupt, false) }},
-	{"out of memory", `grow()`, false, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
-	{"out of memory dropped", `grow()`, true, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
+	{"out of memory", `grow()`, false, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
+	{"out of memory dropped", `grow()`, true, "InternalError", "out of memory", outOfMemory, func(m *VM) { m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20) }},
 }
 
 // An interrupt or running out of memory in javascript that a host function
@@ -81,17 +81,17 @@ func TestUncatchableReadingAnException(t *testing.T) {
 		kind     errorKind
 		setup    func(m *VM)
 	}{
-		{"timeout in toString", `throw { toString() { for (;;) {} } }`, interrupted, func(m *VM) { m.SetEvalTimeout(50 * time.Millisecond) }},
-		{"timeout in a getter", `const e = new Error("x"); Object.defineProperty(e, "message", { get() { for (;;) {} } }); throw e`, interrupted, func(m *VM) { m.SetEvalTimeout(50 * time.Millisecond) }},
-		{"out of memory in toString", `throw { toString() { return new Uint8Array(8 << 20) } }`, outOfMemory, func(m *VM) { m.SetMemoryLimit(4 << 20) }},
+		{"timeout in toString", `throw { toString() { for (;;) {} } }`, interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
+		{"timeout in a getter", `const e = new Error("x"); Object.defineProperty(e, "message", { get() { for (;;) {} } }); throw e`, interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
+		{"out of memory in toString", `throw { toString() { return new Uint8Array(8 << 20) } }`, outOfMemory, func(m *VM) { m.setMemoryLimit(4 << 20) }},
 		{"out of memory in an argument", `
 const bad = { toString() { return new Uint8Array(8 << 20) } };
 try { noop({ toJSON() { throw bad } }) } catch (e) {}
-42`, outOfMemory, func(m *VM) { m.SetMemoryLimit(4 << 20) }},
+42`, outOfMemory, func(m *VM) { m.setMemoryLimit(4 << 20) }},
 		{"timeout in an argument", `
 const bad = { toString() { for (;;) {} } };
 try { noop({ toJSON() { throw bad } }) } catch (e) {}
-42`, interrupted, func(m *VM) { m.SetEvalTimeout(50 * time.Millisecond) }},
+42`, interrupted, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newTestVM(t)
@@ -103,8 +103,8 @@ try { noop({ toJSON() { throw bad } }) } catch (e) {}
 			}
 			wantKind(t, err, c.kind)
 			wantNoPendingException(t, m)
-			m.SetEvalTimeout(0)
-			m.SetMemoryLimit(^uintptr(0))
+			m.setEvalTimeout(0)
+			m.setMemoryLimit(^uintptr(0))
 			if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {
 				t.Errorf("the next call gave %v, %v", r, err)
 			}

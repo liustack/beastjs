@@ -21,16 +21,16 @@ import (
 // limit sets its own.
 func newIntlVM(tb testing.TB, zone ...string) *VM {
 	tb.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		tb.Fatal(err)
 	}
-	vm.SetMemoryLimit(^uintptr(0))
-	vm.SetEvalTimeout(0)
+	vm.setMemoryLimit(^uintptr(0))
+	vm.setEvalTimeout(0)
 
 	tb.Cleanup(func() { vm.Close() })
 	for _, z := range zone {
-		if err := vm.SetTimeZone(z); err != nil {
+		if err := vm.setTimeZone(z); err != nil {
 			tb.Fatal(err)
 		}
 	}
@@ -278,7 +278,7 @@ func TestIntlDefaultTimeZone(t *testing.T) {
 // a page renders the same wherever the server runs.
 func TestIntlUTCByDefault(t *testing.T) {
 	t.Setenv("TZ", "Asia/Tokyo")
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,11 +294,11 @@ func TestIntlUTCByDefault(t *testing.T) {
 func TestIntlSetTimeZone(t *testing.T) {
 	zones := `[new Intl.DateTimeFormat().resolvedOptions().timeZone, Temporal.Now.timeZoneId()].join()`
 	vm := newIntlVM(t)
-	if err := vm.SetTimeZone("Nowhere/Else"); err == nil || !strings.Contains(err.Error(), `unknown time zone "Nowhere/Else"`) {
+	if err := vm.setTimeZone("Nowhere/Else"); err == nil || !strings.Contains(err.Error(), `unknown time zone "Nowhere/Else"`) {
 		t.Fatalf("SetTimeZone of an unknown zone: %v", err)
 	}
 	for _, z := range []string{"Asia/Tokyo", "", "asia/kolkata"} {
-		if err := vm.SetTimeZone(z); err != nil {
+		if err := vm.setTimeZone(z); err != nil {
 			t.Fatalf("SetTimeZone(%q): %v", z, err)
 		}
 	}
@@ -306,14 +306,14 @@ func TestIntlSetTimeZone(t *testing.T) {
 		{"1 + 1", "2"},
 		{"new Date(0).getTime()", "0"},
 	})
-	if err := vm.SetTimeZone("Europe/Prague"); err != nil {
+	if err := vm.setTimeZone("Europe/Prague"); err != nil {
 		t.Fatalf("SetTimeZone after a script that used neither Intl nor Temporal: %v", err)
 	}
 	evalTests(t, vm, [][2]string{
 		{zones, "Europe/Prague,Europe/Prague"},
 		{"new Date(0).toLocaleTimeString('en-US')", "1:00:00 AM"},
 	})
-	if err := vm.SetTimeZone("UTC"); err == nil || !strings.Contains(err.Error(), "set it before running scripts") {
+	if err := vm.setTimeZone("UTC"); err == nil || !strings.Contains(err.Error(), "set it before running scripts") {
 		t.Fatalf("SetTimeZone after a script used Intl: %v", err)
 	}
 	evalTests(t, vm, [][2]string{{zones, "Europe/Prague,Europe/Prague"}})
@@ -321,7 +321,7 @@ func TestIntlSetTimeZone(t *testing.T) {
 	// Temporal alone fixes it too, and "" is UTC.
 	vm = newIntlVM(t, "Asia/Tokyo", "")
 	evalTests(t, vm, [][2]string{{"Temporal.Now.timeZoneId()", "UTC"}})
-	if err := vm.SetTimeZone("Asia/Tokyo"); err == nil {
+	if err := vm.setTimeZone("Asia/Tokyo"); err == nil {
 		t.Fatal("SetTimeZone after a script used Temporal: no error")
 	}
 	evalTests(t, vm, [][2]string{{zones, "UTC,UTC"}})
@@ -391,7 +391,7 @@ func TestIntlConcurrentVMs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				errs[g] = err
 				return
@@ -451,17 +451,13 @@ func BenchmarkIntlNewDateTimeFormat(b *testing.B) {
 	benchmarkLoop(b, "", "new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'})")
 }
 
-func ExampleVM_SetTimeZone() {
-	vm, err := NewVM()
+func ExampleOptions_timeZone() {
+	vm, err := NewVM(&Options{TimeZone: "Europe/Prague"})
 	if err != nil {
 		panic(err)
 	}
 
 	defer vm.Close()
-
-	if err := vm.SetTimeZone("Europe/Prague"); err != nil {
-		panic(err)
-	}
 
 	for _, src := range []string{
 		"new Intl.DateTimeFormat('en-US', {dateStyle: 'long', timeStyle: 'short', timeZone: 'America/New_York'}).format(new Date(0))",

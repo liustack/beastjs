@@ -73,7 +73,7 @@ func TestGCStopsLoopWithoutCalls(t *testing.T) {
 		{"if_false", `let i = 0; while (i > -1) { i = (i + 1) & 0xffff }`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

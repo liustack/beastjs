@@ -56,12 +56,12 @@ func TestIntlLongCallsUseBlocks(t *testing.T) {
 	for _, c := range blockCalls {
 		t.Run(c.name, func(t *testing.T) {
 			held := hostmem.Blocks()
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
-			vm.SetMemoryLimit(^uintptr(0))
-			vm.SetEvalTimeout(0)
+			vm.setMemoryLimit(^uintptr(0))
+			vm.setEvalTimeout(0)
 			setUp(t, vm, c.setup, n)
 			eval(t, vm, c.call)
 			var before, after runtime.MemStats
@@ -99,11 +99,11 @@ func TestIntlStoppedCallsGiveBlocks(t *testing.T) {
 			whole := time.Since(start)
 			for _, f := range []float64{0.1, 0.3, 0.5, 0.7, 0.9} {
 				held := hostmem.Blocks()
-				if err := vm.SetEvalTimeout(time.Duration(f * float64(whole))); err != nil {
+				if err := vm.setEvalTimeout(time.Duration(f * float64(whole))); err != nil {
 					t.Fatal(err)
 				}
 				_, err := vm.Eval(bg, c.call, EvalGlobal)
-				if err := vm.SetEvalTimeout(0); err != nil {
+				if err := vm.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				// A stopped Segments call drops its cursor. One that ends
@@ -139,7 +139,7 @@ func TestIntlKeptBlockWithinLimit(t *testing.T) {
 	for _, limit := range []uintptr{1 << 30, 0} {
 		vm := newIntlVM(t)
 		if limit != 0 {
-			vm.SetMemoryLimit(limit)
+			vm.setMemoryLimit(limit)
 		}
 		setUp(t, vm, `var a = 'x'.repeat(N) + 'a', b = 'x'.repeat(N) + 'b', c = new Intl.Collator('en')`, n)
 		if kept, blocks := call(vm); kept == 0 || blocks != 1 {
@@ -152,12 +152,12 @@ func TestIntlKeptBlockWithinLimit(t *testing.T) {
 	vm := newIntlVM(t)
 	setUp(t, vm, `var a = 'x'.repeat(N) + 'a', b = 'x'.repeat(N) + 'b', c = new Intl.Collator('en')`, n)
 	// The call needs room of its own: more than 128 MiB for this compare.
-	vm.SetMemoryLimit(vm.MemorySize() + 512<<20)
+	vm.setMemoryLimit(vm.MemorySize() + 512<<20)
 	kept, _ := call(vm)
 	if kept == 0 {
 		t.Fatal("a VM with room for the block under its limit kept none")
 	}
-	vm.SetMemoryLimit(vm.MemorySize() + uintptr(kept) + 8<<20)
+	vm.setMemoryLimit(vm.MemorySize() + uintptr(kept) + 8<<20)
 	if hostmem.Kept()-before != kept {
 		t.Fatalf("a limit with room for the block took it: %d bytes kept, want %d", hostmem.Kept()-before, kept)
 	}

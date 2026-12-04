@@ -85,7 +85,7 @@ func TestIntlUncuttableRunsTimeout(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			vm := newIntlVM(t)
 			setUp(t, vm, c.setup, n)
-			if err := vm.SetEvalTimeout(timeout); err != nil {
+			if err := vm.setEvalTimeout(timeout); err != nil {
 				t.Fatal(err)
 			}
 			start := time.Now()
@@ -102,7 +102,7 @@ func TestIntlUncuttableRunsTimeout(t *testing.T) {
 				t.Errorf("stopped after %v, with a timeout of %v", took, timeout)
 			}
 			t.Logf("stopped after %v", took)
-			if err := vm.SetEvalTimeout(0); err != nil {
+			if err := vm.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			if v, err := vm.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {
@@ -117,13 +117,13 @@ func TestIntlUncuttableRunsTimeout(t *testing.T) {
 func TestIntlSegmenterAfterStop(t *testing.T) {
 	vm := newIntlVM(t)
 	eval(t, vm, `var s = 'สวัสดีครับ'.repeat(800000) + ' end', segs = new Intl.Segmenter('th', {granularity: 'word'}).segment(s); 0`)
-	if err := vm.SetEvalTimeout(20 * time.Millisecond); err != nil {
+	if err := vm.setEvalTimeout(20 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := vm.Eval(bg, `segs.containing(0)`, EvalGlobal); err == nil {
 		t.Fatal("the first call was not stopped")
 	}
-	if err := vm.SetEvalTimeout(0); err != nil {
+	if err := vm.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	got := eval(t, vm, `[segs.containing(0).segment, segs.containing(6).segment, segs.containing(s.length - 1).segment].join('|')`)
@@ -141,7 +141,7 @@ func TestIntlCJKRunRoom(t *testing.T) {
 	vm := newIntlVM(t)
 	eval(t, vm, `var s = '我们今天去北京大学看书'.repeat(800000), g = new Intl.Segmenter('zh', {granularity: 'word'}); g.segment('中文').containing(0); 0`)
 	runtime.GC()
-	vm.SetMemoryLimit(vm.MemorySize() + 64<<20)
+	vm.setMemoryLimit(vm.MemorySize() + 64<<20)
 	_, err := vm.Eval(bg, `g.segment(s).containing(0)`, EvalGlobal)
 	if !isOutOfMemory(err) {
 		t.Fatalf("got %v, want the out of memory error", err)

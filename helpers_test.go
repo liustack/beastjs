@@ -80,8 +80,8 @@ func runUncatchableThen(t *testing.T, m *VM, js string, after func()) (error, st
 	if err == nil {
 		_, err = m.ExecutePendingJobs(bg)
 	}
-	m.SetMemoryLimit(^uintptr(0))
-	m.SetEvalTimeout(0)
+	m.setMemoryLimit(^uintptr(0))
+	m.setEvalTimeout(0)
 	// Nothing page code queued may run later either.
 	if _, err := m.ExecutePendingJobs(bg); err != nil {
 		t.Logf("later jobs: %v", err)
@@ -152,8 +152,8 @@ func evalRecover(m *VM, js string) (p any) {
 // forever.
 func wantTimeoutWorks(t *testing.T, m *VM) {
 	t.Helper()
-	m.SetEvalTimeout(50 * time.Millisecond)
-	defer m.SetEvalTimeout(0)
+	m.setEvalTimeout(50 * time.Millisecond)
+	defer m.setEvalTimeout(0)
 	done := make(chan error, 1)
 	go func() {
 		_, err := m.Eval(bg, `for (;;);`, EvalGlobal)
@@ -173,7 +173,7 @@ func wantTimeoutWorks(t *testing.T, m *VM) {
 func newUnlimitedVM(t *testing.T) *VM {
 	t.Helper()
 	m := newTestVM(t)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	return m
 }
 
@@ -196,7 +196,7 @@ const cycles = `globalThis.garbage = n => {
 
 func newGCVM(t *testing.T) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

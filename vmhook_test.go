@@ -55,7 +55,7 @@ func TestVMHookStop(t *testing.T) {
 		name  string
 		setup func(m *VM) (stop func())
 	}{
-		{"timeout", func(m *VM) func() { m.SetEvalTimeout(50 * time.Millisecond); return func() {} }},
+		{"timeout", func(m *VM) func() { m.setEvalTimeout(50 * time.Millisecond); return func() {} }},
 		{"interrupt", func(m *VM) func() { return interruptAfter(m, 50*time.Millisecond) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -87,7 +87,7 @@ func TestVMHookStopFalse(t *testing.T) {
 	defineBuiltins(t, m, NewBuiltin("check", 0, func(a Args) (Value, error) {
 		return a.VM().NewInt(map[bool]int{false: 0, true: 1}[vmhook.Stop(a.VM())]), nil
 	}))
-	m.SetEvalTimeout(time.Hour)
+	m.setEvalTimeout(time.Hour)
 	if v, err := m.Eval(bg, `check()`, EvalGlobal); err != nil || v != 0 {
 		t.Fatalf("got %v, %v, want 0", v, err)
 	}
@@ -101,7 +101,7 @@ func TestVMHookRoom(t *testing.T) {
 		t.Fatalf("without a limit: got %v, %v, want -1", v, err)
 	}
 	const limit = 16 << 20
-	m.SetMemoryLimit(limit)
+	m.setMemoryLimit(limit)
 	v, err := m.Eval(bg, `room()`, EvalGlobal)
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ func TestVMHookRoom(t *testing.T) {
 	if n, ok := toFloat(v); !ok || n <= 0 || n >= limit || n < float64(limit-int(m.MemorySize())-1<<20) {
 		t.Fatalf("with a limit of %d and %d taken: got %v", limit, m.MemorySize(), v)
 	}
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if v, err := m.Eval(bg, `room()`, EvalGlobal); err != nil || fmt.Sprint(v) != "-1" {
 		t.Fatalf("with the limit taken off: got %v, %v, want -1", v, err)
 	}

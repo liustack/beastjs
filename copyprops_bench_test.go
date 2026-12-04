@@ -136,7 +136,7 @@ func BenchmarkCopyProps(b *testing.B) {
 		for _, c := range configs {
 			for _, v := range []string{"empty", "react", "loop", "native"} {
 				b.Run(kind+"/"+c.name+"/"+v, func(b *testing.B) {
-					m, err := NewVM()
+					m, err := NewVM(nil)
 					if err != nil {
 						b.Fatal(err)
 					}

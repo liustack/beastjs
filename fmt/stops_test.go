@@ -127,7 +127,7 @@ func (w *interrupter) Write(p []byte) (int, error) {
 // os.Stdout, 64 KiB at a time, and end the call at the interrupt that came
 // during a write, before the next one.
 func TestWriterInterrupted(t *testing.T) {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -106,16 +106,16 @@ var recursions = []recursion{
 // shadowRun runs one recursion at a depth limit in a new VM.
 func shadowRun(t *testing.T, r recursion, limit uintptr) (reached int, used uintptr, rangeError bool) {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer m.Close()
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	// A test of depth, not of time: a slow runner takes more than the
 	// default eval timeout for some kinds.
-	m.SetEvalTimeout(0)
-	m.SetMaxStackSize(limit)
+	m.setEvalTimeout(0)
+	m.setMaxStackSize(limit)
 	js := `var reached = 0; ` + r.js + `;
 		var caught = ''; try { ` + r.start + ` } catch (e) { caught = e.constructor.name + ': ' + e.message }
 		reached + ' ' + caught`
@@ -177,12 +177,12 @@ func TestShadowStackInternalDepth(t *testing.T) {
 		// by the square of its length.
 		{"bound_chain", `let f = function () {}; for (let i = 0; i < 4000; i++) f = f.bind(null); f()`},
 	} {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		m.SetMaxStackSize(10000)
-		m.SetMemoryLimit(512 << 20)
+		m.setMaxStackSize(10000)
+		m.setMemoryLimit(512 << 20)
 		_, err = m.Eval(bg, c.js, EvalGlobal)
 		used := shadowStackUsed(m)
 		t.Logf("  %-18s used %9d bytes (%5.1f%% of the stack)  ended with %v", c.name, used, 100*float64(used)/float64(size), firstLine(err))
@@ -291,11 +291,11 @@ func TestCCallDepth(t *testing.T) {
 			for _, locals := range []int{0, 100, 200, 250, 300} {
 				var got [2]string
 				for i, on := range []bool{true, false} {
-					m, err := NewVM()
+					m, err := NewVM(nil)
 					if err != nil {
 						t.Fatal(err)
 					}
-					m.SetMaxStackSize(limit)
+					m.setMaxStackSize(limit)
 					directCCalls(t, m, on)
 					got[i] = cCallRun(t, m, kind, locals)
 					m.Close()
@@ -317,7 +317,7 @@ func TestCCallDepth(t *testing.T) {
 // back the depth and the stack it counted.
 func TestCCallDepthAfterExits(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMaxStackSize(10000)
+	m.setMaxStackSize(10000)
 	if err := m.RegisterFunc("stop", func() { m.interrupt() }, false); err != nil {
 		t.Fatal(err)
 	}

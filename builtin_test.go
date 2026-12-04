@@ -335,7 +335,7 @@ func TestBuiltinAcrossVMs(t *testing.T) {
 func TestBuiltinManyVMs(t *testing.T) {
 	b := NewBuiltin("id", 0, func(a Args) (Value, error) { return a.This().Dup(), nil })
 	for i := range 3000 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -416,7 +416,7 @@ func TestNewBuiltinPanics(t *testing.T) {
 }
 
 func BenchmarkBuiltinCall(b *testing.B) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		b.Fatal(err)
 	}

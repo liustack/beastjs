@@ -72,14 +72,14 @@ func wholeAfterStop(t *testing.T, m *VM, what string) {
 
 func TestAfterStopWhatIsSafe(t *testing.T) {
 	t.Run("stop", func(t *testing.T) {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `for (;;) {}`), EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
+		if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 			t.Fatal(err)
 		}
 		_, err = m.ExecutePendingJobs(bg)
@@ -87,20 +87,20 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		if !errors.As(err, &e) || !e.uncatchable || !e.interrupted || errors.Is(err, ErrBroken) {
 			t.Fatalf("the jobs ended with %v, want a stop that is no kill", err)
 		}
-		if err := m.SetEvalTimeout(0); err != nil {
+		if err := m.setEvalTimeout(0); err != nil {
 			t.Fatal(err)
 		}
 		wholeAfterStop(t, m, "stop")
 	})
 	t.Run("out of memory", func(t *testing.T) {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := m.Eval(bg, fmt.Sprintf(afterStopSetup, `const a = []; for (;;) a.push(new Array(1000).fill(2));`), EvalGlobal); err != nil {
 			t.Fatal(err)
 		}
-		m.SetMemoryLimit(m.MemorySize() + 8<<20)
+		m.setMemoryLimit(m.MemorySize() + 8<<20)
 		_, err = m.ExecutePendingJobs(bg)
 		var e *Error
 		if !errors.As(err, &e) || !e.uncatchable || !e.oom {
@@ -109,7 +109,7 @@ func TestAfterStopWhatIsSafe(t *testing.T) {
 		wholeAfterStop(t, m, "out of memory")
 	})
 	t.Run("kill", func(t *testing.T) {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

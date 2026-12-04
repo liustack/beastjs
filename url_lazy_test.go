@@ -24,12 +24,12 @@ func countLoads(t *testing.T) *int {
 // registered is a fresh VM with no limits.
 func registered(t *testing.T) *VM {
 	t.Helper()
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	vm.SetMemoryLimit(^uintptr(0))
-	vm.SetEvalTimeout(0)
+	vm.setMemoryLimit(^uintptr(0))
+	vm.setEvalTimeout(0)
 	t.Cleanup(func() { vm.Close() })
 	return vm
 }
@@ -185,7 +185,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		// touched already, as in intl's test of the same.
 		urlEvalString(t, vm, `JSON; ''`)
 		vm.GC(bg, FullGC)
-		vm.SetMemoryLimit(vm.MemorySize() + limit)
+		vm.setMemoryLimit(vm.MemorySize() + limit)
 		v, err := vm.Eval(bg, works, EvalGlobal)
 		got := fmt.Sprint(v)
 		if err != nil {
@@ -217,7 +217,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 		if loads != 0 {
 			failedLoads++
 		}
-		vm.SetMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(^uintptr(0))
 		if got := urlEvalString(t, vm, works); got != worksGave {
 			t.Fatalf("after a first use with %d bytes more failed: %q", limit, got)
 		}
@@ -233,7 +233,7 @@ func TestURLFirstUseOnLowMemory(t *testing.T) {
 func TestURLFirstUseOnDeepStack(t *testing.T) {
 	loads := countLoads(t)
 	vm := registered(t)
-	vm.SetMaxStackSize(400)
+	vm.setMaxStackSize(400)
 	got := urlEvalString(t, vm, `
 		const failures = [];
 		let result;
@@ -276,7 +276,7 @@ func TestURLFirstUseInterrupted(t *testing.T) {
 	cut := 0
 	for k := 0; k <= period; k += step {
 		loads := countLoads(t)
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

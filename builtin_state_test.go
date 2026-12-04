@@ -13,7 +13,7 @@ import (
 
 func TestStateLifetime(t *testing.T) {
 	for range 3 {
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

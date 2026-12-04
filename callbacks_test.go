@@ -55,7 +55,7 @@ func TestRegisteredFuncReleased(t *testing.T) {
 // still reach it or not: of RegisterFunc, and the handlers of Then on a
 // promise that never settles.
 func TestCloseReleasesFuncs(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,11 +137,11 @@ for (const name of ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7']) delete glob
 	held(2, "a young cycle dropped")
 	m.GC(bg, YoungGC)
 	held(1, "the young cycle collected")
-	m.SetMemoryLimit(m.MemorySize() + 256<<10)
+	m.setMemoryLimit(m.MemorySize() + 256<<10)
 	if _, err := m.Eval(bg, "globalThis.fill = []; for (;;) fill.push({ k: big.k, s: 'v' + fill.length })", EvalGlobal); err == nil {
 		t.Fatal("the fill did not run out of memory")
 	}
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	wantEval(t, m, "big = null; 0", 0)
 	held(1, "the holder dropped after running out of memory")
 	wantEval(t, m, "fill = null; 0", 0)

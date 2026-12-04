@@ -230,7 +230,7 @@ func TestIntlShortArgumentNoRoom(t *testing.T) {
 	vm := newIntlVM(t)
 	eval(t, vm, `new Intl.NumberFormat('en').format(1); var s = '1'.repeat(1000); 0`)
 	runtime.GC()
-	vm.SetMemoryLimit(vm.MemorySize() + 16<<10)
+	vm.setMemoryLimit(vm.MemorySize() + 16<<10)
 	_, err := vm.Eval(bg, `try { new Intl.NumberFormat('en').format(s) } catch (e) { 'caught ' + e }`, EvalGlobal)
 	var e *Error
 	if !errors.As(err, &e) || !e.uncatchable || !e.oom {

@@ -134,7 +134,7 @@ func TestLetBindings(t *testing.T) {
 	if !hasIntl {
 		t.Skip("the probe uses Intl and Temporal, which a build with beastjs_nointl leaves out")
 	}
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,7 +14,7 @@ import (
 // TestLoopPeriod times one iteration of the JS loop used by TestGCStopsJSLoop,
 // so the time between two polls (10000 back edges) can be read off.
 func TestLoopPeriod(t *testing.T) {
-	m, err := beastjs.NewVM()
+	m, err := beastjs.NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

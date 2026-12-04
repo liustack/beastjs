@@ -114,7 +114,7 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 			if _, err := m.Eval(bg, `globalThis.loop = function() { for (let i = 0; i < 1e5; i++) {} }`+hookJS, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if err := m.SetEvalTimeout(timeout); err != nil {
+			if err := m.setEvalTimeout(timeout); err != nil {
 				t.Fatal(err)
 			}
 			_, err := m.Eval(bg, `nested(); loop(); 'done'`, EvalGlobal)
@@ -124,7 +124,7 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 			}
 			// The VM goes on, with no deadline: a busy machine may run the
 			// loop past 20 ms.
-			if err := m.SetEvalTimeout(0); err != nil {
+			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := m.Eval(bg, `loop(); 'done'`, EvalGlobal); err != nil {
@@ -139,7 +139,7 @@ func TestNoKillAfterLongHostCall(t *testing.T) {
 // the Go functions it held, of a handler of Then too, which never runs.
 func TestKilledVM(t *testing.T) {
 	// Closed by the test, which a second Close would not take.
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,9 +190,9 @@ func TestKilledVM(t *testing.T) {
 		"ReleaseMemory":        func() error { _, err := m.ReleaseMemory(); return err },
 		"GC FullGC":            func() error { return m.GC(bg, FullGC) },
 		"GC YoungGC":           func() error { return m.GC(bg, YoungGC) },
-		"SetShapeCache":        func() error { return m.SetShapeCache(1) },
-		"SetRegExpCache":       func() error { return m.SetRegExpCache(1, 1<<10) },
-		"SetEvalTimeout":       func() error { return m.SetEvalTimeout(time.Second) },
+		"SetShapeCache":        func() error { return m.setShapeCache(1) },
+		"SetRegExpCache":       func() error { return m.setRegExpCache(1, 1<<10) },
+		"SetEvalTimeout":       func() error { return m.setEvalTimeout(time.Second) },
 		"GetProperty":          func() error { _, err := m.GetProperty(v, atom); return err },
 		"SetProperty":          func() error { return m.SetProperty(v, atom, 1) },
 		"SetPropertyValue":     func() error { return m.SetPropertyValue(v, atom, UndefinedValue) },
@@ -385,9 +385,9 @@ func TestCompileOutOfMemoryLeavesNoMark(t *testing.T) {
 	if _, err := m.Eval(bg, `var a = 0, s = '(function(){' + 'a=a+1;'.repeat(1 << 18) + '})'; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
+	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 1<<20)
 	_, err := m.Eval(bg, `(0, eval)(s); 0`, EvalGlobal)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	wantOutOfMemory(t, "a compile of 1.5 MB with 1 MB left", err)
 	wantKillWhileFreeing(t, m, "after a compile out of memory")
 }

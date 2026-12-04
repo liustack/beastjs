@@ -140,7 +140,7 @@ func resultShapes() map[string]func() reflect.Value {
 // of two results beside a Value, in a []any beside a Value, and in a
 // map[string]any beside a Value.
 func resultShapeOutputs(t *testing.T) map[string]string {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

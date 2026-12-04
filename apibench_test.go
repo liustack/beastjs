@@ -14,7 +14,7 @@ import (
 // closes. It uses only the exported API.
 func benchVM(b *testing.B, setup string) *VM {
 	b.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		b.Fatal(err)
 	}

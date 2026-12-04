@@ -53,7 +53,7 @@ func TestNumberConversionStops(t *testing.T) {
 			if _, err := m.Eval(bg, c.setup+`; 0`, EvalGlobal); err != nil {
 				t.Fatal(err)
 			}
-			if err := m.SetEvalTimeout(20 * time.Millisecond); err != nil {
+			if err := m.setEvalTimeout(20 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 			start := time.Now()
@@ -70,7 +70,7 @@ func TestNumberConversionStops(t *testing.T) {
 				t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the call started)", n, numberStopPolls, took)
 			}
 			t.Logf("stopped after %v, %d polls saw the request", took, m.h.StopPolls())
-			if err := m.SetEvalTimeout(0); err != nil {
+			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			if v, err := m.Eval(bg, `1+1`, EvalGlobal); err != nil || v != 2 {

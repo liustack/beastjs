@@ -17,7 +17,7 @@ import (
 
 // newVM is NewVM for an example, which stops at an error.
 func newVM() *beastjs.VM {
-	m, err := beastjs.NewVM()
+	m, err := beastjs.NewVM(nil)
 	if err != nil {
 		panic(err)
 	}
@@ -208,15 +208,17 @@ func ExampleVM_RegisterFunc_thisNonNull2() {
 
 // Each call has the whole timeout, and a loop that never ends stops when it
 // runs out.
-func ExampleVM_SetEvalTimeout() {
-	m := newVM()
-	defer m.Close()
+func ExampleOptions_timeout() {
 	for _, d := range []time.Duration{100 * time.Millisecond, time.Second, 3 * time.Second} {
-		m.SetEvalTimeout(d)
+		m, err := beastjs.NewVM(&beastjs.Options{Timeout: d})
+		if err != nil {
+			panic(err)
+		}
 		start := time.Now()
 		v, err := m.Eval(context.Background(), `for (;;) {}`, beastjs.EvalGlobal)
 		took := time.Since(start)
 		fmt.Println(v, err, d, took >= d/2 && took <= d*3/2)
+		m.Close()
 	}
 	// Output:
 	// <nil> InternalError: interrupted 100ms true
@@ -292,10 +294,12 @@ func ExampleVM_RegisterAsyncFunc() {
 // from it to the memory limit. GC runs the callbacks of FinalizationRegistry
 // too, under a context of its own.
 func ExampleVM_GC() {
-	m := newVM()
-	defer m.Close()
 	const limit, need = 64 << 20, 4 << 20
-	m.SetMemoryLimit(limit)
+	m, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: limit})
+	if err != nil {
+		panic(err)
+	}
+	defer m.Close()
 	threshold := func(live uintptr) uintptr { return min(max(2*live, need), live/2+limit/2) }
 	collect := func(kind beastjs.GCKind) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)

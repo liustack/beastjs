@@ -202,7 +202,7 @@ func TestMapRefusedAmongVMs(t *testing.T) {
 					return
 				default:
 				}
-				m, err := NewVM()
+				m, err := NewVM(nil)
 				if err != nil {
 					c.newFailed.Add(1)
 					time.Sleep(5 * time.Millisecond)
@@ -341,7 +341,7 @@ func TestRemapRefused(t *testing.T) {
 // refused.
 func plainVM(t *testing.T) *VM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

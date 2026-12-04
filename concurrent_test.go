@@ -26,7 +26,7 @@ func panicOf(f func()) (p any) {
 // channel.
 func busyVM(t *testing.T, m *VM) <-chan error {
 	t.Helper()
-	if err := m.SetEvalTimeout(time.Minute); err != nil {
+	if err := m.setEvalTimeout(time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	started := make(chan struct{})
@@ -85,15 +85,15 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"Value.Property", func(m *VM, v Value) { v.Property(atomName) }},
 		{"GC FullGC", func(m *VM, v Value) { m.GC(bg, FullGC) }},
 		{"GC YoungGC", func(m *VM, v Value) { m.GC(bg, YoungGC) }},
-		{"SetEvalTimeout", func(m *VM, v Value) { m.SetEvalTimeout(0) }},
-		{"SetMemoryLimit", func(m *VM, v Value) { m.SetMemoryLimit(^uintptr(0)) }},
+		{"SetEvalTimeout", func(m *VM, v Value) { m.setEvalTimeout(0) }},
+		{"SetMemoryLimit", func(m *VM, v Value) { m.setMemoryLimit(^uintptr(0)) }},
 		{"SetGCThreshold", func(m *VM, v Value) { m.SetGCThreshold(1 << 20) }},
 		{"GCThreshold", func(m *VM, v Value) { m.GCThreshold() }},
 		{"MemorySize", func(m *VM, v Value) { m.MemorySize() }},
 		{"MemoryFree", func(m *VM, v Value) { m.MemoryFree() }},
 		{"MemoryUsage", func(m *VM, v Value) { m.MemoryUsage() }},
-		{"SetMaxStackSize", func(m *VM, v Value) { m.SetMaxStackSize(100) }},
-		{"SetStrip", func(m *VM, v Value) { m.SetStrip(StripDebug) }},
+		{"SetMaxStackSize", func(m *VM, v Value) { m.setMaxStackSize(100) }},
+		{"SetStrip", func(m *VM, v Value) { m.setStrip(StripDebug) }},
 		{"SetClock", func(m *VM, v Value) { m.SetClock(time.Now) }},
 		{"Now", func(m *VM, v Value) { m.Now() }},
 		{"OnClose", func(m *VM, v Value) { m.OnClose(func() {}) }},
@@ -102,7 +102,7 @@ func TestConcurrentCallPanics(t *testing.T) {
 		{"NewObjectValue", func(m *VM, v Value) { m.NewObjectValue() }},
 		{"GlobalObject", func(m *VM, v Value) { m.GlobalObject() }},
 		{"RegisterFunc", func(m *VM, v Value) { m.RegisterFunc("f", func() {}, false) }},
-		{"TrackRejections", func(m *VM, v Value) { m.TrackRejections(1) }},
+		{"TrackRejections", func(m *VM, v Value) { m.trackRejections(1) }},
 		{"UnhandledRejections", func(m *VM, v Value) { m.UnhandledRejections() }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -250,7 +250,7 @@ func TestGoFunctionReturnsWhileLent(t *testing.T) {
 	}
 	for _, how := range []string{"return", "MarshalJSON"} {
 		t.Run(how, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -289,7 +289,7 @@ func TestGoFunctionReturnsWhileLent(t *testing.T) {
 			for name, f := range map[string]func(){
 				"Eval":           func() { m.Eval(bg, `1`, EvalGlobal) },
 				"GC":             func() { m.GC(bg, FullGC) },
-				"SetEvalTimeout": func() { m.SetEvalTimeout(0) },
+				"SetEvalTimeout": func() { m.setEvalTimeout(0) },
 			} {
 				if p := panicOf(f); !isOverlap(p) {
 					t.Errorf("%s after: %v, want %q", name, p, overlapMessage)
@@ -313,7 +313,7 @@ func isOverlap(p any) bool {
 // the overlap of that VM is one.
 func TestCaughtOverlapPanicAgain(t *testing.T) {
 	for _, again := range []any{&overlapError{}, overlapMessage} {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -340,7 +340,7 @@ func (f marshalFunc) MarshalJSON() ([]byte, error) {
 // A Close of another goroutine while Close runs the functions of OnClose, and
 // a Close from one of them, return nil: the VM is closed. Neither races.
 func TestCloseDuringOnClose(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestCloseDuringOnClose(t *testing.T) {
 // is written: Close never frees the function it is writing.
 func TestCompileAndClose(t *testing.T) {
 	for range 200 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -71,15 +71,15 @@ type fuzzVM struct {
 // fuzzLimits[limit%len].
 func newFuzzVM(t *testing.T, limit int) *fuzzVM {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.SetEvalTimeout(fuzzTimeout); err != nil {
+	if err := m.setEvalTimeout(fuzzTimeout); err != nil {
 		m.Close()
 		t.Fatal(err)
 	}
-	m.SetMemoryLimit(fuzzLimits[limit%len(fuzzLimits)])
+	m.setMemoryLimit(fuzzLimits[limit%len(fuzzLimits)])
 	return &fuzzVM{VM: m, t: t}
 }
 
@@ -328,14 +328,14 @@ func FuzzEval(f *testing.F) {
 		limit := int(mode >> 3)
 
 		m := newFuzzVM(t, limit)
-		m.SetStrip(strip)
+		m.setStrip(strip)
 		if m.eval("Eval", src, flags) {
 			m.jobs()
 		}
 		m.close()
 
 		m = newFuzzVM(t, limit)
-		m.SetStrip(strip)
+		m.setStrip(strip)
 		var code []byte
 		if m.call("Compile", func() (err error) {
 			code, err = m.Compile(bg, src, flags)

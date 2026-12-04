@@ -53,7 +53,7 @@ func TestURLParallelVMs(t *testing.T) {
 		return v.(string)
 	}
 	// What one VM answers alone.
-	alone, err := NewVM()
+	alone, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestURLParallelVMs(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for r := 0; r < 5; r++ {
-				vm, err := NewVM()
+				vm, err := NewVM(nil)
 				if err != nil {
 					t.Error(err)
 					return

@@ -18,11 +18,12 @@ import (
 	"time"
 
 	"github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/internal/vmtune"
 )
 
 func newVM(t *testing.T) *beastjs.VM {
 	t.Helper()
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,7 @@ func newVM(t *testing.T) *beastjs.VM {
 // as before, and the budget can be far above the output.
 func TestOutputLimit(t *testing.T) {
 	vm := newVM(t)
-	vm.SetMemoryLimit(16 << 20)
+	vmtune.MemoryLimit(vm, 16<<20)
 	for _, js := range []string{
 		`fmt.sprintf("%1000000[1]s".repeat(256), "")`,
 		`fmt.printf("%1000000[1]s".repeat(256), "")`,
@@ -142,8 +143,8 @@ func cases(t *testing.T) (formats []string, tuples [][]any) {
 // has room for, so the VM has a limit of 2 GiB.
 func TestUnclosedIndexes(t *testing.T) {
 	vm := newVM(t)
-	vm.SetMemoryLimit(2 << 30)
-	vm.SetEvalTimeout(10 * time.Second)
+	vmtune.MemoryLimit(vm, 2<<30)
+	vm.SetTimeout(10 * time.Second)
 	start := time.Now()
 	got, err := vm.Eval(context.Background(), `fmt.sprintf("%[x".repeat(1000000))`, beastjs.EvalGlobal)
 	if err != nil {
@@ -163,7 +164,7 @@ func TestUnclosedIndexesRoom(t *testing.T) {
 	if _, err := vm.Eval(context.Background(), `var f = "%[x".repeat(1 << 20); 1`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	vm.SetMemoryLimit(vm.MemorySize() + 1<<20)
+	vmtune.MemoryLimit(vm, vm.MemorySize()+1<<20)
 	_, err := vm.Eval(context.Background(), `var r = "ok"; try { fmt.sprintf(f) } catch (e) { r = "caught " + e } r`, beastjs.EvalGlobal)
 	if !errors.Is(err, beastjs.ErrOutOfMemory) {
 		t.Fatalf("got %v, want the uncatchable out of memory error", err)
@@ -445,7 +446,7 @@ func TestTypeAndPointer(t *testing.T) {
 	if _, err := vm.Eval(context.Background(), `var s = "x".repeat(1 << 20), o = {a: s}, b = 1n << 1048000n; 1`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	vm.SetMemoryLimit(vm.MemorySize() + 2<<20)
+	vmtune.MemoryLimit(vm, vm.MemorySize()+2<<20)
 	for _, c := range []struct{ js, want string }{
 		{`fmt.sprintf("%T", s)`, "string"},
 		{`fmt.sprintf("%12T|%-12.3T|", s, b)`, "      string|*bi         |"},
@@ -519,7 +520,7 @@ func TestPrecision(t *testing.T) {
 	if _, err := vm.Eval(context.Background(), `var b = 5n, o = {a: "b"}; 1`, beastjs.EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	vm.SetMemoryLimit(vm.MemorySize() + 2<<20)
+	vmtune.MemoryLimit(vm, vm.MemorySize()+2<<20)
 	for _, c := range []struct{ js, want string }{
 		{`fmt.sprintf("%.1000000t", true)`, "true"},
 		{`fmt.sprintf("%.1000000v", true)`, "true"},

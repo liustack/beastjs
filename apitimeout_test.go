@@ -189,7 +189,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -203,7 +203,7 @@ Object.defineProperty(globalThis, "fixed", { value: 1, configurable: false });
 					t.Fatal(err)
 				}
 			}
-			if err := m.SetEvalTimeout(timeout); err != nil {
+			if err := m.setEvalTimeout(timeout); err != nil {
 				t.Fatal(err)
 			}
 
@@ -260,7 +260,7 @@ func atomOrFatal(t *testing.T, m *VM, s string) Atom {
 // called from a script, where the outer call's time runs, the interrupt
 // also ends the script.
 func TestErrorFromValueTimeout(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,10 +280,10 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		t.Helper()
 		v := evalValueOrFatal(t, m, name)
 		defer v.Free()
-		if err := m.SetEvalTimeout(timeout); err != nil {
+		if err := m.setEvalTimeout(timeout); err != nil {
 			t.Fatal(err)
 		}
-		defer m.SetEvalTimeout(0)
+		defer m.setEvalTimeout(0)
 		start := time.Now()
 		e := ErrorFromValue(v)
 		if d := time.Since(start); d > 150*time.Millisecond {
@@ -319,7 +319,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		inner = ErrorFromValue(v)
 		return nil, nil
 	})
-	if err := m.SetEvalTimeout(300 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(300 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	// The read is stopped by the deadline of the script, and the interrupt
@@ -343,7 +343,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 		quick = ErrorFromValue(v)
 		return nil, nil
 	})
-	if err := m.SetEvalTimeout(200 * time.Millisecond); err != nil {
+	if err := m.setEvalTimeout(200 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	start = time.Now()
@@ -356,7 +356,7 @@ globalThis.plain = new SyntaxError("m3");`, EvalGlobal); err != nil {
 	}
 	wantInterrupted(t, r, err)
 	wantNoPendingException(t, m)
-	if err := m.SetEvalTimeout(0); err != nil {
+	if err := m.setEvalTimeout(0); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := m.Eval(bg, `1 + 1`, EvalGlobal); err != nil || r != 2 {

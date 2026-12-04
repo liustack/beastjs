@@ -16,7 +16,7 @@ import (
 // when the script it guards finished just before its deadline. Interrupt used
 // to dereference the interrupt flag Close had freed and cleared, and panicked.
 func TestInterruptAfterClose(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestInterruptAfterClose(t *testing.T) {
 // call must be safe and do nothing once Close has started.
 func TestInterruptDuringClose(t *testing.T) {
 	for range 50 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -70,7 +70,7 @@ func TestInterruptDuringClose(t *testing.T) {
 // race detector does not see atomic operations. Close must not write what
 // Interrupt reads, or the detector reports a race it cannot see is ordered.
 func TestInterruptStopsEval(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

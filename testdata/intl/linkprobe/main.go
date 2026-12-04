@@ -14,7 +14,7 @@ import (
 )
 
 func main() {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		panic(err)
 	}

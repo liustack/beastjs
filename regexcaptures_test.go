@@ -92,13 +92,13 @@ func TestRegExpManyCapturesMemoryLimit(t *testing.T) {
 	if _, err := m.Eval(bg, `var re = new RegExp("(a)".repeat(32767)), s = "a".repeat(32767), r; 0`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 256<<10)
+	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 256<<10)
 	_, err := m.Eval(bg, `try { r = re.exec(s) } catch (e) { r = e } 0`, EvalGlobal)
 	var e *Error
 	if !errors.As(err, &e) || !e.oom || !e.uncatchable {
 		t.Fatalf("got %v, want an uncatchable out of memory error", err)
 	}
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if v, err := m.Eval(bg, `re.exec(s).length`, EvalGlobal); err != nil || fmt.Sprint(v) != "32768" {
 		t.Fatalf("after: %v, %v", v, err)
 	}
@@ -112,7 +112,7 @@ func TestRegExpManyCapturesStop(t *testing.T) {
 		arm  func(m *VM) (stop func())
 	}{
 		{"timeout", func(m *VM) func() {
-			m.SetEvalTimeout(10 * time.Millisecond)
+			m.setEvalTimeout(10 * time.Millisecond)
 			return func() {}
 		}},
 		{"interrupt", func(m *VM) func() { return interruptAfter(m, 10*time.Millisecond) }},
@@ -175,7 +175,7 @@ func TestRegExpCaptureLoopsStop(t *testing.T) {
 		arm  func(m *VM) (stop func())
 	}{
 		{"timeout", func(m *VM) func() {
-			m.SetEvalTimeout(10 * time.Millisecond)
+			m.setEvalTimeout(10 * time.Millisecond)
 			return func() {}
 		}},
 		{"interrupt", func(m *VM) func() { return interruptAfter(m, 10*time.Millisecond) }},
@@ -191,7 +191,7 @@ func TestRegExpCaptureLoopsStop(t *testing.T) {
 				_, err := m.Eval(bg, w.loop, EvalGlobal)
 				took := time.Since(start)
 				stop()
-				m.SetEvalTimeout(0)
+				m.setEvalTimeout(0)
 				if errors.Is(err, ErrBroken) {
 					t.Fatalf("killed after %v, want the interrupt", took)
 				}

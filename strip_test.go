@@ -18,7 +18,7 @@ const stripSource = `function f(a) { return new Error('x').stack }`
 func TestStripSource(t *testing.T) {
 	m := newTestVM(t)
 	evalString(t, m, `function before() { return 1 }`)
-	m.SetStrip(StripSource)
+	m.setStrip(StripSource)
 	evalString(t, m, stripSource)
 	native := evalString(t, m, `String(Math.max).replace('max', 'f')`)
 	if got := evalString(t, m, `String(f)`); got != native {
@@ -48,7 +48,7 @@ func TestStripSource(t *testing.T) {
 		}
 	}
 
-	m.SetStrip(0)
+	m.setStrip(0)
 	evalString(t, m, `function h() { return 3 }`)
 	if got := evalString(t, m, `String(h)`); got != `function h() { return 3 }` {
 		t.Errorf("after SetStrip(0): %q", got)
@@ -66,7 +66,7 @@ func TestStripDebug(t *testing.T) {
 	}
 
 	m = newTestVM(t)
-	m.SetStrip(StripDebug)
+	m.setStrip(StripDebug)
 	evalString(t, m, stripSource)
 	if got := evalString(t, m, `f()`); where.MatchString(got) || !regexp.MustCompile(`at f\b`).MatchString(got) {
 		t.Errorf("got stack %q", got)

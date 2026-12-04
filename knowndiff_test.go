@@ -33,7 +33,7 @@ func TestCallDepthInLevels(t *testing.T) {
 	} {
 		for i, d := range cases {
 			m := newTestVM(t)
-			m.SetMaxStackSize(c.limit)
+			m.setMaxStackSize(c.limit)
 			v, err := m.Eval(bg, `let n = 0; try { `+d.js+` } catch (e) { if (!(e instanceof RangeError)) throw e }; n`, EvalGlobal)
 			if err != nil {
 				t.Fatalf("%s at %d: %v", d.name, c.limit, err)
@@ -44,8 +44,8 @@ func TestCallDepthInLevels(t *testing.T) {
 		}
 	}
 	m := newTestVM(t)
-	m.SetMaxStackSize(100)
-	m.SetMaxStackSize(0)
+	m.setMaxStackSize(100)
+	m.setMaxStackSize(0)
 	if v, err := m.Eval(bg, `let n = 0; try { function f() { n++; f() } f() } catch (e) {}; n`, EvalGlobal); err != nil || v != 4998 {
 		t.Fatalf("depth after SetMaxStackSize(0): %v, %v, want 4998", v, err)
 	}

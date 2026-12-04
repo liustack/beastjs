@@ -46,7 +46,7 @@ function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.leng
 	// 100 blocks of 6000 bytes, each within the slack of the limit: each
 	// collection leaves no room and starts a longer wait, and the call ends
 	// in one, with out of memory at a block that does not fit.
-	m.SetMemoryLimit(m.MemorySize() + 12000)
+	m.setMemoryLimit(m.MemorySize() + 12000)
 	m.SetGCThreshold(1 << 40)
 	_, err := m.Call(bg, "first", 100)
 	var e *Error
@@ -59,7 +59,7 @@ function second(n) { cyc(n); globalThis.b = 'x'.repeat(150 << 10); return b.leng
 	m.SetGCThreshold(1 << 40)
 	// 250 KiB of cycles and a block of 150 KiB, 300 KiB under the limit:
 	// the block fits once the cycles are collected, and only then
-	m.SetMemoryLimit(m.MemorySize() + 300<<10)
+	m.setMemoryLimit(m.MemorySize() + 300<<10)
 	if r, err := m.Call(bg, "second", int((250<<10)/per)); err != nil {
 		t.Fatalf("the call after the one that ran out of memory: %v", err)
 	} else if fmt.Sprint(r) != "153600" {

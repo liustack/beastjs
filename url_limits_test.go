@@ -104,11 +104,11 @@ func TestURLTimeout(t *testing.T) {
 			const timeout = 20 * time.Millisecond
 			late := time.Hour
 			for try := 0; try < 3 && late > grace*slow; try++ {
-				vm.SetEvalTimeout(timeout)
+				vm.setEvalTimeout(timeout)
 				start := time.Now()
 				_, err := vm.Eval(bg, quiet(js), EvalGlobal)
 				late = min(late, time.Since(start)-timeout)
-				vm.SetEvalTimeout(0)
+				vm.setEvalTimeout(0)
 				urlWantUncatchable(t, err, true)
 				if raceEnabled {
 					break
@@ -169,9 +169,9 @@ func TestURLOutOfMemory(t *testing.T) {
 		t.Run(s.name, func(t *testing.T) {
 			keep := "var keep = []; " + s.hungry
 			vm.GC(bg, FullGC)
-			vm.SetMemoryLimit(vm.MemorySize() + 8<<20)
+			vm.setMemoryLimit(vm.MemorySize() + 8<<20)
 			_, err := vm.Eval(bg, quiet(keep), EvalGlobal)
-			vm.SetMemoryLimit(^uintptr(0))
+			vm.setMemoryLimit(^uintptr(0))
 			urlWantUncatchable(t, err, false)
 			vm.GC(bg, FullGC)
 			if got := urlEvalString(t, vm, `new URL("/a", "http://h/x").href`); got != "http://h/a" {
@@ -188,9 +188,9 @@ func TestURLNoRoomNoRead(t *testing.T) {
 	urlEvalString(t, vm, prepare)
 	for _, js := range []string{`new URL(path)`, `URL.canParse("x", path)`, `new URL("http://h/").pathname = wide`, `new URLSearchParams("a=%" + wide)`, `new URLSearchParams([["a", wide]]).toString()`} {
 		vm.GC(bg, FullGC)
-		vm.SetMemoryLimit(vm.MemorySize() + 1<<20)
+		vm.setMemoryLimit(vm.MemorySize() + 1<<20)
 		grown, room, err := measureCalls(t, vm, js)
-		vm.SetMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(^uintptr(0))
 		if !isOOM(err) {
 			t.Errorf("%s with 1 MiB of room: %v, want the out of memory error", js, err)
 			continue
@@ -210,9 +210,9 @@ func TestURLCanParseCountsFixedAllocations(t *testing.T) {
 	vm := newURLVM(t)
 	for _, js := range []string{`URL.canParse("")`, `URL.canParse("a:")`, `URL.canParse("http://h/")`, `new URL("http://h/")`} {
 		vm.GC(bg, FullGC)
-		vm.SetMemoryLimit(vm.MemorySize() + 1000)
+		vm.setMemoryLimit(vm.MemorySize() + 1000)
 		_, err := vm.Eval(bg, js, EvalGlobal)
-		vm.SetMemoryLimit(^uintptr(0))
+		vm.setMemoryLimit(^uintptr(0))
 		if !isOOM(err) {
 			t.Errorf("%s with 1,000 bytes of room: err = %v, want the out of memory error", js, err)
 		}
@@ -288,7 +288,7 @@ func TestURLOwnOutputGoesBack(t *testing.T) {
 // and Go's heap does not grow with them.
 func TestURLManyURLsCountedInVM(t *testing.T) {
 	vm := newURLVM(t)
-	vm.SetMemoryLimit(64 << 20)
+	vm.setMemoryLimit(64 << 20)
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
@@ -419,9 +419,9 @@ func TestURLStopAtNextCall(t *testing.T) {
 			defer func() { callHook = nil }()
 			// A script that calls Go less than five times, which the polls stop,
 			// ends at the timeout.
-			vm.SetEvalTimeout(time.Second)
+			vm.setEvalTimeout(time.Second)
 			_, err := vm.Eval(bg, quiet(s.js), EvalGlobal)
-			vm.SetEvalTimeout(0)
+			vm.setEvalTimeout(0)
 			callHook = nil
 			if calls < 5 {
 				urlWantUncatchable(t, err, true)

@@ -74,7 +74,7 @@ func testErrorStack(t *testing.T) {
 // function called from Go, and returns the stacks it collects, followed by
 // stacks read through the Go API.
 func errorStackText(t *testing.T, src string, call bool) string {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func registerExhaust(t *testing.T, m *VM, limit uintptr) (release func()) {
 	return func() {
 		freeBlocks(m, blocks)
 		blocks = nil
-		m.SetMemoryLimit(limit)
+		m.setMemoryLimit(limit)
 	}
 }
 
@@ -181,7 +181,7 @@ func registerExhaust(t *testing.T, m *VM, limit uintptr) (release func()) {
 // with the functions in their stack, including when an error and a closure
 // from its own stack reference each other.
 func TestErrorStackMemory(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestErrorStackTopLevel(t *testing.T) {
 
 	// The size of the functions kept after a script keeps the value of make.
 	kept := func(make string) int64 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -297,14 +297,14 @@ func TestErrorStackOutOfMemory(t *testing.T) { testErrorStackOutOfMemory(t) }
 // the VM works as before once memory is free again, and the stack can be
 // read. It is also run under the memgrind allocator by TestMemgrind2.
 func testErrorStackOutOfMemory(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	defer m.Close()
 
-	m.SetMemoryLimit(4 << 20)
+	m.setMemoryLimit(4 << 20)
 	// The error is made in a call from Go, so its stack is not formatted yet.
 	if _, err := m.Eval(bg, `
 var e = []
@@ -356,14 +356,14 @@ func TestErrorStackProxy(t *testing.T) { testErrorStackProxy(t) }
 // memory to spare and with none left. The stacks read the same afterwards.
 // It is also run under the memgrind allocator by TestMemgrind2.
 func testErrorStackProxy(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	defer m.Close()
 
-	m.SetMemoryLimit(4 << 20)
+	m.setMemoryLimit(4 << 20)
 	if _, err := m.Eval(bg, `
 var held = []
 function deep(n) { return n ? deep(n - 1) : new Error("deep") }
@@ -442,7 +442,7 @@ func TestErrorStackConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				errs <- err
 				return
@@ -492,7 +492,7 @@ func TestErrorStackFirstUseRace(t *testing.T) {
 	const vms = 8
 	ms := make([]*VM, vms)
 	for i := range ms {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

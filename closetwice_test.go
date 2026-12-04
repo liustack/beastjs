@@ -11,7 +11,7 @@ import "testing"
 // SharedBytecode does, so that a deferred Close after an explicit one is
 // safe. The functions of OnClose run once.
 func TestCloseTwice(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestCloseTwice(t *testing.T) {
 	}
 	// The id of the closed VM may be another VM's by now: a second Close
 	// must leave that one alone.
-	other, err := NewVM()
+	other, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestCloseTwice(t *testing.T) {
 // it called. Close returns an error and changes nothing: the script runs on
 // to its end, the VM goes on, and a Close after the call closes it.
 func TestCloseInsideACall(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -44,12 +44,8 @@ func TestRegisterManyVMs(t *testing.T) {
 		if i == n/10 {
 			before = heapAfterGC()
 		}
-		vm, err := beastjs.NewVM()
+		vm, err := beastjs.NewVM(&beastjs.Options{Timeout: time.Minute})
 		if err != nil {
-			t.Fatal(err)
-		}
-		if err := vm.SetEvalTimeout(time.Minute); err != nil {
-			vm.Close()
 			t.Fatal(err)
 		}
 		if err := Register(vm); err != nil {

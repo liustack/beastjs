@@ -63,6 +63,9 @@ const (
 // engine allows.
 const stackDepth = 10000
 
+// minMemoryLimit is the least memory limit a VM takes, 128 KiB.
+const minMemoryLimit = 128 << 10
+
 // version is the release, stamped by the release job with
 // -ldflags "-X main.version=<tag>". A build without it reports the version
 // the go command recorded, such as the one of go install ...@<tag>.
@@ -252,16 +255,21 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 		out[1].Flush()
 		out[2].Flush()
 	}()
-	vm, err := beastjs.NewVM()
+	// The timeout is the context's, so the VM has none of its own. A limit
+	// below 128 KiB counts as 128 KiB.
+	memory := int64(beastjs.NoLimit)
+	if limit != 0 {
+		memory = int64(min(max(limit, minMemoryLimit), math.MaxInt64))
+	}
+	vm, err := beastjs.NewVM(&beastjs.Options{
+		MemoryLimit: memory,
+		Timeout:     beastjs.NoLimit,
+		StackDepth:  stackDepth,
+	})
 	if err != nil {
 		return failed(err, exitException)
 	}
 	defer vm.Close()
-	if limit == 0 {
-		vm.SetMemoryLimit(^uintptr(0))
-	} else {
-		vm.SetMemoryLimit(uintptr(limit))
-	}
 
 	// The timeout is for the whole run: the deadline of the context of every
 	// call into the VM.
@@ -276,9 +284,7 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 	if err != nil {
 		return failed(err, exitException)
 	}
-	if err = vm.SetEvalTimeout(0); err == nil {
-		err = register(vm)
-	}
+	err = register(vm)
 	if err == nil {
 		err = define(ctx, vm, string(argsJSON))
 	}
@@ -313,11 +319,9 @@ func runScript(name, src string, args []string, timeout time.Duration, limit uin
 	return failed(err, exitException)
 }
 
-// register sets the VM up as tifa's renderer does, after the eval timeout:
-// the call depth, then what tifa.Register defines (the functions named
-// __tifa_*), then fmt, which tifa does not have.
+// register sets the VM up as tifa's renderer does: what tifa.Register defines
+// (the functions named __tifa_*), then fmt, which tifa does not have.
 func register(vm *beastjs.VM) error {
-	vm.SetMaxStackSize(stackDepth)
 	err := tifa.Register(vm)
 	if err == nil {
 		err = qjsfmt.Register(vm.GlobalObject())

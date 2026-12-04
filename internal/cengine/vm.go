@@ -77,8 +77,8 @@ const (
 
 // DefaultShapeCache is the number of shapes of plain objects a new VM keeps
 // after their last object is gone, as a VM of package beastjs does
-// (beastjs.DefaultShapeCache): an object that gets the same keys in the same
-// order as one before it finds its shapes kept.
+// (defaultShapeCache of package beastjs): an object that gets the same keys in
+// the same order as one before it finds its shapes kept.
 const DefaultShapeCache = 2048
 
 // VM is one runtime of the engine with one context.

@@ -89,7 +89,7 @@ func TestIntlRegistryGoIntlConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			vm, err := NewVM()
+			vm, err := NewVM(nil)
 			if err != nil {
 				t.Error(err)
 				return

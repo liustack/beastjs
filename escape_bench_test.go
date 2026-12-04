@@ -47,7 +47,7 @@ func BenchmarkEscapeText(b *testing.B) {
 	for _, in := range inputs {
 		for _, f := range []string{"empty", "react", "tifa", "esc"} {
 			b.Run(in.name+"/"+f, func(b *testing.B) {
-				m, err := NewVM()
+				m, err := NewVM(nil)
 				if err != nil {
 					b.Fatal(err)
 				}

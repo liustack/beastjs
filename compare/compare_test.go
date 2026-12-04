@@ -73,16 +73,11 @@ func BenchmarkLIUSTACK(b *testing.B) {
 	for _, name := range names {
 		b.Run(name, func(b *testing.B) {
 			js := script(b, name, b.N)
-			vm, err := beastjs.NewVM()
+			// No limits, as the other engines here have none.
+			vm, err := beastjs.NewVM(&beastjs.Options{MemoryLimit: beastjs.NoLimit, Timeout: beastjs.NoLimit})
 			if err != nil {
 				b.Fatal(err)
 			}
-			// No limits, as the other engines here have none.
-			vm.SetMemoryLimit(^uintptr(0))
-			if err := vm.SetEvalTimeout(0); err != nil {
-				b.Fatal(err)
-			}
-
 			defer vm.Close()
 
 			b.ReportAllocs()

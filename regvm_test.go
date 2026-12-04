@@ -766,7 +766,7 @@ func TestRegvmDepth(t *testing.T) {
 		if strings.HasPrefix(fn, "depthNew") {
 			// the most levels, so that a frame of depthNewBig that
 			// takes more stack than now ends it before the count
-			m.SetMaxStackSize(maxCallDepthLimit)
+			m.setMaxStackSize(maxCallDepthLimit)
 		}
 		if _, err := m.Eval(bg, regvmDepthScript(), EvalGlobal); err != nil {
 			t.Fatal(err)

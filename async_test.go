@@ -265,7 +265,7 @@ func TestAwaitInsideCall(t *testing.T) {
 // Await of a closed VM returns ErrClosed as every call of one does, whatever
 // v is.
 func TestAwaitClosed(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +312,7 @@ func TestAwaitTimeout(t *testing.T) {
 		time.Sleep(time.Duration(ms) * time.Millisecond)
 		return ms, nil
 	})
-	m.SetEvalTimeout(100 * time.Millisecond)
+	m.setEvalTimeout(100 * time.Millisecond)
 	// 60 ms of javascript, spread over 360 ms, polls past the deadline when
 	// the wait counts.
 	got, err := awaitJS(t, m, context.Background(), `(async () => {
@@ -517,7 +517,7 @@ func TestAsyncCallsBound(t *testing.T) {
 // them back once they return.
 func TestAsyncArgsRoom(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(32 << 20)
+	m.setMemoryLimit(32 << 20)
 	release := make(chan struct{})
 	var calls atomic.Int32
 	mustAsync(t, m, "keep", func(ctx context.Context, s string) (int, error) {
@@ -540,7 +540,7 @@ func TestAsyncArgsRoom(t *testing.T) {
 // Await, and the VM stays good.
 func TestAsyncResultMemoryLimit(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(16 << 20)
+	m.setMemoryLimit(16 << 20)
 	mustAsync(t, m, "big", func(ctx context.Context) (string, error) {
 		return strings.Repeat("x", 64<<20), nil
 	})
@@ -554,7 +554,7 @@ func TestAsyncResultMemoryLimit(t *testing.T) {
 // Close cancels the context of the calls in flight, and their results are
 // dropped.
 func TestAsyncClose(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -639,7 +639,7 @@ func TestAsyncConcurrentVMs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Error(err)
 				return
@@ -677,7 +677,7 @@ func wantNoAsync(t *testing.T, m *VM) {
 // long string stop at the limit, not after every copy was made in Go.
 func TestAsyncArgsChargedOneByOne(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(32 << 20)
+	m.setMemoryLimit(32 << 20)
 	release := make(chan struct{})
 	mustAsync(t, m, "keep", func(ctx context.Context, s ...string) (int, error) {
 		<-release
@@ -698,7 +698,7 @@ func TestAsyncArgsChargedOneByOne(t *testing.T) {
 // Arguments of any type are charged, the many of a variadic call too.
 func TestAsyncScalarArgsCharged(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(32 << 20)
+	m.setMemoryLimit(32 << 20)
 	release := make(chan struct{})
 	var calls atomic.Int32
 	mustAsync(t, m, "sum", func(ctx context.Context, n ...int) (int, error) {
@@ -751,7 +751,7 @@ func TestAsyncCallsBoundReentrant(t *testing.T) {
 // room the engine has under the memory limit, until the call is applied.
 func TestAsyncArgsHeldFromEngine(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(32 << 20)
+	m.setMemoryLimit(32 << 20)
 	release := make(chan struct{})
 	mustAsync(t, m, "keep", func(ctx context.Context, s string) (int, error) {
 		<-release
@@ -776,7 +776,7 @@ func TestAsyncArgsHeldFromEngine(t *testing.T) {
 // Close frees the promises of the calls not applied, finished or still
 // running: the runtime is freed whole.
 func TestAsyncCloseLeaksNothing(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

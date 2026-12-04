@@ -50,7 +50,7 @@ var conversionStops = []struct {
 }{
 	{"interrupt", func(m *VM) {}, func(a Args) { a.VM().interrupt() }, func(t *testing.T, m *VM) {}},
 	{"timeout", func(m *VM) {
-		if err := m.SetEvalTimeout(5 * time.Millisecond); err != nil {
+		if err := m.setEvalTimeout(5 * time.Millisecond); err != nil {
 			panic(err)
 		}
 	}, func(a Args) {
@@ -58,7 +58,7 @@ var conversionStops = []struct {
 		for !a.VM().h.Stopping() {
 		}
 	}, func(t *testing.T, m *VM) {
-		if err := m.SetEvalTimeout(0); err != nil {
+		if err := m.setEvalTimeout(0); err != nil {
 			t.Fatal(err)
 		}
 	}},
@@ -250,7 +250,7 @@ func TestTopLevelConversionStops(t *testing.T) {
 			<-done
 		}},
 		{"timeout", func() {
-			if err := m.SetEvalTimeout(5 * time.Millisecond); err != nil {
+			if err := m.setEvalTimeout(5 * time.Millisecond); err != nil {
 				t.Fatal(err)
 			}
 		}, func() {
@@ -262,7 +262,7 @@ func TestTopLevelConversionStops(t *testing.T) {
 	for _, st := range stops {
 		stop = st.stop
 		for _, c := range longJSStrings {
-			if err := m.SetEvalTimeout(0); err != nil {
+			if err := m.setEvalTimeout(0); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := m.Eval(bg, `globalThis.s = `+c.js+`; undefined`, EvalGlobal); err != nil {
@@ -280,7 +280,7 @@ func TestTopLevelConversionStops(t *testing.T) {
 				if e := (*Error)(nil); !errors.As(err, &e) || !e.uncatchable || !e.interrupted || errors.Is(err, ErrBroken) {
 					t.Errorf("%s: an error of %d bytes, want the interrupt", what, len(fmt.Sprint(err)))
 				}
-				if err := m.SetEvalTimeout(0); err != nil {
+				if err := m.setEvalTimeout(0); err != nil {
 					t.Fatal(err)
 				}
 				if got := evalString(t, m, `String(1 + 1)`); got != "2" {

@@ -68,8 +68,8 @@ func TestStress(t *testing.T) {
 func TestClassify(t *testing.T) {
 	p := &page{name: "p", hash: sha256.Sum256([]byte("<p>ok</p>"))}
 	killed := makeKilled(t)
-	interrupted := makeStop(t, func(vm *beastjs.VM) error { return vm.SetEvalTimeout(time.Millisecond) }, `for (;;) {}`)
-	oom := makeStop(t, func(vm *beastjs.VM) error { vm.SetMemoryLimit(4 << 20); return nil }, `const a = []; for (;;) a.push({})`)
+	interrupted := makeStop(t, &beastjs.Options{Timeout: time.Millisecond}, `for (;;) {}`)
+	oom := makeStop(t, &beastjs.Options{MemoryLimit: 4 << 20}, `const a = []; for (;;) a.push({})`)
 	for _, c := range []struct {
 		name string
 		html string
@@ -97,15 +97,12 @@ func TestClassify(t *testing.T) {
 
 // makeStop runs js in a new VM that set sets up, and returns the error of the
 // stop that ends it.
-func makeStop(t *testing.T, set func(*beastjs.VM) error, js string) error {
-	vm, err := beastjs.NewVM()
+func makeStop(t *testing.T, o *beastjs.Options, js string) error {
+	vm, err := beastjs.NewVM(o)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	if err := set(vm); err != nil {
-		t.Fatal(err)
-	}
 	_, err = vm.Eval(context.Background(), js, beastjs.EvalGlobal)
 	if err == nil {
 		t.Fatalf("%s ran to its end", js)
@@ -116,14 +113,11 @@ func makeStop(t *testing.T, set func(*beastjs.VM) error, js string) error {
 // makeKilled kills a script, which only the engine can do, and returns the
 // error of the call.
 func makeKilled(t *testing.T) error {
-	vm, err := beastjs.NewVM()
+	vm, err := beastjs.NewVM(&beastjs.Options{Timeout: time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	if err := vm.SetEvalTimeout(time.Millisecond); err != nil {
-		t.Fatal(err)
-	}
 	_, err = vm.Eval(context.Background(), `Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`, beastjs.EvalGlobal)
 	if !errors.Is(err, beastjs.ErrBroken) {
 		t.Fatalf("the loop gave %v, want a kill", err)

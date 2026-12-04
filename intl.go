@@ -78,7 +78,7 @@ type intlVM struct {
 	zoneFixed bool
 }
 
-// SetTimeZone sets the default time zone of m: the one an
+// setTimeZone sets the default time zone of m, for [Options.TimeZone]: the one an
 // Intl.DateTimeFormat without a timeZone option and the toLocale* methods of
 // Date format in, the one resolvedOptions reports, and the one of
 // Temporal.Now.timeZoneId() and of the Now methods called without a zone.
@@ -89,7 +89,7 @@ type intlVM struct {
 // never read.
 //
 // Set it before a script runs: once a script used Intl or Temporal, the
-// zone is fixed, and SetTimeZone returns an error. Before that it may be
+// zone is fixed, and setTimeZone returns an error. Before that it may be
 // set any number of times, and the last one counts. An unknown name returns
 // an error and changes nothing. In a build with the tag beastjs_nointl,
 // which has no Intl and no Temporal, it always returns an error.
@@ -98,7 +98,7 @@ type intlVM struct {
 // toString and the other methods of Date that are not toLocale* do not
 // follow it. [VM.SetClock] sets the time that Date, Intl and Temporal.Now
 // read.
-func (m *VM) SetTimeZone(name string) error {
+func (m *VM) setTimeZone(name string) error {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {
 		return err
@@ -111,14 +111,14 @@ func (m *VM) SetTimeZone(name string) error {
 		return fmt.Errorf("beastjs: unknown time zone %q: give an IANA name, such as \"Europe/Prague\", or an offset, such as \"+05:30\"", name)
 	}
 	if m.intl.zoneFixed {
-		return errors.New("beastjs: SetTimeZone after a script used Intl or Temporal on this VM, whose time zone is then fixed: set it before running scripts")
+		return errors.New("beastjs: setTimeZone after a script used Intl or Temporal on this VM, whose time zone is then fixed: set it before running scripts")
 	}
 	m.intl.zone = zone
 	return nil
 }
 
 // intlZone returns the default time zone of m, for Intl and Temporal, which
-// call it as they install or format: from then on SetTimeZone refuses
+// call it as they install or format: from then on setTimeZone refuses
 // another one.
 func (m *VM) intlZone() string {
 	m.intl.zoneFixed = true
@@ -228,4 +228,15 @@ func freeValues(l []any) {
 			v.Free()
 		}
 	}
+}
+
+// checkTimeZone returns the error of an Options.TimeZone that no zone has.
+func checkTimeZone(name string) error {
+	if name == "" {
+		return nil
+	}
+	if _, err := resolveTimeZone(name); err != nil {
+		return fmt.Errorf("beastjs: Options.TimeZone %q is unknown: give an IANA name, such as \"Europe/Prague\", or an offset, such as \"+05:30\"", name)
+	}
+	return nil
 }

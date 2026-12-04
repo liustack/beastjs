@@ -83,8 +83,8 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the call did not end")
 	}
-	m.SetEvalTimeout(0)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setEvalTimeout(0)
+	m.setMemoryLimit(^uintptr(0))
 	if n := regvmStat(m, 0); n < 1 {
 		t.Errorf("%d functions converted: the call did not run in the register loop", n)
 	}
@@ -103,7 +103,7 @@ func regvmRun(t *testing.T, js string, stop func(m *VM)) error {
 func TestRegvmLimitsInterrupt(t *testing.T) {
 	for _, c := range regvmSpins {
 		t.Run("timeout "+c.name, func(t *testing.T) {
-			err := regvmRun(t, c.js, func(m *VM) { m.SetEvalTimeout(50 * time.Millisecond) })
+			err := regvmRun(t, c.js, func(m *VM) { m.setEvalTimeout(50 * time.Millisecond) })
 			wantError(t, err, "InternalError", "interrupted")
 			wantKind(t, err, interrupted)
 		})
@@ -132,7 +132,7 @@ func TestRegvmLimitsMemory(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			err := regvmRun(t, c.js, func(m *VM) {
-				m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 4<<20)
+				m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + 4<<20)
 			})
 			wantError(t, err, "InternalError", "out of memory")
 			wantKind(t, err, outOfMemory)
@@ -171,7 +171,7 @@ func TestRegvmGoPanic(t *testing.T) {
 // closures, classes, exceptions and Go calls each time, the same result
 // every time, and Close frees everything.
 func TestRegvmPooledRenders(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestRegvmSharedBytecodeVMs(t *testing.T) {
 	results := make([][]any, 6)
 	for g := range 6 {
 		wg.Go(func() {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Error(err)
 				return

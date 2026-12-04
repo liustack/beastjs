@@ -86,7 +86,7 @@ func TestGCFinalizerStops(t *testing.T) {
 // GC of a closed VM returns ErrClosed, and of a killed one ErrBroken, with
 // no panic.
 func TestGCClosedOrBroken(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestGCClosedOrBroken(t *testing.T) {
 // A fault of the engine in the collection is an error that matches
 // ErrBroken, and Close frees the VM after it.
 func TestGCFault(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestGCCtxEndsInTheCollection(t *testing.T) {
 // a collection longer than the timeout leaves the callbacks all of it.
 func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(1 << 30)
+	m.setMemoryLimit(1 << 30)
 	if _, err := m.Eval(bg, `globalThis.keep = Array.from({length: 1e6}, (_, i) => ({i, next: {i}}))`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
@@ -206,11 +206,11 @@ func TestGCTimeoutCountsTheCallbacks(t *testing.T) {
 		;(() => { for (let i = 0; i < 3; i++) reg.register({}, i) })()`, EvalGlobal); err != nil {
 		t.Fatal(err)
 	}
-	m.SetEvalTimeout(took / 2)
+	m.setEvalTimeout(took / 2)
 	if err := m.GC(bg, FullGC); err != nil {
 		t.Fatalf("GC with an eval timeout of %v, half a collection: %v", took/2, err)
 	}
-	m.SetEvalTimeout(time.Second)
+	m.setEvalTimeout(time.Second)
 	if got, err := m.Eval(bg, `done.length`, EvalGlobal); err != nil || got != 3 {
 		t.Fatalf("%v callbacks ran, %v, want 3", got, err)
 	}

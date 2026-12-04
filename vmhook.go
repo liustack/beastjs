@@ -11,6 +11,7 @@ import (
 
 	"github.com/liustack/beastjs/internal/hostmem"
 	"github.com/liustack/beastjs/internal/vmhook"
+	"github.com/liustack/beastjs/internal/vmtune"
 )
 
 // The functions of internal/vmhook, with which the Go functions of Intl,
@@ -104,7 +105,7 @@ func (m *VM) goRoom() int64 {
 // only when it fits under the limit, and an allocation of the engine that
 // needs the room of the block has it given back first (goPressure). m gives
 // the block back to the OS after keepIdle calls that took none, at
-// SetMemoryLimit when it no longer fits, and at Close.
+// setMemoryLimit when it no longer fits, and at Close.
 const (
 	keepMax  = 32 << 20
 	keepIdle = 16
@@ -175,4 +176,10 @@ func hookArgs(args any) Args {
 	a := args.(Args)
 	hookVM(a.vm)
 	return a
+}
+
+// The functions of internal/vmtune, with which the programs of this module
+// change the limits of a VM they tune while it runs.
+func init() {
+	vmtune.MemoryLimit = func(vm any, limit uintptr) { vm.(*VM).setMemoryLimit(limit) }
 }

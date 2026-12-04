@@ -10,7 +10,7 @@ import "testing"
 // A Value that is never freed does not stop Close: the VM is released all the
 // same.
 func TestCloseWithValueLeft(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestCloseWithValueLeft(t *testing.T) {
 	if err := m.Close(); err != nil {
 		t.Fatal(err)
 	}
-	m, err = NewVM()
+	m, err = NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

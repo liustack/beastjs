@@ -33,7 +33,7 @@ var hostFuncsSeen = globalsSeen()
 
 // globalsSeen is hostFuncsSeen for a VM that also has the globals own.
 func globalsSeen(own ...string) string {
-	vm, err := NewVM()
+	vm, err := NewVM(nil)
 	if err != nil {
 		panic(err)
 	}
@@ -72,7 +72,7 @@ func TestIntlInstallFailsOnLowMemory(t *testing.T) {
 		// good. The shim relies on JSON, so the page has touched it already,
 		// as any page that has read its data has.
 		eval(t, vm, `JSON`)
-		vm.SetMemoryLimit(limit)
+		vm.setMemoryLimit(limit)
 		before := intlShimInstalls.Load()
 		v, err := vm.Eval(bg, firstUse, EvalGlobal)
 		got := fmt.Sprint(v)
@@ -109,7 +109,7 @@ func TestIntlInstallFailsOnLowMemory(t *testing.T) {
 		if installs != 0 {
 			failedInstalls++
 		}
-		vm.SetMemoryLimit(1 << 30)
+		vm.setMemoryLimit(1 << 30)
 		t.Run(fmt.Sprint(limit), func(t *testing.T) { evalTests(t, vm, afterFailedInstall[2:]) })
 	}
 	if failedInstalls == 0 {
@@ -144,7 +144,7 @@ const deepFirstUse = `
 // exception, the first one with room to spare installs.
 func TestIntlInstallFailsOnDeepStack(t *testing.T) {
 	vm := newIntlVM(t)
-	vm.SetMaxStackSize(400)
+	vm.setMaxStackSize(400)
 	before := intlShimInstalls.Load()
 	evalTests(t, vm, [][2]string{{deepFirstUse, "1,234.5 true"}})
 	evalTests(t, vm, afterFailedInstall[2:])
@@ -160,7 +160,7 @@ func TestIntlCompileOnDeepStack(t *testing.T) {
 	intlShimScript.Forget()
 
 	vm := newIntlVM(t)
-	vm.SetMaxStackSize(400)
+	vm.setMaxStackSize(400)
 	evalTests(t, vm, [][2]string{{deepFirstUse, "1,234.5 true"}})
 	evalTests(t, newIntlVM(t), [][2]string{{firstUse, "1,234.5"}})
 }
@@ -227,7 +227,7 @@ func TestIntlInstallInterrupted(t *testing.T) {
 	defer func() { intlBridge[1] = format }()
 
 	for k := 0; k <= period; k += step {
-		vm, err := NewVM()
+		vm, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}

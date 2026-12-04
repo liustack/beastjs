@@ -88,7 +88,7 @@ func TestCompileOutOfMemoryFine(t *testing.T) {
 // takes the error out of the context and leaves the VM working.
 func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	t.Helper()
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 		}
 	}()
 
-	m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
+	m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
 	_, err = m.Eval(bg, js, EvalGlobal)
 	if err == nil {
 		_, err = m.ExecutePendingJobs(bg)
@@ -106,7 +106,7 @@ func compileWithRoom(t *testing.T, i int, js string, room uintptr) (err error) {
 	if err == nil {
 		_, err = m.Compile(bg, js, EvalGlobal)
 	}
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if err != nil {
 		wantOutOfMemory(t, fmt.Sprintf("script %d, room %d", i, room), err)
 	}
@@ -131,7 +131,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 
 	failed := 0
 	for room := uintptr(0); room <= 1<<20; room += 2048 {
-		m, err := NewVM()
+		m, err := NewVM(nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -140,9 +140,9 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 		if err != nil || isException(v) {
 			t.Fatal(err)
 		}
-		m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
+		m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
 		bc, err := m.writeBytecode(v)
-		m.SetMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(^uintptr(0))
 		m.jsFreeValue(v)
 		if err != nil {
 			failed++
@@ -152,7 +152,7 @@ func TestWriteBytecodeOutOfMemory(t *testing.T) {
 		m.Close()
 
 		if err == nil {
-			m, err := NewVM()
+			m, err := NewVM(nil)
 			if err != nil {
 				t.Fatal(err)
 			}

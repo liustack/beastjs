@@ -74,10 +74,10 @@ func TestCompileMarkCleared(t *testing.T) {
 	for room := uintptr(0); room <= 4<<20; room += 16 << 10 {
 		// the collection of vmMemory frees what the calls before left, with
 		// polls, so the stop is armed after it
-		m.SetMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
+		m.setMemoryLimit(uintptr(vmMemory(m).Fmalloc_size) + room)
 		h.InterruptAtPoll(h.Polls() + mid)
 		_, err := m.Eval(bg, `(0, eval)(s); 0`, EvalGlobal)
-		m.SetMemoryLimit(^uintptr(0))
+		m.setMemoryLimit(^uintptr(0))
 		h.InterruptAtPoll(0)
 		var e *Error
 		switch {

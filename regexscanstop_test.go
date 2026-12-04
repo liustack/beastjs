@@ -34,7 +34,7 @@ func TestRegexLongScanStops(t *testing.T) {
 		arm  func(m *VM) (stop func())
 	}{
 		{"timeout", func(m *VM) func() {
-			m.SetEvalTimeout(10 * time.Millisecond)
+			m.setEvalTimeout(10 * time.Millisecond)
 			return func() {}
 		}},
 		{"interrupt", func(m *VM) func() { return interruptAfter(m, 10*time.Millisecond) }},

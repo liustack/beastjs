@@ -180,11 +180,11 @@ func TestCallNilBigInt(t *testing.T) {
 func TestCallJSONArgFails(t *testing.T) {
 	m := newTestVM(t)
 	big := make([]struct{}, 200000)
-	m.SetMemoryLimit(m.MemorySize() + 1<<20)
+	m.setMemoryLimit(m.MemorySize() + 1<<20)
 	_, err := m.Call(bg, `(a => a.length)`, big)
 	wantKind(t, err, outOfMemory)
 	wantNoPendingException(t, m)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	wantEval(t, m, `1 + 1`, 2)
 }
 
@@ -876,13 +876,13 @@ func TestWellFormed(t *testing.T) {
 // none.
 func TestSetMemoryLimitZero(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(0)
+	m.setMemoryLimit(0)
 	if m.memoryLimit != 128<<10 {
 		t.Fatalf("the limit of 0 is %d", m.memoryLimit)
 	}
 	_, err := m.Eval(bg, `'x'.repeat(1 << 20)`, EvalGlobal)
 	wantKind(t, err, outOfMemory)
-	m.SetMemoryLimit(^uintptr(0))
+	m.setMemoryLimit(^uintptr(0))
 	if m.memoryLimit != 0 {
 		t.Fatalf("no limit is %d", m.memoryLimit)
 	}

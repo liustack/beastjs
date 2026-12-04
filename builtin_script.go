@@ -40,7 +40,7 @@ func (s *builtinScript) Bytecode() (*SharedBytecode, error) {
 		return nil, err
 	}
 	defer vm.Close()
-	vm.SetStrip(StripDebug)
+	vm.setStrip(StripDebug)
 	b, err := vm.Compile(context.Background(), *s.Src, EvalGlobal)
 	if err != nil {
 		return nil, err

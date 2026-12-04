@@ -42,7 +42,7 @@ import (
 // When it is done already, the method runs no javascript and returns the
 // error of a stop, which drops the jobs queued as any stop does. When it
 // ends during the call, javascript stops at its next poll. Its deadline
-// stops the call as the eval timeout does ([VM.SetEvalTimeout]), whichever
+// stops the call as the eval timeout does ([Options.Timeout]), whichever
 // comes first. Once the call has returned, the end of ctx changes nothing,
 // so a context canceled late never stops a later call. The error of a stop matches ctx.Err(), or
 // [context.DeadlineExceeded] for the eval timeout, with [errors.Is]. A stop

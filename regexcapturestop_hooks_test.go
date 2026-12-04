@@ -40,7 +40,7 @@ func TestRegExpCaptureLoopsStopPolls(t *testing.T) {
 				})
 				stop := func() {}
 				if how == "timeout" {
-					m.SetEvalTimeout(10 * time.Millisecond)
+					m.setEvalTimeout(10 * time.Millisecond)
 				} else {
 					stop = interruptAfter(m, 10*time.Millisecond)
 				}
@@ -49,7 +49,7 @@ func TestRegExpCaptureLoopsStopPolls(t *testing.T) {
 				took := time.Since(start)
 				stop()
 				m.h.SetStopTrace(nil)
-				m.SetEvalTimeout(0)
+				m.setEvalTimeout(0)
 				t.Logf("%d polls of the loop, %d of freeing, %d in all", loop, cleanup, m.h.StopPolls())
 				checkStopped(t, m, err, took, m.h.StopPolls(), "")
 				if loop > stepStopPolls {

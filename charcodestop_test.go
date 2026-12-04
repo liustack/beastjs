@@ -42,7 +42,7 @@ func TestRegvmCharCodeAtLoopStops(t *testing.T) {
 				}
 				stop := func() {}
 				if how == "timeout" {
-					m.SetEvalTimeout(10 * time.Millisecond)
+					m.setEvalTimeout(10 * time.Millisecond)
 				} else {
 					stop = interruptAfter(m, 10*time.Millisecond)
 				}
@@ -62,7 +62,7 @@ func TestRegvmCharCodeAtLoopStops(t *testing.T) {
 				}
 				took := time.Since(start)
 				stop()
-				m.SetEvalTimeout(0)
+				m.setEvalTimeout(0)
 				checkStopped(t, m, err, took, stopPolls, "")
 				var e *Error
 				if errors.As(err, &e) {

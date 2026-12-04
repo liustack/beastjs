@@ -39,15 +39,15 @@ func TestErrorsIs(t *testing.T) {
 		t.Errorf("a thrown error named as a stop matches %v", got)
 	}
 
-	m.SetEvalTimeout(10 * time.Millisecond)
+	m.setEvalTimeout(10 * time.Millisecond)
 	_, err = m.Eval(bg, `for (;;) {}`, EvalGlobal)
 	if got := isWhat(err); got != (want{false, true, false, false, true, false}) {
 		t.Errorf("the eval timeout: %v matches %v", err, got)
 	}
-	m.SetEvalTimeout(time.Hour)
+	m.setEvalTimeout(time.Hour)
 
 	limited := newTestVM(t)
-	limited.SetMemoryLimit(4 << 20)
+	limited.setMemoryLimit(4 << 20)
 	_, err = limited.Eval(bg, `(() => { const a = []; for (;;) a.push({}) })()`, EvalGlobal)
 	if got := isWhat(err); got != (want{true, false, false, false, false, false}) {
 		t.Errorf("out of memory: %v matches %v", err, got)
@@ -68,7 +68,7 @@ func TestErrorsIs(t *testing.T) {
 // A closed VM returns ErrClosed from each method that returns an error, and
 // its memory reads are 0.
 func TestClosedVM(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestClosedVM(t *testing.T) {
 		"RegisterFunc":       func() error { return m.RegisterFunc("f", func() {}, false) },
 		"RegisterAsyncFunc":  func() error { return m.RegisterAsyncFunc("g", func(context.Context) error { return nil }) },
 		"ReleaseMemory":      func() error { _, err := m.ReleaseMemory(); return err },
-		"SetEvalTimeout":     func() error { return m.SetEvalTimeout(time.Second) },
+		"SetEvalTimeout":     func() error { return m.setEvalTimeout(time.Second) },
 		"Value.Any":          func() error { _, err := f.Any(); return err },
 	} {
 		var err error
@@ -119,7 +119,7 @@ func TestClosedVM(t *testing.T) {
 // and unwraps to the fault, and every call after returns ErrBroken. Close
 // frees the VM.
 func TestFaultIsAnError(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestFaultIsAnError(t *testing.T) {
 // A fault of the engine as Close frees the VM is the error of Close, not a
 // panic, and the next Close frees what is left.
 func TestCloseFaultIsAnError(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

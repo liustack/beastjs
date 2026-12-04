@@ -76,7 +76,7 @@ func (b *lockedBuffer) String() string {
 // testRegisterExistingName is the body of TestRegisterExistingName, run in
 // process by TestMemgrind2, so it must create and Close its own VMs.
 func testRegisterExistingName(t *testing.T) {
-	m, err := NewVM()
+	m, err := NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestResultValueTaken(t *testing.T) {
 // Go.
 func TestRegisterFuncArgsRoom(t *testing.T) {
 	m := newTestVM(t)
-	m.SetMemoryLimit(32 << 20)
+	m.setMemoryLimit(32 << 20)
 	if err := m.RegisterFunc("count", func(s ...string) int { return len(s) }, false); err != nil {
 		t.Fatal(err)
 	}
