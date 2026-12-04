@@ -44,8 +44,6 @@ type MemoryUsage struct {
 // MemoryUsage returns what m holds, in more detail than [VM.MemorySize]. It
 // walks every object, so it is for measurements, not for a hot path. Run a
 // full [VM.GC] first to leave out what javascript can no longer reach.
-//
-// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]).
 // After Close it is the zero MemoryUsage.
 func (m *VM) MemoryUsage() MemoryUsage {
 	e := m.engineMemory()
@@ -83,7 +81,6 @@ func (m *VM) engineMemory() vmtune.EngineMemory {
 //
 // It returns an error while m runs javascript, as from a Go function that
 // javascript called, [ErrClosed] after Close and [ErrBroken] after a kill.
-// As with SetGCThreshold, no other goroutine may use m meanwhile (see [VM]).
 func (m *VM) ReleaseMemory() (released uintptr, err error) {
 	defer m.unclaim(m.holdOpen())
 	if err := m.usable(); err != nil {

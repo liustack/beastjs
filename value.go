@@ -115,7 +115,8 @@ func (v Value) Any() (r any, err error) {
 	return m.value(v.v, false)
 }
 
-// IsUndefined reports whether v is undefined, as the zero Value is. It reads only v, so it does not hold its VM (hold).
+// IsUndefined reports whether v is undefined, as the zero Value is. It reads
+// v alone, nothing of its VM.
 func (v Value) IsUndefined() bool {
 	return tag(v.jsValue()) == tagUndefined
 }
@@ -253,13 +254,13 @@ func (v Value) CallValue(ctx context.Context, this Value, args ...any) (r Value,
 }
 
 // NewInt returns the number n. Outside int32 it is a float, which loses
-// precision past 2^53. A number needs nothing of m, so NewInt does not hold
-// it (hold).
+// precision past 2^53. A number needs nothing of m, so NewInt reads nothing
+// of it.
 func (m *VM) NewInt(n int) Value {
 	return Value{vm: m, v: intValue(int64(n))}
 }
 
-// NewFloat64 returns the number n. It does not hold m, as NewInt.
+// NewFloat64 returns the number n. It reads nothing of m, as NewInt.
 func (m *VM) NewFloat64(n float64) Value {
 	return Value{vm: m, v: newFloat(n)}
 }

@@ -119,8 +119,8 @@ func (m *VM) builtinValue(b *Builtin) (Value, error) {
 
 // Args are the arguments of a call of a [Builtin], and the VM that called it.
 // What they return is borrowed: a Value is valid for the duration of the
-// call (see [Value.Dup] to keep one longer). Args are for the goroutine of
-// the call, which holds the VM for it: their methods hold nothing (hold).
+// call (see [Value.Dup] to keep one longer). Use Args only during the call,
+// on its goroutine.
 type Args struct {
 	vm   *VM
 	this jsValue

@@ -108,8 +108,9 @@ type Options struct {
 	// [VM.MemorySize] counts it. 0 is [DefaultMemoryLimit] (128 MiB) and
 	// [NoLimit] is none. A limit below 128 KiB is an error, as the VM needs
 	// memory to make the error of running out of it, and a limit not far above
-	// it is made but fails its first call: a new VM takes about 280 KiB. A call that would pass
-	// the limit ends with an error that matches [ErrOutOfMemory].
+	// it is made but fails its first call: a new VM takes about 280 KiB. A
+	// call that would pass the limit ends with an error that matches
+	// [ErrOutOfMemory].
 	MemoryLimit int64
 	// Timeout is how long each outermost call into the VM may run
 	// javascript, from when it starts, on the monotonic clock. Go functions
@@ -349,10 +350,11 @@ func (m *VM) setRegExpCache(n, bytes int) error {
 // [context.DeadlineExceeded].
 //
 // The timeout holds for every method that runs javascript: the Eval methods,
-// Compile, the Call methods, RunUntilIdle, Value.Get, Value.GetValue,
-// Value.Set, Value.MarshalJSON, Value.Any and [ErrorFromValue]. A method that
-// runs no javascript, such as NewObject, has none. A call a Go function makes from javascript, on
-// the same VM, runs in the time left to the outer call.
+// Compile and CompileModule, the Call methods, Await, RunUntilIdle, the
+// callbacks of GC, UnhandledRejections, Value.Get, Value.GetValue, Value.Set,
+// Value.MarshalJSON, Value.Any and [ErrorFromValue]. A method that runs no
+// javascript, such as NewObject, has none. A call a Go function makes from
+// javascript, on the same VM, runs in the time left to the outer call.
 func (m *VM) SetTimeout(d time.Duration) error {
 	if d <= 0 && d != NoLimit {
 		return fmt.Errorf("beastjs: SetTimeout(%v): give a duration above 0, DefaultTimeout (%v) for the default, or NoLimit for none (a budget that is used up gives 0 or less: check before setting it)", d, DefaultTimeout)
