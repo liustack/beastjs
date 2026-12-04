@@ -51087,7 +51087,17 @@ typedef enum BCTagEnum {
     BC_TAG_OBJECT_REFERENCE,
 } BCTagEnum;
 
-#define BC_VERSION 16
+/* The first byte of bytecode: the format it was written in. Upstream QuickJS
+   counts its formats from 1 (5 at the pinned commit), and liustack/beastjs
+   counted on from there to 16, which a later upstream release may reach.
+   From format 17 the byte is 0x80 | the number of the format, a value
+   upstream would reach only after more than 120 formats, so that bytecode of
+   upstream QuickJS and of an earlier release is refused, never run with
+   other opcodes. TestBytecodeFormatHasItsVersion (bytecode_format_test.go)
+   hashes what makes the format (the opcodes, the atoms, the regexp bytecode
+   and this writer and reader) and fails when it changed and this number did
+   not: raise the number and add a row there. */
+#define BC_VERSION (0x80 | 17)
 
 typedef struct BCWriterState {
     JSContext *ctx;
@@ -53241,7 +53251,7 @@ static __exception int JS_ReadObjectAtoms(BCReaderState *s)
     if (bc_get_u8(s, &v8))
         return -1;
     if (v8 != BC_VERSION) {
-        JS_ThrowSyntaxError(s->ctx, "invalid version (%d expected=%d)",
+        JS_ThrowSyntaxError(s->ctx, "bytecode of version %d, and this build of beastjs reads version %d: compile the source again",
                             v8, BC_VERSION);
         return -1;
     }
