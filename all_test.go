@@ -751,9 +751,6 @@ func TestNewValues(t *testing.T) {
 }
 
 func TestStaticValues(t *testing.T) {
-	if Version() != engineVersion {
-		t.Errorf("Version is %q", Version())
-	}
 	if (Undefined{}).String() != "undefined" || (Unsupported{}).String() != "unsupported javascript type" {
 		t.Error("the strings of Undefined and Unsupported")
 	}

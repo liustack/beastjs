@@ -99,10 +99,6 @@ func (o *Object) MarshalJSON() ([]byte, error) { return []byte(o.json), nil }
 // Into decodes the JSON of o into v, as encoding/json.Unmarshal does.
 func (o *Object) Into(v any) error { return json.Unmarshal([]byte(o.json), v) }
 
-// Version returns the release of QuickJS the engine is, such as
-// "2026-06-04".
-func Version() string { return engineVersion }
-
 // Strip says what the functions a VM compiles leave out (see [Options.Strip]):
 // those of the Eval methods and Compile, and those of a script's own eval and
 // new Function. The bytecode of [VM.Compile] keeps what it left out in every VM
