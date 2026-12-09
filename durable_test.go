@@ -272,8 +272,16 @@ func TestDurableAsyncFuncs(t *testing.T) {
 	if m.asyncCalls != 0 {
 		t.Fatalf("%d calls counted as in flight after the stop", m.asyncCalls)
 	}
+	// A function counts its end before the goroutine that ran it hands the
+	// call back (asyncState.finish): the places are read, through a call
+	// that gives back those of the calls handed back, until only the 23 hold
+	// theirs.
 	deadline := time.Now().Add(10 * time.Second)
-	for ended.Load() < 1001 && time.Now().Before(deadline) {
+	for {
+		durableEval(t, m, `0`)
+		if m.asyncDropped == 23 || time.Now().After(deadline) {
+			break
+		}
 		time.Sleep(time.Millisecond)
 	}
 	if canceled.Load() != 1001 {
@@ -303,11 +311,18 @@ func TestDurableAsyncFuncs(t *testing.T) {
 		t.Fatal("no stop")
 	}
 	close(gate)
+	// The same, until no place is held.
 	deadline = time.Now().Add(10 * time.Second)
-	for (ended.Load() < 2002 || deafEnded.Load() < 23) && time.Now().Before(deadline) {
+	for {
+		durableEval(t, m, `0`)
+		if m.asyncCalls == 0 && m.asyncDropped == 0 && m.asyncBytes == 0 || time.Now().After(deadline) {
+			break
+		}
 		time.Sleep(time.Millisecond)
 	}
-	durableEval(t, m, `0`)
+	if ended.Load() != 2002 || deafEnded.Load() != 23 {
+		t.Fatalf("%d calls of wait and %d of deaf ended, want 2002 and 23", ended.Load(), deafEnded.Load())
+	}
 	if m.asyncCalls != 0 || m.asyncDropped != 0 || m.asyncBytes != 0 {
 		t.Fatalf("after the calls ended: %d in flight, %d dropped, %d bytes charged", m.asyncCalls, m.asyncDropped, m.asyncBytes)
 	}
