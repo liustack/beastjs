@@ -83,6 +83,27 @@ run "a good list" "$d/good" 0 pass
 want=$(for p in $(seq "$patch" 9); do echo "go1.$minor.$p"; done)
 [ "$(cat "$d/out")" = "$want" ] || { echo "go-versions-test: wrong releases:"; cat "$d/out"; exit 1; }
 
+# GO_VERSIONS_SHARD K/N: the Kth of every N releases, so that the N shards
+# together are the list, each release once. Any other form stops the script.
+all=""
+for k in 1 2 3; do
+	GO_VERSIONS_SHARD=$k/3 LIST="$d/good" LISTRC=0 PATH="$d/bin:$PATH" GO_VERSIONS_LIST=1 "$here/go-versions.sh" > "$d/out" 2> "$d/err" ||
+		{ echo "go-versions-test: shard $k/3: failed"; cat "$d/err"; exit 1; }
+	shard=$(printf '%s\n' $want | awk -v k="$k" '(NR - 1) % 3 == k - 1')
+	[ "$(cat "$d/out")" = "$shard" ] || { echo "go-versions-test: shard $k/3: want [$shard], got:"; cat "$d/out"; exit 1; }
+	all="$all $(cat "$d/out")"
+done
+[ "$(printf '%s\n' $all | sort -t. -k3,3n)" = "$want" ] || { echo "go-versions-test: the shards are not the list:$all"; exit 1; }
+echo "go-versions-test: three shards make the list, as expected"
+for s in 0/3 4/3 3 1/2/3 x/3 /3 1/; do
+	set +e
+	GO_VERSIONS_SHARD=$s LIST="$d/good" LISTRC=0 PATH="$d/bin:$PATH" GO_VERSIONS_LIST=1 "$here/go-versions.sh" > "$d/out" 2> "$d/err"
+	rc=$?
+	set -e
+	[ "$rc" -eq 2 ] || { echo "go-versions-test: GO_VERSIONS_SHARD=$s: should stop with 2, got $rc"; cat "$d/out"; exit 1; }
+done
+echo "go-versions-test: a shard not K/N stops, as expected"
+
 # checks NAME EXPECT(pass|fail) VERSION...: the checks of the releases given,
 # without LLVM. The output goes to $d/out, together with the errors.
 checks() {
