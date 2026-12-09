@@ -369,7 +369,10 @@ func TestCloseDuringOnClose(t *testing.T) {
 
 // Compile and Close on two goroutines: one of them panics with the message of
 // two goroutines, or Close comes first and Compile returns ErrClosed, or
-// Compile comes first and both run. Compile holds the VM until the bytecode
+// Compile comes first and both run. Close lends the VM to its OnClose
+// functions, so a Compile that claims it then, and still holds it when the
+// function ends, makes Close panic with the overlapError of the VM, an error
+// with that message. Compile holds the VM until the bytecode
 // is written: Close never frees the function it is writing.
 func TestCompileAndClose(t *testing.T) {
 	for range 200 {
@@ -399,7 +402,7 @@ func TestCompileAndClose(t *testing.T) {
 		close(start)
 		wg.Wait()
 		for _, p := range []any{compiled, closed} {
-			if s, _ := p.(string); p != nil && p != closedPanic && !strings.Contains(s, "two goroutines used one VM at the same time") {
+			if p != nil && p != closedPanic && !strings.Contains(fmt.Sprint(p), "two goroutines used one VM at the same time") {
 				t.Fatalf("panic %v", p)
 			}
 		}
