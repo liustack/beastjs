@@ -29,6 +29,9 @@
 # Environment:
 #   GO_VERSIONS_LOGS  folder of the logs, one file per release (default .build/go-versions)
 #   GO_VERSIONS_LIST  1: print the releases and stop
+#   GO_VERSIONS_SHARD K/N: check only the Kth of every N releases of the list
+#                     (the 1st, N+1st and so on for 1/N), to split the list among N
+#                     jobs of CI
 #   GO_VERSIONS_NEXT  1: print the newest release candidate (or beta) of the Go
 #                     newer.go stops, if that Go is not released yet, and stop
 #   GO_VERSIONS_LLVM  1: run goasm and postlink, and stop if LLVM is not there.
@@ -106,6 +109,21 @@ go$low
 		exit 2
 		;;
 	esac
+fi
+
+if [ -n "${GO_VERSIONS_SHARD:-}" ]; then
+	k=${GO_VERSIONS_SHARD%/*}
+	n=${GO_VERSIONS_SHARD#*/}
+	case $GO_VERSIONS_SHARD in
+	*[!0-9/]* | */*/* | /* | */) k=0 ;;
+	*/*) ;;
+	*) k=0 ;;
+	esac
+	if [ "$k" -lt 1 ] || [ "$k" -gt "$n" ]; then
+		echo "go-versions.sh: GO_VERSIONS_SHARD=$GO_VERSIONS_SHARD is not K/N with 1 <= K <= N" >&2
+		exit 2
+	fi
+	versions=$(printf '%s\n' $versions | awk -v k="$k" -v n="$n" '(NR - 1) % n == k - 1')
 fi
 
 if [ "${GO_VERSIONS_LIST:-}" = 1 ]; then
