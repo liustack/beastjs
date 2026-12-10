@@ -174,7 +174,7 @@ func TestMapRefusedSweep(t *testing.T) {
 }
 
 // TestMapRefusedAmongVMs runs 4 VMs on goroutines of their own, each making a new VM for every
-// render, as a pool does when it replaces one. For 400 ms the system refuses every chunk to one of
+// render, as a pool does when it replaces one. For 400 ms or more the system refuses every chunk to one of
 // the goroutines: its renders end with out of memory and the VMs it makes after a refusal are
 // closed, while the other three go on without one failure. Then the refusal ends and the first
 // goroutine renders again.
@@ -235,14 +235,41 @@ func TestMapRefusedAmongVMs(t *testing.T) {
 		}
 		return
 	}
-	time.Sleep(500 * time.Millisecond)
-	before := snapshot()
+	// Each phase lasts at least its time and until what it waits for has
+	// happened, up to 30 s: a runner of CI took 500 ms a render where a
+	// laptop takes 7 ms.
+	phase := func(least time.Duration, done func(s [workers][4]int64) bool) [workers][4]int64 {
+		start := time.Now()
+		for {
+			s := snapshot()
+			if d := time.Since(start); d >= least && done(s) || d > 30*time.Second {
+				return s
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+	before := phase(500*time.Millisecond, func(s [workers][4]int64) bool {
+		for w := range workers {
+			if s[w][0] == 0 {
+				return false
+			}
+		}
+		return true
+	})
 	r.arm(1, 0, victim.Load())
-	time.Sleep(400 * time.Millisecond)
+	during := phase(400*time.Millisecond, func(s [workers][4]int64) bool {
+		if s[0][1]+s[0][2] == before[0][1]+before[0][2] {
+			return false
+		}
+		for w := 1; w < workers; w++ {
+			if s[w][0] == before[w][0] {
+				return false
+			}
+		}
+		return true
+	})
 	r.disarm()
-	during := snapshot()
-	time.Sleep(500 * time.Millisecond)
-	after := snapshot()
+	after := phase(500*time.Millisecond, func(s [workers][4]int64) bool { return s[0][0] > during[0][0] })
 	close(stop)
 	wg.Wait()
 	for w := range workers {
