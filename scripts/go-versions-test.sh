@@ -122,6 +122,11 @@ checks() {
 }
 
 checks "the checks pass" pass go1.99.1
+# a release given is checked whatever the shard, which splits only the list
+export GO_VERSIONS_SHARD=2/3
+checks "a release given, with a shard" pass go1.99.1
+unset GO_VERSIONS_SHARD
+grep -q "^go1.99.1 build" "$d/calls" || { echo "go-versions-test: the shard left out a release given:"; cat "$d/calls"; exit 1; }
 # a release the stop of newer.go covers is built with beastjs_anygo, one below it is not
 grep -q "^go1.99.1 build -tags=beastjs_anygo\$" "$d/calls" || { echo "go-versions-test: go1.99.1 was not built with beastjs_anygo:"; cat "$d/calls"; exit 1; }
 checks "a release below the stop" pass "go$low"

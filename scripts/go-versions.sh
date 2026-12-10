@@ -31,7 +31,7 @@
 #   GO_VERSIONS_LIST  1: print the releases and stop
 #   GO_VERSIONS_SHARD K/N: check only the Kth of every N releases of the list
 #                     (the 1st, N+1st and so on for 1/N), to split the list among N
-#                     jobs of CI
+#                     jobs of CI. Releases given are all checked
 #   GO_VERSIONS_NEXT  1: print the newest release candidate (or beta) of the Go
 #                     newer.go stops, if that Go is not released yet, and stop
 #   GO_VERSIONS_LLVM  1: run goasm and postlink, and stop if LLVM is not there.
@@ -111,7 +111,7 @@ go$low
 	esac
 fi
 
-if [ -n "${GO_VERSIONS_SHARD:-}" ]; then
+if [ $# -eq 0 ] && [ -n "${GO_VERSIONS_SHARD:-}" ]; then
 	k=${GO_VERSIONS_SHARD%/*}
 	n=${GO_VERSIONS_SHARD#*/}
 	case $GO_VERSIONS_SHARD in
