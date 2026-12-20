@@ -2,8 +2,8 @@
 summary: '宽松代码在哪些地方和 Node 运行结果不同（with、直接 eval、Annex B、类的键和 extends），以及为什么引擎是为严格代码和模块做的、也按它们测'
 description: '了解 beastjs 里宽松代码和 Node 不一样的地方，比如 with 和直接 eval，以及为什么严格代码和模块才是受支持的用法。'
 audience: app
-order: 2
-translatedFrom: a8322b85aaf5
+order: 3
+translatedFrom: f73749316bec
 read_when:
   - 不是模块的脚本在 with、直接 eval 或 Annex B 附近和 Node 表现不同
   - 运行 EJS、lodash 的 _.template 这类会生成带 with 的代码的模板引擎

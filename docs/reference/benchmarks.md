@@ -2,7 +2,7 @@
 summary: 'How liustack/beastjs compares with the other JavaScript engines for Go and with three native engines, all as interpreters: the render time of tifa pages and the V8 suite score, what each engine runs with, and how to run the comparison again'
 description: 'See how fast beastjs renders React pages and scores on the V8 suite next to other JavaScript engines for Go and native interpreters, and rerun the comparison.'
 audience: app
-order: 3
+order: 4
 read_when:
   - Saying anything in public about how this engine compares with other Go engines, C QuickJS, Hermes or Node
   - Choosing a JavaScript engine for Go for a job

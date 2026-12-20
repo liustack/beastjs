@@ -2,8 +2,8 @@
 summary: 'liustack/beastjs 和其他 Go 的 JavaScript 引擎以及三个原生引擎比起来怎样，都按解释器比：tifa 页面的渲染时间和 V8 测试套件的得分，每个引擎带着什么跑，以及怎么重跑这次对比'
 description: '看 beastjs 渲染 React 页面的速度和 V8 测试套件的分数，与其他 Go 的 JavaScript 引擎和原生解释器比起来如何，并重跑对比。'
 audience: app
-order: 3
-translatedFrom: a8646850658a
+order: 4
+translatedFrom: 975f76f33cf4
 read_when:
   - 要公开说这个引擎和其他 Go 引擎、C QuickJS、Hermes 或 Node 比起来怎样
   - 为某件事挑选 Go 的 JavaScript 引擎

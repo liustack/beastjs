@@ -2,7 +2,7 @@
 summary: 'Where sloppy code runs differently from Node (with, direct eval, Annex B, the keys and extends of a class), and why strict code and modules are what the engine is made and tested for'
 description: 'See which behaviours of sloppy code in beastjs differ from Node, such as with and direct eval, and why strict code and modules are the supported path.'
 audience: app
-order: 2
+order: 3
 read_when:
   - A script that is not a module behaves differently from Node around with, direct eval or Annex B
   - Running template engines such as EJS or lodash _.template that generate code with with
