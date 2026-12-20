@@ -2,7 +2,7 @@
 summary: 'The beastjs command: what it is for (run a script on the engine, show a problem, try a release without Go), how to get it, what a script has (Intl, Temporal, URL, fmt, print, console, scriptArgs), the exit codes, the timeout and memory limit with their defaults and why, what it leaves out on purpose (timers, modules, REPL, files, network, a report of unhandled rejections), its size and its tests'
 description: 'Run a JavaScript file on the beastjs engine from the command line without writing Go: where to get it, what a script has, exit codes and limits.'
 audience: app
-order: 2
+order: 3
 read_when:
   - Running a JavaScript file in this engine without writing Go, or showing a problem of the engine with a script
   - Changing cmd/beastjs, its flags or its release archives

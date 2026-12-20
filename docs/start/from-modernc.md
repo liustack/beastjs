@@ -5,7 +5,7 @@ read_when:
   - Moving a Go program from modernc.org/quickjs to github.com/liustack/beastjs
   - Checking which APIs or behaviours differ from modernc.org/quickjs v0.25.0
 audience: app
-order: 3
+order: 4
 ---
 
 # Moving from modernc.org/quickjs

@@ -2,8 +2,8 @@
 summary: 'beastjs 命令：它用来做什么（在引擎上跑脚本、展示问题、不装 Go 试用某个版本），怎么获取，脚本里有什么（Intl、Temporal、URL、fmt、print、console、scriptArgs），退出码，超时和内存上限的默认值及理由，它有意不做什么（定时器、模块、REPL、文件、网络、报告未处理的拒绝），它的大小和测试'
 description: '不写 Go，用命令行在 beastjs 引擎上运行 JavaScript 文件：去哪获取、脚本里有什么、退出码和上限。'
 audience: app
-order: 2
-translatedFrom: 6a62938a3e4e
+order: 3
+translatedFrom: da227743ec3f
 read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包

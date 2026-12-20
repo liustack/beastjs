@@ -2,7 +2,7 @@
 summary: 'Which Go versions beastjs builds with, why a new Go minor release stops the build until checked, how to build anyway with beastjs_anygo, and how to see that a release supports it'
 description: 'Find out which Go versions beastjs supports, why a new Go minor release stops the build, and how to build on it anyway or update once support is added.'
 audience: app
-order: 1
+order: 2
 read_when:
   - Building beastjs on a new Go release or on a Go release candidate
   - The build stops on a Go version it has not been checked with

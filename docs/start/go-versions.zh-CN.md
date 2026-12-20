@@ -2,8 +2,8 @@
 summary: 'beastjs 支持哪些 Go 版本，为什么 Go 的新小版本在核对完成前会挡住构建，怎样用 beastjs_anygo 先行构建，以及怎么知道某个版本已受支持'
 description: '了解 beastjs 支持哪些 Go 版本，为什么 Go 的新小版本会挡住构建，以及怎样先行构建或在支持后更新。'
 audience: app
-order: 1
-translatedFrom: 017f1c4daf1c
+order: 2
+translatedFrom: 79cdbf1a128d
 read_when:
   - 在新的 Go 版本或 Go 候选版本上构建 beastjs
   - 构建因为 Go 版本还没核对而停下
