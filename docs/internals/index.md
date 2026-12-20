@@ -1,7 +1,7 @@
 ---
 title: Working on beastjs
 audience: dev
-order: 3
+order: 4
 ---
 
 # Working on beastjs
