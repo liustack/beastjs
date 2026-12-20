@@ -2,8 +2,8 @@
 summary: '怎样用 beastjs 在 Go 程序里运行 JavaScript：安装、创建 VM、用 Eval 和 Call 运行代码、把结果读成 Go 值、关闭 VM'
 description: '安装 beastjs 并在 Go 里运行 JavaScript：创建 VM、执行代码、调用函数、读取结果和处理错误。纯 Go，不需要 cgo 和 Node。'
 audience: app
-order: 1
-translatedFrom: 70ec9616f0d2
+order: 2
+translatedFrom: 7b1f9eba78a3
 read_when:
   - 刚开始用 beastjs，想在 Go 程序里运行 JavaScript
   - 想知道 VM 是什么、Eval 和 Call 返回什么，或者一个 VM 能不能给多个 goroutine 用

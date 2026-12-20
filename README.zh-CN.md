@@ -129,6 +129,7 @@ func main() {
 
 | 文档 | 什么时候读 |
 | :-- | :-- |
+| [概览](docs/start/overview.zh-CN.md) | 刚接触 beastjs，想知道它是什么、第一个程序什么样、先读哪一篇文档 |
 | [在 Go 里运行 JavaScript](docs/start/run-javascript-in-go.zh-CN.md) | 刚接触这个模块，想运行第一个脚本 |
 | [在 Go 和 JavaScript 之间传值](docs/guides/passing-values.zh-CN.md) | 要传结构体、map、数字或字符串，或者要在 Go 里保留 JavaScript 对象 |
 | [在 JavaScript 里调用 Go 函数](docs/guides/calling-go-from-javascript.zh-CN.md) | 脚本要调用 Go，或者需要 `console` |

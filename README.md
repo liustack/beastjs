@@ -129,6 +129,7 @@ Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as buil
 
 | Doc | Read it when |
 | :-- | :-- |
+| [Overview](docs/start/overview.md) | You are new to beastjs and want to know what it is, what a first program looks like and which doc to read first |
 | [Run JavaScript in Go](docs/start/run-javascript-in-go.md) | You are new to the module and want to run your first script |
 | [Pass values between Go and JavaScript](docs/guides/passing-values.md) | You pass structs, maps, numbers or strings across, or keep a JavaScript object in Go |
 | [Call Go functions from JavaScript](docs/guides/calling-go-from-javascript.md) | A script has to call Go, or needs a `console` |

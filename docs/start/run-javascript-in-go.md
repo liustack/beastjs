@@ -2,7 +2,7 @@
 summary: 'How to run JavaScript from a Go program with beastjs: install it, make a VM, run code with Eval and Call, read the result as a Go value and close the VM'
 description: 'Install beastjs and run JavaScript from Go: make a VM, evaluate code, call a function, read the result and handle an error. Pure Go, no cgo, no Node.'
 audience: app
-order: 1
+order: 2
 read_when:
   - Starting with beastjs and wanting to run JavaScript from a Go program
   - Asked what a VM is, what Eval and Call return, or whether a VM can be used from several goroutines

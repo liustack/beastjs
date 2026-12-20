@@ -2,8 +2,8 @@
 summary: '把 Go 程序从 modernc.org/quickjs v0.25.0 迁到 github.com/liustack/beastjs 时，哪些地方要改、哪些行为会变'
 description: '把 Go 程序从 modernc.org/quickjs 迁到 beastjs：代码和 go.mod 里要改什么，以及之后行为上的变化。'
 audience: app
-order: 4
-translatedFrom: d77cbe54d619
+order: 5
+translatedFrom: 8a8918a76445
 read_when:
   - 把 Go 程序从 modernc.org/quickjs 迁到 github.com/liustack/beastjs
   - 核对哪些 API 或行为和 modernc.org/quickjs v0.25.0 不同
