@@ -3,7 +3,7 @@ summary: 'Go API 在 NewVM、Eval、Call 和 Value 之外还有什么：每个�
 description: '找到 Eval 和 Call 之外你需要的 beastjs Go 函数：调用 Go、停下调用、内存和 GC、VM 时钟，以及每个函数的版本。'
 audience: app
 order: 1
-translatedFrom: 2f467965e9ca
+translatedFrom: 933135c737e3
 read_when:
   - 想找 Eval 和 Call 之外的 Go 函数
   - 给 Go API 加函数或类型（加在这里）
@@ -11,7 +11,7 @@ read_when:
   - 不写 Go 就运行引擎（beastjs 命令）
 ---
 
-# Eval 和 Call 之外的 Go API {#the-go-api-beyond-eval-and-call}
+# 在 Go 里运行 JavaScript：beastjs 的 API {#run-javascript-in-go-the-beastjs-api}
 
 API 的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。每个程序都从 `NewVM`、`VM.Eval`、`VM.Call` 和 `Value` 开始。除此之外，还有下面这些函数。每一项都链接到一篇文档，说明它为什么安全、是怎么测量的。v0.31.12 及之前的版本是以 `github.com/liustack/slowjs` 发布的（v0.30.0 到 v0.30.7 是以 `github.com/liustack/quickjs` 发布的），v0.32.0 是以 `github.com/liustack/tifajs` 发布的。
 

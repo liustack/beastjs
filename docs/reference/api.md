@@ -10,7 +10,7 @@ read_when:
   - Running the engine without writing Go (the beastjs command)
 ---
 
-# The Go API beyond Eval and Call
+# Run JavaScript in Go: the beastjs API
 
 The API is documented at [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs). Every program starts with `NewVM`, `VM.Eval`, `VM.Call` and `Value`. Besides them, it has the functions below. Each links to the doc that says why it is safe and how it was measured. Releases up to v0.31.12 were published as `github.com/liustack/slowjs` (v0.30.0 to v0.30.7 as `github.com/liustack/quickjs`), and v0.32.0 as `github.com/liustack/tifajs`.
 

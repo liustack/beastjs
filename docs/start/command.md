@@ -9,7 +9,7 @@ read_when:
   - Asked why beastjs has no timers, modules, REPL or Node APIs
 ---
 
-# The beastjs command
+# Run a JavaScript file with the beastjs command
 
 `beastjs` runs a JavaScript file in this engine, in a VM set up as tifa sets it up, with no Go program to write. It is for three things:
 

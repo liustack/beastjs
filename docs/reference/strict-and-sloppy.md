@@ -9,7 +9,7 @@ read_when:
   - Reporting a difference from the standard that only shows in sloppy code
 ---
 
-# Strict and sloppy code
+# Strict mode and sloppy mode in beastjs
 
 The engine is made and tested for strict code and ES modules. tifa's bundles are modules, so all their code is strict, the CommonJS packages bundled into them too. Sloppy code runs as well, as it does in QuickJS. A crash, a memory error, a limit that does not hold, or a wrong result that a real library or bundle runs into is fixed in sloppy code as in strict code.
 

@@ -3,14 +3,14 @@ summary: 'beastjs 命令：它用来做什么（在引擎上跑脚本、展示�
 description: '不写 Go，用命令行在 beastjs 引擎上运行 JavaScript 文件：去哪获取、脚本里有什么、退出码和上限。'
 audience: app
 order: 2
-translatedFrom: 4b0b07e0b50c
+translatedFrom: 6a62938a3e4e
 read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包
   - 想知道 beastjs 为什么没有定时器、模块、REPL 或 Node API
 ---
 
-# beastjs 命令 {#the-beastjs-command}
+# 用 beastjs 命令运行 JavaScript 文件 {#run-a-javascript-file-with-the-beastjs-command}
 
 `beastjs` 在这个引擎里运行一个 JavaScript 文件，VM 的设置和 tifa 一样，不用写 Go 程序。它用来做三件事：
 

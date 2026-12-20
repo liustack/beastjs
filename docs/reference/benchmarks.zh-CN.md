@@ -3,7 +3,7 @@ summary: 'liustack/beastjs 和其他 Go 的 JavaScript 引擎以及三个原生�
 description: '看 beastjs 渲染 React 页面的速度和 V8 测试套件的分数，与其他 Go 的 JavaScript 引擎和原生解释器比起来如何，并重跑对比。'
 audience: app
 order: 3
-translatedFrom: 560c577ee55e
+translatedFrom: a8646850658a
 read_when:
   - 要公开说这个引擎和其他 Go 引擎、C QuickJS、Hermes 或 Node 比起来怎样
   - 为某件事挑选 Go 的 JavaScript 引擎
@@ -11,7 +11,7 @@ read_when:
   - 修改 compare/engines
 ---
 
-# JavaScript 引擎对比 {#javascript-engines-compared}
+# Go 的 JavaScript 引擎对比：QuickJS、Hermes 和 beastjs {#go-javascript-engines-compared-quickjs-hermes-and-beastjs}
 
 2026-11-24 的一次运行：liustack/beastjs 的 v0.32.0（引擎和 v0.33.0 相同，当时还是旧的模块路径）对比另外两个 Go 引擎和三个原生引擎，机器是 GCP t2d-standard-4（AMD EPYC 7B13，四个核，没有 SMT），Linux 7.0，Go 1.27.4。每个计时的进程都跑在一个核上，整台机器都留给它，GOMAXPROCS=1。这次运行的文件在 [`compare/engines/results/`](../../compare/engines/results/)（`2026-11-24-v0.32.0-gcp-pages` 和 `-v8`，各有 `.md` 和 `.json`），怎么重跑见 [`compare/engines/README.md`](../../compare/engines/README.md)。这些数字只来自这一台机器：不要拿它们和别的机器上的数字比。
 

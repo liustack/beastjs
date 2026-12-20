@@ -3,14 +3,14 @@ summary: '宽松代码在哪些地方和 Node 运行结果不同（with、直接
 description: '了解 beastjs 里宽松代码和 Node 不一样的地方，比如 with 和直接 eval，以及为什么严格代码和模块才是受支持的用法。'
 audience: app
 order: 2
-translatedFrom: 9c28387e8a99
+translatedFrom: a8322b85aaf5
 read_when:
   - 不是模块的脚本在 with、直接 eval 或 Annex B 附近和 Node 表现不同
   - 运行 EJS、lodash 的 _.template 这类会生成带 with 的代码的模板引擎
   - 报告只在宽松代码里才出现的、和标准不一致的地方
 ---
 
-# 严格代码和宽松代码 {#strict-and-sloppy-code}
+# beastjs 里的严格模式和宽松模式 {#strict-mode-and-sloppy-mode-in-beastjs}
 
 引擎是为严格代码和 ES 模块做的，也按它们测。tifa 的 bundle 是模块，里面的代码全是严格的，打进去的 CommonJS 包也一样。宽松代码也能跑，行为和 QuickJS 一样。崩溃、内存错误、上限不生效，以及真实的库或 bundle 会碰到的错误结果，在宽松代码里和严格代码里一样会修。
 
