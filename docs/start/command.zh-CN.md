@@ -1,17 +1,16 @@
 ---
 summary: 'beastjs 命令：它用来做什么（在引擎上跑脚本、展示问题、不装 Go 试用某个版本），怎么获取，脚本里有什么（Intl、Temporal、URL、fmt、print、console、scriptArgs），退出码，超时和内存上限的默认值及理由，它有意不做什么（定时器、模块、REPL、文件、网络、报告未处理的拒绝），它的大小和测试'
-audience: user
-order: 3
+description: '不写 Go，用命令行在 beastjs 引擎上运行 JavaScript 文件：去哪获取、脚本里有什么、退出码和上限。'
+audience: app
+order: 2
+translatedFrom: 4b0b07e0b50c
 read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包
   - 想知道 beastjs 为什么没有定时器、模块、REPL 或 Node API
-translatedFrom: fc437190db78
 ---
 
-# beastjs 命令
-
-[English](command.md) · 简体中文
+# beastjs 命令 {#the-beastjs-command}
 
 `beastjs` 在这个引擎里运行一个 JavaScript 文件，VM 的设置和 tifa 一样，不用写 Go 程序。它用来做三件事：
 
@@ -21,7 +20,7 @@ translatedFrom: fc437190db78
 
 代码在 `cmd/beastjs`。
 
-## 获取
+## 获取 {#get-it}
 
 从[最新的 release](https://github.com/liustack/beastjs/releases/latest) 下载你系统对应的压缩包，用 `checksums.txt` 核对，然后解压。压缩包按 Go 对目标平台的叫法命名：`beastjs-linux-amd64.tar.gz`、`beastjs-linux-arm64.tar.gz`、`beastjs-darwin-amd64.tar.gz`（macOS，Intel）、`beastjs-darwin-arm64.tar.gz`（macOS，Apple 芯片）、`beastjs-windows-amd64.zip` 和 `beastjs-windows-arm64.zip`。
 
@@ -35,7 +34,7 @@ tar -xzf beastjs-linux-amd64.tar.gz
 
 每个压缩包里有一个文件夹，放着二进制和它必须附带的许可证文本（[NOTICE.md](../../NOTICE.md#what-a-program-that-ships-a-binary-must-include)）。二进制是静态的，用 `CGO_ENABLED=0` 构建：linux 版在 glibc 和 musl 系统上都能跑。浏览器下载的二进制没有开发者签名，macOS 会阻止它运行：`curl` 不会打上这种标记，`xattr -d com.apple.quarantine beastjs` 可以去掉它。
 
-## 运行文件
+## 运行文件 {#run-a-file}
 
 ```sh
 beastjs [flags] file.js [args...]
@@ -52,7 +51,7 @@ beastjs [flags] -e code [args...]
 
 文件在一个新的 VM 里作为全局脚本（不是模块）运行，然后运行它排进队列的 promise 任务，所以 `then` 回调和 async 函数都会执行完。
 
-## 脚本里有什么
+## 脚本里有什么 {#what-a-script-has}
 
 VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样，在设好超时之后：
 
@@ -67,13 +66,13 @@ VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样�
 - `console.error(...args)`：同上，写到 stderr。
 - `scriptArgs`：选项之后的参数：文件以及它后面的参数，用 `-e` 时只有后面的参数。
 
-脚本也能看到 tifa 给它的打包文件准备的、名字是 `__tifa_*` 的那些函数，因为命令用 `tifa.Register` 设置 VM（[api.zh-CN.md](api.zh-CN.md#让-react-渲染更快)）。
+脚本也能看到 tifa 给它的打包文件准备的、名字是 `__tifa_*` 的那些函数，因为命令用 `tifa.Register` 设置 VM（[api.zh-CN.md](../reference/api.zh-CN.md#rendering-react-faster)）。
 
 每次调用都会立刻写出它的那一行，并且写 stderr 的一行之前，会先把 stdout 写出去，所以终端或管道在脚本打印这些行的时候就能看到它们，顺序也不变。单独的代理项（lone surrogate）打印成 U+FFFD。
 
 未捕获的异常会把它的文本和调用栈打印到 stderr，最多 50 帧。调用栈里的文件名就是命令行上给出的路径，整理成一行，最多 1,024 字节，`-e` 的代码写作 `<eval>`。脚本里有 `//# sourceURL=NAME` 注释的话，和 V8 一样用 NAME。
 
-## 展示问题
+## 展示问题 {#show-a-problem}
 
 1. 把脚本尽量删短，只要问题还在。
 2. 运行它：`beastjs repro.js; echo $?`。
@@ -81,7 +80,7 @@ VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样�
 
 用默认的上限，卡住不动的复现脚本一分钟后以退出码 3 结束，无休止分配内存的复现脚本在 1 GiB 时以退出码 4 结束，所以从来不用手动杀掉一次运行。
 
-## 退出码
+## 退出码 {#exit-codes}
 
 | 代码 | 什么时候 |
 | --- | --- |
@@ -93,7 +92,7 @@ VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样�
 
 Go 自身崩溃也以 2 结束，并打印 `panic:` 或 `fatal error:` 和各个 goroutine。
 
-## 上限
+## 上限 {#the-limits}
 
 超时或内存上限一到，不管脚本做什么，运行都会结束：之后不会再运行任何 `catch`、`finally` 或 promise 处理函数，和 Go API 的每次调用一样（[uncatchable.md](../internals/changes/uncatchable.md)）。这两个上限由命令自己设，不用 Go API 新建 VM 时的每次调用 10 秒和 128 MiB，那组默认值适合服务端渲染，不适合人手动跑的脚本。
 
@@ -101,7 +100,7 @@ Go 自身崩溃也以 2 结束，并打印 `panic:` 或 `fatal error:` 和各个
 - **内存上限**算的是 VM 占用的内存：它的对象、字符串和引擎自己的结构。默认 1 GiB，在机器耗尽内存、开始用交换区之前，让无休止分配内存的脚本以一个错误停下。tifa 给每个 VM 128 MiB，所以 1 GiB 能容下的脚本，是页面最大允许大小的八倍。需要更多内存的运行，设 `--memory-limit 0` 或更大的值。低于 128 KiB 的上限按 128 KiB 算。
 - `print` 和 `console` 把一行分成每段最多 65,536 个 UTF-16 码元交给 Go，所以 Go 为写出它而做的拷贝每次最多 192 KiB，这部分不算在上限里，不管脚本在上限之内造出的字符串有多长。`fmt` 自己在上限之内限制它的输出（见 `fmt.Register` 的文档注释）。同样不算在上限里的还有：源文件（Go 在运行前把它整个读进来），以及 Go 运行时的内存。
 
-## 有意不做的
+## 有意不做的 {#left-out-on-purpose}
 
 命令运行的就是引擎在 tifa 和 Go 程序里运行的东西，需要宿主程序另外加上的一概没有：
 
@@ -124,7 +123,7 @@ Go 自身崩溃也以 2 结束，并打印 `panic:` 或 `fatal error:` 和各个
 
 大部分是 `intl` 的语言数据。压缩包是 8.3 到 8.9 MiB。
 
-## 测试
+## 测试 {#tests}
 
 `go test ./cmd/beastjs` 构建一个写入了版本号的命令，并在一些小脚本上运行它：`print` 和 `console` 写出什么、按什么顺序，一个代理对跨在两段之间的长字符串，`scriptArgs`，带调用栈的未捕获异常，语法错误，promise 任务，`Intl`、`Temporal`、`URL` 和 `fmt`，调用深度，超时结束一个会 catch 的死循环（以及一次任务超过超时的运行），内存上限结束一个不停分配内存的循环，默认值，`--version`、`-h` 和写错的命令行。`TestV8Suite`（`-short` 会跳过它）通过命令、不设超时地跑一个用到引擎很多部分的长脚本，并拿它打印的内容和 Go API 的 VM 对比。
 

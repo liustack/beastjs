@@ -1,22 +1,21 @@
 ---
 summary: 'liustack/beastjs 和其他 Go 的 JavaScript 引擎以及三个原生引擎比起来怎样，都按解释器比：tifa 页面的渲染时间和 V8 测试套件的得分，每个引擎带着什么跑，以及怎么重跑这次对比'
-audience: user
-order: 4
+description: '看 beastjs 渲染 React 页面的速度和 V8 测试套件的分数，与其他 Go 的 JavaScript 引擎和原生解释器比起来如何，并重跑对比。'
+audience: app
+order: 3
+translatedFrom: 560c577ee55e
 read_when:
   - 要公开说这个引擎和其他 Go 引擎、C QuickJS、Hermes 或 Node 比起来怎样
   - 为某件事挑选 Go 的 JavaScript 引擎
   - 项目所有者要求重跑对比（重跑并更新这一页）
   - 修改 compare/engines
-translatedFrom: b9f06163c956
 ---
 
-# JavaScript 引擎对比
-
-[English](benchmarks.md) · 简体中文
+# JavaScript 引擎对比 {#javascript-engines-compared}
 
 2026-11-24 的一次运行：liustack/beastjs 的 v0.32.0（引擎和 v0.33.0 相同，当时还是旧的模块路径）对比另外两个 Go 引擎和三个原生引擎，机器是 GCP t2d-standard-4（AMD EPYC 7B13，四个核，没有 SMT），Linux 7.0，Go 1.27.4。每个计时的进程都跑在一个核上，整台机器都留给它，GOMAXPROCS=1。这次运行的文件在 [`compare/engines/results/`](../../compare/engines/results/)（`2026-11-24-v0.32.0-gcp-pages` 和 `-v8`，各有 `.md` 和 `.json`），怎么重跑见 [`compare/engines/README.md`](../../compare/engines/README.md)。这些数字只来自这一台机器：不要拿它们和别的机器上的数字比。
 
-## 比的是什么
+## 比的是什么 {#what-is-compared}
 
 两张表：tifa 页面的渲染时间和 V8 测试套件。对比从不在其他引擎上跑 test262。
 
@@ -36,7 +35,7 @@ translatedFrom: b9f06163c956
 
 没有参加的：goja、sobek 和 otto（没有异步生成器、WeakRef 和较新的正则表达式标志），modernc.org/quickjs（QuickJS 翻译成的 Go，慢得多），以及 goant（关掉 JIT 后它在 V8 套件上约 300 分，这种设置没人用，而且它从 2026-09-21 起就没有改动过）。
 
-## 渲染
+## 渲染 {#rendering}
 
 一次渲染 tifa 页面的 CPU 时间，相对 liustack/beastjs 的比值：一组页面上的几何平均，取两次配对运行的中位数，括号里是较低和较高的那次。大于 1 表示比 liustack/beastjs 慢。
 
@@ -56,7 +55,7 @@ translatedFrom: b9f06163c956
 - **Hermes** 没有异步生成器，所以只为 Hermes，esbuild 把打包文件里的异步生成器和 `for await` 降级成 ES2017 的 async 函数。一个放替代品的小文件（`native/hermes-shim.js`）给 Hermes 补上打包文件只在载入时读取、而它又没有的内置功能（可调整大小的 ArrayBuffer 的 getter、RegExp 标志的 getter、`SharedArrayBuffer`、`Float16Array`）。它的 shell 没有 `performance.now`，所以它的时间是整个计时循环实际经过的时间除以渲染次数。
 - **HTML。** go-quickjs、moejs 和 Node 在全部 25 个页面上给出的 HTML 都和我们的一样。C QuickJS 在 9 个页面上不同，第二行在同样的 9 个页面上不同（它的 HTML 在全部 25 个页面上都和 C QuickJS 的一样），Hermes 在全部 25 个页面上都不同，不同之处总在 Intl 格式化的文本里，对 Hermes 来说还有路由的内联脚本。C QuickJS 用 FormatJS 时把日期写成 `October 13, 14:32`，Go 的 Intl 则写成 `October 13 at 14:32`，它还在 `AM` 和 `PM` 前写一个窄的不换行空格。Hermes 把路由的脱水（dehydration）函数打印成 `function($R){return ...}`，其他引擎则按原样打印那个箭头函数（这处在 Intl 输出之外），MUI 和 workbench 页面的日期文本也和 C QuickJS 一样有差别。其余每个字节都相同：`-pages.md` 文件列出了这些页面，以及每个页面第一处不同的位置。
 
-## V8 测试套件
+## V8 测试套件 {#the-v8-suite}
 
 每个引擎在 V8 测试套件第 7 版上的得分，取 10 轮的中位数，每一轮里每一方各跑一次，先后顺序每轮轮换。越高越好。括号里是最低和最高的一轮。
 
@@ -71,7 +70,7 @@ translatedFrom: b9f06163c956
 
 下面的比值，是同一轮里两个引擎得分之比的中位数。liustack/beastjs 的得分是 C QuickJS 的 1.85 倍，每一项都领先它。在 Go 引擎里，它的得分是 moejs 的 1.20 倍，并且每一轮都领先 moejs（比值从 1.16 到 1.22），但 go-quickjs 的得分是它的 1.07 倍，每一轮都领先它（1.04 到 1.07）。它不是这个套件上最快的引擎：go-quickjs 和 Node `--jitless`（是它的 1.03 倍）得分更高，它的得分是 Hermes 的 1.03 倍（1.02 到 1.04）。和 go-quickjs 比，它在 EarleyBoyer（1.4 倍）、Splay（1.1 倍）、Richards 和 RayTrace（都是 1.05 倍）上领先，在 NavierStokes（go-quickjs 是它的 1.4 倍）、RegExp（1.45 倍）、Crypto（1.3 倍）和 DeltaBlue（1.1 倍）上落后。和 moejs 比，它除了 NavierStokes（moejs 是它的 1.07 倍）以外每一项都领先。liustack/beastjs 在 Splay 上领先（是其他每一行的 1.1 到 1.7 倍）。
 
-## 页面
+## 页面 {#the-pages}
 
 打包文件是三个 tifa 应用的服务端打包文件，用 tifa `63a2099e` 构建（v0.0.10：Node 24.13.0、pnpm 10.33.0、Go 1.27.4）：bench 应用（`test/apps/bench`，2 个页面）、MUI 应用（`test/apps/mui`，3 个页面）和示例商店（`examples/shop`，20 个页面：6 个 workbench 页面，14 个 store 页面，分 en-US 和 zh-CN）。它们在 `compare/engines/tifa/bundles`，SHA256 如下：
 
@@ -83,7 +82,7 @@ be4fe9d65453a8628a09b2edc7d712fc5684d86e59722377523ecb137576f517  bench.js
 
 每个页面都按 tifa 的方式渲染：用每个应用的服务器为这个页面发送的输入（`tifa/in`）调用 `startRender(json)`，跑 promise 任务，然后取结果。一个页面的时间是每次渲染的 CPU 时间（bench 页面是 50 次预热后 200 次计时渲染的平均值，MUI 和商店是 20 次预热后 100 次）。C QuickJS 和 Node 在脚本里按实际经过的时间给渲染计时。每个引擎的 HTML 都写出来，遮掉路由的渲染时间戳后，和我们的对比。
 
-## 重跑
+## 重跑 {#run-it-again}
 
 见 [`compare/engines/README.md`](../../compare/engines/README.md)：命令、需要的机器、怎么重新生成打包文件，以及它怎么测量。重跑了对比的版本在打标签之前，按 [releasing.md](../internals/releasing.md#the-comparison-with-the-other-engines) 里「The comparison with the other engines」一节去做。
 

@@ -1,7 +1,8 @@
 ---
 summary: 'The beastjs command: what it is for (run a script on the engine, show a problem, try a release without Go), how to get it, what a script has (Intl, Temporal, URL, fmt, print, console, scriptArgs), the exit codes, the timeout and memory limit with their defaults and why, what it leaves out on purpose (timers, modules, REPL, files, network, a report of unhandled rejections), its size and its tests'
-audience: user
-order: 3
+description: 'Run a JavaScript file on the beastjs engine from the command line without writing Go: where to get it, what a script has, exit codes and limits.'
+audience: app
+order: 2
 read_when:
   - Running a JavaScript file in this engine without writing Go, or showing a problem of the engine with a script
   - Changing cmd/beastjs, its flags or its release archives
@@ -9,8 +10,6 @@ read_when:
 ---
 
 # The beastjs command
-
-English · [简体中文](command.zh-CN.md)
 
 `beastjs` runs a JavaScript file in this engine, in a VM set up as tifa sets it up, with no Go program to write. It is for three things:
 
@@ -66,7 +65,7 @@ Then, which tifa does not have:
 - `console.error(...args)`: the same, to stderr.
 - `scriptArgs`: the arguments after the flags: the file and what follows it, or with `-e` only what follows.
 
-A script also sees the functions named `__tifa_*` that tifa gives its bundles, since the command sets the VM up with `tifa.Register` ([api.md](api.md#rendering-react-faster)).
+A script also sees the functions named `__tifa_*` that tifa gives its bundles, since the command sets the VM up with `tifa.Register` ([api.md](../reference/api.md#rendering-react-faster)).
 
 Each call writes its line at once, and stdout is written before a line of stderr, so a terminal or a pipe sees the lines when the script prints them, in that order. A lone surrogate prints as U+FFFD.
 
