@@ -5,17 +5,17 @@
 # root of this repository.
 #
 # Test docs-list.sh --check on a copy of the script in a folder of its own:
-# a user doc in docs/use/ whose Chinese version is translated from it as it is
+# an app doc in a section folder whose Chinese version is translated from it as it is
 # now passes, and it fails when the English changes without the Chinese, when
 # the Chinese version or its translatedFrom is missing, when the audience or
 # the order of the Chinese differs, when a *.zh-CN.md is next to a doc that is
-# not a user doc or next to none, when a doc has no audience or an audience
-# that is not user or dev, when a doc has no order or one that is not a whole
-# number, when a user doc is outside docs/use/ or a dev doc is inside it, when
-# a doc has no summary and when a README is missing. It also fails
-# when docs/use/index.md, docs/use/index.zh-CN.md or
-# docs/internals/index.md is missing. The hash is taken with sha256sum or with
-# shasum, whichever the PATH has, and --check stops when it has neither.
+# not an app doc or next to none, when a doc has no audience or an audience
+# that is not app or dev, when a doc has no order or one that is not a whole
+# number, when a doc is outside a section folder, when an app doc is in
+# docs/internals/ or a dev doc is outside it, when a doc has no summary and when
+# a README is missing. It also fails when the index.md of a section, the
+# index.zh-CN.md of an app section or docs/internals/index.md is missing.
+# The hash is taken with sha256sum or with shasum, whichever the PATH has, and --check stops when it has neither.
 #
 #   scripts/docs-list-test.sh
 set -eu
@@ -32,26 +32,26 @@ else
 	sha() { shasum -a 256 < "$1" | cut -c1-12; }
 fi
 
-U=docs/use/guide
-# setup: a repository with a doc for developers, a user doc and its Chinese
+U=docs/start/guide
+# setup: a repository with a doc for developers, an app doc and its Chinese
 # version translated from it.
 setup() {
 	rm -rf "$d/r"
-	mkdir -p "$d/r/scripts" "$d/r/docs/use" "$d/r/docs/internals"
-	cp "$here/docs-list.sh" "$d/r/scripts/"
+	mkdir -p "$d/r/scripts" "$d/r/docs/start" "$d/r/docs/internals"
+	cp "$here/docs-list.sh" "$here/doc-hash.sh" "$d/r/scripts/"
 	printf '# R\n' > "$d/r/README.md"
 	printf '# R\n' > "$d/r/README.zh-CN.md"
 	printf -- "---\nsummary: 'For developers'\naudience: dev\norder: 2\nread_when:\n  - Always\n---\n\n# Dev\n" > "$d/r/docs/internals/dev.md"
-	printf -- "---\nsummary: 'For users'\naudience: user\norder: 2\nread_when:\n  - Using it\n---\n\n# Use\n\nRun it.\n" > "$d/r/$U.md"
+	printf -- "---\nsummary: 'For users'\naudience: app\norder: 2\nread_when:\n  - Using it\n---\n\n# Start\n\nRun it.\n" > "$d/r/$U.md"
 	zh "$(sha "$d/r/$U.md")"
 	indexes
 }
 
-# zh HASH: write docs/use/guide.zh-CN.md with translatedFrom: HASH, none when
+# zh HASH: write docs/start/guide.zh-CN.md with translatedFrom: HASH, none when
 # empty.
 zh() {
 	{
-		printf -- "---\nsummary: '给用户'\naudience: user\norder: 2\nread_when:\n  - 用它的时候\n"
+		printf -- "---\nsummary: '给用户'\naudience: app\norder: 2\nread_when:\n  - 用它的时候\n"
 		[ -z "$1" ] || printf 'translatedFrom: %s\n' "$1"
 		printf -- "---\n\n# 用法\n\n运行它。\n"
 	} > "$d/r/$U.zh-CN.md"
@@ -59,8 +59,8 @@ zh() {
 
 # indexes: the three index files.
 indexes() {
-	printf -- "---\ntitle: Use\naudience: user\norder: 1\n---\n\n# Use\n" > "$d/r/docs/use/index.md"
-	printf -- "---\ntitle: 使用\naudience: user\norder: 1\ntranslatedFrom: %s\n---\n\n# 使用\n" "$(sha "$d/r/docs/use/index.md")" > "$d/r/docs/use/index.zh-CN.md"
+	printf -- "---\ntitle: Start\naudience: app\norder: 1\n---\n\n# Start\n" > "$d/r/docs/start/index.md"
+	printf -- "---\ntitle: 开始\naudience: app\norder: 1\ntranslatedFrom: %s\n---\n\n# 开始\n" "$(sha "$d/r/docs/start/index.md")" > "$d/r/docs/start/index.zh-CN.md"
 	printf -- "---\ntitle: Internals\naudience: dev\norder: 2\n---\n\n# Internals\n" > "$d/r/docs/internals/index.md"
 }
 
@@ -83,7 +83,7 @@ edit() {
 }
 
 setup
-expect 0 "" "a user doc and its Chinese version pass"
+expect 0 "" "an app doc and its Chinese version pass"
 if grep -q zh-CN "$d/out"; then
 	echo "FAIL the index lists the Chinese version"; fails=$((fails + 1))
 else
@@ -97,7 +97,7 @@ expect 1 "translatedFrom: $want, now $(sha "$d/r/$U.md")" "the English changes w
 
 setup
 rm "$d/r/$U.zh-CN.md"
-expect 1 "$U.md is a user doc and has no Chinese version $U.zh-CN.md" "a user doc has no Chinese version"
+expect 1 "$U.md is an app doc and has no Chinese version $U.zh-CN.md" "an app doc has no Chinese version"
 
 setup
 zh ""
@@ -109,23 +109,23 @@ expect 1 "$U.zh-CN.md has order: 3, and $U.md has order: 2" "the Chinese has ano
 
 setup
 edit $U.zh-CN.md '/^audience:/d'
-expect 1 "$U.zh-CN.md has audience: , and $U.md has audience: user" "the Chinese has no audience"
+expect 1 "$U.zh-CN.md has audience: , and $U.md has audience: app" "the Chinese has no audience"
 
 setup
 cp "$d/r/$U.zh-CN.md" "$d/r/docs/internals/dev.zh-CN.md"
-expect 1 "docs/internals/dev.zh-CN.md is next to no user doc" "a Chinese version of a doc for developers"
+expect 1 "docs/internals/dev.zh-CN.md is next to no app doc" "a Chinese version of a doc for developers"
 
 setup
-cp "$d/r/$U.zh-CN.md" "$d/r/docs/use/gone.zh-CN.md"
-expect 1 "docs/use/gone.zh-CN.md is next to no user doc" "a Chinese version of no doc"
+cp "$d/r/$U.zh-CN.md" "$d/r/docs/start/gone.zh-CN.md"
+expect 1 "docs/start/gone.zh-CN.md is next to no app doc" "a Chinese version of no doc"
 
 setup
-edit $U.md 's/^audience: user$/audience: users/'
-expect 1 "$U.md has audience: users, and the audiences are user and dev" "an audience other than user or dev"
+edit $U.md 's/^audience: app$/audience: apps/'
+expect 1 "$U.md has audience: apps, and the audiences are app and dev" "an audience other than app or dev"
 
 setup
 edit docs/internals/dev.md '/^audience:/d'
-expect 1 "docs/internals/dev.md has no audience: it must be user or dev" "a doc has no audience"
+expect 1 "docs/internals/dev.md has no audience: it must be app or dev" "a doc has no audience"
 
 setup
 edit docs/internals/dev.md '/^order:/d'
@@ -138,11 +138,16 @@ expect 1 "docs/internals/dev.md has order: two, and an order is a whole number" 
 setup
 mv "$d/r/$U.md" "$d/r/docs/guide.md"
 mv "$d/r/$U.zh-CN.md" "$d/r/docs/guide.zh-CN.md"
-expect 1 "docs/guide.md is a user doc and is not in docs/use/" "a user doc outside docs/use/"
+expect 1 "docs/guide.md is not in a section folder" "a doc outside a section folder"
 
 setup
-mv "$d/r/docs/internals/dev.md" "$d/r/docs/use/dev.md"
-expect 1 "docs/use/dev.md is a dev doc and is in docs/use/" "a dev doc inside docs/use/"
+mv "$d/r/docs/internals/dev.md" "$d/r/docs/start/dev.md"
+expect 1 "docs/start/dev.md is a dev doc and is not in docs/internals/" "a dev doc outside docs/internals/"
+
+setup
+mv "$d/r/$U.md" "$d/r/docs/internals/guide.md"
+mv "$d/r/$U.zh-CN.md" "$d/r/docs/internals/guide.zh-CN.md"
+expect 1 "docs/internals/guide.md is an app doc and is in docs/internals/" "an app doc inside docs/internals/"
 
 setup
 edit $U.zh-CN.md '/^summary:/d'
@@ -166,9 +171,9 @@ else
 fi
 
 setup
-rm "$d/r/docs/use/index.md" "$d/r/docs/use/index.zh-CN.md" "$d/r/docs/internals/index.md"
-expect 1 "docs/use/index.md is missing" "no index files"
-grep -qF "docs/use/index.zh-CN.md is missing" "$d/err" && grep -qF "docs/internals/index.md is missing" "$d/err" \
+rm "$d/r/docs/start/index.md" "$d/r/docs/start/index.zh-CN.md" "$d/r/docs/internals/index.md"
+expect 1 "docs/start/index.md is missing" "no index files"
+grep -qF "docs/start/index.zh-CN.md is missing" "$d/err" && grep -qF "docs/internals/index.md is missing" "$d/err" \
 	&& echo "ok   each missing index is named" \
 	|| { echo "FAIL not every missing index is named"; fails=$((fails + 1)); }
 
@@ -177,12 +182,12 @@ rm "$d/r/docs/internals/index.md"
 expect 1 "docs/internals/index.md is missing" "no docs/internals/index.md"
 
 setup
-edit docs/use/index.md '/^title:/d'
-expect 1 "docs/use/index.md has no title" "an index has no title"
+edit docs/start/index.md '/^title:/d'
+expect 1 "docs/start/index.md has no title" "an index has no title"
 
 setup
-edit docs/use/index.md 's/^audience: user$/audience: dev/'
-expect 1 "docs/use/index.md is a dev doc and is in docs/use/" "an index with the audience of the other folder"
+edit docs/start/index.md 's/^audience: app$/audience: dev/'
+expect 1 "docs/start/index.md is a dev doc and is not in docs/internals/" "an index with the audience of the other folder"
 
 # The PATH of each case holds the tools the script runs, and sha256sum,
 # shasum or neither. A stand-in passes the call to the tool the machine has.

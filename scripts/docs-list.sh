@@ -9,16 +9,17 @@
 #   scripts/docs-list.sh           print the index
 #   scripts/docs-list.sh --check   also fail when a doc has no summary, no
 #                                  audience or no order, when a doc is in the
-#                                  wrong folder, when README.md or
-#                                  README.zh-CN.md is missing, or when a user
-#                                  doc and its Chinese version do not match
-#                                  (below)
+#                                  wrong folder, when a section has no index,
+#                                  when README.md or README.zh-CN.md is
+#                                  missing, or when an app doc and its Chinese
+#                                  version do not match (below)
 #
 # Front matter format:
 #
 #   ---
 #   summary: 'One line saying what the doc answers'
-#   audience: user
+#   description: 'What the reader can do once they have read it' (app docs only)
+#   audience: app
 #   order: 2
 #   read_when:
 #     - Situation in which an agent should read it
@@ -26,30 +27,35 @@
 #
 # read_when also accepts the inline form: read_when: [a, b]
 #
-# audience says who the doc is for: user (people who use the module or the
+# audience says who the doc is for: app (people who use the module or the
 # beastjs command) or dev (people who change liustack/beastjs). order is a whole
 # number that puts the doc in reading order within its folder.
 #
-# Folders: user docs are in docs/use/, and every other doc, dev docs, is under
-# docs/internals/. --check fails when a user doc is outside docs/use/ or a dev
-# doc is inside it.
+# Layout: a doc lives in a section folder under docs/. The sections for apps
+# (audience: app) are docs/start/ and docs/reference/, and docs/internals/ is
+# for developing the engine (audience: dev). Each section folder has an
+# index.md with a title, an audience and an order (an app section also an
+# index.zh-CN.md). An index is not listed and holds no summary. --check fails
+# when a doc is outside a section folder, when its audience is not that of its
+# folder, or when an index is missing.
 #
-# Each of docs/use/ and docs/internals/ has an index.md with a title, an
-# audience and an order (docs/use/ also index.zh-CN.md). An index is not listed
-# and holds no summary. --check fails when one of the three is missing.
+# An app doc docs/<section>/x.md has a Chinese version
+# docs/<section>/x.zh-CN.md, changed in the same commit, whose front matter has
+# the same keys in Chinese, the same audience and order, and
 #
-# A user doc docs/use/x.md has a Chinese version docs/use/x.zh-CN.md, changed
-# in the same commit, whose front matter has summary and read_when in Chinese,
-# the same audience and order, and
+#   translatedFrom: <what scripts/doc-hash.sh docs/<section>/x.md prints>
 #
-#   translatedFrom: <the first 12 hex digits of the SHA-256 of docs/use/x.md>
+# which is the first 12 hex digits of the SHA-256 of the English file. --check
+# fails when an app doc has no Chinese version, when translatedFrom is not the
+# hash of the English file as it is now (the warning gives the hash), when
+# audience or order differ from the English, when a *.zh-CN.md has no summary,
+# and when a *.zh-CN.md is not next to an app doc (a dev doc is English only).
+# The index lists the English docs only. README.md and README.zh-CN.md have
+# their own rule (AGENTS.md).
 #
-# --check fails when a user doc has no Chinese version, when translatedFrom is
-# not the hash of the English file as it is now (the warning gives the hash),
-# when audience or order differ from the English, when a *.zh-CN.md has no
-# summary, and when a *.zh-CN.md is not next to a user doc. The index lists the
-# English docs only. README.md and README.zh-CN.md have their own rule
-# (AGENTS.md).
+# The description of an app doc, the order of each doc in its section and the
+# {#english-id} at the end of each Chinese heading are checked by the Go test in
+# internal/doclayout.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -155,30 +161,27 @@ for file in README.md README.zh-CN.md; do
   fi
 done
 
-# sha FILE: the first 12 hex digits of the SHA-256 of FILE. sha256sum is on
-# Linux and in Git Bash, shasum on macOS.
-if command -v sha256sum > /dev/null 2>&1; then
-  sha() { sha256sum < "$root/$1" | cut -c1-12; }
-elif command -v shasum > /dev/null 2>&1; then
-  sha() { shasum -a 256 < "$root/$1" | cut -c1-12; }
-else
+# sha FILE: the first 12 hex digits of the SHA-256 of FILE, as
+# scripts/doc-hash.sh prints it.
+sha() { "$BASH" "$root/scripts/doc-hash.sh" "$root/$1"; }
+if ! command -v sha256sum > /dev/null 2>&1 && ! command -v shasum > /dev/null 2>&1; then
   echo "docs-list.sh: --check needs sha256sum or shasum" >&2
   exit 1
 fi
 
-# Every doc has an audience (user or dev) and an order (a whole number), and a
-# user doc is in docs/use/ while a dev doc is not.
+# Every doc has an audience (app or dev) and an order (a whole number), and it
+# is in a section folder: docs/internals/ for dev, another folder for app.
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   audience="$(field "$file" audience)"
   order="$(field "$file" order)"
   case "$audience" in
-    user|dev) ;;
+    app|dev) ;;
     "")
-      echo "warning: $file has no audience: it must be user or dev" >&2
+      echo "warning: $file has no audience: it must be app or dev" >&2
       unpaired=$((unpaired + 1)) ;;
     *)
-      echo "warning: $file has audience: $audience, and the audiences are user and dev" >&2
+      echo "warning: $file has audience: $audience, and the audiences are app and dev" >&2
       unpaired=$((unpaired + 1)) ;;
   esac
   case "$order" in
@@ -190,15 +193,22 @@ while IFS= read -r file; do
       unpaired=$((unpaired + 1)) ;;
   esac
   case "$file" in
-    docs/use/*) in_use=true ;;
-    *) in_use=false ;;
+    docs/*/*) ;;
+    *)
+      echo "warning: $file is not in a section folder (docs/start/, docs/reference/ or docs/internals/)" >&2
+      unpaired=$((unpaired + 1))
+      continue ;;
   esac
-  if [ "$audience" = user ] && ! $in_use; then
-    echo "warning: $file is a user doc and is not in docs/use/" >&2
+  case "$file" in
+    docs/internals/*) in_internals=true ;;
+    *) in_internals=false ;;
+  esac
+  if [ "$audience" = app ] && $in_internals; then
+    echo "warning: $file is an app doc and is in docs/internals/: app docs are in the other sections" >&2
     unpaired=$((unpaired + 1))
   fi
-  if [ "$audience" = dev ] && $in_use; then
-    echo "warning: $file is a dev doc and is in docs/use/: dev docs are outside it" >&2
+  if [ "$audience" = dev ] && ! $in_internals; then
+    echo "warning: $file is a dev doc and is not in docs/internals/" >&2
     unpaired=$((unpaired + 1))
   fi
   case "$file" in
@@ -212,22 +222,30 @@ done <<EOF2
 $allfiles
 EOF2
 
-# The three index files exist.
-for file in docs/use/index.md docs/use/index.zh-CN.md docs/internals/index.md; do
-  if [ ! -f "$root/$file" ]; then
-    echo "warning: $file is missing" >&2
+# Every section folder has an index.md, and an app section an index.zh-CN.md.
+sections="$(cd "$root" && find docs -mindepth 1 -maxdepth 1 -type d -not -name archive -not -name research -not -name studies | LC_ALL=C sort)"
+while IFS= read -r section; do
+  [ -n "$section" ] || continue
+  if [ ! -f "$root/$section/index.md" ]; then
+    echo "warning: $section/index.md is missing" >&2
     unpaired=$((unpaired + 1))
   fi
-done
+  if [ "$section" != docs/internals ] && [ ! -f "$root/$section/index.zh-CN.md" ]; then
+    echo "warning: $section/index.zh-CN.md is missing" >&2
+    unpaired=$((unpaired + 1))
+  fi
+done <<EOF2
+$sections
+EOF2
 
-# Each user doc has a Chinese version translated from it as it is now, with the
+# Each app doc has a Chinese version translated from it as it is now, with the
 # same audience and order.
 while IFS= read -r file; do
   [ -n "$file" ] || continue
-  [ "$(field "$file" audience)" = user ] || continue
+  [ "$(field "$file" audience)" = app ] || continue
   zh="${file%.md}.zh-CN.md"
   if [ ! -f "$root/$zh" ]; then
-    echo "warning: $file is a user doc and has no Chinese version $zh" >&2
+    echo "warning: $file is an app doc and has no Chinese version $zh" >&2
     unpaired=$((unpaired + 1))
     continue
   fi
@@ -250,14 +268,14 @@ done <<EOF2
 $allfiles
 EOF2
 
-# A Chinese version is only next to a user doc, and has a summary of its own
+# A Chinese version is only next to an app doc, and has a summary of its own
 # (an index holds none).
 zhs="$(cd "$root" && find docs -type f -name '*.zh-CN.md' | LC_ALL=C sort)"
 while IFS= read -r zh; do
   [ -n "$zh" ] || continue
   en="${zh%.zh-CN.md}.md"
-  if [ ! -f "$root/$en" ] || [ "$(field "$en" audience)" != user ]; then
-    echo "warning: $zh is next to no user doc: only a doc with audience: user in its front matter has a Chinese version ($en)" >&2
+  if [ ! -f "$root/$en" ] || [ "$(field "$en" audience)" != app ]; then
+    echo "warning: $zh is next to no app doc: only a doc with audience: app in its front matter has a Chinese version ($en)" >&2
     unpaired=$((unpaired + 1))
   fi
   case "$zh" in
