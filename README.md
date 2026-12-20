@@ -129,7 +129,18 @@ Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as buil
 
 | Doc | Read it when |
 | :-- | :-- |
-| [API](docs/reference/api.md) | You want the Go API beyond `Eval` and `Call` |
+| [Run JavaScript in Go](docs/start/run-javascript-in-go.md) | You are new to the module and want to run your first script |
+| [Pass values between Go and JavaScript](docs/guides/passing-values.md) | You pass structs, maps, numbers or strings across, or keep a JavaScript object in Go |
+| [Call Go functions from JavaScript](docs/guides/calling-go-from-javascript.md) | A script has to call Go, or needs a `console` |
+| [Set a timeout and a memory limit for JavaScript in Go](docs/guides/timeouts-and-memory-limits.md) | A script may loop or eat memory and the program must not hang |
+| [Read JavaScript errors and stack traces in Go](docs/guides/errors-and-stack-traces.md) | You want the name, message and stack of an exception in Go |
+| [Run promises and async/await in Go](docs/guides/promises-and-async.md) | A `then` never runs, or a library wants `setTimeout` |
+| [Run npm packages in Go](docs/guides/npm-packages-and-modules.md) | You want to run a package from npm, or a bundle fails with a ReferenceError |
+| [Run JavaScript on many goroutines with a VM pool](docs/guides/many-vms-and-pools.md) | You call JavaScript from many goroutines, or want to compile a bundle once |
+| [Run untrusted JavaScript safely in Go](docs/guides/untrusted-javascript.md) | Users or plugins write the scripts you run |
+| [Render React to HTML in Go](docs/guides/render-react.md) | You render React pages on a Go server |
+| [API](docs/reference/api.md) | You want to find the Go function that does a job |
+| [What is built in and what is left out](docs/reference/built-in.md) | A script fails with `is not defined`, or you want to know what a VM has |
 | [Changes](docs/internals/changes/README.md) | You want to know why each change to the engine is safe, what it costs and what it gains |
 | [Performance](docs/internals/performance.md) | You want to know how fast each release renders, or what was tried |
 | [Benchmarks](docs/reference/benchmarks.md) | You want to know how this engine compares with the other pure Go JavaScript engines |

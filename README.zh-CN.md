@@ -129,7 +129,18 @@ func main() {
 
 | 文档 | 什么时候读 |
 | :-- | :-- |
-| [API](docs/reference/api.md) | 想找 `Eval` 和 `Call` 之外的 Go API |
+| [在 Go 里运行 JavaScript](docs/start/run-javascript-in-go.zh-CN.md) | 刚接触这个模块，想运行第一个脚本 |
+| [在 Go 和 JavaScript 之间传值](docs/guides/passing-values.zh-CN.md) | 要传结构体、map、数字或字符串，或者要在 Go 里保留 JavaScript 对象 |
+| [在 JavaScript 里调用 Go 函数](docs/guides/calling-go-from-javascript.zh-CN.md) | 脚本要调用 Go，或者需要 `console` |
+| [给 Go 里的 JavaScript 设置超时和内存上限](docs/guides/timeouts-and-memory-limits.zh-CN.md) | 脚本可能死循环或吃光内存，而程序不能被拖住 |
+| [在 Go 里读取 JavaScript 错误和调用栈](docs/guides/errors-and-stack-traces.zh-CN.md) | 想在 Go 里拿到异常的 name、message 和调用栈 |
+| [在 Go 里运行 Promise 和 async/await](docs/guides/promises-and-async.zh-CN.md) | `then` 一直不运行，或者某个库要 `setTimeout` |
+| [在 Go 里运行 npm 包](docs/guides/npm-packages-and-modules.zh-CN.md) | 想运行 npm 上的包，或者打包文件报 ReferenceError |
+| [用 VM 池在很多 goroutine 上运行 JavaScript](docs/guides/many-vms-and-pools.zh-CN.md) | 要从很多 goroutine 调用 JavaScript，或者想只编译一次打包文件 |
+| [在 Go 里安全地运行不可信的 JavaScript](docs/guides/untrusted-javascript.zh-CN.md) | 你运行的脚本是用户或插件写的 |
+| [在 Go 里把 React 渲染成 HTML](docs/guides/render-react.zh-CN.md) | 在 Go 服务器上渲染 React 页面 |
+| [API](docs/reference/api.zh-CN.md) | 想找能完成某件事的 Go 函数 |
+| [内置了什么、没有什么](docs/reference/built-in.zh-CN.md) | 脚本报 `is not defined`，或者想知道 VM 里有什么 |
 | [改动](docs/internals/changes/README.md) | 想知道引擎的每处改动为什么安全、代价多少、换来什么 |
 | [性能](docs/internals/performance.md) | 想知道每个版本渲染多快，或者试过哪些办法 |
 | [对比](docs/reference/benchmarks.md) | 想知道这个引擎和其他纯 Go JavaScript 引擎比起来怎样 |
