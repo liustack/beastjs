@@ -5,8 +5,8 @@
 <p align="center">
   <a href="./README.md">English</a> ·
   <a href="#有多快">有多快</a> ·
-  <a href="docs/use/api.md">API</a> ·
-  <a href="docs/use/benchmarks.md">对比</a> ·
+  <a href="docs/reference/api.md">API</a> ·
+  <a href="docs/reference/benchmarks.md">对比</a> ·
   <a href="CHANGELOG.md">更新记录</a>
 </p>
 
@@ -55,7 +55,7 @@ tifa 几个应用的服务端代码渲染一次的 CPU 时间，跑在一个核�
 
 得分是 C QuickJS 的 1.85 倍，是 moejs 的 1.20 倍，每一轮都领先它们。go-quickjs 的得分是它的 1.07 倍，在 RegExp、NavierStokes、Crypto 和 DeltaBlue 四项上领先。
 
-两张表的完整内容、每个引擎跑的是什么，以及怎么重跑，见 [docs/use/benchmarks.md](docs/use/benchmarks.md)。
+两张表的完整内容、每个引擎跑的是什么，以及怎么重跑，见 [docs/reference/benchmarks.md](docs/reference/benchmarks.md)。
 
 ## 安装
 
@@ -65,7 +65,7 @@ go get github.com/liustack/beastjs
 
 支持 Go 1.26.6 到 Go 1.27 的所有补丁版本，每个补丁版本都实际跑过测试，新补丁每天核对。不需要 cgo，也不用 C 编译器，`CGO_ENABLED=0` 就能构建，和普通 Go 代码一样交叉编译。
 
-补丁版本（如 1.27.5、1.27.6）出来就能直接用。只有 Go 的新小版本（下一个是 Go 1.28，Go 每年 2 月和 8 月各发一次）在核对完成前会挡住构建。核对从 RC 阶段就开始，Go 正式发布后 1 到 2 天内会发补丁版支持。如果等不及，加 `-tags beastjs_anygo` 也能构建（风险自担）。原因和更新方式见 [Go 版本](docs/use/index.zh-CN.md#go-版本)。
+补丁版本（如 1.27.5、1.27.6）出来就能直接用。只有 Go 的新小版本（下一个是 Go 1.28，Go 每年 2 月和 8 月各发一次）在核对完成前会挡住构建。核对从 RC 阶段就开始，Go 正式发布后 1 到 2 天内会发补丁版支持。如果等不及，加 `-tags beastjs_anygo` 也能构建（风险自担）。原因和更新方式见 [Go 版本](docs/start/go-versions.zh-CN.md#go-versions)。
 
 ## 支持的平台
 
@@ -108,7 +108,7 @@ func main() {
 
 一个 VM 同一时间只跑一个调用：每个 goroutine 一个，或者用池。一个调用还在跑时，另一个 goroutine 再调用会 panic，panic 的话会说明原因。每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`，脚本第一次用到时才建。它们内嵌了 tz 2026e，不需要主机的 zoneinfo。用构建标签 `beastjs_nointl` 构建时，二进制里不含 `Intl` 和 `Temporal`。
 
-除了 `Eval` 和 `Call`，API 还有：JavaScript 像调内建函数一样调用的 Go 函数、控制 VM 的 GC 和内存、每个 VM 一个时钟、`Temporal`，以及用 C 写的 React 服务端渲染器的几个部分。清单见 [docs/use/api.md](docs/use/api.md)，每个函数的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
+除了 `Eval` 和 `Call`，API 还有：JavaScript 像调内建函数一样调用的 Go 函数、控制 VM 的 GC 和内存、每个 VM 一个时钟、`Temporal`，以及用 C 写的 React 服务端渲染器的几个部分。清单见 [docs/reference/api.md](docs/reference/api.md)，每个函数的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 
 ## 用了以后有什么不同
 
@@ -129,16 +129,16 @@ func main() {
 
 | 文档 | 什么时候读 |
 | :-- | :-- |
-| [API](docs/use/api.md) | 想找 `Eval` 和 `Call` 之外的 Go API |
+| [API](docs/reference/api.md) | 想找 `Eval` 和 `Call` 之外的 Go API |
 | [改动](docs/internals/changes/README.md) | 想知道引擎的每处改动为什么安全、代价多少、换来什么 |
 | [性能](docs/internals/performance.md) | 想知道每个版本渲染多快，或者试过哪些办法 |
-| [对比](docs/use/benchmarks.md) | 想知道这个引擎和其他纯 Go JavaScript 引擎比起来怎样 |
+| [对比](docs/reference/benchmarks.md) | 想知道这个引擎和其他纯 Go JavaScript 引擎比起来怎样 |
 | [更新记录](CHANGELOG.md) | 升级前想知道改了什么 |
 | [架构](docs/internals/architecture.md) | 准备改代码 |
 | [测试](docs/internals/testing.md) | 准备提交，或者想核对引擎 |
 | [升级](docs/internals/upgrading.md) | 要合入上游 QuickJS 的提交、新的语言数据或更新的 Go |
 | [发版](docs/internals/releasing.md)、[提交](docs/internals/commit.md) | 要发版或提交 |
-| [从 modernc.org/quickjs 迁移](docs/use/from-modernc.zh-CN.md) | 要把程序从 modernc.org/quickjs 换过来 |
+| [从 modernc.org/quickjs 迁移](docs/start/from-modernc.zh-CN.md) | 要把程序从 modernc.org/quickjs 换过来 |
 | [上游](docs/internals/upstream.md) | 想知道代码从哪来 |
 
 ## 来自哪里

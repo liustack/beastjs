@@ -146,7 +146,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          notes="Prebuilt binaries of beastjs, the command that runs a JavaScript file in this engine: see [docs/use/command.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/use/command.md). Check an archive against checksums.txt, then unpack it and run \`beastjs file.js\`.
+          notes="Prebuilt binaries of beastjs, the command that runs a JavaScript file in this engine: see [docs/start/command.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/start/command.md). Check an archive against checksums.txt, then unpack it and run \`beastjs file.js\`.
 
           The Go module is the tag: \`go get github.com/$GITHUB_REPOSITORY@$TAG\`. What changed is in [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md)."
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

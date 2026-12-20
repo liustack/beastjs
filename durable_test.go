@@ -11,7 +11,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // flight are canceled and give back their places, the async context goes
 // back to the one the call started with, and the rejections it kept are
 // forgotten (endCall in entry.go). What javascript itself was left with, a
-// finally that did not run, stays (docs/use/api.md).
+// finally that did not run, stays (docs/reference/api.md).
 
 import (
 	"context"

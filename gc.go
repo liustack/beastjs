@@ -47,7 +47,7 @@ const (
 // A callback that throws does not stop the others, and the first such
 // exception is the error, as for [VM.RunUntilIdle]: the VM is good
 // after it. A stop while the callbacks run, or running out of memory, is
-// the error of a stop, and the VM is as after any stop (docs/use/api.md):
+// the error of a stop, and the VM is as after any stop (docs/reference/api.md):
 // good for more calls, with the jobs left dropped. A VM a kill or a fault of
 // the engine left good only for Close returns an error that matches
 // [ErrBroken], also when the fault is in the collection: close it. A closed

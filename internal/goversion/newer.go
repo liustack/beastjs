@@ -9,6 +9,6 @@ package goversion
 
 // The engine is checked with Go 1.26 and 1.27. A newer Go stops here, with
 // this name in the error. Moving the line above to the next version is the
-// last step of docs/internals/upgrading.md. docs/use/index.md#go-versions
+// last step of docs/internals/upgrading.md. docs/start/go-versions.md#go-versions
 // tells the user what to do.
 var _ = this_beastjs_release_checked_up_to_go1_27_update_beastjs_or_use_tags_beastjs_anygo

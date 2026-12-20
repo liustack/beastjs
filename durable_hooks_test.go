@@ -10,7 +10,7 @@ package beastjs // import "github.com/liustack/beastjs"
 // A stop at many places of many kinds of work, each at a poll fixed by
 // InterruptAtPoll, so that it lands at the same place on any machine. Each
 // case runs X on a VM that never stops (the reference), then on other VMs
-// stops X at 12 places, and checks what docs/use/api.md says of a VM after
+// stops X at 12 places, and checks what docs/reference/api.md says of a VM after
 // a stop: no job of the stopped call is left, and X run again twice gives
 // what it gives on the reference, with the same memory after RunGC, give or
 // take a block of the allocator. The cases with a state reason keep state

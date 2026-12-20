@@ -41,7 +41,7 @@ import (
 // so a context canceled late never stops a later call. The error of a stop matches ctx.Err(), or
 // [context.DeadlineExceeded] for the eval timeout, with [errors.Is]. A stop
 // leaves nothing of the call's async work to the next call (see
-// docs/use/api.md). In a Go function that javascript called, ctx can only
+// docs/reference/api.md). In a Go function that javascript called, ctx can only
 // bring the stop of the outermost call nearer: when it ends, that call
 // stops too. A ctx that can never end, as context.Background(), costs
 // nothing.
@@ -412,7 +412,7 @@ var errIdleInCall = errors.New("beastjs: RunUntilIdle inside a call into the VM,
 // stop of any kind, ctx done before or during the call, the eval timeout or
 // running out of memory, drops the jobs left and the calls in flight, so
 // nothing of them runs later, as at the end of any call a stop ends (see
-// docs/use/api.md). After the panic of a Go function the jobs left stay
+// docs/reference/api.md). After the panic of a Go function the jobs left stay
 // queued.
 //
 // RunUntilIdle is for the Go code that uses m, not for a Go function that

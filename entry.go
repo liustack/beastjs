@@ -259,7 +259,7 @@ func (m *VM) leave(err *error) {
 // async context goes back to the one it started with, and the rejections
 // kept since it started are forgotten (jsStopCall, dropAsyncCalls). The
 // state of javascript stays as the stop left it: a finally that did not run
-// did not run (docs/use/api.md).
+// did not run (docs/reference/api.md).
 func (m *VM) endCall(stop bool) (p any) {
 	defer func() { p = recover() }()
 	if stop {

@@ -3,7 +3,7 @@
 
 # compare/engines
 
-The comparison of liustack/beastjs with other JavaScript engines for Go and with three native engines. A Go module of its own, so the other engines never enter the `go.mod` of the root. The results and what they say are in [docs/use/benchmarks.md](../../docs/use/benchmarks.md).
+The comparison of liustack/beastjs with other JavaScript engines for Go and with three native engines. A Go module of its own, so the other engines never enter the `go.mod` of the root. The results and what they say are in [docs/reference/benchmarks.md](../../docs/reference/benchmarks.md).
 
 ## What is compared
 
@@ -66,7 +66,7 @@ A run is cut into pieces on a shared machine: `-name` makes a run and `-add` add
 
 ## Make the bundles again
 
-`tifa/bundles/*.js` and `tifa/in/*/*.json` come from a throwaway clone of tifa (never build in a working copy of tifa): the commit, Node, pnpm and Go versions, and the SHA256 of each bundle are in [docs/use/benchmarks.md](../../docs/use/benchmarks.md#the-pages). In the clone, `go tool tifa build` in `test/apps/bench`, `test/apps/mui` and `examples/shop` writes each app's `.tifa/dist/ssr.js`. `go run ./cmd/modulescript <ssr.js> tifa/bundles/<app>.js` turns it into a script. The inputs are what each app's server sends to `startRender` for a page: the recipe of [engine/pgo/README.md](../../engine/pgo/README.md) records them (a file `zz_dump.go` in `internal/ssr`, `TIFA_DUMP_INPUT` set, one request per page, `SHOP_OPEN=1` for the shop's workbench). `go run ./cmd/notices <tifa clone> tifa` writes the third-party notices again, and `shasum -a 256` the `SHA256SUMS`.
+`tifa/bundles/*.js` and `tifa/in/*/*.json` come from a throwaway clone of tifa (never build in a working copy of tifa): the commit, Node, pnpm and Go versions, and the SHA256 of each bundle are in [docs/reference/benchmarks.md](../../docs/reference/benchmarks.md#the-pages). In the clone, `go tool tifa build` in `test/apps/bench`, `test/apps/mui` and `examples/shop` writes each app's `.tifa/dist/ssr.js`. `go run ./cmd/modulescript <ssr.js> tifa/bundles/<app>.js` turns it into a script. The inputs are what each app's server sends to `startRender` for a page: the recipe of [engine/pgo/README.md](../../engine/pgo/README.md) records them (a file `zz_dump.go` in `internal/ssr`, `TIFA_DUMP_INPUT` set, one request per page, `SHOP_OPEN=1` for the shop's workbench). `go run ./cmd/notices <tifa clone> tifa` writes the third-party notices again, and `shasum -a 256` the `SHA256SUMS`.
 
 ## How it measures
 

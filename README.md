@@ -5,8 +5,8 @@
 <p align="center">
   <a href="./README.zh-CN.md">简体中文</a> ·
   <a href="#how-fast">How fast</a> ·
-  <a href="docs/use/api.md">API</a> ·
-  <a href="docs/use/benchmarks.md">Benchmarks</a> ·
+  <a href="docs/reference/api.md">API</a> ·
+  <a href="docs/reference/benchmarks.md">Benchmarks</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -55,7 +55,7 @@ It is not the fastest on everything: on the V8 benchmark suite go-quickjs and No
 
 It scores 1.85 times C QuickJS and 1.20 times moejs, and is ahead of each of them in every round. go-quickjs scores 1.07 times as much as it does, and leads on the RegExp, NavierStokes, Crypto and DeltaBlue benchmarks.
 
-[docs/use/benchmarks.md](docs/use/benchmarks.md) has both tables in full, what each engine was given to run, and how to run it all again.
+[docs/reference/benchmarks.md](docs/reference/benchmarks.md) has both tables in full, what each engine was given to run, and how to run it all again.
 
 ## Install
 
@@ -65,7 +65,7 @@ go get github.com/liustack/beastjs
 
 Supports Go 1.26.6 through all Go 1.27 patch releases, with every patch release tested and new patches checked daily. No cgo and no C compiler: it builds with `CGO_ENABLED=0` and cross-compiles like ordinary Go code.
 
-Patch releases (such as 1.27.5 or 1.27.6) work as soon as they come out. Only a new Go minor release (Go 1.28 next, released twice a year in February and August) stops the build until checked. Checking starts at RC, and a patch release adding support follows within 1 to 2 days of Go's release. If you need to build before then, `-tags beastjs_anygo` builds anyway (at your own risk). See [Go versions](docs/use/index.md#go-versions) for why and how updates work.
+Patch releases (such as 1.27.5 or 1.27.6) work as soon as they come out. Only a new Go minor release (Go 1.28 next, released twice a year in February and August) stops the build until checked. Checking starts at RC, and a patch release adding support follows within 1 to 2 days of Go's release. If you need to build before then, `-tags beastjs_anygo` builds anyway (at your own risk). See [Go versions](docs/start/go-versions.md#go-versions) for why and how updates work.
 
 ## Platforms
 
@@ -108,7 +108,7 @@ func main() {
 
 A VM runs one call at a time: give each goroutine its own, or keep a pool. A call from a second goroutine while one runs panics with a message that says so. Every VM has `Intl`, `Temporal`, `URL` and `URLSearchParams`, made the first time a script uses them. They use embedded tz 2026e, so they need no host zoneinfo, and the tag `beastjs_nointl` leaves `Intl` and `Temporal` out of the binary.
 
-Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as built-ins, control of the GC and the memory of a VM, a clock per VM, `Temporal`, and parts of React's server renderer written in C. [docs/use/api.md](docs/use/api.md) lists them, and [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs) documents each.
+Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as built-ins, control of the GC and the memory of a VM, a clock per VM, `Temporal`, and parts of React's server renderer written in C. [docs/reference/api.md](docs/reference/api.md) lists them, and [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs) documents each.
 
 ## What changes for you
 
@@ -129,16 +129,16 @@ Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as buil
 
 | Doc | Read it when |
 | :-- | :-- |
-| [API](docs/use/api.md) | You want the Go API beyond `Eval` and `Call` |
+| [API](docs/reference/api.md) | You want the Go API beyond `Eval` and `Call` |
 | [Changes](docs/internals/changes/README.md) | You want to know why each change to the engine is safe, what it costs and what it gains |
 | [Performance](docs/internals/performance.md) | You want to know how fast each release renders, or what was tried |
-| [Benchmarks](docs/use/benchmarks.md) | You want to know how this engine compares with the other pure Go JavaScript engines |
+| [Benchmarks](docs/reference/benchmarks.md) | You want to know how this engine compares with the other pure Go JavaScript engines |
 | [Changelog](CHANGELOG.md) | You are upgrading and want to know what changed |
 | [Architecture](docs/internals/architecture.md) | You are about to change the code |
 | [Testing](docs/internals/testing.md) | You are about to commit, or want to check the engine |
 | [Upgrading](docs/internals/upgrading.md) | You are taking a commit of upstream QuickJS, new locale data or a newer Go |
 | [Releasing](docs/internals/releasing.md), [Commits](docs/internals/commit.md) | You are making a release or a commit |
-| [Moving from modernc.org/quickjs](docs/use/from-modernc.md) | You are moving a program from modernc.org/quickjs |
+| [Moving from modernc.org/quickjs](docs/start/from-modernc.md) | You are moving a program from modernc.org/quickjs |
 | [Upstream](docs/internals/upstream.md) | You want to know where the code comes from |
 
 ## Where it comes from

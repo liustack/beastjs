@@ -110,14 +110,14 @@ func allowed(o op, out outcome) bool {
 // pageError says whether out is an error of the page: an exception it threw,
 // a result that is not HTML or work left pending. A VM that never stopped
 // gives none. One that went on after a stop may, from the state the stop left
-// in javascript that no host can put back (docs/use/api.md): a finally that
+// in javascript that no host can put back (docs/reference/api.md): a finally that
 // did not run, a cache written halfway, a memoized promise pending for good.
 // The engine leaves nothing of the stopped call in the VM (checkAfterStop).
 func pageError(out outcome) bool {
 	return out == outThrown || out == outUnresolved || out == outResult
 }
 
-// classify says how a render ended. A kill must give the error docs/use/api.md
+// classify says how a render ended. A kill must give the error docs/reference/api.md
 // describes.
 func classify(p *page, html string, err error) (outcome, string) {
 	if err == nil {
@@ -521,7 +521,7 @@ func (w *worker) between(v *pvm) (err error) {
 	return err
 }
 
-// checkKilled holds a killed VM to docs/use/api.md: MemorySize, MemoryFree
+// checkKilled holds a killed VM to docs/reference/api.md: MemorySize, MemoryFree
 // and GCThreshold still work, and a method that returns an error
 // returns one that matches ErrBroken.
 func (w *worker) checkKilled(v *pvm, o op, p *page) {
@@ -539,7 +539,7 @@ func (w *worker) checkKilled(v *pvm, o op, p *page) {
 }
 
 // checkAfterStop holds a VM a stop that was not a kill ended a call of to
-// docs/use/api.md: every method works, and after a stop of the engine (out
+// docs/reference/api.md: every method works, and after a stop of the engine (out
 // is interrupted or out of memory) nothing of the stopped call is left for
 // the next: no job, and the async context the call started with, none.
 func (w *worker) checkAfterStop(v *pvm, o op, p *page, out outcome) {
