@@ -26,6 +26,7 @@ liustack/beastjs is a JavaScript engine for Go programs, kept for [tifa](https:/
 go build ./...
 go vet ./...
 scripts/docs-list.sh --check
+go test -count=1 ./internal/doclayout
 go test -count=1 -p 1 .   # about a minute
 ```
 
