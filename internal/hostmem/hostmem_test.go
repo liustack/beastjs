@@ -309,10 +309,14 @@ func TestFootprint(t *testing.T) {
 	if r.Chunks != 3*Unit {
 		t.Fatalf("Release handed back %d bytes of chunks, want %d", r.Chunks, 3*Unit)
 	}
-	if want := 64*Unit - pageSize; r.Pages != want {
+	wantPages, wantStack := 64*Unit-pageSize, uintptr(DefaultStackSize-StackKeep)
+	if !canRelease {
+		wantPages, wantStack = 0, 0
+	}
+	if want := wantPages; r.Pages != want {
 		t.Fatalf("Release handed back %d bytes of pages, want %d", r.Pages, want)
 	}
-	if want := uintptr(DefaultStackSize - StackKeep); r.Stack != want {
+	if want := wantStack; r.Stack != want {
 		t.Fatalf("Release handed back %d bytes of stack, want %d", r.Stack, want)
 	}
 	if u := m.Usage(); u.Released != r {
@@ -327,9 +331,46 @@ func TestFootprint(t *testing.T) {
 	}
 }
 
+// needsRelease skips a test of handing pages back where the OS cannot be
+// asked to take them (canRelease): TestReleaseKeepsPages is the test there.
+func needsRelease(t *testing.T) {
+	t.Helper()
+	if !canRelease {
+		t.Skip("no page is handed back to the OS here (hostmem.osCanRelease)")
+	}
+}
+
+// TestReleaseKeepsPages: where the OS cannot be asked to take pages back
+// (canRelease, darwin under Rosetta), Release still unmaps whole chunks, and
+// hands back no pages of a range or of the shadow stack: it counts none, and
+// every byte keeps what it held.
+func TestReleaseKeepsPages(t *testing.T) {
+	defer func(v bool) { canRelease = v }(canRelease)
+	canRelease = false
+	m := newMemory(t, 4*StackKeep)
+	whole := grow(t, m, Unit)
+	const size = 8 * Unit
+	p := grow(t, m, size)
+	fill(p, size, 7)
+	r, err := m.Release(each([2]uintptr{whole, Unit}), each([2]uintptr{p + 100, 6 * Unit}), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (Released{Chunks: Unit}); r != want {
+		t.Fatalf("Release handed back %+v, want %+v", r, want)
+	}
+	if u := m.Usage().Released; u != r {
+		t.Fatalf("totals %+v after one Release of %+v", u, r)
+	}
+	if i := same(p, size, 7); i >= 0 {
+		t.Fatalf("byte %d of the chunk changed", i)
+	}
+}
+
 // TestReleasePages hands back the pages inside a range, rounded inward, and
 // leaves the bytes around them alone.
 func TestReleasePages(t *testing.T) {
+	needsRelease(t)
 	m := newMemory(t, Unit)
 	const size = 8 * Unit
 	p := grow(t, m, size)
@@ -485,6 +526,7 @@ var trimCases = []struct{ used, from uintptr }{
 // TestStackTrim hands back the pages of the shadow stack above what is in use
 // and keeps the bytes below.
 func TestStackTrim(t *testing.T) {
+	needsRelease(t)
 	const size = 1 << 20
 	m := newMemory(t, size)
 	base, _ := m.Stack()
@@ -739,8 +781,12 @@ func TestSmallStacks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if rel.Stack != size-StackKeep {
-			t.Fatalf("the trim of the stack at %#x handed back %d bytes, want %d", r.base, rel.Stack, size-StackKeep)
+		want := uintptr(size - StackKeep)
+		if !canRelease {
+			want = 0
+		}
+		if rel.Stack != want {
+			t.Fatalf("the trim of the stack at %#x handed back %d bytes, want %d", r.base, rel.Stack, want)
 		}
 		if j := same(r.base, StackKeep, r.seed); j >= 0 {
 			t.Fatalf("the trim of the stack at %#x changed byte %d of the part kept", r.base, j)

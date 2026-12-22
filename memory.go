@@ -80,6 +80,10 @@ func (m *VM) engineMemory() vmtune.EngineMemory {
 // loading a bundle or after a full [VM.GC]: the memory comes back when m needs
 // it again.
 //
+// In an amd64 program that Rosetta runs on a Mac with Apple silicon, it gives
+// back whole free chunks only: macOS loses memory there when asked to take
+// single pages back.
+//
 // It returns an error while m runs javascript, as from a Go function that
 // javascript called, [ErrClosed] after Close and [ErrBroken] after a kill.
 func (m *VM) ReleaseMemory() (released int64, err error) {

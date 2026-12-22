@@ -115,3 +115,6 @@ func osReserveStack(size uintptr) (uintptr, error) {
 func osFreeStack(base, size uintptr) error {
 	return sysFree(base, size+pageSize)
 }
+
+// osCanRelease: windows takes back the pages of the range it is given.
+func osCanRelease() bool { return true }

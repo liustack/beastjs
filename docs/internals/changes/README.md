@@ -500,6 +500,7 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | The collection a large block of a built-in runs before it would pass the memory limit makes the next ones wait when it leaves the heap near the limit, for 1, 2, 4 and up to 1024 such blocks, and to the next call of the host at most, so a VM that stays within 8 KiB of its limit no longer collects at every array that grows | v0.31.9 | `js_trigger_gc_block_run` and `JS_StartCall` in [quickjs.c](../../../engine/quickjs.c), `enter` in [entry.go](../../../entry.go) |
 | `transfer()` and `transferToFixedLength()` of an ArrayBuffer made by `JS_NewArrayBuffer` with no release callback copy the bytes and call no null pointer. Upstream calls it | v0.33.1 | [unit-api.c](../../../engine/test/unit-api.c) (`test_array_buffer_no_release`) |
 | `transfer()` of a resizable ArrayBuffer to a length past its `maxByteLength` throws a `RangeError`, as AllocateArrayBuffer does. Upstream throws a TypeError | v0.33.1 | [array_buffer_transfer_max.js](../../../engine/test/compare/array_buffer_transfer_max.js) |
+| `ReleaseMemory` hands back no page of a free block or of the shadow stack in an amd64 program that Rosetta runs, and still unmaps whole free chunks: on macOS 27.3, `madvise(MADV_FREE)` in such a program drops memory outside the range it is given, which aborted the engine or made it fault | v0.36.2 | `osCanRelease` in [os_darwin.go](../../../internal/hostmem/os_darwin.go), `TestReleaseKeepsPages` in [hostmem_test.go](../../../internal/hostmem/hostmem_test.go) |
 
 ## Young collection
 
