@@ -1118,6 +1118,7 @@ The first release of the fork, from modernc.org/quickjs v0.25.0 and libquickjs v
 - A VM that runs out of memory inside `JSON.parse`, or anything else that converts a string with non-ASCII characters to UTF-8, no longer leaks that string.
 - `VM.Call` and `VM.CallValue` report the exception thrown while evaluating the function expression instead of `cannot call a non-function`.
 
+[v0.36.1]: https://github.com/liustack/beastjs/compare/v0.36.0...v0.36.1
 [v0.36.0]: https://github.com/liustack/beastjs/compare/v0.35.0...v0.36.0
 [v0.35.0]: https://github.com/liustack/beastjs/compare/v0.34.0...v0.35.0
 [v0.34.0]: https://github.com/liustack/beastjs/compare/v0.33.10...v0.34.0
