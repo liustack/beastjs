@@ -1,0 +1,35 @@
+result ro other value: throws TypeError
+result ro Reflect other value: false
+result ro same value: 1
+result ro writable true: false
+result ro descriptor: {"value":1,"writable":false,"enumerable":false,"configurable":false}
+result ro read by a function: 1
+result ro strict write: throws TypeError
+result ro sloppy write: 1
+result +0 then -0: false
+result NaN then NaN: true
+result NaN: [false,"NaN"]
+result undefined: [false,"undefined"]
+result Infinity: [false,null]
+result var made read-only: {"value":5,"writable":false,"enumerable":true,"configurable":false}
+result var other value: throws TypeError
+result var same value: true
+result function made read-only: function
+result function other value: throws TypeError
+result cfg other value: [2,"{\"value\":2,\"writable\":false,\"enumerable\":false,\"configurable\":true}"]
+result cfg strict write: throws TypeError
+result cfg writable true: {"value":2,"writable":true,"enumerable":false,"configurable":true}
+result cfg strict write after: [4,4]
+result cfg property write after: 5
+result cfg writable false again: {"value":5,"writable":false,"enumerable":false,"configurable":true}
+result cfg strict write again: throws TypeError
+result accessor to data: [2,"{\"value\":2,\"writable\":false,\"enumerable\":false,\"configurable\":true}"]
+result accessor to data strict write: throws TypeError
+result accessor to writable data: [3,"{\"value\":3,\"writable\":true,\"enumerable\":false,\"configurable\":true}"]
+result below read-only: [false,false,false]
+result below made writable: [true,true,true]
+result below read-only again: [false,false,false]
+result plain object accessor to data: {"value":2,"writable":false,"enumerable":false,"configurable":true}
+mem-end obj=202 atom=566 shape=130 prop=1009 jsfunc=5 cfunc=131 array=2 fast_array=2 elements=32 binary=0
+mem-gc obj=202 atom=566 shape=130 prop=1009 jsfunc=5 cfunc=131 array=2 fast_array=2 elements=32 binary=0
+--- status exit 0

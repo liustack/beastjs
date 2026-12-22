@@ -17,3 +17,17 @@ func TagArgs() []string {
 	}
 	return nil
 }
+
+// WithTags gives the value of -tags for a test whose child has tags of its
+// own, a list with commas or none: beastjs_anygo is added to them when the
+// test was built with it, for the reason of TagArgs. A -tags on the command
+// line replaces the one of GOFLAGS, so such a child loses the tag otherwise.
+func WithTags(tags string) string {
+	switch {
+	case !AnyGo:
+		return tags
+	case tags == "":
+		return "beastjs_anygo"
+	}
+	return tags + ",beastjs_anygo"
+}

@@ -1,0 +1,5 @@
+exception TypeError: 'v' is read-only
+stack     at <eval> (<eval>:80:7)
+mem-end obj=201 atom=565 shape=130 prop=1007 jsfunc=5 cfunc=130 array=2 fast_array=2 elements=32 binary=0
+mem-gc obj=201 atom=565 shape=130 prop=1007 jsfunc=5 cfunc=130 array=2 fast_array=2 elements=32 binary=0
+--- status exit 0

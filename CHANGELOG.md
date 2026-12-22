@@ -6,7 +6,8 @@ What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.co
 
 ### Added
 
-- User docs for running JavaScript in Go, also at https://tifago.com/beastjs/docs: an overview, a first program, guides on passing values, calling Go functions, timeouts and memory limits, errors and stack traces, promises and async/await, npm packages, VM pools, untrusted JavaScript and rendering React, and a reference of what is built in and what is left out. The Go API is unchanged.
+- A Go function given to `SetGlobal` takes an object or an array in a parameter that is a struct, a map, a slice or an array, or a pointer to one, filled as `Object.Into` fills it. Such a call was a `TypeError` before.
+- User docs for running JavaScript in Go, also at https://tifago.com/beastjs/docs: an overview, a first program, guides on passing values, calling Go functions, timeouts and memory limits, errors and stack traces, promises and async/await, npm packages, VM pools, untrusted JavaScript and rendering React, and a reference of what is built in and what is left out.
 
 ## [v0.36.0] - 2026-12-05
 

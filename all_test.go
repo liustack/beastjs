@@ -612,6 +612,59 @@ func TestRegisterFuncNullArg(t *testing.T) {
 	}
 }
 
+// An object or an array goes to a parameter that is a struct, a map, a slice
+// or an array, or a pointer to one, as Object.Into puts it there. A
+// parameter of type any or *Object still gets the *Object.
+func TestSetGlobalStructArg(t *testing.T) {
+	type P struct{ X, Y int }
+	type Line struct {
+		From, To P
+		Tags     []string `json:"tags"`
+	}
+	for _, c := range []struct {
+		f    any
+		src  string
+		want any
+		err  string
+	}{
+		{f: func(p P) bool { return p == P{1, 2} }, src: `f({X: 1, Y: 2})`, want: true},
+		{f: func(p *P) bool { return *p == P{1, 2} }, src: `f({X: 1, Y: 2})`, want: true},
+		{f: func(l Line) bool {
+			return l.From == P{1, 2} && l.To == P{3, 4} && reflect.DeepEqual(l.Tags, []string{"a"})
+		},
+			src: `f({From: {X: 1, Y: 2}, To: {X: 3, Y: 4}, tags: ['a']})`, want: true},
+		{f: func(v []int) bool { return reflect.DeepEqual(v, []int{1, 2, 3}) }, src: `f([1, 2, 3])`, want: true},
+		{f: func(v []P) bool { return reflect.DeepEqual(v, []P{{1, 2}, {3, 4}}) }, src: `f([{X: 1, Y: 2}, {X: 3, Y: 4}])`, want: true},
+		{f: func(v [2]int) bool { return v == [2]int{1, 2} }, src: `f([1, 2])`, want: true},
+		{f: func(v map[string]int) bool { return reflect.DeepEqual(v, map[string]int{"a": 1, "b": 2}) }, src: `f({a: 1, b: 2})`, want: true},
+		{f: func(v map[string]any) bool { return reflect.DeepEqual(v, map[string]any{"a": 1.0, "b": "c"}) }, src: `f({a: 1, b: 'c'})`, want: true},
+		{f: func(n int, v ...P) bool { return n == 7 && reflect.DeepEqual(v, []P{{1, 2}, {3, 4}}) }, src: `f(7, {X: 1, Y: 2}, {X: 3, Y: 4})`, want: true},
+		{f: func(v any) bool { _, ok := v.(*Object); return ok }, src: `f({X: 1})`, want: true},
+		{f: func(v *Object) bool { return v.String() == `{"X":1}` }, src: `f({X: 1})`, want: true},
+		{f: func(P) {}, src: `f({X: 'a'})`, err: "calling f: cannot convert argument 1 to beastjs.P: json: cannot unmarshal"},
+		{f: func(int, []int) {}, src: `f(1, [1, 'a'])`, err: "calling f: cannot convert argument 2 to []int: json: cannot unmarshal"},
+		{f: func(P) {}, src: `f([1, 2])`, err: "calling f: cannot convert argument 1 to beastjs.P: json: cannot unmarshal"},
+		{f: func(P) {}, src: `f('a')`, err: "calling f: cannot assign string to beastjs.P"},
+		{f: func(P) {}, src: `f(1)`, err: "calling f: cannot assign float64 to beastjs.P"},
+		{f: func(string) {}, src: `f({})`, err: "calling f: cannot assign *beastjs.Object to string"},
+	} {
+		m := newTestVM(t)
+		if err := m.SetGlobal("f", c.f); err != nil {
+			t.Fatal(err)
+		}
+		got, err := m.Eval(bg, c.src)
+		if c.err != "" {
+			if err == nil || !strings.Contains(err.Error(), c.err) {
+				t.Errorf("%T %s: got %v, %v, want an error with %q", c.f, c.src, got, err, c.err)
+			}
+			continue
+		}
+		if err != nil || got != c.want {
+			t.Errorf("%T %s: got %v, %v, want %v", c.f, c.src, got, err, c.want)
+		}
+	}
+}
+
 func TestRegisterHostFuncNullArg(t *testing.T) {
 	m := newTestVM(t)
 	var got []any

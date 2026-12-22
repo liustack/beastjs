@@ -54,6 +54,7 @@ func main() {
 	}))
 	must(vm.SetGlobal("pair", func() (string, int) { return "a", 1 }))
 	must(vm.SetGlobal("origin", func() Point { return Point{1, 2} }))
+	must(vm.SetGlobal("norm", func(p Point) int { return p.X*p.X + p.Y*p.Y }))
 	must(vm.SetGlobal("show", func(a ...int) { fmt.Println("show:", a) }))
 	must(vm.SetGlobal("appName", "demo"))
 
@@ -63,6 +64,7 @@ func main() {
 		`try { div(1, 0) } catch (e) { e.name + ': ' + e.message }`,
 		`pair()`,
 		`origin()`,
+		`norm({X: 3, Y: 4})`,
 		`show(1, 2, 3)`,
 		`appName`,
 		`try { div(1.5, 2) } catch (e) { e.message }`,
@@ -80,6 +82,7 @@ div(7, 2)                                                  => 3 <nil>
 try { div(1, 0) } catch (e) { e.name + ': ' + e.message }  => TypeError: division by zero <nil>
 pair()                                                     => ["a",1] <nil>
 origin()                                                   => {"X":1,"Y":2} <nil>
+norm({X: 3, Y: 4})                                         => 25 <nil>
 show: [1 2 3]
 show(1, 2, 3)                                              => undefined <nil>
 appName                                                    => demo <nil>
@@ -91,7 +94,7 @@ try { upper(1) } catch (e) { e.message }                   => calling upper: can
 The rules:
 
 - **Results.** No result is `undefined`. One result is that value. Several results are an array. A last result of type `error` is thrown when it is not nil, and the other results are dropped. A struct comes out as an object, as `encoding/json` writes it (see [Pass values between Go and JavaScript](passing-values.md)).
-- **Arguments.** A number goes to an integer parameter only when it is a whole number in the range of the type, so `div(1.5, 2)` is a `TypeError`. A parameter of type `any` gets a `float64`. A parameter of type `*beastjs.Object` receives an object, which you read with `Into` (a struct parameter is a `TypeError`). A variadic parameter takes the rest of the arguments.
+- **Arguments.** A number goes to an integer parameter only when it is a whole number in the range of the type, so `div(1.5, 2)` is a `TypeError`. A parameter of type `any` gets a `float64`. An object or an array goes to a parameter that is a struct, a map, a slice or an array, or a pointer to one, as `encoding/json` reads it, so `norm` takes `{X: 3, Y: 4}` as a `Point`, and a value that does not fit is a `TypeError`. A parameter of type `*beastjs.Object` or `any` receives the object as an `*Object`, which you read with `Into`. A variadic parameter takes the rest of the arguments.
 - **Wrong calls throw.** Too few or too many arguments, or an argument that does not fit, throw a `TypeError` that names the Go function. The script can catch it.
 - **A returned error is a `TypeError`** in the script, with the text of the error.
 - **Not a function?** `SetGlobal("appName", "demo")` puts any other Go value on the global object, converted as the arguments of `Call` are.

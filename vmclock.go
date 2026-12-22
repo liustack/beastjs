@@ -13,8 +13,8 @@ import (
 // new Date(), Date(), Intl's current time and Temporal.Now read now. nil is
 // [time.Now]. Set it between calls, not from a Go function that javascript
 // called. now must not block, and if several VMs share it, it must be safe
-// for concurrent calls. It does not affect performance.now(), the timeout,
-// Atomics.wait or the random seed.
+// for concurrent calls. It does not affect the timeout, Atomics.wait or the
+// random seed.
 func (m *VM) SetClock(now func() time.Time) {
 	defer m.unclaim(m.hold())
 	m.setClock(now)
