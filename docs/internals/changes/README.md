@@ -374,7 +374,7 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 
 | Change | Release | Doc |
 | --- | --- | --- |
-| `NewVM` gives every VM `TextEncoder` and `TextDecoder` of the Encoding standard, for UTF-8 only, made the first time a script uses either. Go works on at most 48 KiB of text a call, so the limits of the VM hold with no limit on the length | Unreleased | [textencoding.go](../../../textencoding.go), [textencoding.js](../../../textencoding.js), [textencoding_limits_test.go](../../../textencoding_limits_test.go), [textencoding_wpt_test.go](../../../textencoding_wpt_test.go) |
+| `NewVM` gives every VM `TextEncoder` and `TextDecoder` of the Encoding standard, for UTF-8 only, made the first time a script uses either. Go works on at most 48 KiB of text a call, so the limits of the VM hold with no limit on the length | v0.36.3 | [textencoding.go](../../../textencoding.go), [textencoding.js](../../../textencoding.js), [textencoding_limits_test.go](../../../textencoding_limits_test.go), [textencoding_wpt_test.go](../../../textencoding_wpt_test.go) |
 
 ## Regular expressions
 
