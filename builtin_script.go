@@ -7,6 +7,8 @@ package beastjs
 
 import (
 	"context"
+	"errors"
+	"strconv"
 	"sync"
 )
 
@@ -68,4 +70,45 @@ func (s *builtinScript) Forget() {
 		s.code.Close()
 		s.code = nil
 	}
+}
+
+// installLazy puts names on global, the global object of a new VM m, each made
+// at its first touch (defineLazy). stub evaluates to a function that NewVM
+// calls before any code of a page runs, with the global object as this and a
+// function object of load: it takes the built-ins the code behind the names
+// uses, so that a page changing them afterwards changes nothing, and returns an
+// array of the functions that make the names, in their order.
+func (m *VM) installLazy(global Value, stub *builtinScript, load *Builtin, names []string) error {
+	f, err := stub.Load(m)
+	if err != nil {
+		return err
+	}
+	defer f.Free()
+	l, err := m.builtinValue(load)
+	if err != nil {
+		return err
+	}
+	defer l.Free()
+	fns, err := f.CallValue(context.Background(), global, l)
+	if err != nil {
+		return err
+	}
+	defer fns.Free()
+	for i, name := range names {
+		maker, err := fns.GetValue(strconv.Itoa(i))
+		if err != nil {
+			return err
+		}
+		lazy, err := m.defineLazy(global, name, maker)
+		maker.Free()
+		if err != nil {
+			return err
+		}
+		if !lazy {
+			// The global object of a new VM is ordinary and extensible,
+			// and has none of the names.
+			return errors.New("beastjs: internal error: " + name + " could not be defined on a new VM")
+		}
+	}
+	return nil
 }

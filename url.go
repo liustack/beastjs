@@ -38,10 +38,7 @@ package beastjs
 // makes them.
 
 import (
-	"context"
 	_ "embed"
-	"errors"
-	"strconv"
 
 	"github.com/liustack/beastjs/internal/whatwgurl"
 )
@@ -69,43 +66,7 @@ var urlGlobals = [2]string{"URL", "URLSearchParams"}
 // Array.prototype, Object.prototype, String.prototype and the like
 // afterwards changes nothing URL does.
 func (m *VM) installURL(global Value) error {
-	f, err := urlStubScript.Load(m)
-	if err != nil {
-		return err
-	}
-	defer f.Free()
-	load, err := m.builtinValue(urlLoadBuiltin)
-	if err != nil {
-		return err
-	}
-	defer load.Free()
-	fns, err := f.CallValue(context.Background(), global, load)
-	if err != nil {
-		return err
-	}
-	defer fns.Free()
-	for i, name := range urlGlobals {
-		maker, err := urlItem(fns, i)
-		if err != nil {
-			return err
-		}
-		lazy, err := m.defineLazy(global, name, maker)
-		maker.Free()
-		if err != nil {
-			return err
-		}
-		if !lazy {
-			// The global object of a new VM is ordinary and extensible,
-			// and has neither name.
-			return errors.New("beastjs: internal error: " + name + " could not be defined on a new VM")
-		}
-	}
-	return nil
-}
-
-// urlItem is the i-th element of the array a, which url_stub.js returned.
-func urlItem(a Value, i int) (Value, error) {
-	return a.GetValue(strconv.Itoa(i))
+	return m.installLazy(global, &urlStubScript, urlLoadBuiltin, urlGlobals[:])
 }
 
 // urlLoadBuiltin loads url.js on the VM of its call, for url_stub.js, and returns
