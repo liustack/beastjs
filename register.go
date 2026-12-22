@@ -135,8 +135,10 @@ func (info *goFunc) argCount(m *VM, n int) (jsValue, bool) {
 
 // goArg converts x, argument i of a call of info counting this, to the type
 // of its parameter, which is not Value, and returns with it the bytes it
-// holds in Go beyond its size as a value (argData). It is false, with the
-// TypeError thrown, when it does not convert.
+// holds in Go beyond its size as a value (argData). An object or an array
+// that goes to a struct, a map, a slice or an array (takesJSON) counts as
+// the bytes of its JSON. It is false, with the TypeError thrown, when it
+// does not convert.
 func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, int64, bool) {
 	t := info.paramType(i)
 	switch tag(x) {
@@ -162,11 +164,33 @@ func (m *VM) goArg(info *goFunc, i int, x jsValue) (reflect.Value, int64, bool) 
 		return reflect.Zero(t), 0, true
 	}
 	a := reflect.ValueOf(g)
-	if !a.Type().AssignableTo(t) {
-		m.throwType(fmt.Sprintf("calling %s: cannot assign %v to %v", info.name, a.Type(), t))
-		return reflect.Value{}, 0, false
+	if a.Type().AssignableTo(t) {
+		return a, argData(g), true
 	}
-	return a, argData(g), true
+	if o, ok := g.(*Object); ok && takesJSON(t) {
+		p := reflect.New(t)
+		if err := o.Into(p.Interface()); err != nil {
+			m.throwType(fmt.Sprintf("calling %s: cannot convert argument %d to %v: %v", info.name, i+1, t, err))
+			return reflect.Value{}, 0, false
+		}
+		return p.Elem(), argData(g), true
+	}
+	m.throwType(fmt.Sprintf("calling %s: cannot assign %v to %v", info.name, a.Type(), t))
+	return reflect.Value{}, 0, false
+}
+
+// takesJSON reports whether a parameter of type t takes an object or an
+// array as [Object.Into] puts it there: a struct, a map, a slice or an
+// array, or a pointer to one.
+func takesJSON(t reflect.Type) bool {
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	switch t.Kind() {
+	case reflect.Struct, reflect.Map, reflect.Slice, reflect.Array:
+		return true
+	}
+	return false
 }
 
 // The types an argument that is a number converts to without a new value.
