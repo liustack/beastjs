@@ -136,8 +136,8 @@ type Options struct {
 	// Clock is the wall clock of the VM: Date.now(), new Date(), Intl's
 	// current time and Temporal.Now read it. nil is [time.Now]. It must not
 	// block, and if several VMs share it, it must be safe for concurrent
-	// calls. [VM.SetClock] changes it later. It does not affect
-	// performance.now(), the timeout, Atomics.wait or the random seed.
+	// calls. [VM.SetClock] changes it later. It does not affect the
+	// timeout, Atomics.wait or the random seed.
 	Clock func() time.Time
 	// Strip says what the functions the VM compiles from its first call on
 	// leave out. The built-ins are not stripped. See [Strip].
