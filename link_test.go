@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/liustack/beastjs/internal/goversion"
 )
 
 // TestLinkedData builds programs and looks at which of go-intl's packs they
@@ -51,7 +53,7 @@ func linkedSymbols(t *testing.T, dir, tags string) map[string]bool {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	if out, err := exec.Command("go", "build", "-tags", tags, "-o", bin, "./"+dir).CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-tags", goversion.WithTags(tags), "-o", bin, "./"+dir).CombinedOutput(); err != nil {
 		t.Fatalf("go build %s: %v\n%s", dir, err, out)
 	}
 	if out, err := exec.Command(bin).CombinedOutput(); err != nil {
