@@ -3,7 +3,7 @@ summary: '按用途分组的 beastjs Go API 速查表：每个函数是做什么
 description: '按任务查找 beastjs 的 Go 函数：创建 VM、值、调用 Go、停下调用、错误、内存和 GC、时间和语言环境，以及 tifa 包。'
 audience: app
 order: 1
-translatedFrom: 79e640d04715
+translatedFrom: 69031e9be743
 read_when:
   - 想找能完成某件事的 Go 函数或类型，比如停下调用、读错误或回收内存
   - 给 Go API 加函数或类型（加在这里，写上版本）
@@ -94,6 +94,7 @@ v0.31.12 及之前的版本是以 `github.com/liustack/slowjs` 发布的（v0.30
 - **`Options.Clock`、`VM.SetClock(now)` 和 `VM.Now()`**（v0.28.2）：VM 的挂钟，`Date`、`Intl` 和 `Temporal` 都读它。nil 是 `time.Now`。
 - **`Options.TimeZone`**（v0.34.0，改成选项：v0.36.0）：`Intl` 和 `Temporal.Now` 的默认时区，默认是 UTC。不认识的名字会让 `NewVM` 返回错误。
 - **`Temporal`**（v0.27.0）、**`URL` 和 `URLSearchParams`**（v0.30.3）以及 **`Intl`**：从 v0.34.0 起每个 VM 都内置，每个在脚本第一次用到时才创建。`intl`、`temporal` 和 `url` 这几个包已经删除（v0.35.0）。
+- **`TextEncoder` 和 `TextDecoder`**（未发布）：每个 VM 都内置，只支持 UTF-8，在脚本第一次用到其中一个时才创建。
 - **构建标签 `beastjs_nointl`**（v0.34.0）：把 `Intl` 和 `Temporal` 的代码和数据从二进制里去掉。这时 `Options` 里写 `TimeZone` 是错误，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 收到语言环境或选项时抛 `TypeError`，消息里写着这个标签（v0.33.8）。
 
 ## 让 React 渲染更快 {#rendering-react-faster}

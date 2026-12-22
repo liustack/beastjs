@@ -12,7 +12,7 @@ undefined none -1
 2 62
 == delete both
 true true
-undefined undefined 68
+undefined undefined 70
 == assign
 5 data W-C 5 true
 a=1

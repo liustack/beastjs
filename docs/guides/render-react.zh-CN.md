@@ -3,10 +3,10 @@ summary: '怎样用 beastjs 在 Go 程序里把 React 组件渲染成 HTML 字�
 description: '用 beastjs 在 Go 里把 React 渲染成 HTML，不需要 Node：打包 react-dom/server，调用 renderToString。'
 audience: app
 order: 9
-translatedFrom: eac1cd682731
+translatedFrom: c7dd3f4f6fcf
 read_when:
   - 要在 Go 程序里做 React 服务端渲染，旁边不放 Node 服务
-  - react-dom/server 加载时因为 TextEncoder 或 MessageChannel 报 ReferenceError
+  - react-dom/server 加载时因为 MessageChannel 报 ReferenceError
   - 想知道 beastjs/tifa 包和 __tifa_ 函数是做什么的
   - 要在自己用 beastjs 渲染 React 和使用 Tifa 框架之间做选择
 ---
@@ -19,14 +19,10 @@ Go 服务器可以在自己的进程里把 React 页面渲染成 HTML，旁边�
 
 把你的 React 代码连同 `react-dom/server`，像为浏览器打包那样打成一个文件（见[在 Go 里运行 npm 包](npm-packages-and-modules.zh-CN.md)）。Go 在每个 VM 里运行这个文件一次，然后每个页面调用一次渲染函数。
 
-**1. React 这一边。** `react-dom/server` 加载时会找 `TextEncoder`、`TextDecoder` 和 `MessageChannel`，VM 里这三样都没有。`renderToString` 不做流式输出，所以 `MessageChannel` 用一个空的替身就行，但 `TextEncoder` 要干真活，需要一个真正的 polyfill：
+**1. React 这一边。** `react-dom/server` 加载时会找 `MessageChannel`，而 VM 里没有。`renderToString` 不做流式输出，所以用一个空的替身就行：
 
 ```js
 // polyfills.js
-import { TextEncoder, TextDecoder } from "@kayahr/text-encoding/no-encodings";
-
-globalThis.TextEncoder = TextEncoder;
-globalThis.TextDecoder = TextDecoder;
 // Only streaming uses a MessageChannel, and renderToString does not stream.
 globalThis.MessageChannel = class MessageChannel {
   constructor() {
@@ -55,7 +51,7 @@ globalThis.render = (props) => renderToString(h(Greeting, props));
 ```
 
 ```sh
-pnpm add react react-dom @kayahr/text-encoding esbuild
+pnpm add react react-dom esbuild
 pnpm exec esbuild page.jsx --bundle --format=iife --platform=browser --minify \
   --define:process.env.NODE_ENV='"production"' --outfile=page.js
 ```

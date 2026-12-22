@@ -10,10 +10,10 @@ package beastjs
 import "errors"
 
 // A build with the tag beastjs_nointl leaves Intl and Temporal, their code
-// and their data, out of the binary. Its VMs have URL and URLSearchParams,
-// and no Intl and no Temporal: the methods of the engine that take a locale
-// throw a TypeError that names the tag when a call gives one
-// (JS_LOCALE_ARGS_REFUSE, which newBareVM sets).
+// and their data, out of the binary. Its VMs have URL, URLSearchParams,
+// TextEncoder and TextDecoder, and no Intl and no Temporal: the methods of the
+// engine that take a locale throw a TypeError that names the tag when a call
+// gives one (JS_LOCALE_ARGS_REFUSE, which newBareVM sets).
 
 // intlVM is empty: there is no time zone to keep.
 type intlVM struct{}

@@ -370,6 +370,12 @@ The engine is the C in `engine/`, which the generator compiles to Go assembly. A
 | `url.Register` defines `URL` and `URLSearchParams` as data properties the engine makes at their first use (`JS_DefineLazyProperty`), and `url.js` is loaded then, with the built-ins `stub.js` took at `Register`. A script that only names either does not make them. They go on the `globalThis` of `Register` as before, and where the page gave either a value first, or closed that object to new properties, `Register` makes them at once | v0.33.10 | `Register` in [url.go](../../../url.go), [url_stub.js](../../../url_stub.js), [url_lazy_test.go](../../../url_lazy_test.go) |
 | A program that uses package `url` and not `intl` or `temporal` links only `norm.bin`, the normalization tables IDNA reads, which `NewNormalizer` opens alone, and not the 7 MB of the other packs | v0.33.10 | `normSource` in [internal/gointl/qjs_source.go](../../../internal/gointl/qjs_source.go), `packOf` in [internal/gointl/internal/qjspack/gen/main.go](../../../internal/gointl/internal/qjspack/gen/main.go), [link_test.go](../../../link_test.go) |
 
+## TextEncoder and TextDecoder
+
+| Change | Release | Doc |
+| --- | --- | --- |
+| `NewVM` gives every VM `TextEncoder` and `TextDecoder` of the Encoding standard, for UTF-8 only, made the first time a script uses either. Go works on at most 48 KiB of text a call, so the limits of the VM hold with no limit on the length | Unreleased | [textencoding.go](../../../textencoding.go), [textencoding.js](../../../textencoding.js), [textencoding_limits_test.go](../../../textencoding_limits_test.go), [textencoding_wpt_test.go](../../../textencoding_wpt_test.go) |
+
 ## Regular expressions
 
 | Change | Release | Doc |

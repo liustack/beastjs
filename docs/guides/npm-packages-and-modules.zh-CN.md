@@ -3,11 +3,11 @@ summary: '怎样在 beastjs 里运行 npm 包：用 esbuild、Vite 或 Rollup �
 description: '在 Go 里运行 npm 包：用 esbuild 打成一个文件，加载进 beastjs VM，调用函数，并解决缺少全局变量的报错。'
 audience: app
 order: 6
-translatedFrom: e2ecbdea2175
+translatedFrom: 3c35a8323f65
 read_when:
   - 要在 Go 里运行 npm 包，比如 Markdown 渲染器或校验库
   - 报错 require is not defined、process is not defined，或者 import 是语法错误
-  - 打包文件加载时因为 TextEncoder、console、setTimeout 或 MessageChannel 报 ReferenceError
+  - 打包文件加载时因为 console、setTimeout、MessageChannel 或别的全局变量报 ReferenceError
   - 想知道 ES 模块和 import 在 beastjs 里怎么用
 ---
 
@@ -141,7 +141,7 @@ ReferenceError: 'process' is not defined
 
 ## 打包文件加载失败的时候 {#when-the-bundle-fails-to-load}
 
-为浏览器或 Node 写的打包文件，会假定一些全局变量存在，而空白的 VM 没有它们。错误会点出第一个，比如 `ReferenceError: 'TextEncoder' is not defined`。缺的有这些：
+为浏览器或 Node 写的打包文件，会假定一些全局变量存在，而空白的 VM 没有它们。错误会点出第一个，比如 `ReferenceError: 'MessageChannel' is not defined`。缺的有这些：
 
 | 全局变量 | 怎么办 |
 | --- | --- |
@@ -150,22 +150,24 @@ ReferenceError: 'process' is not defined
 | `require`、`module`、`exports` | 按浏览器打包：打包工具会去掉它们 |
 | `console` | 用 Go 函数加一个：见[在 JavaScript 里调用 Go 函数](calling-go-from-javascript.zh-CN.md#give-scripts-a-console) |
 | `setTimeout`、`setInterval`、`queueMicrotask` | 见 [Promise 和 async/await](promises-and-async.zh-CN.md#when-a-script-wants-settimeout) |
-| `TextEncoder`、`TextDecoder` | 在需要它们的包之前，引入一个 npm 上的 polyfill |
 | `atob`、`btoa`、`structuredClone`、`crypto`、`performance`、`AbortController`、`Event`、`MessageChannel`、`DOMException` | 给一个只做包用到的那部分事的替身，或者用 npm 上的 polyfill |
 | `fetch`、`Request`、`Response`、`Headers` | 给一个用 `beastjs.Async` 做的 Go 函数（见 [Promise 和 async/await](promises-and-async.zh-CN.md#go-functions-that-wait)） |
 | `window`、`document`、`navigator`、`localStorage` | 服务器上没有。用这个包的服务器版本，或者设上包要读的东西 |
 | `Buffer`、`WebAssembly` | 没有 |
 
-[内置了什么、没有什么](../reference/built-in.zh-CN.md)列出了 VM 的全部内容：`Intl`、`Temporal`、`URL` 和 `URLSearchParams` 都有，ES2023 的其余部分也有。
+[内置了什么、没有什么](../reference/built-in.zh-CN.md)列出了 VM 的全部内容：`Intl`、`Temporal`、`URL`、`URLSearchParams`、`TextEncoder` 和 `TextDecoder` 都有，ES2023 的其余部分也有。
 
-polyfill 必须在需要它的包之前运行，所以把它们放在最前面导入。在 ES 模块的打包文件里，导入按书写顺序运行：
+polyfill 和替身必须在需要它们的包之前运行，所以把它们放在最前面导入。在 ES 模块的打包文件里，导入按书写顺序运行：
 
 ```js
 // polyfills.js
-import { TextEncoder, TextDecoder } from "@kayahr/text-encoding/no-encodings";
-
-globalThis.TextEncoder = TextEncoder;
-globalThis.TextDecoder = TextDecoder;
+// Only streaming uses a MessageChannel, and renderToString does not stream.
+globalThis.MessageChannel = class MessageChannel {
+  constructor() {
+    this.port1 = {};
+    this.port2 = {};
+  }
+};
 ```
 
 ```js

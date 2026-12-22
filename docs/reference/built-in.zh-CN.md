@@ -1,12 +1,13 @@
 ---
-summary: 'beastjs 的 VM 里内置了什么（语言本身、Intl、Temporal、URL、时钟、fmt 包），又有意没有什么（console、定时器、fetch、fs、require、process、Buffer、TextEncoder 等），以及每一项该怎么办'
-description: '了解 beastjs 的 VM 有哪些能力，以及缺少的 API：console、setTimeout、fetch、require、TextEncoder 等。'
+summary: 'beastjs 的 VM 里内置了什么（语言本身、Intl、Temporal、URL、TextEncoder 和 TextDecoder、时钟、fmt 包），又有意没有什么（console、定时器、fetch、fs、require、process、Buffer、atob 等），以及每一项该怎么办'
+description: '了解 beastjs 的 VM 有什么，比如 URL 和 TextEncoder，又缺什么：console、setTimeout、fetch 等。'
 audience: app
 order: 2
-translatedFrom: 0530d3b05137
+translatedFrom: 82b2800cce77
 read_when:
-  - 脚本报错 is not defined，比如 console、setTimeout、fetch、TextEncoder、require 或 process
+  - 脚本报错 is not defined，比如 console、setTimeout、fetch、atob、require 或 process
   - 想知道 beastjs 的 VM 支持哪些 JavaScript 特性、语言环境和时区
+  - 想知道 beastjs 的 VM 有没有 URL、TextEncoder 或 TextDecoder，以及它们支持哪些编码
   - 想把 Intl 和 Temporal 去掉，让二进制文件变小
   - 想知道 Date、Intl 和 Temporal 的时间和时区是从哪来的
 ---
@@ -21,8 +22,9 @@ beastjs 的 VM 是一个 JavaScript 引擎，仅此而已。它有语言本身�
 - **`Intl`**，Chromium 有的每种语言环境都有：`NumberFormat`、`DateTimeFormat`、`Collator`、`PluralRules`、`RelativeTimeFormat`、`ListFormat`、`Segmenter`、`DisplayNames` 等等。`toLocaleString` 系列方法和 `localeCompare` 都用它，没给语言环境时用 `en-US`。
 - **`Temporal`**，V8 提供的每个类型和方法都有。
 - **`URL` 和 `URLSearchParams`**，完整的标准，在 Go 里解析。
+- **`TextEncoder` 和 `TextDecoder`**，只支持 UTF-8，`encodeInto`、`stream`、`fatal` 和 `ignoreBOM` 都有。给 `new TextDecoder` 别的编码的名字，比如 `'latin1'`，会抛出 `RangeError`。没有 `TextEncoderStream` 和 `TextDecoderStream` 这两个流。
 
-后面三项都在脚本第一次碰到时才创建，所以从不用它们的 VM 只为名字付出代价。
+后面四项都在脚本第一次碰到时才创建，所以从不用它们的 VM 只为名字付出代价。
 
 ```go
 package main
@@ -51,6 +53,8 @@ func main() {
 		`Temporal.Now.timeZoneId()`,
 		`new URL('../a?b=1#c', 'https://example.com/x/y/z').href`,
 		`new URLSearchParams({q: 'go js', n: '2'}).toString()`,
+		`new TextEncoder().encode('5 €').join()`,
+		`new TextDecoder().decode(new Uint8Array([53, 32, 226, 130, 172]))`,
 		`Object.groupBy([1, 2, 3], (n) => (n % 2 ? 'odd' : 'even')).odd.length`,
 		`[3, 1, 2].toSorted().join()`,
 	} {
@@ -68,6 +72,8 @@ Temporal.PlainDate.from('2026-12-20').add({days: 12}).toString()                
 Temporal.Now.timeZoneId()                                                            Europe/Berlin <nil>
 new URL('../a?b=1#c', 'https://example.com/x/y/z').href                              https://example.com/x/a?b=1#c <nil>
 new URLSearchParams({q: 'go js', n: '2'}).toString()                                 q=go+js&n=2 <nil>
+new TextEncoder().encode('5 €').join()                                               53,32,226,130,172 <nil>
+new TextDecoder().decode(new Uint8Array([53, 32, 226, 130, 172]))                    5 € <nil>
 Object.groupBy([1, 2, 3], (n) => (n % 2 ? 'odd' : 'even')).odd.length                2 <nil>
 [3, 1, 2].toSorted().join()                                                          1,2,3 <nil>
 ```
@@ -87,7 +93,7 @@ Object.groupBy([1, 2, 3], (n) => (n % 2 ? 'odd' : 'even')).odd.length           
 go build -tags beastjs_nointl ./...
 ```
 
-一个只导入 `beastjs` 包的程序，在 linux/amd64、Go 1.27.5 下构建，带这个标签是 10.5 MiB，不带是 22.8 MiB。VM 仍然有 `URL` 和 `URLSearchParams`。这样构建时，`Options.TimeZone` 是错误，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 在你给它们语言环境或选项时会抛出点名这个标签的 `TypeError`。两样都不给时，它们照常回答。
+一个只导入 `beastjs` 包的程序，在 linux/amd64、Go 1.27.5 下构建，带这个标签是 10.5 MiB，不带是 22.8 MiB。VM 仍然有 `URL`、`URLSearchParams`、`TextEncoder` 和 `TextDecoder`。这样构建时，`Options.TimeZone` 是错误，`toLocaleString`、`toLocaleDateString`、`toLocaleTimeString`、`localeCompare`、`toLocaleUpperCase` 和 `toLocaleLowerCase` 在你给它们语言环境或选项时会抛出点名这个标签的 `TypeError`。两样都不给时，它们照常回答。
 
 ### fmt 包 {#the-fmt-package}
 
@@ -145,7 +151,7 @@ buffer: "written to the buffer 42\n"
 | `setTimeout`、`setInterval`、`setImmediate`、`queueMicrotask` | [脚本想用 setTimeout 的时候](../guides/promises-and-async.zh-CN.md#when-a-script-wants-settimeout) |
 | `fetch`、`Request`、`Response`、`Headers`、`XMLHttpRequest`、`WebSocket` | 用 `beastjs.Async` 做的 Go 函数：[会等待的 Go 函数](../guides/promises-and-async.zh-CN.md#go-functions-that-wait) |
 | `require`、`module`、`exports`、`process`、`Buffer`、`global`、`fs` | 把代码按浏览器的方式打包：[在 Go 里运行 npm 包](../guides/npm-packages-and-modules.zh-CN.md) |
-| `TextEncoder`、`TextDecoder`、`atob`、`btoa`、`structuredClone`、`crypto`、`performance`、`AbortController`、`Event`、`EventTarget`、`MessageChannel`、`DOMException`、流 | npm 上的 polyfill，或者一个替身：[打包文件加载失败的时候](../guides/npm-packages-and-modules.zh-CN.md#when-the-bundle-fails-to-load) |
+| `atob`、`btoa`、`structuredClone`、`crypto`、`performance`、`AbortController`、`Event`、`EventTarget`、`MessageChannel`、`DOMException`、流 | npm 上的 polyfill，或者一个替身：[打包文件加载失败的时候](../guides/npm-packages-and-modules.zh-CN.md#when-the-bundle-fails-to-load) |
 | `window`、`document`、`navigator`、`location`、`localStorage` | 服务器上没有 |
 | `WebAssembly` | 没有 |
 | `Array.fromAsync`、`Error.captureStackTrace` | 没有 |

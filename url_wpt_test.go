@@ -55,19 +55,32 @@ func knownList(t testing.TB, path string) map[string]bool {
 }
 
 // TestURLWPT runs the URL and URLSearchParams tests of web-platform-tests in a
-// VM, on the files as they are and the few functions of testharness.js they
-// use (testdata/harness.js).
+// VM (runWPT).
 func TestURLWPT(t *testing.T) {
-	files, err := filepath.Glob("testdata/url/wpt/*.any.js")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no test files: %v", err)
-	}
-	known := knownList(t, "testdata/url/known-failures.txt")
-	used := map[string]bool{}
 	data := map[string]string{}
 	for _, n := range []string{"urltestdata.json", "urltestdata-javascript-only.json", "setters_tests.json", "IdnaTestV2.json", "IdnaTestV2-removed.json", "toascii.json"} {
 		data["resources/"+n] = readFile(t, "internal/whatwgurl/testdata/"+n)
 	}
+	runWPT(t, "testdata/url", func(t *testing.T, vm *VM, _ string) {
+		for k, v := range data {
+			if _, err := vm.Eval(bg, "__files["+strconv.Quote(k)+"] = "+strconv.Quote(v)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+}
+
+// runWPT runs the files of web-platform-tests in dir/wpt, each in a VM of its
+// own that setUp readies for the file of that name, as they are, on the few
+// functions of testharness.js they use (testdata/url/harness.js). Each test
+// passes, but those of dir/known-failures.txt, which fail.
+func runWPT(t *testing.T, dir string, setUp func(t *testing.T, vm *VM, name string)) {
+	files, err := filepath.Glob(dir + "/wpt/*.any.js")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no test files: %v", err)
+	}
+	known := knownList(t, dir+"/known-failures.txt")
+	used := map[string]bool{}
 	harness := readFile(t, "testdata/url/harness.js")
 	total := 0
 	for _, file := range files {
@@ -77,11 +90,7 @@ func TestURLWPT(t *testing.T) {
 			if _, err := vm.Eval(bg, harness); err != nil {
 				t.Fatal(err)
 			}
-			for k, v := range data {
-				if _, err := vm.Eval(bg, "__files["+strconv.Quote(k)+"] = "+strconv.Quote(v)); err != nil {
-					t.Fatal(err)
-				}
-			}
+			setUp(t, vm, name)
 			vm.setEvalTimeout(0)
 			if _, err := vm.Eval(bg, readFile(t, file)); err != nil {
 				t.Fatal(err)

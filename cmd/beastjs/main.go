@@ -11,7 +11,7 @@
 //
 // The script runs as a global script in one VM, then the promise jobs it
 // queued. The VM has what every VM has, Intl, Temporal, URL and
-// URLSearchParams among it, and what package tifa gives it, as tifa gives it
+// TextEncoder among it, and what package tifa gives it, as tifa gives it
 // to each VM of its pool: the functions named __tifa_* of tifa.Hooks. It also has Go's fmt as fmt, and calls may
 // nest 10000 deep, as in tifa. The script also has print, console.log and
 // console.error, which write their arguments, each made a string, to stdout
@@ -90,10 +90,11 @@ const usage = `usage: beastjs [flags] file.js [args...]
 
 Runs a JavaScript file, or the code of -e, as a global script, then the
 promise jobs it queued, in a VM set up as tifa sets it up: Intl, Temporal,
-URL and URLSearchParams, the functions named __tifa_* that tifa gives its
-bundles, and calls nested up to 10000 deep. The script also has Go's fmt
-as fmt, print, console.log, console.error and scriptArgs (the arguments
-after the flags). It has no file system, network, timers or modules.
+URL, URLSearchParams, TextEncoder and TextDecoder, the functions named
+__tifa_* that tifa gives its bundles, and calls nested up to 10000 deep. The
+script also has Go's fmt as fmt, print, console.log, console.error and
+scriptArgs (the arguments after the flags). It has no file system, network,
+timers or modules.
 
 Flags:
   -e code              run code instead of a file
