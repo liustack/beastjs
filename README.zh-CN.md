@@ -106,7 +106,7 @@ func main() {
 }
 ```
 
-一个 VM 同一时间只跑一个调用：每个 goroutine 一个，或者用池。一个调用还在跑时，另一个 goroutine 再调用会 panic，panic 的话会说明原因。每个 VM 都带 `Intl`、`Temporal`、`URL` 和 `URLSearchParams`，脚本第一次用到时才建。它们内嵌了 tz 2026e，不需要主机的 zoneinfo。用构建标签 `beastjs_nointl` 构建时，二进制里不含 `Intl` 和 `Temporal`。
+一个 VM 同一时间只跑一个调用：每个 goroutine 一个，或者用池。一个调用还在跑时，另一个 goroutine 再调用会 panic，panic 的话会说明原因。每个 VM 都带 `Intl`、`Temporal`、`URL`、`URLSearchParams`、`TextEncoder` 和 `TextDecoder`（UTF-8），脚本第一次用到时才建。它们内嵌了 tz 2026e，不需要主机的 zoneinfo。用构建标签 `beastjs_nointl` 构建时，二进制里不含 `Intl` 和 `Temporal`。
 
 除了 `Eval` 和 `Call`，API 还有：JavaScript 像调内建函数一样调用的 Go 函数、控制 VM 的 GC 和内存、每个 VM 一个时钟、`Temporal`，以及用 C 写的 React 服务端渲染器的几个部分。清单见 [docs/reference/api.md](docs/reference/api.md)，每个函数的文档在 [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs)。
 

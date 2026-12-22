@@ -106,7 +106,7 @@ func main() {
 }
 ```
 
-A VM runs one call at a time: give each goroutine its own, or keep a pool. A call from a second goroutine while one runs panics with a message that says so. Every VM has `Intl`, `Temporal`, `URL` and `URLSearchParams`, made the first time a script uses them. They use embedded tz 2026e, so they need no host zoneinfo, and the tag `beastjs_nointl` leaves `Intl` and `Temporal` out of the binary.
+A VM runs one call at a time: give each goroutine its own, or keep a pool. A call from a second goroutine while one runs panics with a message that says so. Every VM has `Intl`, `Temporal`, `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder` (UTF-8), made the first time a script uses them. They use embedded tz 2026e, so they need no host zoneinfo, and the tag `beastjs_nointl` leaves `Intl` and `Temporal` out of the binary.
 
 Beyond `Eval` and `Call`, the API has Go functions that JavaScript calls as built-ins, control of the GC and the memory of a VM, a clock per VM, `Temporal`, and parts of React's server renderer written in C. [docs/reference/api.md](docs/reference/api.md) lists them, and [pkg.go.dev](https://pkg.go.dev/github.com/liustack/beastjs) documents each.
 

@@ -3,7 +3,7 @@ summary: 'beastjs 命令：它用来做什么（在引擎上跑脚本、展示�
 description: '不写 Go，用命令行在 beastjs 引擎上运行 JavaScript 文件：去哪获取、脚本里有什么、退出码和上限。'
 audience: app
 order: 4
-translatedFrom: 4141730f355c
+translatedFrom: 0c558457e6d1
 read_when:
   - 不写 Go 就在这个引擎里运行 JavaScript 文件，或者用一个脚本展示引擎的问题
   - 修改 cmd/beastjs、它的选项或 release 压缩包
@@ -56,7 +56,7 @@ beastjs [flags] -e code [args...]
 VM 的设置和 tifa 的渲染器设置它每个 VM 的一样，顺序也一样，在设好超时之后：
 
 - 调用最多可以嵌套 10000 层，这是 tifa 的默认值，也是引擎允许的最大值。
-- `URL` 和 `URLSearchParams`、覆盖 Chromium 所有语言的 `Intl` 以及用到它的 `toLocaleString` 方法和 `localeCompare`、`Temporal`，这些每个 VM 都有。
+- `URL` 和 `URLSearchParams`、支持 UTF-8 的 `TextEncoder` 和 `TextDecoder`、覆盖 Chromium 所有语言的 `Intl` 以及用到它的 `toLocaleString` 方法和 `localeCompare`、`Temporal`，这些每个 VM 都有。
 - 名字是 `__tifa_*` 的那些函数（包 `tifa`）。
 
 然后是 tifa 没有的：

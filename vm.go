@@ -189,11 +189,12 @@ func (o *Options) check() error {
 // runs without end stops there, whatever it catches. It returns an error when
 // a setting of opts makes no sense, or when there is no memory for the VM.
 //
-// Besides the built-ins of ES2023, the VM has URL and URLSearchParams, Intl,
-// with the toLocale* methods and localeCompare that use it, and Temporal
-// (see the package documentation). Each is made the first time a script
-// uses it, so a VM that never does pays only for the names. The default
-// time zone of Intl and Temporal is UTC ([Options.TimeZone]).
+// Besides the built-ins of ES2023, the VM has URL and URLSearchParams,
+// TextEncoder and TextDecoder, Intl, with the toLocale* methods and
+// localeCompare that use it, and Temporal (see the package documentation).
+// Each is made the first time a script uses it, so a VM that never does pays
+// only for the names. The default time zone of Intl and Temporal is UTC
+// ([Options.TimeZone]).
 func NewVM(opts *Options) (*VM, error) {
 	var o Options
 	if opts != nil {
@@ -208,6 +209,9 @@ func NewVM(opts *Options) (*VM, error) {
 	}
 	global := m.GlobalObject()
 	err = m.installURL(global)
+	if err == nil {
+		err = m.installTextEncoding(global)
+	}
 	if err == nil {
 		err = m.installIntl(global)
 	}

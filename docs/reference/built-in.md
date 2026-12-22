@@ -1,11 +1,12 @@
 ---
-summary: 'What a beastjs VM has built in (the language, Intl, Temporal, URL, a clock, the fmt package) and what it leaves out (console, timers, fetch, fs, require, process, Buffer, TextEncoder and more), with what to do about each'
-description: 'See what JavaScript a beastjs VM has, Intl, Temporal and URL, and which APIs are missing: console, setTimeout, fetch, require, process, TextEncoder and more.'
+summary: 'What a beastjs VM has built in (the language, Intl, Temporal, URL, TextEncoder and TextDecoder, a clock, the fmt package) and what it leaves out (console, timers, fetch, fs, require, process, Buffer, atob and more), with what to do about each'
+description: 'See what JavaScript a beastjs VM has, Intl, Temporal, URL and TextEncoder, and which APIs are missing: console, setTimeout, fetch, require, process and more.'
 audience: app
 order: 2
 read_when:
-  - A script fails with is not defined, such as console, setTimeout, fetch, TextEncoder, require or process
+  - A script fails with is not defined, such as console, setTimeout, fetch, atob, require or process
   - Asking which JavaScript features, locales and time zones a beastjs VM supports
+  - Asking whether a beastjs VM has URL, TextEncoder or TextDecoder, and which encodings they know
   - Making a binary smaller by leaving Intl and Temporal out
   - Asking how Date, Intl and Temporal get the time and the time zone
 ---
@@ -20,8 +21,9 @@ A beastjs VM is a JavaScript engine and nothing more. It has the language, the s
 - **`Intl`**, in every locale Chromium has: `NumberFormat`, `DateTimeFormat`, `Collator`, `PluralRules`, `RelativeTimeFormat`, `ListFormat`, `Segmenter`, `DisplayNames` and the rest. The `toLocaleString` methods and `localeCompare` use it, with `en-US` when no locale is given.
 - **`Temporal`**, every type and method V8 ships.
 - **`URL` and `URLSearchParams`**, the whole standard, parsed in Go.
+- **`TextEncoder` and `TextDecoder`**, for UTF-8 only, with `encodeInto`, `stream`, `fatal` and `ignoreBOM`. `new TextDecoder` with the name of another encoding, such as `'latin1'`, throws a `RangeError`. The streams `TextEncoderStream` and `TextDecoderStream` are not there.
 
-Each of the last three is made the first time a script touches it, so a VM that never does pays only for the names.
+Each of the last four is made the first time a script touches it, so a VM that never does pays only for the names.
 
 ```go
 package main
@@ -50,6 +52,8 @@ func main() {
 		`Temporal.Now.timeZoneId()`,
 		`new URL('../a?b=1#c', 'https://example.com/x/y/z').href`,
 		`new URLSearchParams({q: 'go js', n: '2'}).toString()`,
+		`new TextEncoder().encode('5 €').join()`,
+		`new TextDecoder().decode(new Uint8Array([53, 32, 226, 130, 172]))`,
 		`Object.groupBy([1, 2, 3], (n) => (n % 2 ? 'odd' : 'even')).odd.length`,
 		`[3, 1, 2].toSorted().join()`,
 	} {
@@ -67,6 +71,8 @@ Temporal.PlainDate.from('2026-12-20').add({days: 12}).toString()                
 Temporal.Now.timeZoneId()                                                            Europe/Berlin <nil>
 new URL('../a?b=1#c', 'https://example.com/x/y/z').href                              https://example.com/x/a?b=1#c <nil>
 new URLSearchParams({q: 'go js', n: '2'}).toString()                                 q=go+js&n=2 <nil>
+new TextEncoder().encode('5 €').join()                                               53,32,226,130,172 <nil>
+new TextDecoder().decode(new Uint8Array([53, 32, 226, 130, 172]))                    5 € <nil>
 Object.groupBy([1, 2, 3], (n) => (n % 2 ? 'odd' : 'even')).odd.length                2 <nil>
 [3, 1, 2].toSorted().join()                                                          1,2,3 <nil>
 ```
@@ -86,7 +92,7 @@ The time zone data is built into the binary, so the host's zoneinfo and the `TZ`
 go build -tags beastjs_nointl ./...
 ```
 
-A program that only imports package `beastjs` came to 10.5 MiB with the tag and 22.8 MiB without it, built for linux/amd64 with Go 1.27.5. The VM still has `URL` and `URLSearchParams`. In such a build, `Options.TimeZone` is an error, and `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `localeCompare`, `toLocaleUpperCase` and `toLocaleLowerCase` throw a `TypeError` that names the tag when you give them a locale or options. Called with neither, they answer as usual.
+A program that only imports package `beastjs` came to 10.5 MiB with the tag and 22.8 MiB without it, built for linux/amd64 with Go 1.27.5. The VM still has `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder`. In such a build, `Options.TimeZone` is an error, and `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `localeCompare`, `toLocaleUpperCase` and `toLocaleLowerCase` throw a `TypeError` that names the tag when you give them a locale or options. Called with neither, they answer as usual.
 
 ### The fmt package
 
@@ -144,7 +150,7 @@ None of these exist in a new VM. A script or a library that uses one fails with 
 | `setTimeout`, `setInterval`, `setImmediate`, `queueMicrotask` | [When a script wants setTimeout](../guides/promises-and-async.md#when-a-script-wants-settimeout) |
 | `fetch`, `Request`, `Response`, `Headers`, `XMLHttpRequest`, `WebSocket` | A Go function made with `beastjs.Async`: [Go functions that wait](../guides/promises-and-async.md#go-functions-that-wait) |
 | `require`, `module`, `exports`, `process`, `Buffer`, `global`, `fs` | Bundle the code for the browser: [Run npm packages in Go](../guides/npm-packages-and-modules.md) |
-| `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `structuredClone`, `crypto`, `performance`, `AbortController`, `Event`, `EventTarget`, `MessageChannel`, `DOMException`, streams | A polyfill from npm, or a stand-in: [When the bundle fails to load](../guides/npm-packages-and-modules.md#when-the-bundle-fails-to-load) |
+| `atob`, `btoa`, `structuredClone`, `crypto`, `performance`, `AbortController`, `Event`, `EventTarget`, `MessageChannel`, `DOMException`, streams | A polyfill from npm, or a stand-in: [When the bundle fails to load](../guides/npm-packages-and-modules.md#when-the-bundle-fails-to-load) |
 | `window`, `document`, `navigator`, `location`, `localStorage` | Not available on a server |
 | `WebAssembly` | Not available |
 | `Array.fromAsync`, `Error.captureStackTrace` | Not available |

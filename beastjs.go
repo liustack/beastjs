@@ -22,16 +22,16 @@
 // lends all it gives, [Args.Value] too, which reads an argument as a Value as
 // Args.String reads it as a string: the argument stays the caller's.
 //
-// # Intl, Temporal and URL
+// # Intl, Temporal, URL and TextEncoder
 //
 // Every VM has Intl, in every locale Chromium has, Temporal, URL and
-// URLSearchParams, each made the first time a script uses it, and toLocale*
-// and localeCompare use Intl. Without a locale they use en-US, and without a
-// timeZone UTC, or the zone of [Options.TimeZone]. The time zone data is built
-// in: the zoneinfo of the host is never read. A build with the tag
-// beastjs_nointl leaves Intl and Temporal, their code and their data, out of
-// the binary: its VMs have URL only, and a toLocale* method given a locale or
-// options throws a TypeError.
+// URLSearchParams, and TextEncoder and TextDecoder, for UTF-8 only, each made
+// the first time a script uses it, and toLocale* and localeCompare use Intl.
+// Without a locale they use en-US, and without a timeZone UTC, or the zone of
+// [Options.TimeZone]. The time zone data is built in: the zoneinfo of the host
+// is never read. A build with the tag beastjs_nointl leaves Intl and Temporal,
+// their code and their data, out of the binary: its VMs have the others, and a
+// toLocale* method given a locale or options throws a TypeError.
 //
 // # Platforms
 //

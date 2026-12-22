@@ -6,7 +6,7 @@ order: 6
 read_when:
   - Running an npm package, such as a Markdown renderer or a validation library, from Go
   - require is not defined, process is not defined, or import is a syntax error
-  - A bundle fails to load with a ReferenceError for TextEncoder, console, setTimeout or MessageChannel
+  - A bundle fails to load with a ReferenceError for console, setTimeout, MessageChannel or another global
   - Asking how ES modules and import work in beastjs
 ---
 
@@ -140,7 +140,7 @@ ReferenceError: 'process' is not defined
 
 ## When the bundle fails to load
 
-Bundles written for the browser or for Node assume globals a bare VM does not have. The error names the first one, as `ReferenceError: 'TextEncoder' is not defined`. These are what is missing:
+Bundles written for the browser or for Node assume globals a bare VM does not have. The error names the first one, as `ReferenceError: 'MessageChannel' is not defined`. These are what is missing:
 
 | Global | What to do |
 | --- | --- |
@@ -149,22 +149,24 @@ Bundles written for the browser or for Node assume globals a bare VM does not ha
 | `require`, `module`, `exports` | Bundle for the browser: the bundler removes them |
 | `console` | Add one with Go functions: see [Call Go functions from JavaScript](calling-go-from-javascript.md#give-scripts-a-console) |
 | `setTimeout`, `setInterval`, `queueMicrotask` | See [Promises and async/await](promises-and-async.md#when-a-script-wants-settimeout) |
-| `TextEncoder`, `TextDecoder` | Import a polyfill from npm, before the package that needs it |
 | `atob`, `btoa`, `structuredClone`, `crypto`, `performance`, `AbortController`, `Event`, `MessageChannel`, `DOMException` | Give a stand-in that only does what the package uses, or a polyfill from npm |
 | `fetch`, `Request`, `Response`, `Headers` | Give a Go function made with `beastjs.Async` (see [Promises and async/await](promises-and-async.md#go-functions-that-wait)) |
 | `window`, `document`, `navigator`, `localStorage` | Not for a server. Use a package build for the server, or set what the package reads |
 | `Buffer`, `WebAssembly` | Not available |
 
-[What is built in and what is left out](../reference/built-in.md) has the full list of what a VM has: `Intl`, `Temporal`, `URL` and `URLSearchParams` are in, and so is the rest of ES2023.
+[What is built in and what is left out](../reference/built-in.md) has the full list of what a VM has: `Intl`, `Temporal`, `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder` are in, and so is the rest of ES2023.
 
-Polyfills must run before the package that needs them, so import them first. In an ES module bundle, imports run in the order they are written:
+Polyfills and stand-ins must run before the package that needs them, so import them first. In an ES module bundle, imports run in the order they are written:
 
 ```js
 // polyfills.js
-import { TextEncoder, TextDecoder } from "@kayahr/text-encoding/no-encodings";
-
-globalThis.TextEncoder = TextEncoder;
-globalThis.TextDecoder = TextDecoder;
+// Only streaming uses a MessageChannel, and renderToString does not stream.
+globalThis.MessageChannel = class MessageChannel {
+  constructor() {
+    this.port1 = {};
+    this.port2 = {};
+  }
+};
 ```
 
 ```js

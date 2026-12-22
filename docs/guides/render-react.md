@@ -5,7 +5,7 @@ audience: app
 order: 9
 read_when:
   - Server-side rendering React from a Go program, with no Node server beside it
-  - react-dom/server fails to load with a ReferenceError for TextEncoder or MessageChannel
+  - react-dom/server fails to load with a ReferenceError for MessageChannel
   - Asking what package beastjs/tifa and the __tifa_ functions are for
   - Choosing between rendering React yourself with beastjs and using the Tifa framework
 ---
@@ -18,14 +18,10 @@ A Go server can render React pages to HTML itself, inside its own process, with 
 
 You bundle your React code, with `react-dom/server`, into one file as for a browser (see [Run npm packages in Go](npm-packages-and-modules.md)). Go runs the file once per VM and calls a render function for each page.
 
-**1. The React side.** `react-dom/server` looks for a `TextEncoder`, a `TextDecoder` and a `MessageChannel` when it loads, and a VM has none of them. `renderToString` does not stream, so the `MessageChannel` can be an empty stand-in, but the `TextEncoder` does real work and needs a real polyfill:
+**1. The React side.** `react-dom/server` looks for a `MessageChannel` when it loads, and a VM has none. `renderToString` does not stream, so an empty stand-in is enough:
 
 ```js
 // polyfills.js
-import { TextEncoder, TextDecoder } from "@kayahr/text-encoding/no-encodings";
-
-globalThis.TextEncoder = TextEncoder;
-globalThis.TextDecoder = TextDecoder;
 // Only streaming uses a MessageChannel, and renderToString does not stream.
 globalThis.MessageChannel = class MessageChannel {
   constructor() {
@@ -54,7 +50,7 @@ globalThis.render = (props) => renderToString(h(Greeting, props));
 ```
 
 ```sh
-pnpm add react react-dom @kayahr/text-encoding esbuild
+pnpm add react react-dom esbuild
 pnpm exec esbuild page.jsx --bundle --format=iife --platform=browser --minify \
   --define:process.env.NODE_ENV='"production"' --outfile=page.js
 ```
