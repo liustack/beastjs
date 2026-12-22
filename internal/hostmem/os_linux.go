@@ -42,3 +42,6 @@ func osRemap(addr, size, newSize uintptr) (uintptr, error) {
 	p, err := unix.MremapPtr(pointer(addr), size, nil, newSize, unix.MREMAP_MAYMOVE)
 	return uintptr(p), err
 }
+
+// osCanRelease: linux takes back the pages of the range it is given.
+func osCanRelease() bool { return true }

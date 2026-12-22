@@ -29,3 +29,18 @@ const releaseAdvice = unix.MADV_FREE
 func osRemap(addr, size, newSize uintptr) (uintptr, error) {
 	return 0, errors.ErrUnsupported
 }
+
+// osCanRelease is false for an amd64 process that Rosetta runs. On macOS
+// 27.3, madvise(MADV_FREE) in such a process, which sees pages of 4 KiB over
+// the 16 KiB pages of the machine, also drops memory outside the range it is
+// given once the system needs memory: a word written next to a freed range,
+// or written to a page of it after the call, reads as zero later. Ranges
+// aligned to 16 KiB lose it too, so no rounding avoids it, and it showed as
+// engine aborts and faults in VMs whose free pages had been handed back.
+// MADV_FREE_REUSABLE with MADV_FREE_REUSE, which the Go runtime uses, does not
+// lose memory, but the engine cannot tell the host before it touches a page
+// again. So under Rosetta, on every macOS, no page is handed back.
+func osCanRelease() bool {
+	n, err := unix.SysctlUint32("sysctl.proc_translated")
+	return err != nil || n != 1
+}

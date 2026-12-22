@@ -52,6 +52,7 @@ func count(calls []call, name string) int {
 // TestStackTrimCalls: a trim hands back its pages in one call, from the byte
 // where TestStackTrim says, and makes no call when nothing is above it.
 func TestStackTrimCalls(t *testing.T) {
+	needsRelease(t)
 	const size = 1 << 20
 	m := newMemory(t, size)
 	base, _ := m.Stack()

@@ -69,6 +69,15 @@ const (
 // and the size of the guard page.
 var pageSize = uintptr(os.Getpagesize())
 
+// canRelease tells whether Release hands pages back to the OS. It is false
+// only where asking the OS to take them loses memory outside them
+// (osCanRelease), and then Release unmaps whole chunks and keeps every page.
+var canRelease = osCanRelease()
+
+// CanRelease tells whether Release hands pages back to the OS, besides
+// unmapping whole chunks: false in an amd64 process that Rosetta runs.
+func CanRelease() bool { return canRelease }
+
 // Memory is the memory of one VM: the chunks of its heap and its shadow
 // stack.
 type Memory struct {
@@ -209,6 +218,9 @@ func (m *Memory) Remap(base, size, newSize uintptr) (uintptr, error) {
 // then they may keep what they held. Pages that were not in memory count as
 // handed back too.
 //
+// Where the OS cannot be asked to take pages back (canRelease), Release
+// unmaps the chunks and hands back no page of a range or of the shadow stack.
+//
 // An error of the OS on one chunk or range does not stop the others. Release
 // returns them all, and a chunk the OS did not unmap stays mapped and counted.
 //
@@ -244,6 +256,9 @@ func (m *Memory) Release(chunks, ranges func() (addr, size uintptr), stackUsed u
 		if !m.inChunk(addr, size) {
 			panic(fmt.Sprintf("hostmem: free range of %d bytes at %#x outside every chunk", size, addr))
 		}
+		if !canRelease {
+			continue
+		}
 		start, end := alignUp(addr, pageSize), alignDown(addr+size, pageSize)
 		if start >= end {
 			continue
@@ -255,7 +270,7 @@ func (m *Memory) Release(chunks, ranges func() (addr, size uintptr), stackUsed u
 		r.Pages += end - start
 		m.released.Pages += end - start
 	}
-	if from := alignUp(max(stackUsed, StackKeep), pageSize); from < m.stackSize {
+	if from := alignUp(max(stackUsed, StackKeep), pageSize); canRelease && from < m.stackSize {
 		if err := osRelease(m.stack+from, m.stackSize-from); err != nil {
 			errs = append(errs, fmt.Errorf("hostmem: hand back %d bytes of the shadow stack: %w", m.stackSize-from, err))
 		} else {

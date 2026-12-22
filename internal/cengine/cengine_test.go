@@ -263,8 +263,9 @@ func TestAllocation(t *testing.T) {
 		t.Errorf("release of %d bytes of chunks took the footprint from %d to %d", r.Chunks, gc.Footprint, rel.Footprint)
 	}
 	// The chunks left keep a few blocks each: their free pages went back, and
-	// what stays in memory is about what a new VM had.
-	if kept := rel.Footprint - r.Pages; kept > base.Footprint+1<<20 {
+	// what stays in memory is about what a new VM had. Where no page is
+	// handed back (hostmem.CanRelease), the chunks stay whole.
+	if kept := rel.Footprint - r.Pages; hostmem.CanRelease() && kept > base.Footprint+1<<20 {
 		t.Errorf("after the release %d bytes of chunks stay in memory, %d when new", kept, base.Footprint)
 	}
 	// What is left is about what a new VM had: the scripts kept nothing.

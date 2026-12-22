@@ -156,6 +156,7 @@ func TestRemapRefused(t *testing.T) {
 // stack: Release goes on with the rest, returns every error, and counts only
 // what it handed back.
 func TestReleasePartly(t *testing.T) {
+	needsRelease(t)
 	const stackSize = 1 << 20
 	m := newMemory(t, stackSize)
 	a := grow(t, m, Unit)
