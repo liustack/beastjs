@@ -4,6 +4,187 @@
 #include "textflag.h"
 #include "funcdata.h"
 
+TEXT ·delete_property_no_move(SB), $104-32
+	NO_LOCAL_POINTERS
+	MOVD a0+0(FP), R20
+	MOVD a1+8(FP), R21
+	MOVD a2+16(FP), R22
+	MOVD a3+24(FP), R23
+	PCALIGN $16
+	WORD $0xf9400ecd
+	WORD $0xb94006e9
+	WORD $0xf90037f4
+	WORD $0xb94019a8
+	WORD $0x910121ab
+	WORD $0x0a09010a
+	WORD $0xb86a5969
+	WORD $0x34001169
+	WORD $0x8b0809a8
+	WORD $0x9101310e
+	WORD $0xd1000528
+	WORD $0x8b080dc9
+	WORD $0xeb17013f
+	WORD $0x54000900
+	WORD $0x5280026a
+	WORD $0xb940012b
+	WORD $0x92406568
+	WORD $0x34001028
+	WORD $0xd1000508
+	WORD $0x8b080dcc
+	WORD $0xeb17019f
+	WORD $0x54000320
+	WORD $0xf100054a
+	WORD $0xaa0c03e9
+	WORD $0x54fffee1
+	WORD $0xf94037e8
+	WORD $0x5280026a
+	WORD $0x92679908
+	WORD $0xf940c109
+	WORD $0xd1004d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0xaa0c03e9
+	WORD $0x54fffdcc
+	WORD $0xf94037f4
+	WORD $0xa904b3f5
+	WORD $0xf9002fed
+	WORD $0xa903dbf7
+	WORD $0xf9001bee
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9435fee
+	WORD $0x5280026a
+	WORD $0xa94457f6
+	WORD $0xa94537e9
+	WORD $0x17ffffe2
+	WORD $0xb940018a
+	WORD $0x3300654b
+	WORD $0xb900012b
+	WORD $0xb9400189
+	WORD $0xf94012cb
+	WORD $0xb94025aa
+	WORD $0xf9400aae
+	WORD $0x531e7d29
+	WORD $0x8b08116b
+	WORD $0x1100054a
+	WORD $0xb90025aa
+	WORD $0x350006a9
+	WORD $0xf9400577
+	WORD $0x310026ff
+	WORD $0x540000e3
+	WORD $0xf9400176
+	WORD $0xb85fc2c8
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc2c8
+	WORD $0x5400030d
+	WORD $0xb9400588
+	WORD $0x7103c91f
+	WORD $0x5400012b
+	WORD $0xf9400ab5
+	WORD $0xf94472a9
+	WORD $0xf8687936
+	WORD $0xb85fc2c8
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc2c8
+	WORD $0x5400032d
+	WORD $0xb9400188
+	WORD $0x10000b29
+	WORD $0x3dc00120
+	WORD $0x12006508
+	WORD $0x29007d88
+	WORD $0x3d800160
+	WORD $0x14000058
+	WORD $0xb940012c
+	WORD $0x1200658c
+	WORD $0xb82a596c
+	WORD $0xaa0903ec
+	WORD $0x17ffffd8
+	WORD $0xf94037f4
+	WORD $0xa904b3f5
+	WORD $0xaa0e03f5
+	WORD $0xf9002feb
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·__JS_FreeValueRT(SB)
+	WORD $0xa9452fec
+	WORD $0xf94027f5
+	WORD $0x17ffffde
+	WORD $0xf94037f4
+	WORD $0xa9052fec
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·JS_FreeAtomStruct(SB)
+	WORD $0xa9452fec
+	WORD $0x17ffffe1
+	WORD $0x71000d3f
+	WORD $0xa904b3f5
+	WORD $0xf9002feb
+	WORD $0x54000121
+	WORD $0xf94037f4
+	WORD $0xaa0e03f5
+	WORD $0xaa0b03f6
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·js_autoinit_free(SB)
+	WORD $0x17ffffea
+	WORD $0x7100053f
+	WORD $0xf90023ee
+	WORD $0x54000441
+	WORD $0xf9402fe8
+	WORD $0xf9400116
+	WORD $0xb40000d6
+	WORD $0xb85fc2c8
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc2c8
+	WORD $0x5400022d
+	WORD $0xa9452fec
+	WORD $0xa94457e9
+	WORD $0xf9400576
+	WORD $0xb4fff776
+	WORD $0xb85fc2c8
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc2c8
+	WORD $0x54fff6cc
+	WORD $0xf94037f4
+	WORD $0xaa0903f5
+	WORD $0x92800017
+	WORD $0x17ffffcd
+	WORD $0xf94037f4
+	WORD $0xf90007f4
+	BL ·abort(SB)
+	WORD $0xf94037f4
+	WORD $0xf94023f5
+	WORD $0x92800017
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·__JS_FreeValueRT(SB)
+	WORD $0x17ffffe8
+	WORD $0xf9402fe8
+	WORD $0xf94037f4
+	WORD $0xf94023f5
+	WORD $0xf9400116
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·free_var_ref(SB)
+	WORD $0x17ffffbd
+	WORD $0xd503201f
+	WORD $0x00000000
+	WORD $0x00000000
+	WORD $0x00000003
+	WORD $0x00000000
+	RET
+
 TEXT ·js_new_string_len_long(SB), $216-32
 	NO_LOCAL_POINTERS
 	MOVD a0+0(FP), R20
@@ -45,9 +226,9 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x52800029
 	WORD $0xa9007c08
 	WORD $0xd1000a08
-	MOVD $·engine_rodata+100840(SB), R17
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100848(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xb81fc009
 	WORD $0xa90ac3e8
 	WORD $0xf90009c0
@@ -201,7 +382,7 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x34005582
 	WORD $0xf9406fee
 	WORD $0xeb1902ff
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0x54000c40
 	WORD $0xf100231f
 	WORD $0x9100400b
@@ -401,9 +582,9 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xa94b3ff0
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xf94067f4
-	MOVD $·engine_rodata+100840(SB), R17
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100848(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0x350084a0
 	WORD $0xeb10029f
 	WORD $0x54003642
@@ -700,12 +881,12 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90013f7
 	BL ·string_buffer_realloc(SB)
 	WORD $0xa949e7f8
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xf94067f4
 	WORD $0xf9406fee
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0x34ffdbc0
 	WORD $0x140002f0
@@ -820,11 +1001,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa946afe2
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94783e1
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948dbf7
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94c53f5
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xa949e7f8
@@ -872,7 +1053,7 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x9100400d
 	WORD $0x540017e8
 	WORD $0xf100231f
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0x54001363
 	WORD $0xf9400328
 	WORD $0xf85f82e9
@@ -983,11 +1164,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949e7f8
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xf9403fe2
@@ -1001,11 +1182,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa949dbf8
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	WORD $0xf9406fee
 	WORD $0x17fffd2a
@@ -1053,7 +1234,7 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xaa1703e9
 	WORD $0x17fffd45
 	WORD $0xf100831f
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0x54000708
 	WORD $0x3dc00320
 	WORD $0x8b1801a8
@@ -1072,9 +1253,9 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9000ff6
 	BL ·js_malloc_large(SB)
 	WORD $0xa94857e1
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949e7f8
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	WORD $0xb940c3e2
 	WORD $0xf9404bf7
@@ -1154,11 +1335,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa94667e2
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94737f6
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa949aff8
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94857e1
 	WORD $0xf9404bf7
 	WORD $0xa94c53e0
@@ -1238,11 +1419,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90013f7
 	BL ·string_buffer_write8_long(SB)
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xf94067f4
 	WORD $0xf9406fee
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100848(SB), R17
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0x34ff9360
 	WORD $0x140000be
@@ -1255,11 +1436,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa94737f9
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949dbf8
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94857e1
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94c53e0
 	WORD $0xf9404bf7
 	WORD $0xa94b3ff0
@@ -1289,13 +1470,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa9465be3
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949e7f8
 	WORD $0x926799c8
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xf9402be5
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xb9405be4
@@ -1320,13 +1501,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa94737f9
 	WORD $0xa949dbf8
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94c53e0
 	WORD $0x926799c8
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xf94033e2
 	WORD $0xb9406be1
 	WORD $0xb94083eb
@@ -1360,9 +1541,9 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9000ff6
 	BL ·js_malloc_new_arena(SB)
 	WORD $0xa94787ea
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949e7f8
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa948dff5
 	WORD $0xb940c3e2
 	WORD $0xa94b3ff0
@@ -1403,7 +1584,7 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x39674109
 	WORD $0x35004fe9
 	WORD $0xf9406ff7
-	MOVD $·engine_rodata+56877(SB), R22
+	MOVD $·engine_rodata+56885(SB), R22
 	WORD $0x9100c1d4
 	WORD $0xaa0f03f5
 	WORD $0xf90007f4
@@ -1519,13 +1700,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xf9404be8
 	WORD $0xf94053f9
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xf94067f4
 	WORD $0xf9406fee
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xd1000909
 	WORD $0x17fffa15
@@ -1539,11 +1720,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa946dbe1
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa947afed
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa949e7f8
 	WORD $0xf94033e8
 	WORD $0xa948dff5
@@ -1667,13 +1848,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa9458be3
 	WORD $0xa94737f9
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949dbf8
 	WORD $0x926799c8
 	WORD $0xa94857e1
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	WORD $0xf94027e5
 	WORD $0xb94053e4
@@ -1686,11 +1867,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xf9406fee
 	WORD $0xf94067f9
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100848(SB), R17
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0x17fff956
 	WORD $0x926799c8
@@ -1706,11 +1887,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0x528002a8
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949abf8
 	WORD $0xa947afed
 	WORD $0x17fffa35
@@ -1755,13 +1936,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa946abeb
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949e7f8
 	WORD $0x926799c8
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xf9403fe2
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xb94083e1
@@ -1777,13 +1958,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa947abeb
 	WORD $0xa949dbf8
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94c53e0
 	WORD $0x926799c8
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xf940c108
 	WORD $0x17fffa2d
 	WORD $0x926799c8
@@ -1800,11 +1981,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xa94b3ff0
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xa94c53f5
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa949abf8
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948aff6
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0x17fffb42
 	WORD $0xa90c53e0
 	WORD $0xaa0e03f4
@@ -1819,13 +2000,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa945afe3
 	WORD $0xa946abf6
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94c53e0
 	WORD $0x926799c8
 	WORD $0xa949e7f8
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xf9403fe2
@@ -1843,13 +2024,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa946aff9
 	WORD $0xa947abed
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949dbf8
 	WORD $0x926799c8
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa948dff5
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	WORD $0xf940c108
 	WORD $0x17fffac8
@@ -1885,11 +2066,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa9460be3
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94703e1
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa9485bf7
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94963eb
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xa94c53f5
@@ -1915,9 +2096,9 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x2a010121
 	WORD $0xaa0d03e2
 	MOVD $·engine_rodata+5404(SB), R13
-	MOVD $·engine_rodata+100840(SB), R17
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100848(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xaa1503f7
 	WORD $0xaa1603f5
 	WORD $0x17fff888
@@ -1936,25 +2117,25 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x78367b09
 	WORD $0x910006d6
 	WORD $0x2a0a03eb
-	MOVD $·engine_rodata+100840(SB), R17
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100848(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xaa0d03f5
 	WORD $0x17fff942
 	WORD $0xa94b3ff0
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xf9406fee
-	MOVD $·engine_rodata+100840(SB), R17
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100848(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xaa1503f7
 	WORD $0xaa1603f5
 	WORD $0x17fffacd
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xf9406fee
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xaa0d03f5
 	WORD $0x17fffac8
 	WORD $0xf90067f4
@@ -1969,13 +2150,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa9462beb
 	WORD $0xa94737f9
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa949dbf8
 	WORD $0x926799c8
 	WORD $0xa94857e1
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
 	WORD $0xf9404bf7
 	WORD $0xf940c108
@@ -1992,17 +2173,17 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0x910006d6
 	WORD $0xf9406fee
 	WORD $0xaa0203f9
-	MOVD $·engine_rodata+100840(SB), R17
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100848(SB), R17
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xaa1503f7
 	WORD $0xaa0a03f5
 	WORD $0x17fffaa9
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xf9406fee
-	MOVD $·engine_rodata+100811(SB), R12
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100819(SB), R12
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xaa1503f7
 	WORD $0xaa0a03f5
 	WORD $0xeb10033f
@@ -2060,13 +2241,13 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf9406fee
 	WORD $0xa9452fe3
 	WORD $0xa9462be2
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xa94737f9
 	WORD $0x926799c8
 	WORD $0xa949dbf8
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94857e1
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94c53e0
 	WORD $0xf9404bf7
 	WORD $0xf940c108
@@ -2086,11 +2267,11 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xf90053f9
 	WORD $0xa90627ea
 	WORD $0xa947afe9
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa94c53e0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xfc408520
 	WORD $0xf9003fe9
 	WORD $0xa94627ea
@@ -2131,15 +2312,15 @@ TEXT ·js_new_string_len_long(SB), $216-32
 	WORD $0xa9462be9
 	MOVD $·engine_rodata+5404(SB), R13
 	WORD $0xa94b3ff0
-	MOVD $·engine_rodata+100840(SB), R17
+	MOVD $·engine_rodata+100848(SB), R17
 	WORD $0xa94c53f5
-	MOVD $·engine_rodata+100811(SB), R12
+	MOVD $·engine_rodata+100819(SB), R12
 	WORD $0xa949e7f8
 	WORD $0x9100214a
 	WORD $0xa948aff6
 	WORD $0x91004129
 	WORD $0xa947dfe0
-	MOVD $·engine_rodata+100816(SB), R19
+	MOVD $·engine_rodata+100824(SB), R19
 	WORD $0xf9406fee
 	WORD $0xf9403be1
 	WORD $0xf9402fe2
@@ -2305,7 +2486,7 @@ TEXT ·JS_NewAtomStr(SB), $136-24
 	WORD $0x540003a8
 	WORD $0xf94047f5
 	WORD $0x32180108
-	MOVD $·engine_rodata+57933(SB), R22
+	MOVD $·engine_rodata+57941(SB), R22
 	WORD $0xaa0903f7
 	WORD $0x91004134
 	WORD $0xf9003bea
@@ -2615,7 +2796,7 @@ TEXT ·js_new_long_string_atom(SB), $184-32
 	WORD $0x7103fd1f
 	WORD $0x54000468
 	WORD $0x32180108
-	MOVD $·engine_rodata+57933(SB), R22
+	MOVD $·engine_rodata+57941(SB), R22
 	WORD $0x9101c134
 	WORD $0x91014137
 	WORD $0x7913a148
@@ -5486,75 +5667,96 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xaa1603ed
 	WORD $0xaa1503ef
 	WORD $0xf2400ac9
-	WORD $0xaa1603eb
-	WORD $0x54000560
+	WORD $0xaa1603ec
+	WORD $0x54000800
 	WORD $0x394001a8
-	WORD $0x340025e8
+	WORD $0x34000708
 	WORD $0x910005a8
 	WORD $0xcb0901a9
 	WORD $0xf240091f
-	WORD $0x9100212b
-	WORD $0x54000480
+	WORD $0x9100212c
+	WORD $0x54000720
 	WORD $0x39400109
-	WORD $0x340005a9
+	WORD $0x34000849
 	WORD $0x910009a8
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x54000680
 	WORD $0x39400109
-	WORD $0x34000509
+	WORD $0x340007a9
 	WORD $0x91000da8
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x540005e0
 	WORD $0x39400109
-	WORD $0x34000469
+	WORD $0x34000709
 	WORD $0x910011a8
+	WORD $0xf240091f
+	WORD $0x54000540
+	WORD $0x39400109
+	WORD $0x34000669
+	WORD $0x910015a8
+	WORD $0xaa0c03ee
+	WORD $0xaa0f03ec
+	WORD $0xaa1403ea
+	WORD $0xaa0d03eb
+	WORD $0xf240091f
+	WORD $0x540003a0
+	WORD $0x39400109
+	WORD $0xaa0a03f4
+	WORD $0xaa0b03ed
+	WORD $0xaa0c03ef
+	WORD $0x340004e9
+	WORD $0x910019a8
 	WORD $0xf240091f
 	WORD $0x540002a0
 	WORD $0x39400109
-	WORD $0x340003c9
-	WORD $0x910015a8
-	WORD $0xf240091f
-	WORD $0x54000200
-	WORD $0x39400109
-	WORD $0x34000329
-	WORD $0x910019a8
-	WORD $0xf240091f
-	WORD $0x54000160
-	WORD $0x39400109
-	WORD $0x34000289
+	WORD $0xaa0a03f4
+	WORD $0xaa0b03ed
+	WORD $0xaa0c03ef
+	WORD $0x340003e9
 	WORD $0x91001da8
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x540001a0
 	WORD $0x39400109
-	WORD $0x340001e9
+	WORD $0xaa0a03f4
+	WORD $0xaa0b03ed
+	WORD $0xaa0c03ef
+	WORD $0x340002e9
 	WORD $0x910021a8
+	WORD $0xaa0e03ec
 	WORD $0xf240091f
-	WORD $0x54000181
-	WORD $0xf9400169
-	WORD $0xb200c3ec
-	WORD $0xb201c3ee
-	WORD $0xf280200c
-	WORD $0xcb090188
+	WORD $0x54000261
+	WORD $0x14000007
+	WORD $0xaa0d03e8
+	WORD $0x14000010
+	WORD $0xaa0a03f4
+	WORD $0xaa0b03ed
+	WORD $0xaa0c03ef
+	WORD $0xaa0e03ec
+	WORD $0xf9400189
+	WORD $0xb200c3ee
+	WORD $0xb201c3ea
+	WORD $0xf280200e
+	WORD $0xcb0901c8
 	WORD $0xaa090108
-	WORD $0xea2801df
-	WORD $0x54001c60
+	WORD $0xea28015f
+	WORD $0x540006c0
 	WORD $0xf2401d3f
-	WORD $0x54000681
-	WORD $0xaa0b03e8
+	WORD $0x54001281
+	WORD $0xaa0c03e8
 	WORD $0xcb0d0108
 	WORD $0xf94009f5
 	WORD $0x7100011f
-	WORD $0x54001acd
+	WORD $0x54001d2d
 	WORD $0x9240790e
 	WORD $0xf1079ddf
-	WORD $0x54001c88
+	WORD $0x54001d88
 	WORD $0x910061ca
 	MOVD $·engine_rodata+5404(SB), R9
 	WORD $0xd343fd48
 	WORD $0x38686928
 	WORD $0x911202a9
 	WORD $0xf8687920
-	WORD $0xb4000920
+	WORD $0xb40006a0
 	WORD $0x8b080aaa
 	WORD $0xf8408c0c
 	WORD $0xf828792c
@@ -5566,7 +5768,7 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0x9100400c
 	WORD $0xa9007c0e
 	WORD $0xb81fc008
-	WORD $0x540003a8
+	WORD $0x54000408
 	WORD $0xf10021df
 	WORD $0x54000143
 	WORD $0xf94001a8
@@ -5577,9 +5779,9 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xf81f8109
 	WORD $0x382e699f
 	WORD $0x928000c1
-	WORD $0x14000107
+	WORD $0x14000109
 	WORD $0xf10011df
-	WORD $0x54000b22
+	WORD $0x540008a2
 	WORD $0xb4ffff6e
 	WORD $0x394001a8
 	WORD $0xd341fdc9
@@ -5590,43 +5792,23 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0x3829698b
 	WORD $0x382a6988
 	WORD $0x17fffff2
-	WORD $0xaa0b03e8
-	WORD $0x38401d09
-	WORD $0x35000189
-	WORD $0xaa0803eb
-	WORD $0x17ffffc9
+	WORD $0xaa0c03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901cb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000780
+	WORD $0xaa0803ec
+	WORD $0x17ffffc4
 	WORD $0xf10081df
-	WORD $0x540009e8
+	WORD $0x54000be8
 	WORD $0x3dc001a0
 	WORD $0x8b0e01a8
 	WORD $0x3d800180
 	WORD $0x3cdf0100
 	WORD $0x8b0e0188
 	WORD $0x3c9f0100
-	WORD $0x17ffffe4
-	WORD $0x9100096a
-	WORD $0x52800408
-	WORD $0xaa0a03eb
-	WORD $0x38401549
-	WORD $0x34fff769
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xf90047f4
-	WORD $0xa906b7ef
-	WORD $0xf9003fea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa9472bed
-	WORD $0xf94037ef
-	WORD $0xf94047f4
-	WORD $0x17ffffeb
+	WORD $0x17ffffe1
 	WORD $0x927d1948
 	WORD $0x528004e9
 	WORD $0x528002ea
@@ -5653,7 +5835,7 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xf9414900
 	WORD $0x910a2108
 	WORD $0xeb08001f
-	WORD $0x54001160
+	WORD $0x540014a0
 	WORD $0x79404c09
 	WORD $0x7940480b
 	WORD $0x9baa0128
@@ -5664,16 +5846,55 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0x79000109
 	WORD $0x79004c0c
 	WORD $0x7900440a
-	WORD $0x54001220
+	WORD $0x54001560
 	WORD $0x91002100
-	WORD $0x17ffff96
+	WORD $0x17ffffaa
 	WORD $0xb94001a8
 	WORD $0x8b0e01a9
 	WORD $0xb85fc129
 	WORD $0xb9000188
 	WORD $0x8b0e0188
 	WORD $0xb81fc109
-	WORD $0x17ffff9d
+	WORD $0x17ffffb1
+	WORD $0x9100418b
+	WORD $0x528002e8
+	WORD $0xb201c3f0
+	WORD $0xaa0b03ec
+	WORD $0xf8408569
+	WORD $0xcb0901ca
+	WORD $0xaa09014a
+	WORD $0xea2a021f
+	WORD $0x54fff041
+	WORD $0xf1000508
+	WORD $0x54ffff21
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xf90047f4
+	WORD $0xa906b7ef
+	WORD $0xf9003feb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9472fed
+	WORD $0xb200c3ee
+	WORD $0xf94037ef
+	WORD $0xf94047f4
+	WORD $0xb201c3f0
+	WORD $0xf280200e
+	WORD $0x528002e8
+	WORD $0x17ffffe5
+	WORD $0x9100058c
+	WORD $0x52800408
+	WORD $0x39400189
+	WORD $0x34ffed49
+	WORD $0xf1000508
+	WORD $0x54001040
+	WORD $0x9100058c
+	WORD $0x17fffffb
 	WORD $0xf10101df
 	WORD $0x54000108
 	WORD $0xad4001a1
@@ -5682,7 +5903,7 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xad7f0101
 	WORD $0x8b0e0188
 	WORD $0xad3f0101
-	WORD $0x17ffff94
+	WORD $0x17ffff81
 	WORD $0xf10201df
 	WORD $0x540007a9
 	WORD $0x92400d88
@@ -5744,7 +5965,7 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xad7f09e0
 	WORD $0xad3e8161
 	WORD $0x3c9f0162
-	WORD $0x17ffff56
+	WORD $0x17ffff43
 	WORD $0xad4101a1
 	WORD $0x8b0e01a8
 	WORD $0xad400da2
@@ -5755,24 +5976,13 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xad7e0d02
 	WORD $0xad3f0121
 	WORD $0xad3e0d22
-	WORD $0x17ffff4b
+	WORD $0x17ffff38
 	WORD $0xf94472a8
 	WORD $0xf940bd00
 	WORD $0xb85fc008
 	WORD $0x11000508
 	WORD $0xb81fc008
-	WORD $0x17ffff46
-	WORD $0x9100216b
-	WORD $0x528002e8
-	WORD $0xf9400169
-	WORD $0xcb09018a
-	WORD $0xaa09014a
-	WORD $0xea2a01df
-	WORD $0x54ffe301
-	WORD $0xf1000508
-	WORD $0x54000580
-	WORD $0x9100216b
-	WORD $0x17fffff8
+	WORD $0x17ffff33
 	WORD $0x910045d6
 	WORD $0xf90047f4
 	WORD $0xa9073bed
@@ -5784,14 +5994,12 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xa946b7f5
 	WORD $0xf9403fee
 	WORD $0xf94047f4
-	WORD $0xb4000260
+	WORD $0xb4000220
 	WORD $0x52800028
 	WORD $0x9100400c
 	WORD $0xa9007c0e
 	WORD $0xb81fc008
-	WORD $0x17ffff98
-	WORD $0xaa0d03e8
-	WORD $0x17ffff04
+	WORD $0x17ffffa3
 	WORD $0xf90047f4
 	WORD $0xa9073bed
 	WORD $0xa9063fea
@@ -5802,43 +6010,39 @@ TEXT ·js_new_string8(SB), $136-24
 	WORD $0xa94657ea
 	WORD $0xf94047f4
 	WORD $0xa9473bed
-	WORD $0xb5ffed80
+	WORD $0xb5ffea40
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·JS_ThrowOutOfMemory(SB)
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
-	WORD $0x17ffff18
+	WORD $0x17ffff12
 	WORD $0xa9402809
 	WORD $0xf900052a
 	WORD $0xf9000149
 	WORD $0xa9007c1f
-	WORD $0x17ffff6c
+	WORD $0x17ffff52
 	WORD $0x92679a88
 	WORD $0xaa1403ea
-	WORD $0xa9072fed
+	WORD $0xa90733ed
 	WORD $0xf940c109
 	WORD $0xf90037ef
-	WORD $0xd1005d29
+	WORD $0xd1008129
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x5400014d
-	WORD $0x528002e8
+	WORD $0x540000cd
+	WORD $0x52800408
 	WORD $0xaa0a03f4
 	WORD $0xa946b7ef
-	WORD $0xb200c3ec
-	WORD $0xf9403feb
-	WORD $0xf280200c
-	WORD $0xb201c3ee
-	WORD $0x9100216b
-	WORD $0x17ffffbd
+	WORD $0xf9403fec
+	WORD $0x17ffff72
 	WORD $0xaa0a03f4
 	WORD $0xf90047ea
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xf94047f4
-	WORD $0x528002e8
-	WORD $0x17fffff3
+	WORD $0x52800408
+	WORD $0x17fffff7
 	RET
 
 TEXT ·js_bigint_to_string1(SB), $184-40
@@ -6233,12 +6437,12 @@ TEXT ·js_bigint_to_string1(SB), $184-40
 	WORD $0x382a6988
 	WORD $0x17ffff9c
 	WORD $0x51000b15
-	MOVD $·engine_rodata+111244(SB), R8
+	MOVD $·engine_rodata+111252(SB), R8
 	WORD $0xb9400263
 	WORD $0xb8755916
 	WORD $0x529999a1
 	WORD $0x2a1f03f9
-	MOVD $·engine_rodata+111208(SB), R0
+	MOVD $·engine_rodata+111216(SB), R0
 	WORD $0x72b99981
 	WORD $0x52801ec2
 	MOVD $·engine_rodata+12611(SB), R12
@@ -7127,7 +7331,7 @@ TEXT ·js_bigint_to_string1(SB), $184-40
 	WORD $0x52801ec2
 	WORD $0xb940a3f5
 	WORD $0x72b99981
-	MOVD $·engine_rodata+111208(SB), R0
+	MOVD $·engine_rodata+111216(SB), R0
 	WORD $0xb94093f8
 	WORD $0xf9404fed
 	MOVD $·engine_rodata+12611(SB), R12
@@ -7170,7 +7374,7 @@ TEXT ·js_bigint_to_string1(SB), $184-40
 	WORD $0x72b99981
 	WORD $0xb940a3f5
 	WORD $0xb94093f8
-	MOVD $·engine_rodata+111208(SB), R0
+	MOVD $·engine_rodata+111216(SB), R0
 	WORD $0xf9404fed
 	WORD $0xf94057ef
 	MOVD $·engine_rodata+12611(SB), R12
@@ -7207,7 +7411,7 @@ TEXT ·js_bigint_to_string1(SB), $184-40
 	WORD $0x72b99981
 	WORD $0xb940a3f5
 	WORD $0xb94093f8
-	MOVD $·engine_rodata+111208(SB), R0
+	MOVD $·engine_rodata+111216(SB), R0
 	WORD $0xf9404fed
 	WORD $0xf94057ef
 	MOVD $·engine_rodata+12611(SB), R12
@@ -7242,7 +7446,7 @@ TEXT ·js_bigint_to_string1(SB), $184-40
 	WORD $0x72b99981
 	WORD $0xb94093f8
 	WORD $0xf9404fed
-	MOVD $·engine_rodata+111208(SB), R0
+	MOVD $·engine_rodata+111216(SB), R0
 	WORD $0xf94057ef
 	WORD $0xf940c108
 	MOVD $·engine_rodata+12611(SB), R12
@@ -7455,7 +7659,7 @@ TEXT ·js_bigint_to_string1(SB), $184-40
 	WORD $0x72b99981
 	WORD $0xb940a3f5
 	WORD $0xb94093f8
-	MOVD $·engine_rodata+111208(SB), R0
+	MOVD $·engine_rodata+111216(SB), R0
 	WORD $0xf9404fed
 	WORD $0xf94057ef
 	MOVD $·engine_rodata+12611(SB), R12
@@ -9615,7 +9819,7 @@ TEXT ·js_object_hasOwn(SB), $120-48
 	BL ·JS_ToObject(SB)
 	WORD $0x7100183f
 	WORD $0x54000041
-	WORD $0x140000bc
+	WORD $0x140000b7
 	WORD $0xa94653e8
 	WORD $0xf9403ff5
 	WORD $0xa90503e1
@@ -9644,7 +9848,7 @@ TEXT ·js_object_hasOwn(SB), $120-48
 	WORD $0x12a80008
 	WORD $0x6b08015f
 	WORD $0x5400080d
-	WORD $0x5280002b
+	WORD $0x5280002a
 	WORD $0xf9402bf7
 	WORD $0xf9403fe9
 	WORD $0x7103c81f
@@ -9664,30 +9868,30 @@ TEXT ·js_object_hasOwn(SB), $120-48
 	WORD $0x7100011f
 	WORD $0xb81fc188
 	WORD $0x540000cd
-	WORD $0x37f8044b
-	WORD $0x7100017f
+	WORD $0x37f8044a
+	WORD $0x7100015f
 	WORD $0x52800021
 	WORD $0x1a9f07e0
 	WORD $0x17ffffcb
 	WORD $0xf9400935
 	WORD $0xf94037f4
 	WORD $0xaa0c03f6
-	WORD $0xb90063eb
+	WORD $0xb90063ea
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0xb94063eb
+	WORD $0xb94063ea
 	WORD $0x17fffff1
 	WORD $0xf94037f4
-	WORD $0xb90063eb
+	WORD $0xb90063ea
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_FreeAtomStruct(SB)
 	WORD $0xa94533f7
-	WORD $0xb94063eb
+	WORD $0xb94063ea
 	WORD $0xf9403fe9
 	WORD $0x17ffffe0
 	WORD $0xa9455bf7
@@ -9697,15 +9901,15 @@ TEXT ·js_object_hasOwn(SB), $120-48
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x54000c2d
+	WORD $0x5400076d
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
 	WORD $0x17ffffab
 	WORD $0xf240654a
-	WORD $0x54000921
+	WORD $0x54000461
 	WORD $0x79402188
-	WORD $0x371802c8
-	WORD $0x2a1f03eb
+	WORD $0x37180308
+	WORD $0x2a1f03ea
 	WORD $0x17ffffc3
 	WORD $0xf9401188
 	WORD $0xd37ced29
@@ -9724,19 +9928,58 @@ TEXT ·js_object_hasOwn(SB), $120-48
 	BL ·JS_ThrowReferenceErrorUninitialized(SB)
 	WORD $0xb94063e0
 	WORD $0xf9403fe9
-	WORD $0x1280000b
-	WORD $0x1400001e
-	WORD $0x37200408
+	WORD $0x1280000a
+	WORD $0xf9402fec
+	WORD $0xf9402bf7
+	WORD $0x17ffffb0
+	WORD $0x362004a8
+	WORD $0x36f80840
+	WORD $0xa94533f7
+	WORD $0x12007809
+	WORD $0xb9403988
+	WORD $0x6b08013f
+	WORD $0xf9403fe9
+	WORD $0x1a9f27ea
+	WORD $0x17ffffb1
+	WORD $0xf1000508
+	WORD $0x54fff341
+	WORD $0xf94037e8
+	WORD $0x92679908
+	WORD $0xf940c109
+	WORD $0xd1004529
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x52800228
+	WORD $0x54fff24c
+	WORD $0xf94037f4
+	WORD $0xb90063e0
+	WORD $0xa90437ea
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94437ea
+	WORD $0xb94063e0
+	WORD $0xf9402fec
+	WORD $0x17ffff88
 	WORD $0xf9403fe8
-	WORD $0x79402589
+	WORD $0xf94037f4
+	WORD $0xf9400915
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·__JS_FreeValueRT(SB)
+	WORD $0x17ffffbe
+	WORD $0xf9403fe8
+	WORD $0xf9402fe9
 	WORD $0x5280050a
 	WORD $0xf9400908
+	WORD $0x79402529
 	WORD $0xf9447d08
 	WORD $0x9baa2128
 	WORD $0xf9401108
-	WORD $0xb40003e8
+	WORD $0xb40002c8
 	WORD $0xf9400108
-	WORD $0xb40003a8
+	WORD $0xb4000288
 	WORD $0xf94037f4
 	WORD $0xf9403ff5
 	WORD $0xaa1f03f6
@@ -9753,56 +9996,12 @@ TEXT ·js_object_hasOwn(SB), $120-48
 	WORD $0xf9001bf9
 	CALL (R9)
 	WORD $0xf9403fe9
-	WORD $0x2a0003eb
-	WORD $0xb94063e0
-	WORD $0xf9402fec
-	WORD $0xf9402bf7
-	WORD $0x17ffff92
 	WORD $0x2a0003ea
-	WORD $0x37f80120
-	WORD $0xa94533f7
-	WORD $0x2a1f03eb
-	WORD $0xf9403fe9
-	WORD $0x2a0a03e0
-	WORD $0x17ffff8b
-	WORD $0xf9402fec
-	WORD $0x2a1f03eb
-	WORD $0x17ffff86
-	WORD $0xa94533f7
-	WORD $0x12007949
-	WORD $0xb9403988
-	WORD $0x6b08013f
-	WORD $0xf9403fe9
-	WORD $0x1a9f27eb
-	WORD $0x17ffff8b
-	WORD $0xf1000508
-	WORD $0x54ffee81
-	WORD $0xf94037e8
-	WORD $0x92679908
-	WORD $0xf940c109
-	WORD $0xd1004529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800228
-	WORD $0x54ffed8c
-	WORD $0xf94037f4
-	WORD $0xb90063e0
-	WORD $0xa90437ea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94437ea
 	WORD $0xb94063e0
+	WORD $0x17ffffbb
 	WORD $0xf9402fec
-	WORD $0x17ffff62
-	WORD $0xf9403fe8
-	WORD $0xf94037f4
-	WORD $0xf9400915
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffff98
+	WORD $0x2a1f03ea
+	WORD $0x17ffff68
 	RET
 
 TEXT ·js_object_hasOwnProperty(SB), $120-48
@@ -9836,30 +10035,30 @@ TEXT ·js_object_hasOwnProperty(SB), $120-48
 	WORD $0x7100183f
 	WORD $0x540008e0
 	WORD $0xf9400c08
-	WORD $0xb94057f6
+	WORD $0xb94057ec
 	WORD $0xb9401909
-	WORD $0x0a16012a
+	WORD $0x0a0c012a
 	WORD $0x8b2a490a
 	WORD $0xb940494a
 	WORD $0x34000b0a
 	WORD $0x8b090908
-	WORD $0x9101310c
+	WORD $0x9101310d
 	WORD $0x52800228
 	WORD $0xd1000549
-	WORD $0x8b090d8a
+	WORD $0x8b090daa
 	WORD $0x29402d4a
-	WORD $0x6b16017f
+	WORD $0x6b0c017f
 	WORD $0x540009c1
 	WORD $0x12a80008
 	WORD $0x6b08015f
 	WORD $0x54000a4d
-	WORD $0xf9403feb
-	WORD $0x52800029
-	WORD $0x7103cadf
+	WORD $0xf9403fe9
+	WORD $0x5280002a
+	WORD $0x7103c99f
 	WORD $0x5400012b
-	WORD $0xf9400975
+	WORD $0xf9400935
 	WORD $0xf94472a8
-	WORD $0xf8765916
+	WORD $0xf86c5916
 	WORD $0xb85fc2c8
 	WORD $0x51000508
 	WORD $0x7100011f
@@ -9872,35 +10071,35 @@ TEXT ·js_object_hasOwnProperty(SB), $120-48
 	WORD $0x7100011f
 	WORD $0xb81fc008
 	WORD $0x540000cd
-	WORD $0x37f803c9
-	WORD $0x7100013f
+	WORD $0x37f803ca
+	WORD $0x7100015f
 	WORD $0x52800021
 	WORD $0x1a9f07e0
-	WORD $0x1400008e
-	WORD $0xf9400975
+	WORD $0x14000092
+	WORD $0xf9400935
 	WORD $0xf94037f4
 	WORD $0xaa0003f6
 	WORD $0xaa0103f7
-	WORD $0xb90063e9
+	WORD $0xb90063ea
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0xb94063e9
+	WORD $0xb94063ea
 	WORD $0x17fffff0
 	WORD $0xf94037f4
-	WORD $0xf90027e0
-	WORD $0xf9002fe1
-	WORD $0xb90063e9
+	WORD $0xf9002fe0
+	WORD $0xf90027e1
+	WORD $0xb90063ea
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_FreeAtomStruct(SB)
-	WORD $0xb94063e9
-	WORD $0xf9403feb
-	WORD $0xf9402fe1
-	WORD $0xf94027e0
+	WORD $0xb94063ea
+	WORD $0xf9403fe9
+	WORD $0xf94027e1
+	WORD $0xf9402fe0
 	WORD $0x17ffffdc
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
@@ -9918,63 +10117,90 @@ TEXT ·js_object_hasOwnProperty(SB), $120-48
 	WORD $0xb81fc2c8
 	WORD $0x54fffb0c
 	WORD $0xf94037f4
-	WORD $0xf90027e0
-	WORD $0xf9002fe1
+	WORD $0xf9002fe0
+	WORD $0xf90027e1
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_FreeAtomStruct(SB)
-	WORD $0xf9402fe1
-	WORD $0xf94027e0
+	WORD $0xf94027e1
+	WORD $0xf9402fe0
 	WORD $0x17ffffce
 	WORD $0xf240654a
-	WORD $0x540008a1
+	WORD $0x54000481
 	WORD $0x79402008
 	WORD $0x37180348
-	WORD $0xf9403feb
-	WORD $0x2a1f03e9
+	WORD $0xf9403fe9
+	WORD $0x2a1f03ea
 	WORD $0x17ffffb2
 	WORD $0xf9401008
 	WORD $0xd37ced29
-	WORD $0xf9403feb
 	WORD $0xf8696908
 	WORD $0xf9400d08
 	WORD $0xb9400908
 	WORD $0x7100111f
 	WORD $0x54fff521
 	WORD $0xf94037f4
-	WORD $0xaa0b03f5
-	WORD $0xf90027e0
-	WORD $0xf9002fe1
+	WORD $0xf9403ff5
+	WORD $0xb94057f6
+	WORD $0xf9002fe0
+	WORD $0xf90027e1
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_ThrowReferenceErrorUninitialized(SB)
-	WORD $0xb94057f6
-	WORD $0xf9403feb
-	WORD $0x12800009
-	WORD $0xf9402fe1
-	WORD $0xf94027e0
+	WORD $0xb94057ec
+	WORD $0xf9403fe9
+	WORD $0x1280000a
+	WORD $0xf94027e1
+	WORD $0xf9402fe0
 	WORD $0x17ffff9c
-	WORD $0xf9403feb
-	WORD $0x37200408
-	WORD $0xf9400968
+	WORD $0x36200368
+	WORD $0x36fffccc
+	WORD $0xb9403808
+	WORD $0x12007989
+	WORD $0x6b08013f
+	WORD $0xf9403fe9
+	WORD $0x1a9f27ea
+	WORD $0x17ffff9e
+	WORD $0xf1000508
+	WORD $0x54fff101
+	WORD $0xf94037e8
+	WORD $0x92679908
+	WORD $0xf940c109
+	WORD $0xd1004529
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x52800228
+	WORD $0x54fff00c
+	WORD $0xf94037f4
+	WORD $0xa905b7e0
+	WORD $0xa90407ea
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94407ea
+	WORD $0xb94057ec
+	WORD $0xa945b7e0
+	WORD $0x17ffff76
+	WORD $0xf9403fe8
 	WORD $0x79402409
 	WORD $0x5280050a
+	WORD $0xaa0003eb
+	WORD $0xf90027e1
+	WORD $0xf9400908
 	WORD $0xf9447d08
 	WORD $0x9baa2128
 	WORD $0xf9401108
-	WORD $0xb4000348
+	WORD $0xb4000308
 	WORD $0xf9400108
-	WORD $0xf9002fe1
-	WORD $0xb4000628
+	WORD $0xb40002c8
 	WORD $0xf94037f4
-	WORD $0xb94057f9
-	WORD $0xaa0b03f5
+	WORD $0xf9403ff5
 	WORD $0xaa1f03f6
-	WORD $0xaa0003f7
+	WORD $0xb94057f9
+	WORD $0xaa0b03f7
 	WORD $0x92800018
-	WORD $0xf90027e0
+	WORD $0xf9002feb
 	WORD $0xaa0803e9
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -9983,41 +10209,18 @@ TEXT ·js_object_hasOwnProperty(SB), $120-48
 	WORD $0xf90017f8
 	WORD $0xf9001bf9
 	CALL (R9)
-	WORD $0xb94057f6
-	WORD $0xf9403feb
-	WORD $0x2a0003e9
-	WORD $0xf94027e0
-	WORD $0xf9402fe1
-	WORD $0x17ffff7b
-	WORD $0x37f80076
-	WORD $0x2a1f03e9
-	WORD $0x17ffff78
-	WORD $0xb9403808
-	WORD $0x12007ac9
-	WORD $0x6b08013f
-	WORD $0x1a9f27e9
-	WORD $0x17ffff7d
-	WORD $0xf1000508
-	WORD $0x54ffece1
-	WORD $0xf94037e8
-	WORD $0x92679908
-	WORD $0xf940c109
-	WORD $0xd1004529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800228
-	WORD $0x54ffebec
-	WORD $0xf94037f4
-	WORD $0xa90403ea
-	WORD $0xa905b3e1
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94403ea
-	WORD $0xb94057f6
-	WORD $0xa945b3e1
-	WORD $0x17ffff55
-	WORD $0x2a1f03e9
-	WORD $0x17ffffe2
+	WORD $0xb94057ec
+	WORD $0xf9403fe9
+	WORD $0x2a0003ea
+	WORD $0xf9402fe0
+	WORD $0xf94027e1
+	WORD $0x17ffff60
+	WORD $0xf94027e1
+	WORD $0xf9403fe9
+	WORD $0x2a1f03ea
+	WORD $0xb94057ec
+	WORD $0xaa0b03e0
+	WORD $0x17ffff5a
 	RET
 
 TEXT ·js_string_constructor(SB), $168-48
@@ -10140,8 +10343,8 @@ TEXT ·js_string_constructor(SB), $168-48
 	WORD $0x928000d8
 	WORD $0x11000508
 	WORD $0xb81fc2e8
-	MOVD $·engine_rodata+43838(SB), R22
-	MOVD $·engine_rodata+43846(SB), R25
+	MOVD $·engine_rodata+43846(SB), R22
+	MOVD $·engine_rodata+43854(SB), R25
 	WORD $0x9101c294
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -10326,7 +10529,7 @@ TEXT ·js_string_constructor(SB), $168-48
 	WORD $0x540005cd
 	WORD $0xf9404fe8
 	WORD $0xf94057f5
-	MOVD $·engine_rodata+33280(SB), R22
+	MOVD $·engine_rodata+33288(SB), R22
 	WORD $0x9101c114
 	WORD $0x91018117
 	WORD $0xf90007f4
@@ -10970,132 +11173,254 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x31001f1f
 	WORD $0xaa1403ec
 	WORD $0xf90067f4
-	WORD $0xf90047f5
 	WORD $0xa909e7f6
-	WORD $0x54006981
+	WORD $0xf90047f5
+	WORD $0x54000801
 	WORD $0xf9004bf8
-	WORD $0xb200c3ed
+	WORD $0xb200c3ee
 	WORD $0xf2400ac9
-	WORD $0xaa1603eb
-	WORD $0xf280200d
+	WORD $0xaa1603ed
+	WORD $0xf280200e
 	WORD $0xf9005ff7
-	WORD $0x54000560
+	WORD $0x54000b20
 	WORD $0x394002c8
-	WORD $0x34006d48
+	WORD $0x34000a28
 	WORD $0x910006c8
 	WORD $0xcb0902c9
 	WORD $0xf240091f
-	WORD $0x9100212b
-	WORD $0x54000480
+	WORD $0x9100212d
+	WORD $0x54000a40
 	WORD $0x39400109
-	WORD $0x34000569
+	WORD $0x34000b29
 	WORD $0x91000ac8
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x540009a0
 	WORD $0x39400109
-	WORD $0x340004c9
+	WORD $0x34000a89
 	WORD $0x91000ec8
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x54000900
 	WORD $0x39400109
-	WORD $0x34000429
+	WORD $0x340009e9
 	WORD $0x910012c8
 	WORD $0xf240091f
-	WORD $0x540002a0
+	WORD $0x54000860
 	WORD $0x39400109
-	WORD $0x34000389
+	WORD $0x34000949
 	WORD $0x910016c8
+	WORD $0xaa1503ea
 	WORD $0xf240091f
-	WORD $0x54000200
+	WORD $0x54000720
+	WORD $0xa949e7f6
+	WORD $0xaa0a03f5
 	WORD $0x39400109
-	WORD $0x340002e9
+	WORD $0xf94067ec
+	WORD $0xf9405ff7
+	WORD $0x34000809
 	WORD $0x91001ac8
 	WORD $0xf240091f
-	WORD $0x54000160
+	WORD $0x54000600
+	WORD $0xa949e7f6
+	WORD $0xaa0a03f5
 	WORD $0x39400109
-	WORD $0x34000249
+	WORD $0xf94067ec
+	WORD $0xf9405ff7
+	WORD $0x340006e9
 	WORD $0x91001ec8
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x540004e0
+	WORD $0xa949e7f6
+	WORD $0xaa0a03f5
 	WORD $0x39400109
-	WORD $0x340001a9
+	WORD $0xf94067ec
+	WORD $0xf9405ff7
+	WORD $0x340005c9
 	WORD $0x910022c8
 	WORD $0xf240091f
-	WORD $0x54000141
-	WORD $0xf9400169
-	WORD $0xb201c3ee
-	WORD $0xcb0901a8
+	WORD $0x54000561
+	WORD $0x14000021
+	WORD $0x9100c194
+	WORD $0xaa1703f6
+	WORD $0xaa1803f7
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·JS_ToStringFree(SB)
+	WORD $0x7100183f
+	WORD $0xaa0003f7
+	WORD $0x54000161
+	WORD $0x3100243f
+	WORD $0x540000c3
+	WORD $0xb85fc2e8
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc2e8
+	WORD $0x54006e4d
+	WORD $0xaa1f03e0
+	WORD $0x528000c1
+	WORD $0x140000ff
+	WORD $0xa949e7f6
+	WORD $0xf94067ec
+	WORD $0xf94047f5
+	WORD $0xf9004be1
+	WORD $0x17ffffa9
+	WORD $0xaa1603e8
+	WORD $0x1400000e
+	WORD $0xa949e7f6
+	WORD $0xaa0a03f5
+	WORD $0xf94067ec
+	WORD $0xf9405ff7
+	WORD $0xf94001a9
+	WORD $0xb201c3ea
+	WORD $0xcb0901c8
 	WORD $0xaa090108
-	WORD $0xea2801df
-	WORD $0x54005ee0
+	WORD $0xea28015f
+	WORD $0x540008e0
 	WORD $0xf2401d3f
-	WORD $0x54002821
-	WORD $0xaa0b03e8
+	WORD $0x54000d81
+	WORD $0xaa0d03e8
 	WORD $0xf2400b29
-	WORD $0xcb16010b
-	WORD $0xaa1903ee
-	WORD $0xf90057eb
-	WORD $0x54000560
+	WORD $0xcb16010d
+	WORD $0xaa1903ef
+	WORD $0xf90057ed
+	WORD $0x54000ee0
 	WORD $0x39400328
-	WORD $0x34006688
+	WORD $0x34000d88
 	WORD $0x91000728
 	WORD $0xcb090329
 	WORD $0xf240091f
-	WORD $0x9100212e
-	WORD $0x54000480
+	WORD $0x9100212f
+	WORD $0x54000e00
 	WORD $0x39400109
-	WORD $0x34000569
+	WORD $0x34000ee9
 	WORD $0x91000b28
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x54000d60
 	WORD $0x39400109
-	WORD $0x340004c9
+	WORD $0x34000e49
 	WORD $0x91000f28
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x54000cc0
 	WORD $0x39400109
-	WORD $0x34000429
+	WORD $0x34000da9
 	WORD $0x91001328
 	WORD $0xf240091f
-	WORD $0x540002a0
+	WORD $0x54000c20
 	WORD $0x39400109
-	WORD $0x34000389
+	WORD $0x34000d09
 	WORD $0x91001728
+	WORD $0xaa0d03eb
+	WORD $0xaa1503ea
 	WORD $0xf240091f
-	WORD $0x54000200
+	WORD $0x54000a60
 	WORD $0x39400109
-	WORD $0x340002e9
+	WORD $0xf94067ec
+	WORD $0xaa0a03f5
+	WORD $0xf9405ff7
+	WORD $0xf94053f9
+	WORD $0xaa0b03ed
+	WORD $0x34000b89
 	WORD $0x91001b28
 	WORD $0xf240091f
-	WORD $0x54000160
+	WORD $0x54000920
 	WORD $0x39400109
-	WORD $0x34000249
+	WORD $0xf94067ec
+	WORD $0xaa0a03f5
+	WORD $0xf9405ff7
+	WORD $0xf94053f9
+	WORD $0xaa0b03ed
+	WORD $0x34000a49
 	WORD $0x91001f28
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x540007e0
 	WORD $0x39400109
-	WORD $0x340001a9
+	WORD $0xf94067ec
+	WORD $0xb200c3ee
+	WORD $0xf9405ff7
+	WORD $0xf94053f9
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ed
+	WORD $0xf280200e
+	WORD $0x340008c9
 	WORD $0x91002328
 	WORD $0xf240091f
-	WORD $0x54000141
-	WORD $0xf94001c9
+	WORD $0x54000861
+	WORD $0x14000039
+	WORD $0xaa0d03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901cb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000060
+	WORD $0xaa0803ed
+	WORD $0x17ffffb3
+	WORD $0x910041ab
+	WORD $0x528002e8
 	WORD $0xb201c3ef
-	WORD $0xcb0901a8
+	WORD $0xaa0b03ed
+	WORD $0xf8408569
+	WORD $0xcb0901ca
+	WORD $0xaa09014a
+	WORD $0xea2a01ff
+	WORD $0x54fff541
+	WORD $0xf1000508
+	WORD $0x54ffff21
+	WORD $0x92679988
+	WORD $0xf940c109
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xaa0c03f4
+	WORD $0xf9005beb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94b5feb
+	WORD $0xb200c3ee
+	WORD $0xa949e7f6
+	WORD $0xb201c3ef
+	WORD $0xf94047f5
+	WORD $0xf94067ec
+	WORD $0xf280200e
+	WORD $0x528002e8
+	WORD $0x17ffffe5
+	WORD $0x910005ad
+	WORD $0x52800408
+	WORD $0x394001a9
+	WORD $0x34fff249
+	WORD $0xf1000508
+	WORD $0x540062c0
+	WORD $0x910005ad
+	WORD $0x17fffffb
+	WORD $0xaa1903e8
+	WORD $0x14000011
+	WORD $0xf94067ec
+	WORD $0xf9405ff7
+	WORD $0xb200c3ee
+	WORD $0xf94053f9
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ed
+	WORD $0xf280200e
+	WORD $0xf94001e9
+	WORD $0xb201c3ea
+	WORD $0xcb0901c8
 	WORD $0xaa090108
-	WORD $0xea2801ff
-	WORD $0x54005940
+	WORD $0xea28015f
+	WORD $0x54002160
 	WORD $0xf2401d3f
-	WORD $0x540021c1
-	WORD $0xaa0e03e8
+	WORD $0x54002ba1
+	WORD $0xaa0f03e8
 	WORD $0xcb190108
 	WORD $0xb94002ea
-	WORD $0xf9005be8
-	WORD $0x0b0b0108
 	WORD $0x12b8000b
+	WORD $0xf9005be8
+	WORD $0x0b0d0108
 	WORD $0x12007949
 	WORD $0x4b08016b
 	WORD $0x6b0b013f
-	WORD $0x5400602c
+	WORD $0x5400584c
 	WORD $0x531f7d58
 	WORD $0x9100c194
 	WORD $0x91002196
@@ -11106,27 +11431,27 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xf90013f7
 	WORD $0xf90017f8
 	BL ·string_buffer_init2(SB)
-	WORD $0x35005fe0
+	WORD $0x35005800
 	WORD $0xf94067ed
 	WORD $0xf94057f7
 	WORD $0x294325a8
 	WORD $0x0b170116
 	WORD $0x6b0902df
-	WORD $0x5400488c
+	WORD $0x5400472c
 	WORD $0xb94021a8
 	WORD $0x35000988
 	WORD $0xf9404ff6
 	WORD $0x714402ff
-	WORD $0x54005a0a
+	WORD $0x5400534a
 	WORD $0xf94009aa
 	WORD $0xb98019ae
 	WORD $0x93407ee9
 	WORD $0x8b0e0148
 	WORD $0xf100413f
 	WORD $0x91004108
-	WORD $0x540020c8
+	WORD $0x54002088
 	WORD $0xf100213f
-	WORD $0x54001d43
+	WORD $0x54001d03
 	WORD $0xf94002ca
 	WORD $0x8b0902cb
 	WORD $0xf85f816b
@@ -11152,21 +11477,21 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x294325a8
 	WORD $0x0b170116
 	WORD $0x6b0902df
-	WORD $0x5400450c
+	WORD $0x540043ac
 	WORD $0xb94021a8
 	WORD $0x35000e88
 	WORD $0xf94053f6
 	WORD $0x714402ff
-	WORD $0x5400562a
+	WORD $0x54004f6a
 	WORD $0xf94009aa
 	WORD $0xb98019ae
 	WORD $0x93407ee9
 	WORD $0x8b0e0148
 	WORD $0xf100413f
 	WORD $0x91004108
-	WORD $0x54001ce8
+	WORD $0x54001ca8
 	WORD $0xf100213f
-	WORD $0x540019e3
+	WORD $0x540019a3
 	WORD $0xf94002ca
 	WORD $0x8b0902cb
 	WORD $0xf85f816b
@@ -11183,25 +11508,25 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x5400446d
+	WORD $0x5400430d
 	WORD $0x9100c1b4
 	WORD $0x910021b5
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·string_buffer_end(SB)
-	WORD $0x1400034b
+	WORD $0x14000306
 	WORD $0xf9404ff6
 	WORD $0x714042ff
-	WORD $0x540050aa
+	WORD $0x540049ea
 	WORD $0xb98019ab
 	WORD $0x710006ff
-	WORD $0x5400278b
+	WORD $0x5400262b
 	WORD $0xf94009ac
 	WORD $0x92407aee
 	WORD $0xf10021df
 	WORD $0x8b0b0588
 	WORD $0x9100410f
-	WORD $0x54004be3
+	WORD $0x540047c3
 	WORD $0x8b0e02c9
 	WORD $0xeb0901ff
 	WORD $0x540000c2
@@ -11209,9 +11534,9 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x8b090589
 	WORD $0x91004129
 	WORD $0xeb0902df
-	WORD $0x54004ae3
+	WORD $0x540046c3
 	WORD $0xf10081df
-	WORD $0x54004b23
+	WORD $0x54004703
 	WORD $0xad4006c0
 	WORD $0x927b66f0
 	WORD $0xf100821f
@@ -11221,7 +11546,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x2f08a421
 	WORD $0xad0009e0
 	WORD $0xad010de1
-	WORD $0x54001d40
+	WORD $0x54001be0
 	WORD $0xad4106c0
 	WORD $0xf101021f
 	WORD $0x6f08a402
@@ -11230,7 +11555,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x2f08a421
 	WORD $0xad0209e0
 	WORD $0xad030de1
-	WORD $0x54001c20
+	WORD $0x54001ac0
 	WORD $0x52800409
 	WORD $0x9100c113
 	WORD $0x5280080a
@@ -11248,7 +11573,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x2f08a421
 	WORD $0xad3f0920
 	WORD $0xac820d21
-	WORD $0x540019a0
+	WORD $0x54001840
 	WORD $0xd1000508
 	WORD $0xd1008294
 	WORD $0xf100011f
@@ -11272,16 +11597,16 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x17ffffde
 	WORD $0xf94053f6
 	WORD $0x714042ff
-	WORD $0x540047ca
+	WORD $0x5400410a
 	WORD $0xb98019ab
 	WORD $0x710006ff
-	WORD $0x5400250b
+	WORD $0x540023ab
 	WORD $0xf94009ac
 	WORD $0x92407aee
 	WORD $0xf10021df
 	WORD $0x8b0b0588
 	WORD $0x9100410f
-	WORD $0x54004223
+	WORD $0x54003e03
 	WORD $0x8b0e02c9
 	WORD $0xeb0901ff
 	WORD $0x540000c2
@@ -11289,9 +11614,9 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x8b090589
 	WORD $0x91004129
 	WORD $0xeb0902df
-	WORD $0x54004123
+	WORD $0x54003d03
 	WORD $0xf10081df
-	WORD $0x54004163
+	WORD $0x54003d43
 	WORD $0xad4006c0
 	WORD $0x927b66f0
 	WORD $0xf100821f
@@ -11301,7 +11626,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x2f08a421
 	WORD $0xad0009e0
 	WORD $0xad010de1
-	WORD $0x54001ac0
+	WORD $0x54001960
 	WORD $0xad4106c0
 	WORD $0xf101021f
 	WORD $0x6f08a402
@@ -11310,7 +11635,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x2f08a421
 	WORD $0xad0209e0
 	WORD $0xad030de1
-	WORD $0x540019a0
+	WORD $0x54001840
 	WORD $0x52800409
 	WORD $0x9100c113
 	WORD $0x5280080a
@@ -11328,7 +11653,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x2f08a421
 	WORD $0xad3f0920
 	WORD $0xac820d21
-	WORD $0x54001720
+	WORD $0x540015c0
 	WORD $0xd1000508
 	WORD $0xd1008294
 	WORD $0xf100011f
@@ -11350,20 +11675,18 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xa949dbec
 	WORD $0xa94adfeb
 	WORD $0x17ffffde
-	WORD $0xaa0b03e8
-	WORD $0x38401d09
-	WORD $0x35000689
-	WORD $0xaa0803eb
-	WORD $0x17fffebc
-	WORD $0xaa0e03e8
-	WORD $0x38401d09
-	WORD $0x35000909
-	WORD $0xaa0803ee
+	WORD $0xaa0f03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901cb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x540005e0
+	WORD $0xaa0803ef
 	WORD $0x17fffeef
 	WORD $0xf100113f
-	WORD $0x54001a82
+	WORD $0x54001962
 	WORD $0xd3607eea
-	WORD $0xb4ffe34a
+	WORD $0xb4ffe38a
 	WORD $0x394002ca
 	WORD $0xd341fd2b
 	WORD $0xd1000529
@@ -11372,11 +11695,11 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x38696aca
 	WORD $0x382b690c
 	WORD $0x3829690a
-	WORD $0x17ffff11
+	WORD $0x17ffff13
 	WORD $0xf100113f
-	WORD $0x540019c2
+	WORD $0x540018a2
 	WORD $0xd3607eea
-	WORD $0xb4ffe6aa
+	WORD $0xb4ffe6ea
 	WORD $0x394002ca
 	WORD $0xd341fd2b
 	WORD $0xd1000529
@@ -11385,74 +11708,65 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x38696aca
 	WORD $0x382b690c
 	WORD $0x3829690a
-	WORD $0x17ffff2c
+	WORD $0x17ffff2e
 	WORD $0xf100813f
-	WORD $0x54001908
+	WORD $0x540017e8
 	WORD $0x3dc002c0
 	WORD $0x8b0902ca
 	WORD $0x3d800100
 	WORD $0x8b090108
 	WORD $0x3cdf0140
 	WORD $0x3c9f0100
-	WORD $0x17fffefb
+	WORD $0x17fffefd
 	WORD $0xf100813f
-	WORD $0x54001e88
+	WORD $0x54001d68
 	WORD $0x3dc002c0
 	WORD $0x8b0902ca
 	WORD $0x3d800100
 	WORD $0x8b090108
 	WORD $0x3cdf0140
 	WORD $0x3c9f0100
-	WORD $0x17ffff1a
-	WORD $0x9100096a
-	WORD $0x52800408
-	WORD $0xaa0a03eb
-	WORD $0x38401549
-	WORD $0x34ffd0c9
+	WORD $0x17ffff1c
+	WORD $0x910041eb
+	WORD $0x528002e8
+	WORD $0xb201c3f0
+	WORD $0xaa0b03ef
+	WORD $0xf8408569
+	WORD $0xcb0901ca
+	WORD $0xaa09014a
+	WORD $0xea2a021f
+	WORD $0x54ffd741
 	WORD $0xf1000508
-	WORD $0x54ffff81
+	WORD $0x54ffff21
 	WORD $0x92679988
 	WORD $0xf940c109
-	WORD $0xd1008129
+	WORD $0xd1005d29
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
+	WORD $0x528002e8
+	WORD $0x54fffe4c
 	WORD $0xaa0c03f4
-	WORD $0xf9005bea
+	WORD $0xf9005beb
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0xa94b5fea
-	WORD $0xb200c3ed
-	WORD $0xa949e7f6
-	WORD $0xf280200d
-	WORD $0xf94047f5
-	WORD $0xf94067ec
-	WORD $0x17ffffe9
-	WORD $0x910009ca
-	WORD $0x52800408
-	WORD $0xaa0a03ee
-	WORD $0x38401549
-	WORD $0x34ffd4a9
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679988
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xaa0c03f4
-	WORD $0xf9005bea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94aabeb
+	WORD $0xa94aafed
+	WORD $0xb200c3ee
 	WORD $0xf94053f9
 	WORD $0xf94047f5
+	WORD $0xb201c3f0
 	WORD $0xf9405ff7
 	WORD $0xf94067ec
-	WORD $0x17ffffea
+	WORD $0xf280200e
+	WORD $0x528002e8
+	WORD $0x17ffffe4
+	WORD $0x910005ef
+	WORD $0x52800408
+	WORD $0x394001e9
+	WORD $0x34ffd429
+	WORD $0xf1000508
+	WORD $0x54003600
+	WORD $0x910005ef
+	WORD $0x17fffffb
 	WORD $0x926799a9
 	WORD $0xf900c128
 	WORD $0xeb1001df
@@ -11472,7 +11786,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xfc408620
 	WORD $0x2f08a400
 	WORD $0x3d800120
-	WORD $0xb5003c2a
+	WORD $0xb50034ea
 	WORD $0xeb1001df
 	WORD $0x540004a0
 	WORD $0xb2400208
@@ -11507,12 +11821,12 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x79000189
 	WORD $0xb40000ca
 	WORD $0xf1000508
-	WORD $0x54002fa0
+	WORD $0x54002920
 	WORD $0xd100054a
 	WORD $0x9100098c
 	WORD $0x17fffff9
 	WORD $0x0b170168
-	WORD $0x17fffe86
+	WORD $0x17fffe91
 	WORD $0x926799a9
 	WORD $0xf900c128
 	WORD $0xeb1001df
@@ -11532,7 +11846,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xfc408620
 	WORD $0x2f08a400
 	WORD $0x3d800120
-	WORD $0xb50036ca
+	WORD $0xb5002f8a
 	WORD $0xeb1001df
 	WORD $0x540004a0
 	WORD $0xb2400208
@@ -11567,26 +11881,26 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x79000189
 	WORD $0xb40000ca
 	WORD $0xf1000508
-	WORD $0x54002a20
+	WORD $0x540023a0
 	WORD $0xd100054a
 	WORD $0x9100098c
 	WORD $0x17fffff9
 	WORD $0x0b170168
-	WORD $0x17fffe72
+	WORD $0x17fffe7d
 	WORD $0xb94002ca
 	WORD $0x8b0902cb
 	WORD $0xb85fc16b
 	WORD $0xb900010a
 	WORD $0x8b090108
 	WORD $0xb81fc10b
-	WORD $0x17fffe42
+	WORD $0x17fffe4d
 	WORD $0xb94002ca
 	WORD $0x8b0902cb
 	WORD $0xb85fc16b
 	WORD $0xb900010a
 	WORD $0x8b090108
 	WORD $0xb81fc10b
-	WORD $0x17fffe63
+	WORD $0x17fffe6e
 	WORD $0xf101013f
 	WORD $0x54001009
 	WORD $0xf102013f
@@ -11702,8 +12016,8 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	BL ·string_buffer_realloc(SB)
 	WORD $0xf94057f7
 	WORD $0xf94067ed
-	WORD $0x34ffb660
-	WORD $0x17fffdc8
+	WORD $0x34ffb7c0
+	WORD $0x17fffdd3
 	WORD $0x9100c1b4
 	WORD $0x910021b5
 	WORD $0x2a1f03f7
@@ -11714,22 +12028,22 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	BL ·string_buffer_realloc(SB)
 	WORD $0xf9405bf7
 	WORD $0xf94067ed
-	WORD $0x34ffb9e0
-	WORD $0x17fffde4
+	WORD $0x34ffbb40
+	WORD $0x17fffdef
 	WORD $0xad4002c1
 	WORD $0x8b0902ca
 	WORD $0xad000101
 	WORD $0x8b090108
 	WORD $0xad7f0141
 	WORD $0xad3f0101
-	WORD $0x17fffdb3
+	WORD $0x17fffdbe
 	WORD $0xad4002c1
 	WORD $0x8b0902ca
 	WORD $0xad000101
 	WORD $0x8b090108
 	WORD $0xad7f0141
 	WORD $0xad3f0101
-	WORD $0x17fffdd4
+	WORD $0x17fffddf
 	WORD $0xf94047e8
 	WORD $0x9100c1b4
 	WORD $0xf9400915
@@ -11739,7 +12053,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
 	WORD $0xf94067ed
-	WORD $0x17fffdd5
+	WORD $0x17fffde0
 	WORD $0x926799a9
 	WORD $0xf900c128
 	WORD $0xad7c05e0
@@ -11751,7 +12065,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xad7f09e0
 	WORD $0xad3e8181
 	WORD $0x3c9f0182
-	WORD $0x17fffd96
+	WORD $0x17fffda1
 	WORD $0x926799a9
 	WORD $0xf900c128
 	WORD $0xad7c05e0
@@ -11763,7 +12077,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xad7f09e0
 	WORD $0xad3e8181
 	WORD $0x3c9f0182
-	WORD $0x17fffdb2
+	WORD $0x17fffdbd
 	WORD $0xad4102c1
 	WORD $0x8b0902ca
 	WORD $0xad400ec2
@@ -11774,7 +12088,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xad7e0d42
 	WORD $0xad3f0101
 	WORD $0xad3e0d02
-	WORD $0x17fffd7f
+	WORD $0x17fffd8a
 	WORD $0xad4102c1
 	WORD $0x8b0902ca
 	WORD $0xad400ec2
@@ -11785,58 +12099,15 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xad7e0d42
 	WORD $0xad3f0101
 	WORD $0xad3e0d02
-	WORD $0x17fffd9c
-	WORD $0x9100216b
-	WORD $0x528002e8
-	WORD $0xf9400169
-	WORD $0xcb0901aa
-	WORD $0xaa09014a
-	WORD $0xea2a01df
-	WORD $0x54ffa081
-	WORD $0xf1000508
-	WORD $0x54000fa0
-	WORD $0x9100216b
-	WORD $0x17fffff8
-	WORD $0x910021ce
-	WORD $0x528002e8
-	WORD $0xf94001c9
-	WORD $0xcb0901aa
-	WORD $0xaa09014a
-	WORD $0xea2a01ff
-	WORD $0x54ffa621
-	WORD $0xf1000508
-	WORD $0x54001060
-	WORD $0x910021ce
-	WORD $0x17fffff8
+	WORD $0x17fffda7
 	WORD $0xaa1f03f0
-	WORD $0x17fffeb2
+	WORD $0x17fffec8
 	WORD $0xaa1f03f0
-	WORD $0x17fffeec
+	WORD $0x17ffff02
 	WORD $0xaa1f03f0
-	WORD $0x17fffe9e
+	WORD $0x17fffeb4
 	WORD $0xaa1f03f0
-	WORD $0x17fffed8
-	WORD $0x9100c194
-	WORD $0xaa1703f6
-	WORD $0xaa1803f7
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·JS_ToStringFree(SB)
-	WORD $0x7100183f
-	WORD $0xaa0003f7
-	WORD $0x54000421
-	WORD $0x3100243f
-	WORD $0x540000c3
-	WORD $0xb85fc2e8
-	WORD $0x51000508
-	WORD $0x7100011f
-	WORD $0xb81fc2e8
-	WORD $0x5400056d
-	WORD $0xaa1f03e0
-	WORD $0x528000c1
-	WORD $0x17fffd79
+	WORD $0x17fffeee
 	WORD $0x9100c1b4
 	WORD $0x910021b5
 	WORD $0xf90007f4
@@ -11845,7 +12116,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xf90013f7
 	BL ·string_buffer_write8_long(SB)
 	WORD $0xf94067ed
-	WORD $0x17fffd3a
+	WORD $0x17fffd70
 	WORD $0x9100c1b4
 	WORD $0x910021b5
 	WORD $0xf90007f4
@@ -11854,16 +12125,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xf90013f7
 	BL ·string_buffer_write8_long(SB)
 	WORD $0xf94067ed
-	WORD $0x17fffd59
-	WORD $0xaa1603e8
-	WORD $0x17fffcc7
-	WORD $0xaa1903e8
-	WORD $0x17fffcfd
-	WORD $0xa949e7f6
-	WORD $0xf94067ec
-	WORD $0xf94047f5
-	WORD $0xf9004be1
-	WORD $0x17fffc87
+	WORD $0x17fffd8f
 	MOVD $·engine_rodata+324(SB), R22
 	WORD $0x9100c194
 	WORD $0xaa0c03f7
@@ -11874,7 +12136,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	BL ·JS_ThrowInternalError(SB)
 	WORD $0xf9404be1
 	WORD $0xf9405ff7
-	WORD $0x17ffffd0
+	WORD $0x17fffc89
 	WORD $0xf94047e8
 	WORD $0xaa1703f6
 	WORD $0xaa0103f7
@@ -11886,7 +12148,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffffcb
+	WORD $0x17fffc84
 	WORD $0x926799a8
 	WORD $0xa90733ee
 	WORD $0xf940c109
@@ -11895,14 +12157,14 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xd1005529
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x54000b8d
+	WORD $0x54000acd
 	WORD $0xf94067ed
 	WORD $0x528002a8
 	WORD $0xa947afec
 	WORD $0xf94057f7
 	WORD $0xf9404fea
 	WORD $0xf9403bee
-	WORD $0x17fffe75
+	WORD $0x17fffea9
 	WORD $0x926799a8
 	WORD $0xf90043ee
 	WORD $0xf940c109
@@ -11911,47 +12173,41 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0xd1005529
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x54000a0d
+	WORD $0x5400094d
 	WORD $0xf94067ed
 	WORD $0x528002a8
 	WORD $0xa94adfeb
 	WORD $0xf94043ee
 	WORD $0xa949abec
-	WORD $0x17fffea2
+	WORD $0x17fffed6
 	WORD $0x92679988
-	WORD $0xf9005beb
+	WORD $0xf9005bed
 	WORD $0xf940c109
-	WORD $0xd1005d29
+	WORD $0xd1008129
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x540008ed
+	WORD $0x5400082d
 	WORD $0xf94067ec
-	WORD $0x528002e8
-	WORD $0xa94b5feb
-	WORD $0xb200c3ed
+	WORD $0x52800408
+	WORD $0xa94b5fed
+	WORD $0xb200c3ee
 	WORD $0xa949e7f6
-	WORD $0xf280200d
+	WORD $0xf280200e
 	WORD $0xf94047f5
-	WORD $0xb201c3ee
-	WORD $0x9100216b
-	WORD $0x17ffff6d
+	WORD $0x17fffcdd
 	WORD $0x92679988
-	WORD $0xf9005bee
+	WORD $0xf9005bef
 	WORD $0xf940c109
-	WORD $0xd1005d29
+	WORD $0xd1008129
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x5400074d
+	WORD $0x540006cd
 	WORD $0xf94067ec
-	WORD $0x528002e8
-	WORD $0xa94b5fee
-	WORD $0xb200c3ed
-	WORD $0xa94a2ff9
-	WORD $0xf280200d
+	WORD $0x52800408
+	WORD $0xa94b5fef
 	WORD $0xf94047f5
-	WORD $0xb201c3ef
-	WORD $0x910021ce
-	WORD $0x17ffff67
+	WORD $0xa94a37f9
+	WORD $0x17fffe45
 	WORD $0xf1000508
 	WORD $0xa904a7f1
 	WORD $0xa905c3ea
@@ -11968,7 +12224,7 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x9100214a
 	WORD $0x91004129
 	WORD $0xa946bbef
-	WORD $0x17fffe0c
+	WORD $0x17fffe46
 	WORD $0xf1000508
 	WORD $0xa905a7f1
 	WORD $0xa906c3ea
@@ -11986,23 +12242,23 @@ TEXT ·JS_ConcatString3(SB), $200-48
 	WORD $0x9100214a
 	WORD $0x91004129
 	WORD $0xa947bbef
-	WORD $0x17fffe36
+	WORD $0x17fffe70
 	WORD $0xf94067f4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17ffffa2
+	WORD $0x17ffffa8
 	WORD $0xf94067f4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17ffffae
+	WORD $0x17ffffb4
 	WORD $0xf94067f4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17ffffb7
+	WORD $0x17ffffbd
 	WORD $0xf94067f4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17ffffc4
+	WORD $0x17ffffc8
 	WORD $0xf94067e8
 	WORD $0x92679908
 	WORD $0xf940c109
@@ -12042,7 +12298,7 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	MOVD a4+32(FP), R24
 	PCALIGN $16
 	WORD $0x71000eff
-	WORD $0xa906d3f5
+	WORD $0xa906d7f4
 	WORD $0x540005a0
 	WORD $0xb90067f8
 	WORD $0x528007f8
@@ -12057,7 +12313,7 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0x3100043f
 	WORD $0xaa0003e9
 	WORD $0x54001001
-	WORD $0xa946d3f5
+	WORD $0xa946d7f4
 	WORD $0xb94067f8
 	WORD $0x71000b1f
 	WORD $0xf90047e1
@@ -12086,7 +12342,7 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x540008ed
+	WORD $0x540006ed
 	WORD $0x1400008b
 	WORD $0xf94156a8
 	WORD $0x8b38d108
@@ -12118,28 +12374,12 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0xf940c108
 	WORD $0xb9401409
 	WORD $0x6b0b013f
-	WORD $0x540000c1
+	WORD $0x54000461
 	WORD $0xf9401c09
 	WORD $0xeb16013f
-	WORD $0x54000061
+	WORD $0x54000401
 	WORD $0xb9402009
-	WORD $0x34000229
-	WORD $0xf9401800
-	WORD $0xb4000580
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe8c
-	WORD $0xf9403bf4
-	WORD $0xb90067f8
-	WORD $0xa9055be0
-	WORD $0xb9004feb
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa9455be0
-	WORD $0xb9404feb
-	WORD $0xa946d3f5
-	WORD $0xb94067f8
-	WORD $0x17ffffe7
+	WORD $0x350003c9
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0xb85fc008
@@ -12156,8 +12396,8 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	BL ·JS_NewObjectFromShape(SB)
 	WORD $0xf94047f7
 	WORD $0xf9403ff6
-	WORD $0x17ffffb4
-	WORD $0xa946d3e8
+	WORD $0x17ffffc4
+	WORD $0xa946a3f4
 	WORD $0xf90047e0
 	WORD $0xf9003fe1
 	WORD $0xf9400915
@@ -12168,10 +12408,26 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	BL ·__JS_FreeValueRT(SB)
 	WORD $0xf9403fe1
 	WORD $0xf94047e0
-	WORD $0x17ffffaf
+	WORD $0x17ffffbf
+	WORD $0xf9401800
+	WORD $0xb40001e0
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fffaec
+	WORD $0xf94037f4
+	WORD $0xb90067f8
+	WORD $0xa9055be0
+	WORD $0xb9004feb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9455be0
+	WORD $0xb9404feb
+	WORD $0xa946d7f4
+	WORD $0xb94067f8
+	WORD $0x17ffffca
 	WORD $0x92679a89
 	WORD $0xf900c128
-	WORD $0xa946d3f5
+	WORD $0xa946d7f4
 	WORD $0x2a1803f7
 	WORD $0xb90067f8
 	WORD $0xf90007f4
@@ -12179,11 +12435,11 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_new_proto_shape(SB)
-	WORD $0xa946d3f5
+	WORD $0xa946d7f4
 	WORD $0xb94067f8
-	WORD $0xb5fffb80
+	WORD $0xb5fff980
 	WORD $0x528000c1
-	WORD $0x17ffffe3
+	WORD $0x17ffffd3
 	WORD $0xaa0103f7
 	WORD $0x7100183f
 	WORD $0x54000081
@@ -12197,7 +12453,7 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0x7100011f
 	WORD $0xb81fc128
 	WORD $0x540002ad
-	WORD $0xa946d3f5
+	WORD $0xa946d7f4
 	WORD $0xf9403ff6
 	WORD $0xf94047f7
 	WORD $0xf90007f4
@@ -12208,7 +12464,7 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0xb4000140
 	WORD $0xf9415408
 	WORD $0xb94067f8
-	WORD $0xa946d3f5
+	WORD $0xa946d7f4
 	WORD $0x8b38d108
 	WORD $0xa9400509
 	WORD $0x3100243f
@@ -12217,7 +12473,7 @@ TEXT ·js_create_from_ctor(SB), $136-40
 	WORD $0x17ffff65
 	WORD $0x528000c1
 	WORD $0x17ffff7f
-	WORD $0xa946d3e8
+	WORD $0xa946a3f4
 	WORD $0xaa0003f6
 	WORD $0xf9400915
 	WORD $0xf90007f4
@@ -12598,9 +12854,9 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9003ff6
 	WORD $0x54000d6d
 	WORD $0x710016ff
-	WORD $0x5400294c
+	WORD $0x5400252c
 	WORD $0x710006ff
-	WORD $0x54003101
+	WORD $0x54002cc1
 	WORD $0xf94156a8
 	WORD $0xf9400aaa
 	WORD $0xb9406909
@@ -12618,30 +12874,17 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0x4b0803e8
 	WORD $0x1ac82568
 	WORD $0xf8685920
-	WORD $0xb4002560
+	WORD $0xb4003ba0
 	WORD $0x92679a88
 	WORD $0xf940c108
 	WORD $0xb9401409
 	WORD $0x6b0b013f
-	WORD $0x540000c1
+	WORD $0x54000861
 	WORD $0xf9401c09
 	WORD $0xeb16013f
-	WORD $0x54000061
+	WORD $0x54000801
 	WORD $0xb9402009
-	WORD $0x340001c9
-	WORD $0xf9401800
-	WORD $0xb40023a0
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe8c
-	WORD $0xa905dbe0
-	WORD $0xb90053eb
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa945dbe0
-	WORD $0xb94053eb
-	WORD $0xa946d3f5
-	WORD $0x17ffffea
+	WORD $0x350007c9
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0xb85fc008
@@ -12661,7 +12904,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf94047ea
 	WORD $0xf9403feb
 	WORD $0xf100191f
-	WORD $0x54fff740
+	WORD $0x54fff8e0
 	WORD $0x3100255f
 	WORD $0x54000083
 	WORD $0xb85fc169
@@ -12669,16 +12912,16 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb81fc169
 	WORD $0x12800009
 	WORD $0xeb09011f
-	WORD $0x54003681
+	WORD $0x54003281
 	WORD $0x79402408
 	WORD $0x7100891f
-	WORD $0x54003628
+	WORD $0x54003228
 	WORD $0x52800029
 	WORD $0x9ac82128
 	WORD $0xd2809e09
 	WORD $0xf2c00089
 	WORD $0xea09011f
-	WORD $0x54003560
+	WORD $0x54003160
 	WORD $0xf9401817
 	WORD $0x310026ff
 	WORD $0x540000e3
@@ -12689,7 +12932,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb81fc2c8
 	WORD $0x5400006d
 	WORD $0xa902a80b
-	WORD $0x17ffff9e
+	WORD $0x17ffffab
 	WORD $0xa946a3e9
 	WORD $0xa90583e1
 	WORD $0xf9400935
@@ -12703,7 +12946,20 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9403feb
 	WORD $0xf94047ea
 	WORD $0x17fffff2
-	WORD $0x37f80737
+	WORD $0xf9401800
+	WORD $0xb4003240
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fff6ec
+	WORD $0xa905dbe0
+	WORD $0xb90053eb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa945dbe0
+	WORD $0xb94053eb
+	WORD $0xa946d3f5
+	WORD $0x17ffffad
+	WORD $0x37f805f7
 	WORD $0xf94156a8
 	WORD $0xf9400aaa
 	WORD $0xb9404909
@@ -12724,7 +12980,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9454149
 	WORD $0xf8685928
 	WORD $0xf90033e8
-	WORD $0xb4003588
+	WORD $0xb4003828
 	WORD $0xf9403be8
 	WORD $0x92679908
 	WORD $0xf940c108
@@ -12732,23 +12988,13 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb9405bea
 	WORD $0xb9401569
 	WORD $0x6b0a013f
-	WORD $0x540000e1
+	WORD $0x54002be1
 	WORD $0xf9401d69
 	WORD $0xf9402bea
 	WORD $0xeb0a013f
-	WORD $0x54000061
+	WORD $0x54002b61
 	WORD $0xb9402169
-	WORD $0x34000169
-	WORD $0xf940196b
-	WORD $0xf90033eb
-	WORD $0xb400330b
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe0c
-	WORD $0xf9403bf4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x17ffffe9
+	WORD $0x35002b29
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -12759,10 +13005,10 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0x52800097
 	WORD $0xf94033f6
 	WORD $0x9101c114
-	WORD $0x17ffff93
+	WORD $0x17ffff90
 	WORD $0x11001ee8
 	WORD $0x7100091f
-	WORD $0x540015e2
+	WORD $0x54001302
 	WORD $0xa946a3f5
 	WORD $0x2a1f03f8
 	WORD $0xf9403ff6
@@ -12775,9 +13021,9 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90017f8
 	BL ·JS_ToStringInternal(SB)
 	WORD $0x7100183f
-	WORD $0xf9002be1
-	WORD $0xf9003fe0
-	WORD $0x54002b80
+	WORD $0xf9003fe1
+	WORD $0xf90047e0
+	WORD $0x54002720
 	WORD $0xf94037ea
 	WORD $0xf9415548
 	WORD $0xf940094a
@@ -12787,43 +13033,33 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0x9a9f010b
 	WORD $0x52800028
 	WORD $0x72b3c6e8
-	WORD $0xf9002feb
+	WORD $0xf9002beb
 	WORD $0x1b087d69
 	WORD $0x8b4b8129
 	WORD $0x1b087d0b
 	WORD $0x1b082d29
 	WORD $0xb94a7148
 	WORD $0x4b0803e8
-	WORD $0xb90063e9
+	WORD $0xb9005be9
 	WORD $0x1ac82528
 	WORD $0xf9454149
 	WORD $0xf8685928
-	WORD $0xf90047e8
-	WORD $0xb4002f68
+	WORD $0xf90033e8
+	WORD $0xb40031e8
 	WORD $0xf9403be8
 	WORD $0x92679908
 	WORD $0xf940c108
-	WORD $0xf94047eb
-	WORD $0xb94063ea
+	WORD $0xf94033eb
+	WORD $0xb9405bea
 	WORD $0xb9401569
 	WORD $0x6b0a013f
-	WORD $0x540000e1
+	WORD $0x54002801
 	WORD $0xf9401d69
-	WORD $0xf9402fea
+	WORD $0xf9402bea
 	WORD $0xeb0a013f
-	WORD $0x54000061
+	WORD $0x54002781
 	WORD $0xb9402169
-	WORD $0x34000169
-	WORD $0xf940196b
-	WORD $0xf90047eb
-	WORD $0xb4002ceb
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe0c
-	WORD $0xf9403bf4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x17ffffe9
+	WORD $0x35002749
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -12832,7 +13068,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb81fc168
 	WORD $0xa946a3f5
 	WORD $0x528000b7
-	WORD $0xf94047f6
+	WORD $0xf94033f6
 	WORD $0xaa1f03f8
 	WORD $0x9101c114
 	WORD $0xf90007f4
@@ -12845,23 +13081,23 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xa90583e1
 	WORD $0xf100191f
 	WORD $0x54000780
-	WORD $0xf9403fe9
+	WORD $0xf94047e9
 	WORD $0x1280000a
 	WORD $0xeb0a011f
 	WORD $0xf9400129
 	WORD $0x92407928
-	WORD $0xf90047e8
-	WORD $0x54001c01
+	WORD $0xf9002be8
+	WORD $0x540018e1
 	WORD $0xf94033e8
 	WORD $0x52800349
 	WORD $0x79402108
 	WORD $0x0a090108
 	WORD $0x7100091f
-	WORD $0x54001b41
+	WORD $0x54001821
 	WORD $0xf94033e8
 	WORD $0x79402508
 	WORD $0x7100c51f
-	WORD $0x54001ac0
+	WORD $0x540017a0
 	WORD $0xf94033e8
 	WORD $0x5280064a
 	WORD $0xf9400d08
@@ -12870,7 +13106,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0x8b0a090a
 	WORD $0xb940494a
 	WORD $0xf90027ea
-	WORD $0x3500184a
+	WORD $0x3500152a
 	WORD $0xa946a3f5
 	WORD $0x52800657
 	WORD $0xf94033f6
@@ -12882,20 +13118,20 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90013f7
 	WORD $0xf90017f8
 	BL ·add_property(SB)
-	WORD $0xb4001a60
-	WORD $0xf94047e8
-	WORD $0xa9007c08
+	WORD $0xb4001740
 	WORD $0xf9402be8
+	WORD $0xa9007c08
+	WORD $0xf9403fe8
 	WORD $0x3100251f
 	WORD $0x540000a3
-	WORD $0xf9403fe9
+	WORD $0xf94047e9
 	WORD $0xb85fc128
 	WORD $0x11000508
 	WORD $0xb81fc128
 	WORD $0xa946a3f5
-	WORD $0xf9403ff8
+	WORD $0xf94047f8
 	WORD $0xa945dbf7
-	WORD $0xf9402bf9
+	WORD $0xf9403ff9
 	WORD $0x9101c114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -12904,46 +13140,33 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90017f8
 	WORD $0xf9001bf9
 	BL ·JS_SetObjectData(SB)
-	WORD $0xf9402be8
+	WORD $0xf9403fe8
 	WORD $0x3100251f
 	WORD $0x540000e3
-	WORD $0xf9403fe9
+	WORD $0xf94047e9
 	WORD $0xb85fc128
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc128
-	WORD $0x54001c4d
+	WORD $0x54001acd
 	WORD $0xa94583e1
-	WORD $0x17fffebd
-	WORD $0x92679a89
-	WORD $0xf900c128
-	WORD $0x9101c294
-	WORD $0x528000d7
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_new_proto_shape(SB)
-	WORD $0xa946d3f5
-	WORD $0xb5ffdd40
-	WORD $0x528000c1
-	WORD $0x17fffeb0
+	WORD $0x17fffed1
 	WORD $0x71001aff
-	WORD $0x54ffd4e0
+	WORD $0x54ffd900
 	WORD $0x71001eff
-	WORD $0x54000940
+	WORD $0x54000920
 	WORD $0xf94047e8
 	WORD $0xa946d3f5
 	WORD $0x7100211f
-	WORD $0x54ffe320
-	WORD $0x14000038
+	WORD $0x54ffe740
+	WORD $0x14000037
 	WORD $0xf94047e8
 	WORD $0x3100251f
-	WORD $0x54000840
+	WORD $0x54000820
 	WORD $0xf94047e8
 	WORD $0xa946d3f5
 	WORD $0x3100211f
-	WORD $0x54000621
+	WORD $0x54000601
 	WORD $0xf94156a8
 	WORD $0xf9400aaa
 	WORD $0xb9407909
@@ -12964,7 +13187,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9454149
 	WORD $0xf8685928
 	WORD $0xf90033e8
-	WORD $0xb4001fc8
+	WORD $0xb4002628
 	WORD $0xf9403be8
 	WORD $0x92679908
 	WORD $0xf940c108
@@ -12972,26 +13195,25 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb9405bea
 	WORD $0xb9401529
 	WORD $0x6b0a013f
-	WORD $0x54000121
+	WORD $0x54001b81
 	WORD $0xf94033e9
 	WORD $0xf9402bea
 	WORD $0xf9401d29
 	WORD $0xeb0a013f
-	WORD $0x54000081
+	WORD $0x54001ae1
 	WORD $0xf94033e9
 	WORD $0xb9402129
-	WORD $0x34001289
+	WORD $0x35001a89
+	WORD $0xf9403be9
+	WORD $0x92679929
+	WORD $0xf900c128
 	WORD $0xf94033e9
-	WORD $0xf9401929
-	WORD $0xf90033e9
-	WORD $0xb4001ce9
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffdac
-	WORD $0xf9403bf4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x17ffffe6
+	WORD $0xb85fc128
+	WORD $0x11000508
+	WORD $0xb81fc128
+	WORD $0xa946a3f5
+	WORD $0x528000f7
+	WORD $0x17ffff2e
 	WORD $0xaa1403e8
 	MOVD $·engine_rodata+14346(SB), R22
 	WORD $0x9101c294
@@ -13003,7 +13225,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	BL ·JS_ThrowTypeError(SB)
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
-	WORD $0x17fffe63
+	WORD $0x17fffe85
 	WORD $0xf94037ea
 	WORD $0xf9415548
 	WORD $0xf940094a
@@ -13025,7 +13247,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9454149
 	WORD $0xf8685928
 	WORD $0xf90033e8
-	WORD $0xb4001628
+	WORD $0xb4001ca8
 	WORD $0xf9403be8
 	WORD $0x92679908
 	WORD $0xf940c108
@@ -13033,26 +13255,15 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb9405bea
 	WORD $0xb9401529
 	WORD $0x6b0a013f
-	WORD $0x54000121
+	WORD $0x54000fe1
 	WORD $0xf94033e9
 	WORD $0xf9402bea
 	WORD $0xf9401d29
 	WORD $0xeb0a013f
-	WORD $0x54000081
+	WORD $0x54000f41
 	WORD $0xf94033e9
 	WORD $0xb9402129
-	WORD $0x34000189
-	WORD $0xf94033e9
-	WORD $0xf9401929
-	WORD $0xf90033e9
-	WORD $0xb4001349
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffdac
-	WORD $0xf9403bf4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x17ffffe6
+	WORD $0x35000ee9
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -13062,7 +13273,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb81fc128
 	WORD $0xa946a3f5
 	WORD $0x52800457
-	WORD $0x17fffece
+	WORD $0x17fffef1
 	WORD $0x8b090908
 	WORD $0x91013108
 	WORD $0xf90023e8
@@ -13072,15 +13283,15 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xb85fc12a
 	WORD $0xd1002129
 	WORD $0x7100c95f
-	WORD $0x540013a1
-	WORD $0xb4ffe6a9
+	WORD $0x54001581
+	WORD $0xb4ffe9c9
 	WORD $0xa946d7e9
 	WORD $0xa945abe8
 	WORD $0x9101c2b4
 	WORD $0xf9000aa8
 	WORD $0x52800648
 	WORD $0xb9001aa8
-	WORD $0xf94047e8
+	WORD $0xf9402be8
 	WORD $0xa9002aa9
 	WORD $0xa9027ea8
 	WORD $0x52800068
@@ -13091,7 +13302,7 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·JS_DefineProperty(SB)
-	WORD $0x36ffe620
+	WORD $0x36ffe940
 	WORD $0xf9402fe8
 	WORD $0x3100251f
 	WORD $0x540000e3
@@ -13100,10 +13311,10 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc128
-	WORD $0x54000b2d
+	WORD $0x54000bad
 	WORD $0x528000c8
 	WORD $0xa905ffe8
-	WORD $0x17ffff38
+	WORD $0x17ffff51
 	WORD $0x3100255f
 	WORD $0xa90583e1
 	WORD $0x540000e3
@@ -13112,9 +13323,9 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc128
-	WORD $0x5400066d
+	WORD $0x540008cd
 	WORD $0xa946a3f5
-	MOVD $·engine_rodata+33280(SB), R22
+	MOVD $·engine_rodata+33288(SB), R22
 	WORD $0x9101c114
 	WORD $0x91018117
 	WORD $0xf90007f4
@@ -13122,23 +13333,36 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·JS_ThrowTypeError(SB)
-	WORD $0x17ffff2d
+	WORD $0x17ffff46
 	WORD $0x528000c8
 	WORD $0xa905ffe8
-	WORD $0x17ffff2a
-	WORD $0xf9403be9
-	WORD $0x92679929
+	WORD $0x17ffff43
+	WORD $0xf940196b
+	WORD $0xf90033eb
+	WORD $0xb4000aab
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54ffd30c
+	WORD $0xf9403bf4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0x17fffe91
+	WORD $0x92679a89
 	WORD $0xf900c128
-	WORD $0xf94033e9
-	WORD $0xb85fc128
-	WORD $0x11000508
-	WORD $0xb81fc128
-	WORD $0xa946a3f5
-	WORD $0x528000f7
-	WORD $0x17fffe84
+	WORD $0x9101c294
+	WORD $0x528000d7
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_new_proto_shape(SB)
+	WORD $0xa946d3f5
+	WORD $0xb5ffc560
+	WORD $0x528000c1
+	WORD $0x17fffdfe
 	WORD $0xa946a3e9
-	WORD $0xf9403ff6
-	WORD $0xf9402bf7
+	WORD $0xf94047f6
+	WORD $0xf9403ff7
 	WORD $0xf9400935
 	WORD $0x9101c114
 	WORD $0xf90007f4
@@ -13146,7 +13370,60 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffff15
+	WORD $0x17ffff21
+	WORD $0xf940196b
+	WORD $0xf90033eb
+	WORD $0xb400084b
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54ffd6ec
+	WORD $0xf9403bf4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0x17fffeb0
+	WORD $0xf94033e9
+	WORD $0xf9401929
+	WORD $0xf90033e9
+	WORD $0xb4000b09
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54ffeeec
+	WORD $0xf9403bf4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0x17ffff70
+	WORD $0xa946a3e9
+	WORD $0xf9403ff6
+	WORD $0xf94047f7
+	WORD $0xf9400935
+	WORD $0x9101c114
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·__JS_FreeValueRT(SB)
+	WORD $0x17ffffb1
+	WORD $0xa946a3e9
+	WORD $0xa945dbf7
+	WORD $0xf9400935
+	WORD $0x9101c114
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·__JS_FreeValueRT(SB)
+	WORD $0x17ffff9b
+	WORD $0xf94033e9
+	WORD $0xf9401929
+	WORD $0xf90033e9
+	WORD $0xb40008e9
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54ffe34c
+	WORD $0xf9403bf4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0x17ffff13
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -13160,44 +13437,41 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90013f7
 	BL ·js_new_proto_shape(SB)
 	WORD $0xf90033e0
-	WORD $0xb5ffcd20
-	WORD $0x17ffff13
-	WORD $0xa946a3e9
-	WORD $0xf9403ff6
-	WORD $0xf94047f7
-	WORD $0xf9400935
-	WORD $0x9101c114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffffc4
+	WORD $0xb5ffc940
+	WORD $0x17ffffb0
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
 	WORD $0xa946a3f5
 	WORD $0x528000b7
-	WORD $0xf9402ff6
+	WORD $0xf9402bf6
 	WORD $0x9101c114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_new_proto_shape(SB)
-	WORD $0xf90047e0
-	WORD $0xb5ffd340
-	WORD $0x17ffffa9
-	WORD $0xa946a3e9
-	WORD $0xa945dbf7
-	WORD $0xf9400935
-	WORD $0x9101c114
+	WORD $0xf90033e0
+	WORD $0xb5ffcf80
+	WORD $0x17ffff72
+	WORD $0xb9400129
+	WORD $0xf2406529
+	WORD $0xf90027e9
+	WORD $0x54ffd400
+	WORD $0xf1000508
+	WORD $0x54ffe941
+	WORD $0xf9403be8
+	WORD $0x92679908
+	WORD $0xf940c109
+	WORD $0xd1004529
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x52800228
+	WORD $0x54ffe84c
+	WORD $0xf9403bf4
 	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffff9f
+	BL ·host_poll(SB)
+	WORD $0x17ffff3d
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -13211,8 +13485,8 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90013f7
 	BL ·js_new_proto_shape(SB)
 	WORD $0xf90033e0
-	WORD $0xb5ffed00
-	WORD $0x17fffee0
+	WORD $0xb5ffe520
+	WORD $0x17ffff80
 	WORD $0xf9403be9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -13226,26 +13500,8 @@ TEXT ·JS_ToObject(SB), $136-32
 	WORD $0xf90013f7
 	BL ·js_new_proto_shape(SB)
 	WORD $0xf90033e0
-	WORD $0xb5fff460
-	WORD $0x17fffed1
-	WORD $0xb9400129
-	WORD $0xf2406529
-	WORD $0xf90027e9
-	WORD $0x54ffd2c0
-	WORD $0xf1000508
-	WORD $0x54ffeb21
-	WORD $0xf9403be8
-	WORD $0x92679908
-	WORD $0xf940c109
-	WORD $0xd1004529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800228
-	WORD $0x54ffea2c
-	WORD $0xf9403bf4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x17ffff4c
+	WORD $0xb5ffdba0
+	WORD $0x17ffff71
 	RET
 
 TEXT ·JS_SetObjectData(SB), $88-48
@@ -13305,7 +13561,7 @@ TEXT ·JS_SetObjectData(SB), $88-48
 	WORD $0x540001cd
 	WORD $0xf100199f
 	WORD $0x54000140
-	MOVD $·engine_rodata+33280(SB), R22
+	MOVD $·engine_rodata+33288(SB), R22
 	WORD $0x91004154
 	WORD $0xaa0a03f7
 	WORD $0xf90007f4
@@ -13714,7 +13970,7 @@ TEXT ·JS_HasProperty(SB), $120-40
 	MOVD a4+32(FP), R24
 	PCALIGN $16
 	WORD $0x310006ff
-	WORD $0x54002481
+	WORD $0x540023e1
 	WORD $0x5280050c
 	WORD $0x12a8000d
 	WORD $0x794022ce
@@ -13724,7 +13980,7 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0x0a18012a
 	WORD $0x8b2a490a
 	WORD $0xb940494a
-	WORD $0x34000b8a
+	WORD $0x340008aa
 	WORD $0x8b090908
 	WORD $0x9101310f
 	WORD $0x52800228
@@ -13732,16 +13988,17 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0x8b090dea
 	WORD $0x29402d4a
 	WORD $0x6b18017f
-	WORD $0x54000740
-	WORD $0x14000051
+	WORD $0x540004a0
+	WORD $0x1400003a
 	WORD $0xf9400aa8
 	WORD $0x794026c9
 	WORD $0xf9447d08
 	WORD $0x9bac2128
 	WORD $0xf940110f
-	WORD $0xb5001b2f
+	WORD $0xb500180f
 	WORD $0x3727fd6e
 	WORD $0xb85fc2c8
+	WORD $0xf9003ff6
 	WORD $0x11000509
 	WORD $0xf9400ec8
 	WORD $0xb81fc2c9
@@ -13749,7 +14006,7 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0x0a18012a
 	WORD $0x8b2a490a
 	WORD $0xb940494a
-	WORD $0x34000eaa
+	WORD $0x34000bca
 	WORD $0x8b090908
 	WORD $0x9101310e
 	WORD $0x52800228
@@ -13757,49 +14014,26 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0x8b090dca
 	WORD $0x29402d4a
 	WORD $0x6b18017f
-	WORD $0x54000d41
+	WORD $0x54000a61
 	WORD $0x6b0d015f
-	WORD $0x5400106d
+	WORD $0x54000d6d
 	WORD $0x52800020
 	WORD $0xb85fc2c8
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x540003cd
-	WORD $0x35000380
-	WORD $0x794026c8
-	WORD $0x7100551f
-	WORD $0x54001a62
-	WORD $0xf9400ec8
-	WORD $0xf9401d16
-	WORD $0xb4001d56
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1000529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54fff86c
-	WORD $0xf9003ff4
-	WORD $0xa90657f6
-	WORD $0xb9005ff8
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94657f6
-	WORD $0x12a8000d
-	WORD $0xb9405ff8
-	WORD $0xf9403ff4
-	WORD $0x5280050c
-	WORD $0x17ffffb8
+	WORD $0x5400010d
+	WORD $0x350000c0
+	WORD $0x1400001b
 	WORD $0x12a80008
 	WORD $0x6b08015f
-	WORD $0x5400066d
+	WORD $0x5400060d
 	WORD $0x52800020
-	WORD $0x140000f7
+	WORD $0x1400010a
 	WORD $0xaa1503e8
-	WORD $0xa90657f6
+	WORD $0xa90657f4
 	WORD $0x92800017
 	WORD $0xf9400915
-	WORD $0xf9003ff4
 	WORD $0xb9005ff8
 	WORD $0xb90053e0
 	WORD $0xf90007f4
@@ -13808,75 +14042,74 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
 	WORD $0xb94053e0
-	WORD $0xa94657f6
+	WORD $0xa94657f4
 	WORD $0x12a8000d
 	WORD $0xb9405ff8
-	WORD $0xf9403ff4
 	WORD $0x5280050c
-	WORD $0x17ffffd1
+	WORD $0x17ffffe9
 	WORD $0xf240654a
-	WORD $0x54000b41
-	WORD $0x361ff9ee
-	WORD $0x3720050e
-	WORD $0xf9400aa8
-	WORD $0x794026c9
-	WORD $0x5280050a
-	WORD $0xf9447d08
-	WORD $0x9baa2128
-	WORD $0xf9401108
-	WORD $0xb4fff8e8
-	WORD $0xf9400108
-	WORD $0xb4fff8a8
+	WORD $0x54000b21
+	WORD $0xf9003ff6
+	WORD $0x371804ee
+	WORD $0xf9403fe9
+	WORD $0x79402528
+	WORD $0x7100551f
+	WORD $0x54001622
+	WORD $0xf9400d28
+	WORD $0xf9401d16
+	WORD $0xb4001916
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1000529
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x54fff4cc
+	WORD $0xa90657f4
+	WORD $0xf9003ff6
 	WORD $0xb9005ff8
-	WORD $0xaa1603f7
-	WORD $0x92800018
-	WORD $0xb9405ff9
-	WORD $0xa90657f6
-	WORD $0xaa1f03f6
-	WORD $0xf9003ff4
-	WORD $0xaa0803e9
 	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	WORD $0xf90017f8
-	WORD $0xf9001bf9
-	CALL (R9)
-	WORD $0x17ffffde
+	BL ·host_poll(SB)
+	WORD $0xa94657f4
+	WORD $0x12a8000d
+	WORD $0xb9405ff8
+	WORD $0xf9403ff6
+	WORD $0x5280050c
+	WORD $0x17ffff9b
 	WORD $0xf94012c8
 	WORD $0xd37ced29
 	WORD $0xf8696908
 	WORD $0xf9400d08
 	WORD $0xb9400908
 	WORD $0x7100111f
-	WORD $0x54fff901
+	WORD $0x54fff961
 	WORD $0x2a1803f6
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_ThrowReferenceErrorUninitialized(SB)
 	WORD $0x12800000
-	WORD $0x17ffffc2
-	WORD $0x36fff4d8
-	WORD $0xb9403ac8
+	WORD $0x17ffffc5
+	WORD $0x3620154e
+	WORD $0x36fffb38
+	WORD $0xf9403fe8
 	WORD $0x12007b09
+	WORD $0xb9403908
 	WORD $0x6b08013f
-	WORD $0x54fff442
-	WORD $0x17ffffbb
+	WORD $0x54fff7a3
+	WORD $0x17ffffd3
 	WORD $0xf240654a
 	WORD $0xf9002bee
-	WORD $0x54000861
+	WORD $0x54000821
 	WORD $0x2a1803ea
 	WORD $0xaa1603e9
-	WORD $0xb40007af
+	WORD $0xb400076f
 	WORD $0xf94001e8
-	WORD $0xb4000768
+	WORD $0xb4000728
 	WORD $0xaa1f03f6
 	WORD $0xaa0903f7
 	WORD $0x92800018
 	WORD $0x2a0a03f9
-	WORD $0xf9003ff4
-	WORD $0xa90657e9
+	WORD $0xa90657f4
 	WORD $0xb9005fea
 	WORD $0xaa0803e9
 	WORD $0xf90007f4
@@ -13886,36 +14119,35 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0xf90017f8
 	WORD $0xf9001bf9
 	CALL (R9)
-	WORD $0xa94657f6
+	WORD $0xa94657f4
 	WORD $0xb9405ff8
-	WORD $0xf9403ff4
-	WORD $0x1400000d
+	WORD $0xf9403ff6
+	WORD $0x1400000c
 	WORD $0xf94012c8
 	WORD $0xd37ced29
 	WORD $0x2a1803ea
-	WORD $0xf90033f6
 	WORD $0xf8696908
 	WORD $0xf9400d08
 	WORD $0xb9400908
 	WORD $0x7100111f
-	WORD $0x54000dc0
-	WORD $0xf94033f6
+	WORD $0x54000a20
+	WORD $0xf9403ff6
 	WORD $0x52800020
 	WORD $0x2a0a03f8
 	WORD $0x5280050c
 	WORD $0x12a8000d
-	WORD $0x17ffff71
+	WORD $0x17ffff8a
 	WORD $0xf1000508
-	WORD $0x54ffe9c1
+	WORD $0x54ffecc1
 	WORD $0x92679a88
 	WORD $0xf940c109
 	WORD $0xd1004529
 	WORD $0xf100013f
 	WORD $0xf900c109
 	WORD $0x52800228
-	WORD $0x54ffe8ec
-	WORD $0xf9003ff4
-	WORD $0xa90657f6
+	WORD $0x54ffebec
+	WORD $0xa90657f4
+	WORD $0xf9003ff6
 	WORD $0xb9005ff8
 	WORD $0xb90053ee
 	WORD $0xa9043fea
@@ -13923,45 +14155,44 @@ TEXT ·JS_HasProperty(SB), $120-40
 	BL ·host_poll(SB)
 	WORD $0xa9443fea
 	WORD $0x12a8000d
-	WORD $0xa94657f6
+	WORD $0xa94657f4
 	WORD $0x5280050c
 	WORD $0xb94053ee
 	WORD $0xb9405ff8
-	WORD $0xf9403ff4
-	WORD $0x17ffff37
+	WORD $0xf9403ff6
+	WORD $0x17ffff4f
 	WORD $0x2a1f03e0
 	WORD $0xaa0903f6
 	WORD $0x17ffffe2
 	WORD $0xf9402bee
 	WORD $0xf1000508
-	WORD $0x54ffe961
+	WORD $0x54ffec81
 	WORD $0x92679a88
 	WORD $0xf940c109
 	WORD $0xd1004529
 	WORD $0xf100013f
 	WORD $0xf900c109
 	WORD $0x52800228
-	WORD $0x54ffe88c
-	WORD $0xf9003ff4
-	WORD $0xa90657f6
+	WORD $0x54ffebac
+	WORD $0xa90657f4
 	WORD $0xb9005ff8
 	WORD $0xa9043fea
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
 	WORD $0xa9443fea
 	WORD $0x12a8000d
-	WORD $0xa94657f6
+	WORD $0xa94657f4
 	WORD $0x5280050c
 	WORD $0xf9402bee
 	WORD $0xb9405ff8
-	WORD $0xf9403ff4
-	WORD $0x17ffff35
+	WORD $0xf9403ff6
+	WORD $0x17ffff4f
 	WORD $0xf94011e8
-	WORD $0xb4ffe4e8
+	WORD $0xb4ffe808
 	WORD $0xb85fc2c9
 	WORD $0x92800017
-	WORD $0xf9003ff4
-	WORD $0xa90657f6
+	WORD $0xa90657f4
+	WORD $0xf9003ff6
 	WORD $0x11000529
 	WORD $0xb81fc2c9
 	WORD $0xaa0803e9
@@ -13971,56 +14202,26 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0xf90013f7
 	WORD $0xf90017f8
 	CALL (R9)
-	WORD $0xf94033e9
+	WORD $0xf9403fe9
 	WORD $0xb90053e0
 	WORD $0xb85fc128
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc128
-	WORD $0x5400054d
+	WORD $0x540001ad
 	WORD $0xb94053e0
-	WORD $0x17ffff47
-	WORD $0x7100811f
-	WORD $0x54ffe5a8
-	WORD $0xa90657f6
-	WORD $0x2a1803f6
-	WORD $0xf9003ff4
-	WORD $0xb9005ff8
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·JS_AtomIsNumericIndex1(SB)
-	WORD $0xa94657f6
-	WORD $0x12a8000d
-	WORD $0xb9405ff8
-	WORD $0xf9403ff4
-	WORD $0x5280050c
-	WORD $0x71000c3f
-	WORD $0x54ffe3c0
-	WORD $0x7100183f
-	WORD $0x54ffee20
-	WORD $0x3100243f
-	WORD $0x540000c3
-	WORD $0xb85fc008
-	WORD $0x51000508
-	WORD $0x7100011f
-	WORD $0xb81fc008
-	WORD $0x5400032d
-	WORD $0x2a1f03e0
-	WORD $0x17ffff2b
+	WORD $0x17ffff4b
 	WORD $0x2a0a03f6
-	WORD $0xf9003ff4
-	WORD $0xf90037f5
+	WORD $0xa90657f4
 	WORD $0xb9005fea
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_ThrowReferenceErrorUninitialized(SB)
-	WORD $0xa94657f6
+	WORD $0xa94657f4
 	WORD $0x12800000
-	WORD $0x17ffff7d
-	WORD $0xf94037e8
-	WORD $0xf9403ff4
+	WORD $0x17ffff9c
+	WORD $0xa94623f4
 	WORD $0xaa0903f6
 	WORD $0x92800017
 	WORD $0xf9400915
@@ -14029,9 +14230,61 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffffcd
-	WORD $0xf94037e8
-	WORD $0xf9403ff4
+	WORD $0x17ffffeb
+	WORD $0x7100811f
+	WORD $0x54ffe9e8
+	WORD $0x2a1803f6
+	WORD $0xa90657f4
+	WORD $0xf9003fe9
+	WORD $0xb9005ff8
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·JS_AtomIsNumericIndex1(SB)
+	WORD $0xa94657f4
+	WORD $0x12a8000d
+	WORD $0xb9405ff8
+	WORD $0xf9403fe9
+	WORD $0x5280050c
+	WORD $0x71000c3f
+	WORD $0x54ffe800
+	WORD $0x7100183f
+	WORD $0x54ffebc0
+	WORD $0x3100243f
+	WORD $0x540000c3
+	WORD $0xb85fc008
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc008
+	WORD $0x5400038d
+	WORD $0x2a1f03e0
+	WORD $0x17ffff1b
+	WORD $0xf9403fe9
+	WORD $0xf9400aa8
+	WORD $0x5280050a
+	WORD $0x79402529
+	WORD $0xf9447d08
+	WORD $0x9baa2128
+	WORD $0xf9401108
+	WORD $0xb4ffe528
+	WORD $0xf9400108
+	WORD $0xb4ffe4e8
+	WORD $0xb9005ff8
+	WORD $0xf9403ff7
+	WORD $0xaa1f03f6
+	WORD $0xb9405ff9
+	WORD $0x92800018
+	WORD $0xa90657f4
+	WORD $0xaa0803e9
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	WORD $0xf90017f8
+	WORD $0xf9001bf9
+	CALL (R9)
+	WORD $0x17ffff0f
+	WORD $0xa94623f4
 	WORD $0xaa0003f6
 	WORD $0xaa0103f7
 	WORD $0xf9400915
@@ -14040,7 +14293,8 @@ TEXT ·JS_HasProperty(SB), $120-40
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffffde
+	WORD $0x2a1f03e0
+	WORD $0x17fffef7
 	RET
 
 TEXT ·JS_GetPropertyValue(SB), $168-48
@@ -14863,7 +15117,7 @@ TEXT ·JS_NewAtomInt64(SB), $152-24
 	WORD $0x540003a8
 	WORD $0xf9404ff5
 	WORD $0x32180108
-	MOVD $·engine_rodata+57933(SB), R22
+	MOVD $·engine_rodata+57941(SB), R22
 	WORD $0xaa0903f7
 	WORD $0x91008134
 	WORD $0xf90043ea
@@ -15312,143 +15566,36 @@ TEXT ·js_get_own_property_flags(SB), $136-40
 	MOVD a3+24(FP), R23
 	MOVD a4+32(FP), R24
 	PCALIGN $16
-	WORD $0x10001e08
-	WORD $0x1280000b
+	WORD $0x10001d08
 	WORD $0x3dc00100
 	WORD $0xf9400ee8
 	WORD $0xb9401909
 	WORD $0x0a18012a
 	WORD $0x8b2a490a
 	WORD $0xb940494a
-	WORD $0x3400124a
+	WORD $0x3400044a
 	WORD $0x8b090908
-	WORD $0x9101310d
+	WORD $0x9101310b
 	WORD $0x52800228
 	WORD $0xd1000549
-	WORD $0x8b090dac
-	WORD $0xb940058a
+	WORD $0x8b090d79
+	WORD $0xb940072a
 	WORD $0x6b18015f
-	WORD $0x540003a0
-	WORD $0xb9400189
-	WORD $0xf240652a
-	WORD $0x540010e0
-	WORD $0xf1000508
-	WORD $0x54fffee1
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1004529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800228
-	WORD $0x54fffe0c
-	WORD $0xf90047f4
-	WORD $0xf90033f6
-	WORD $0xa90757f7
-	WORD $0xb9006ff8
-	WORD $0x3d8017e0
-	WORD $0xa90437ea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94437ea
-	WORD $0x1280000b
-	WORD $0xa94757f7
-	WORD $0x3dc017e0
-	WORD $0xb9406ff8
-	WORD $0xf94047f4
-	WORD $0xf94033f6
-	WORD $0x17ffffdf
+	WORD $0x540002e1
 	WORD $0xf94012e8
 	WORD $0x7100e71f
-	WORD $0x8b09110a
-	WORD $0x540003e1
-	WORD $0xb9400188
-	WORD $0x531e7d09
-	WORD $0x35000109
-	WORD $0xb9400949
-	WORD $0xeb0b013f
-	WORD $0x540000a1
-	WORD $0xf9400149
-	WORD $0x79402529
-	WORD $0x7100fd3f
-	WORD $0x54000ae0
-	WORD $0xa90757f7
-	WORD $0xaa0a03f7
-	WORD $0xf90033f6
-	WORD $0xaa0c03f6
-	WORD $0xf90047f4
-	WORD $0xb9006ff8
-	WORD $0x3d8017e0
-	WORD $0xa9042bec
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_backtrace_settle(SB)
-	WORD $0xa9442bec
-	WORD $0x3dc017e0
-	WORD $0xa94757f7
-	WORD $0xb9406ff8
-	WORD $0xf94047f4
-	WORD $0xf94033f6
-	WORD $0x37f80940
-	WORD $0xb9400188
+	WORD $0x8b09110b
+	WORD $0x54000ee0
+	WORD $0xb9400328
 	WORD $0x3c8182c0
 	WORD $0x3c8282c0
 	WORD $0x531a7108
 	WORD $0x3c8082c0
 	WORD $0xb90002c8
-	WORD $0xb9400189
+	WORD $0xb9400329
 	WORD $0x531e7d29
-	WORD $0x34000629
-	WORD $0x7100053f
-	WORD $0x54000b00
-	WORD $0x7100093f
-	WORD $0x54000d00
-	WORD $0xb9400148
-	WORD $0x3d8017e0
-	WORD $0xb9006ff8
-	WORD $0x2a2803e8
-	WORD $0xa90757f7
-	WORD $0xf240051f
-	WORD $0xf90047f4
-	WORD $0xf90033f6
-	WORD $0x54000560
-	WORD $0xa94757f6
-	WORD $0xaa0a03f8
-	WORD $0xf94047f4
-	WORD $0xb9406ff7
-	WORD $0xaa0c03f9
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	WORD $0xf90017f8
-	WORD $0xf9001bf9
-	BL ·JS_AutoInitProperty(SB)
-	WORD $0x350004e0
-	WORD $0xf94047f4
-	WORD $0xa94757f7
-	WORD $0xf94033f6
-	WORD $0x1280000b
-	WORD $0xb9406ff8
-	WORD $0x92679a88
-	WORD $0x3dc017e0
-	WORD $0xf940c109
-	WORD $0xd1000529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54fff0cc
-	WORD $0xf94047f4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94757f7
-	WORD $0x1280000b
-	WORD $0x3dc017e0
-	WORD $0xb9406ff8
-	WORD $0xf94047f4
-	WORD $0xf94033f6
-	WORD $0x17ffff7c
-	WORD $0xa9402149
+	WORD $0x35000229
+	WORD $0xa9402169
 	WORD $0x3100251f
 	WORD $0x54000083
 	WORD $0xb85fc12a
@@ -15456,28 +15603,190 @@ TEXT ·js_get_own_property_flags(SB), $136-40
 	WORD $0xb81fc12a
 	WORD $0xa900a2c9
 	WORD $0x52800020
-	WORD $0x14000064
-	WORD $0x531a7108
-	WORD $0x3c8182c0
-	WORD $0x52800020
-	WORD $0x3c8282c0
-	WORD $0xb90002c8
-	WORD $0x3c8082c0
-	WORD $0x17fffff9
-	WORD $0x12800000
-	WORD $0x17fffff7
+	WORD $0x140000c7
+	WORD $0xb9400329
+	WORD $0xf240652a
+	WORD $0x54001081
 	WORD $0x794022e8
-	WORD $0x36180928
-	WORD $0x37200608
+	WORD $0x37180408
+	WORD $0x2a1f03e0
+	WORD $0x17fffff9
+	WORD $0x7100053f
+	WORD $0x54000261
+	WORD $0x321c0108
+	WORD $0xb90002c8
+	WORD $0xf9400168
+	WORD $0xb40000c8
+	WORD $0xb85fc109
+	WORD $0x11000529
+	WORD $0xb81fc109
+	WORD $0x92800009
+	WORD $0xa901a6c8
+	WORD $0xf9400568
+	WORD $0xb4fffd68
+	WORD $0xb85fc109
+	WORD $0x52800020
+	WORD $0x11000529
+	WORD $0xb81fc109
+	WORD $0x92800009
+	WORD $0xa902a6c8
+	WORD $0x17ffffe5
+	WORD $0x7100093f
+	WORD $0x54000401
+	WORD $0xf9400168
+	WORD $0xf9400d09
+	WORD $0xf9400528
+	WORD $0x7100111f
+	WORD $0x540010c0
+	WORD $0xf9400129
+	WORD $0x17ffffd5
+	WORD $0x36201148
+	WORD $0x36fffc18
+	WORD $0xb9403ae8
+	WORD $0xaa1703e9
+	WORD $0x12007b17
+	WORD $0x6b0802ff
+	WORD $0x54fffb62
+	WORD $0x528000e8
+	WORD $0x3c8182c0
+	WORD $0x910022d8
+	WORD $0xb90002c8
+	WORD $0x3c8282c0
+	WORD $0xaa0903f6
+	WORD $0xf9002ff4
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	WORD $0xf90017f8
+	BL ·js_get_fast_array_element_out_of_line(SB)
+	WORD $0x35fff8c0
+	WORD $0xf9402ff4
+	WORD $0xf90007f4
+	BL ·abort(SB)
+	WORD $0xb9400168
+	WORD $0x3d801fe0
+	WORD $0xf90047f6
+	WORD $0x2a2803e8
+	WORD $0xf240051f
+	WORD $0x54fff7a0
+	WORD $0xf90037f7
+	WORD $0xaa1703f6
+	WORD $0x2a1803f7
+	WORD $0xb90067f8
+	WORD $0xaa0b03f8
+	WORD $0xa90553f5
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	WORD $0xf90017f8
+	WORD $0xf9001bf9
+	BL ·JS_AutoInitProperty(SB)
+	WORD $0x350006a0
+	WORD $0xa94553f5
+	WORD $0xf94047f6
+	WORD $0xf94037f7
+	WORD $0xb94067f8
+	WORD $0x3dc01fe0
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1000529
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x54fff04c
+	WORD $0xf9402ff4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94553f5
+	WORD $0x3dc01fe0
+	WORD $0xb94067f8
+	WORD $0xf94037f7
+	WORD $0xf94047f6
+	WORD $0x17ffff79
+	WORD $0xb9400328
+	WORD $0xaa1903ec
+	WORD $0x3d801fe0
+	WORD $0xb90067f8
+	WORD $0x531e7d09
+	WORD $0xf90037f7
+	WORD $0xf90047f6
+	WORD $0x35000129
+	WORD $0xb9400969
+	WORD $0x1280000a
+	WORD $0xeb0a013f
+	WORD $0x540000a1
+	WORD $0xf9400169
+	WORD $0x79402529
+	WORD $0x7100fd3f
+	WORD $0x54000560
+	WORD $0xaa0c03f6
+	WORD $0xaa0b03f7
+	WORD $0xa90553f5
+	WORD $0xa9042fec
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_backtrace_settle(SB)
+	WORD $0xa9442ff9
+	WORD $0xf94047f6
+	WORD $0xa94553f5
+	WORD $0xf94037f7
+	WORD $0xb94067f8
+	WORD $0x3dc01fe0
+	WORD $0x36ffed60
+	WORD $0x12800000
+	WORD $0x17ffff7a
+	WORD $0xf1000508
+	WORD $0x54ffebc1
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1004529
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x52800228
+	WORD $0x54ffeaec
+	WORD $0xa90553f5
+	WORD $0xf90047f6
+	WORD $0xf90037f7
+	WORD $0xb90067f8
+	WORD $0x3d801fe0
+	WORD $0xa9042fea
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9442fea
+	WORD $0x3dc01fe0
+	WORD $0xa94553f5
+	WORD $0xb94067f8
+	WORD $0xf94037f7
+	WORD $0xf94047f6
+	WORD $0x17ffff47
+	WORD $0x531a7108
+	WORD $0xf94047e9
+	WORD $0x3dc01fe0
+	WORD $0x52800020
+	WORD $0x3c818120
+	WORD $0x3c828120
+	WORD $0xb9000128
+	WORD $0x3c808120
+	WORD $0x17ffff59
+	WORD $0xb9400736
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·JS_ThrowReferenceErrorUninitialized(SB)
+	WORD $0x12800000
+	WORD $0x17ffff52
 	WORD $0xf9400aa8
 	WORD $0x794026e9
 	WORD $0x5280050a
 	WORD $0xf9447d08
 	WORD $0x9baa2128
 	WORD $0xf9401108
-	WORD $0xb4000828
+	WORD $0xb4ffea28
 	WORD $0xf9400108
-	WORD $0xb40007e8
+	WORD $0xb4ffe9e8
 	WORD $0x2a1803f9
 	WORD $0x92800018
 	WORD $0xaa0803e9
@@ -15488,70 +15797,7 @@ TEXT ·js_get_own_property_flags(SB), $136-40
 	WORD $0xf90017f8
 	WORD $0xf9001bf9
 	CALL (R9)
-	WORD $0x17ffffe0
-	WORD $0x321c0108
-	WORD $0xb90002c8
-	WORD $0xf9400148
-	WORD $0xb40000c8
-	WORD $0xb85fc109
-	WORD $0x11000529
-	WORD $0xb81fc109
-	WORD $0x92800009
-	WORD $0xa901a6c8
-	WORD $0xf9400548
-	WORD $0xb4fffa88
-	WORD $0xb85fc109
-	WORD $0x52800020
-	WORD $0x11000529
-	WORD $0xb81fc109
-	WORD $0x92800009
-	WORD $0xa902a6c8
-	WORD $0x17ffffce
-	WORD $0xf9400148
-	WORD $0xf9400d09
-	WORD $0xf9400528
-	WORD $0x7100111f
-	WORD $0x540003e0
-	WORD $0xf9400129
-	WORD $0x3100251f
-	WORD $0x54fff822
-	WORD $0x17ffffc3
-	WORD $0xf90047f4
-	WORD $0x36f802f8
-	WORD $0xb9403ae8
-	WORD $0xaa1703e9
-	WORD $0x12007b17
-	WORD $0x6b0802ff
-	WORD $0x54000242
-	WORD $0x528000e8
-	WORD $0xf94047f4
-	WORD $0x3c8182c0
-	WORD $0xb90002c8
-	WORD $0x910022d8
-	WORD $0x3c8282c0
-	WORD $0xaa0903f6
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	WORD $0xf90017f8
-	BL ·js_get_fast_array_element_out_of_line(SB)
-	WORD $0x35fff5e0
-	WORD $0xf94047f4
-	WORD $0xf90007f4
-	BL ·abort(SB)
-	WORD $0x2a1f03e0
-	WORD $0x17ffffab
-	WORD $0xb9400596
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·JS_ThrowReferenceErrorUninitialized(SB)
-	WORD $0x12800000
-	WORD $0x17ffffa4
-	WORD $0xd503201f
-	WORD $0xd503201f
-	WORD $0xd503201f
+	WORD $0x17ffff3e
 	WORD $0x00000000
 	WORD $0x00000000
 	WORD $0x00000003
@@ -15854,12 +16100,12 @@ TEXT ·JS_StringToBigInt(SB), $168-32
 	WORD $0x7100f57f
 	WORD $0x54001628
 	WORD $0x92401d4a
-	MOVD $·engine_rodata+100840(SB), R11
+	MOVD $·engine_rodata+100848(SB), R11
 	WORD $0xf94037ec
 	WORD $0xb86a796a
 	WORD $0xb9007bff
 	WORD $0x5100054b
-	MOVD $·engine_rodata+100811(SB), R10
+	MOVD $·engine_rodata+100819(SB), R10
 	WORD $0x386b694a
 	WORD $0xf9003beb
 	WORD $0x8b0b018b
@@ -15899,7 +16145,7 @@ TEXT ·JS_StringToBigInt(SB), $168-32
 	WORD $0xf940c108
 	WORD $0x17ffffe2
 	WORD $0xf9403beb
-	MOVD $·engine_rodata+100816(SB), R10
+	MOVD $·engine_rodata+100824(SB), R10
 	WORD $0xb86b794a
 	WORD $0xf9404feb
 	WORD $0x6b0a017f
@@ -15907,7 +16153,7 @@ TEXT ·JS_StringToBigInt(SB), $168-32
 	WORD $0x7103fd3f
 	WORD $0x54000ec8
 	WORD $0xf9404fea
-	MOVD $·engine_rodata+71520(SB), R9
+	MOVD $·engine_rodata+71528(SB), R9
 	WORD $0x386a6929
 	WORD $0x36000e89
 	WORD $0xa94627ea
@@ -15929,12 +16175,12 @@ TEXT ·JS_StringToBigInt(SB), $168-32
 	WORD $0xa9095be1
 	WORD $0x54000d28
 	WORD $0x92401d4a
-	MOVD $·engine_rodata+100840(SB), R11
+	MOVD $·engine_rodata+100848(SB), R11
 	WORD $0xf9402fec
 	WORD $0xb86a796a
 	WORD $0xb9006bff
 	WORD $0x5100054b
-	MOVD $·engine_rodata+100811(SB), R10
+	MOVD $·engine_rodata+100819(SB), R10
 	WORD $0x386b694a
 	WORD $0xf90033eb
 	WORD $0x8b0b018b
@@ -15974,7 +16220,7 @@ TEXT ·JS_StringToBigInt(SB), $168-32
 	WORD $0xf940c108
 	WORD $0x17ffffe2
 	WORD $0xf94033eb
-	MOVD $·engine_rodata+100816(SB), R10
+	MOVD $·engine_rodata+100824(SB), R10
 	WORD $0xb86b794a
 	WORD $0xf9403feb
 	WORD $0x6b0a017f
@@ -15982,7 +16228,7 @@ TEXT ·JS_StringToBigInt(SB), $168-32
 	WORD $0x7103fd3f
 	WORD $0x540005c8
 	WORD $0xf9403fea
-	MOVD $·engine_rodata+71520(SB), R9
+	MOVD $·engine_rodata+71528(SB), R9
 	WORD $0x386a6929
 	WORD $0x36000589
 	WORD $0xa94527ea
@@ -16312,9 +16558,9 @@ TEXT ·map_find_record(SB), $120-40
 	WORD $0xa905a7f5
 	WORD $0xf9002bf7
 	WORD $0xf9003ff4
-	WORD $0x54000980
+	WORD $0x54000940
 	WORD $0x3100193f
-	WORD $0x540009a0
+	WORD $0x54000960
 	WORD $0x91010154
 	WORD $0xaa1703f5
 	WORD $0xaa0903f6
@@ -16328,24 +16574,26 @@ TEXT ·map_find_record(SB), $120-40
 	WORD $0xb9003180
 	WORD $0xf94033f8
 	WORD $0x31001f1f
-	WORD $0x540005e0
+	WORD $0x540005a0
 	WORD $0xf94037e8
 	WORD $0xb9403189
 	WORD $0xf9401108
 	WORD $0xf869790d
-	WORD $0xb400050d
+	WORD $0xb40004cd
 	WORD $0x5280004e
 	WORD $0x92679988
 	WORD $0xf940c108
 	WORD $0x394011a9
-	WORD $0x35000349
+	WORD $0x35000389
 	WORD $0xf94037e9
 	WORD $0xb940012b
 	WORD $0xa94225aa
-	WORD $0x3400008b
+	WORD $0x340000cb
 	WORD $0x2a0903eb
 	WORD $0xf1000d7f
-	WORD $0x540002c1
+	WORD $0x54000060
+	WORD $0xb85fc14b
+	WORD $0x3400026b
 	WORD $0xf9000989
 	WORD $0xf9402be9
 	WORD $0xf9402feb
@@ -16363,13 +16611,9 @@ TEXT ·map_find_record(SB), $120-40
 	BL ·js_strict_eq2(SB)
 	WORD $0xa94437e8
 	WORD $0xf940c108
-	WORD $0x350000e0
+	WORD $0x35000060
 	WORD $0xf9400dad
-	WORD $0xb40000ad
-	WORD $0x14000037
-	WORD $0xb85fc14b
-	WORD $0x35fffd4b
-	WORD $0x17fffffb
+	WORD $0xb500068d
 	WORD $0xf9403fe9
 	WORD $0x92679929
 	WORD $0xf900c128
@@ -16390,7 +16634,7 @@ TEXT ·map_find_record(SB), $120-40
 	WORD $0x17fffff2
 	WORD $0x794006e8
 	WORD $0x7200391f
-	WORD $0x54fff6a0
+	WORD $0x54fff6e0
 	WORD $0xf9402ff5
 	WORD $0x91010154
 	WORD $0x9100c159
@@ -16404,7 +16648,7 @@ TEXT ·map_find_record(SB), $120-40
 	WORD $0xf9001bf9
 	BL ·map_hash_long_key_poll(SB)
 	WORD $0xf9403fec
-	WORD $0x34fff640
+	WORD $0x34fff680
 	WORD $0xf94033f8
 	WORD $0x37f801a0
 	WORD $0xa94557f7
@@ -16426,7 +16670,7 @@ TEXT ·map_find_record(SB), $120-40
 	WORD $0xf9403fec
 	WORD $0xf100011f
 	WORD $0x5280004e
-	WORD $0x54fff4ec
+	WORD $0x54fff52c
 	WORD $0xaa0c03f4
 	WORD $0xf90027ed
 	WORD $0xf90007f4
@@ -16435,7 +16679,7 @@ TEXT ·map_find_record(SB), $120-40
 	WORD $0xf9403fec
 	WORD $0x5280004e
 	WORD $0xf94033f8
-	WORD $0x17ffff9c
+	WORD $0x17ffff9e
 	RET
 
 TEXT ·map_hash_long_key_poll(SB), $152-48
@@ -17706,7 +17950,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	PCALIGN $16
 	WORD $0xf9404ac1
 	WORD $0x71000c3f
-	WORD $0x540005a1
+	WORD $0x54000681
 	WORD $0xf94156a8
 	WORD $0xa90957f6
 	WORD $0xf9400aaa
@@ -17726,38 +17970,17 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x4b0803e8
 	WORD $0x1ac82568
 	WORD $0xf8685920
-	WORD $0xb40032c0
+	WORD $0xb4003f00
 	WORD $0x92679a88
 	WORD $0xf940c108
 	WORD $0xb9401409
 	WORD $0x6b0b013f
-	WORD $0x540000c1
+	WORD $0x540027e1
 	WORD $0xf9401c09
 	WORD $0xeb16013f
-	WORD $0x54000061
+	WORD $0x54002781
 	WORD $0xb9402009
-	WORD $0x340002c9
-	WORD $0xf9401800
-	WORD $0xb4003100
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe8c
-	WORD $0xa9085be0
-	WORD $0xb9007beb
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa9485be0
-	WORD $0xb9407beb
-	WORD $0xf9404ff5
-	WORD $0xf94057f4
-	WORD $0x17ffffe9
-	WORD $0xf94046c0
-	WORD $0x3100243f
-	WORD $0x54000323
-	WORD $0xb85fc008
-	WORD $0x11000508
-	WORD $0xb81fc008
-	WORD $0x14000015
+	WORD $0x35002749
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0xb85fc008
@@ -17775,10 +17998,17 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	BL ·JS_NewObjectFromShape(SB)
 	WORD $0x2a0103e8
 	WORD $0xf100191f
-	WORD $0x54000081
+	WORD $0x54000161
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
-	WORD $0x14000242
+	WORD $0x14000257
+	WORD $0xf94046c0
+	WORD $0x3100243f
+	WORD $0x54ffffa3
+	WORD $0xb85fc008
+	WORD $0x11000508
+	WORD $0xb81fc008
+	WORD $0x17fffff9
 	WORD $0x6f00e400
 	WORD $0xf94057f6
 	WORD $0x2a0103e8
@@ -17808,13 +18038,13 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf94009f5
 	WORD $0x785f8ec8
 	WORD $0x6b09011f
-	WORD $0x540029e0
+	WORD $0x54002a00
 	WORD $0x385fa1a9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x54002bca
+	WORD $0x54002bea
 	WORD $0x8b090ea8
 	WORD $0xf942410c
 	WORD $0xf90001ac
@@ -17830,13 +18060,13 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf94009f5
 	WORD $0x785f8da8
 	WORD $0x6b09011f
-	WORD $0x54002d20
+	WORD $0x54002d40
 	WORD $0x385fa2e9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x54002eca
+	WORD $0x54002eea
 	WORD $0x8b090ea8
 	WORD $0xf942410c
 	WORD $0xf90002ec
@@ -17845,13 +18075,13 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xb8297948
 	WORD $0xf94037f7
 	WORD $0x310026ff
-	WORD $0x54fff763
+	WORD $0x54fff683
 	WORD $0xf94033f6
 	WORD $0xb85fc2c8
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x54fff6ac
+	WORD $0x54fff5cc
 	WORD $0xf94009f5
 	WORD $0x910441d4
 	WORD $0xf90007f4
@@ -17859,7 +18089,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·__JS_FreeValueRT(SB)
-	WORD $0x17ffffad
+	WORD $0x17ffffa6
 	WORD $0xf94057f5
 	WORD $0xb980eeab
 	WORD $0x7100017f
@@ -17889,7 +18119,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x910041ad
 	WORD $0xf100011f
 	WORD $0x54fffe4c
-	WORD $0x140001a3
+	WORD $0x140001b1
 	WORD $0xf940052a
 	WORD $0xb40004ca
 	WORD $0xf90001aa
@@ -17916,7 +18146,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x71000c1f
 	WORD $0xf940c108
 	WORD $0x54000100
-	WORD $0x35001280
+	WORD $0x35001440
 	WORD $0xf94057f5
 	WORD $0xa9493ff8
 	WORD $0xa94733eb
@@ -17986,7 +18216,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf90013f7
 	WORD $0xf90017f8
 	BL ·add_property(SB)
-	WORD $0xb4001f40
+	WORD $0xb4001f60
 	WORD $0xf94043e9
 	WORD $0xf94057ee
 	WORD $0xf9404ff5
@@ -18007,7 +18237,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf100013f
 	WORD $0xf900c109
 	WORD $0x54fffb4c
-	WORD $0x1400014b
+	WORD $0x14000159
 	WORD $0xf9402be9
 	WORD $0xeb0c013f
 	WORD $0x54fffe81
@@ -18018,14 +18248,14 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x0a17010a
 	WORD $0x8b2a492a
 	WORD $0xb940494a
-	WORD $0x3400212a
+	WORD $0x340022ea
 	WORD $0x8b080928
 	WORD $0x9101110c
 	WORD $0x52800248
 	WORD $0x8b0a0d89
 	WORD $0xb940052a
 	WORD $0x6b17015f
-	WORD $0x54001fc1
+	WORD $0x54002181
 	WORD $0x910441d4
 	WORD $0xf90007f4
 	BL ·abort(SB)
@@ -18055,14 +18285,28 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·JS_DefinePropertyValue_block(SB)
-	WORD $0x37f80280
+	WORD $0x37f80440
 	WORD $0xa94607e0
 	WORD $0x79402008
 	WORD $0x121e7908
 	WORD $0x79002008
 	WORD $0xf9404be8
 	WORD $0xa9088500
-	WORD $0x17fffec9
+	WORD $0x17fffede
+	WORD $0xf9401800
+	WORD $0xb4001620
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54ffd76c
+	WORD $0xa9085be0
+	WORD $0xb9007beb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9485be0
+	WORD $0xb9407beb
+	WORD $0xf9404ff5
+	WORD $0xf94057f4
+	WORD $0x17fffeb0
 	WORD $0xf94057ee
 	WORD $0xf9404fef
 	WORD $0x7100081f
@@ -18074,10 +18318,10 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x3100041f
 	WORD $0x54000241
 	WORD $0xf9402ff7
-	WORD $0x17ffff06
+	WORD $0x17fffef8
 	WORD $0xf94037f7
 	WORD $0x310026ff
-	WORD $0x54ffda43
+	WORD $0x54ffd7a3
 	WORD $0xf94033f6
 	WORD $0xf94057ee
 	WORD $0xf9404fef
@@ -18085,8 +18329,8 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x51000508
 	WORD $0x7100051f
 	WORD $0xb81fc2c8
-	WORD $0x54ffd94a
-	WORD $0x17ffff15
+	WORD $0x54ffd6aa
+	WORD $0x17ffff07
 	MOVD $·engine_rodata+12298(SB), R8
 	WORD $0x14000003
 	MOVD $·engine_rodata+12256(SB), R8
@@ -18126,20 +18370,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf9404fef
 	WORD $0xf94057ee
 	WORD $0xf9402ff7
-	WORD $0x17fffed0
-	WORD $0x92679a89
-	WORD $0xf900c128
-	WORD $0x91044294
-	WORD $0x52800177
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_new_proto_shape(SB)
-	WORD $0xf9404ff5
-	WORD $0xf94057f4
-	WORD $0xb5ffd0c0
-	WORD $0x17fffe93
+	WORD $0x17fffec2
 	WORD $0xf94057e8
 	WORD $0xaa0d03f7
 	WORD $0xa90857ed
@@ -18154,12 +18385,12 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xa94857ea
 	WORD $0xb9407bee
 	WORD $0xf9404fef
-	WORD $0x35ffd600
+	WORD $0x35ffd5e0
 	WORD $0xf9403bf6
 	WORD $0x529fffe9
 	WORD $0x794002c8
 	WORD $0x6b09011f
-	WORD $0x540009e0
+	WORD $0x54000b80
 	WORD $0x385fa149
 	MOVD $·engine_rodata+240(SB), R10
 	WORD $0x7869794a
@@ -18171,11 +18402,11 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x540009e0
+	WORD $0x54000b80
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x54ffd341
+	WORD $0x54ffd321
 	WORD $0xa97ea548
 	WORD $0x6f00e400
 	WORD $0xaa0b03f6
@@ -18186,7 +18417,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0x14000036
+	WORD $0x14000043
 	WORD $0x910441d4
 	WORD $0xaa0d03f6
 	WORD $0xa908d7ed
@@ -18199,12 +18430,12 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xa9493ff5
 	WORD $0xf9402fea
 	WORD $0xf94057ee
-	WORD $0x35ffd300
+	WORD $0x35ffd2e0
 	WORD $0xf94047ed
 	WORD $0x529fffe9
 	WORD $0x794001a8
 	WORD $0x6b09011f
-	WORD $0x540006a0
+	WORD $0x54000840
 	WORD $0x385fa149
 	MOVD $·engine_rodata+240(SB), R10
 	WORD $0x7869794a
@@ -18216,11 +18447,11 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x54000680
+	WORD $0x54000820
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x54ffd041
+	WORD $0x54ffd021
 	WORD $0xa97ea548
 	WORD $0x6f00e400
 	WORD $0xaa0b03f6
@@ -18231,14 +18462,27 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0x1400001d
+	WORD $0x1400002a
 	WORD $0xf94057ee
 	WORD $0xf9404fef
 	WORD $0xf9402ff7
-	WORD $0x17fffe61
+	WORD $0x17fffe60
+	WORD $0x92679a89
+	WORD $0xf900c128
+	WORD $0x91044294
+	WORD $0x52800177
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_new_proto_shape(SB)
+	WORD $0xf9404ff5
+	WORD $0xf94057f4
+	WORD $0xb5ffc1e0
+	WORD $0x17fffe1c
 	WORD $0x9111e2a8
 	WORD $0xeb0802df
-	WORD $0x54ffcb40
+	WORD $0x54ffc980
 	WORD $0xf94057e8
 	WORD $0xb9007bee
 	WORD $0x91044114
@@ -18248,18 +18492,18 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	BL ·heap_free(SB)
 	WORD $0xb9407bee
 	WORD $0xf9404fef
-	WORD $0x17fffe50
+	WORD $0x17fffe42
 	WORD $0x8b0912a8
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17ffffac
+	WORD $0x17ffff9f
 	WORD $0x9111e2a8
 	WORD $0xaa0d03f6
 	WORD $0xeb0801bf
-	WORD $0x54ffcb60
+	WORD $0x54ffc9a0
 	WORD $0x910441d4
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -18267,14 +18511,14 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	BL ·heap_free(SB)
 	WORD $0xf9404fef
 	WORD $0xf94057ee
-	WORD $0x17fffe53
+	WORD $0x17fffe45
 	WORD $0x8b0912a8
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17ffffc7
+	WORD $0x17ffffba
 	WORD $0xb9400129
 	WORD $0xf90043ec
 	WORD $0xf240652a
@@ -18302,7 +18546,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf94057ee
 	WORD $0xb24002a9
 	WORD $0xa9002009
-	WORD $0x17fffec8
+	WORD $0x17fffeba
 	WORD $0xaa1503f4
 	WORD $0xf9003fec
 	WORD $0xf90007f4
@@ -18311,17 +18555,17 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf9404fef
 	WORD $0xf94057f5
 	WORD $0xf94027e9
-	WORD $0x17fffe42
+	WORD $0x17fffe34
 	WORD $0xf94043ec
 	WORD $0xf1000508
-	WORD $0x54ffdb01
+	WORD $0x54ffd941
 	WORD $0x926799c8
 	WORD $0xf940c109
 	WORD $0xd1004929
 	WORD $0xf100013f
 	WORD $0xf900c109
 	WORD $0x52800248
-	WORD $0x54ffda2c
+	WORD $0x54ffd86c
 	WORD $0xaa0e03f4
 	WORD $0xf90047eb
 	WORD $0xb9007bf7
@@ -18333,7 +18577,7 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xb9407bf7
 	WORD $0xf9404ff5
 	WORD $0xf94057ee
-	WORD $0x17fffec4
+	WORD $0x17fffeb6
 	WORD $0xaa0e03f4
 	WORD $0xf90047eb
 	WORD $0xf90007f4
@@ -18344,13 +18588,13 @@ TEXT ·JS_GetModuleNamespace(SB), $168-24
 	WORD $0xf9402ff6
 	WORD $0xf9404ff5
 	WORD $0xf94057ee
-	WORD $0x17fffe84
+	WORD $0x17fffe76
 	WORD $0xf94057e8
 	WORD $0x91044114
 	WORD $0xf90007f4
 	BL ·abort(SB)
 	WORD $0xf94057ee
-	WORD $0x17fffe72
+	WORD $0x17fffe64
 	RET
 
 TEXT ·get_exported_names(SB), $168-40
@@ -19282,17 +19526,17 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0x71000708
 	WORD $0xf90033ec
 	WORD $0x54000ccb
-	WORD $0x34002397
+	WORD $0x34001cf7
 	WORD $0x52800028
 	WORD $0xb9008be8
-	WORD $0xb4002eaa
+	WORD $0xb400248a
 	WORD $0x39408948
-	WORD $0x371035c8
+	WORD $0x37102908
 	WORD $0xb900219f
 	WORD $0x3dc00140
 	WORD $0x9e66000a
 	WORD $0x3d800580
-	WORD $0xb4002dca
+	WORD $0xb40023aa
 	WORD $0x2a1f03eb
 	WORD $0x34000af8
 	WORD $0x290d63eb
@@ -19332,7 +19576,7 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0xb9406be8
 	WORD $0x35000068
 	WORD $0x394089a8
-	WORD $0x37102e68
+	WORD $0x371021e8
 	WORD $0xb900219f
 	WORD $0x3dc001a0
 	WORD $0x9e66000d
@@ -19348,7 +19592,7 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0xd1000529
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x54002e8d
+	WORD $0x540021cd
 	WORD $0x5100056b
 	WORD $0xb9006feb
 	WORD $0x17ffffca
@@ -19382,11 +19626,11 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0xaa1f03ed
 	WORD $0x17ffffd7
 	WORD $0xb9408be8
-	WORD $0x34001b08
+	WORD $0x34001468
 	WORD $0xf9402bf5
 	WORD $0xa940a6a8
 	WORD $0xeb08013f
-	WORD $0x54002800
+	WORD $0x54001b80
 	WORD $0xf94002a9
 	WORD $0x9100050a
 	WORD $0xf90006aa
@@ -19426,9 +19670,9 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0xf9400969
 	WORD $0x7953a128
 	WORD $0x7103fd1f
-	WORD $0x54001128
+	WORD $0x54000a88
 	WORD $0x32180108
-	MOVD $·engine_rodata+57933(SB), R22
+	MOVD $·engine_rodata+57941(SB), R22
 	WORD $0x91010194
 	WORD $0xaa0b03f5
 	WORD $0xaa0c03f7
@@ -19454,63 +19698,190 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0x528000c1
 	WORD $0x39674128
 	WORD $0x7913a128
-	WORD $0x14000063
+	WORD $0x140000e2
 	WORD $0xf2400ac9
-	WORD $0xaa1603eb
-	WORD $0x54000560
+	WORD $0xaa1603ed
+	WORD $0x54001540
 	WORD $0x394002c8
-	WORD $0x34001fe8
+	WORD $0x34001488
 	WORD $0x910006c8
 	WORD $0xcb0902c9
 	WORD $0xf240091f
-	WORD $0x9100212b
-	WORD $0x54000480
+	WORD $0x9100212d
+	WORD $0x54001460
 	WORD $0x39400109
-	WORD $0x340005a9
+	WORD $0x34001589
 	WORD $0x91000ac8
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x540013c0
 	WORD $0x39400109
-	WORD $0x34000509
+	WORD $0x340014e9
 	WORD $0x91000ec8
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x54001320
 	WORD $0x39400109
-	WORD $0x34000469
+	WORD $0x34001449
 	WORD $0x910012c8
 	WORD $0xf240091f
-	WORD $0x540002a0
+	WORD $0x54001280
 	WORD $0x39400109
-	WORD $0x340003c9
+	WORD $0x340013a9
 	WORD $0x910016c8
+	WORD $0xaa0c03ea
+	WORD $0xaa1603eb
 	WORD $0xf240091f
-	WORD $0x54000200
+	WORD $0x54001160
 	WORD $0x39400109
-	WORD $0x34000329
+	WORD $0xaa0a03ec
+	WORD $0xaa0b03f6
+	WORD $0x34001289
 	WORD $0x91001ac8
 	WORD $0xf240091f
-	WORD $0x54000160
+	WORD $0x54001080
 	WORD $0x39400109
-	WORD $0x34000289
+	WORD $0xaa0a03ec
+	WORD $0xaa0b03f6
+	WORD $0x340011a9
 	WORD $0x91001ec8
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x54000fa0
 	WORD $0x39400109
-	WORD $0x340001e9
+	WORD $0xaa0a03ec
+	WORD $0xaa0b03f6
+	WORD $0x340010c9
 	WORD $0x910022c8
 	WORD $0xf240091f
-	WORD $0x54000181
-	WORD $0xf9400169
-	WORD $0xb200c3ea
-	WORD $0xb201c3ed
-	WORD $0xf280200a
-	WORD $0xcb090148
+	WORD $0x54001061
+	WORD $0x14000077
+	WORD $0xaa1f03e0
+	WORD $0x528000c1
+	WORD $0x140000a9
+	WORD $0x91010194
+	WORD $0x9100a195
+	WORD $0x91002196
+	WORD $0xb9006fe8
+	WORD $0xa90727ea
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_backtrace_frame(SB)
+	WORD $0xa945a3f5
+	WORD $0xf9402bf6
+	WORD $0x91010114
+	WORD $0xf94033e8
+	WORD $0x9100a117
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_backtrace_put_frame(SB)
+	WORD $0xf94033ec
+	WORD $0xb9008be0
+	WORD $0xf9401596
+	WORD $0xb40000d6
+	WORD $0xb85fc2c8
+	WORD $0x51000508
+	WORD $0x7100011f
+	WORD $0xb81fc2c8
+	WORD $0x5400066d
+	WORD $0xa94727ea
+	WORD $0xb9406ff8
+	WORD $0x17fffefd
+	WORD $0xf9402beb
+	WORD $0xf9400176
+	WORD $0xb4000176
+	WORD $0xa9425568
+	WORD $0x91010194
+	WORD $0xaa1f03f7
+	WORD $0xaa0803e9
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	CALL (R9)
+	WORD $0xf9402beb
+	WORD $0x4b0b03e9
+	WORD $0x5280060a
+	WORD $0x6f00e400
+	WORD $0x92400529
+	WORD $0xb900017f
+	WORD $0x2a1f03e8
+	WORD $0xb9002d7f
+	WORD $0x8b09016b
+	WORD $0x4b090149
+	WORD $0x927e0d29
+	WORD $0xf94027ea
+	WORD $0xb900017f
+	WORD $0x8b090169
+	WORD $0xf800417f
+	WORD $0xb81fc13f
+	WORD $0xf81f413f
+	WORD $0x3c80c160
+	WORD $0x3c9e4120
+	WORD $0x1400006c
+	WORD $0xf9400129
+	WORD $0xa9017d9f
+	WORD $0xb900219f
+	WORD $0xf9000589
+	WORD $0xb4000109
+	WORD $0x3940f128
+	WORD $0x362000c8
+	WORD $0xf940212a
+	WORD $0xf9401928
+	WORD $0x2a1f03eb
+	WORD $0xa901218a
+	WORD $0x17fffeda
+	WORD $0x2a1f03eb
+	WORD $0xaa1f03ea
+	WORD $0x17fffed7
+	WORD $0xf9402fe8
+	WORD $0x91010194
+	WORD $0x928000d7
+	WORD $0xf9400915
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·__JS_FreeValueRT(SB)
+	WORD $0xf94033ec
+	WORD $0x17ffffc4
+	WORD $0x5280002e
+	WORD $0xb900218e
+	WORD $0x17fffef6
+	WORD $0x91010194
+	WORD $0x2a1f03f6
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·__dbuf_putc(SB)
+	WORD $0xf94033ec
+	WORD $0xf9402bf5
+	WORD $0x17ffff21
+	WORD $0x5280002b
+	WORD $0xb900218b
+	WORD $0x17fffebd
+	WORD $0xaa0c03f4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xb9406feb
+	WORD $0xf94033ec
+	WORD $0x17fffeee
+	WORD $0xaa1603e8
+	WORD $0x1400000e
+	WORD $0xaa0a03ec
+	WORD $0xaa0b03f6
+	WORD $0xf94001a9
+	WORD $0xb200c3ee
+	WORD $0xb201c3ea
+	WORD $0xf280200e
+	WORD $0xcb0901c8
 	WORD $0xaa090108
-	WORD $0xea2801bf
-	WORD $0x54001600
+	WORD $0xea28015f
+	WORD $0x540006e0
 	WORD $0xf2401d3f
-	WORD $0x54000f01
-	WORD $0xaa0b03e8
+	WORD $0x54000b81
+	WORD $0xaa0d03e8
 	WORD $0xf9402ff5
 	WORD $0xcb160117
 	WORD $0x91010194
@@ -19561,184 +19932,74 @@ TEXT ·js_backtrace_now_text(SB), $136-48
 	WORD $0x9a8003e0
 	WORD $0x9a810121
 	WORD $0xb9000148
-	WORD $0x140000b2
-	WORD $0xaa1f03e0
-	WORD $0x528000c1
-	WORD $0x17fffff5
-	WORD $0x91010194
-	WORD $0x9100a195
-	WORD $0x91002196
-	WORD $0xb9006fe8
-	WORD $0xa90727ea
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_backtrace_frame(SB)
-	WORD $0xa945a3f5
-	WORD $0xf9402bf6
-	WORD $0x91010114
-	WORD $0xf94033e8
-	WORD $0x9100a117
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_backtrace_put_frame(SB)
-	WORD $0xf94033ec
-	WORD $0xb9008be0
-	WORD $0xf9401596
-	WORD $0xb40000d6
-	WORD $0xb85fc2c8
-	WORD $0x51000508
-	WORD $0x7100011f
-	WORD $0xb81fc2c8
-	WORD $0x540009ed
-	WORD $0xa94727ea
-	WORD $0xb9406ff8
-	WORD $0x17fffec8
-	WORD $0xf9402beb
-	WORD $0xf9400176
-	WORD $0xb4000176
-	WORD $0xa9425568
-	WORD $0x91010194
-	WORD $0xaa1f03f7
-	WORD $0xaa0803e9
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	CALL (R9)
-	WORD $0xf9402beb
-	WORD $0x4b0b03e9
-	WORD $0x5280060a
-	WORD $0x6f00e400
-	WORD $0x92400529
-	WORD $0xb900017f
-	WORD $0x2a1f03e8
-	WORD $0xb9002d7f
-	WORD $0x8b09016b
-	WORD $0x4b090149
-	WORD $0x927e0d29
-	WORD $0xf94027ea
-	WORD $0xb900017f
-	WORD $0x8b090169
-	WORD $0xf800417f
-	WORD $0xb81fc13f
-	WORD $0xf81f413f
-	WORD $0x3c80c160
-	WORD $0x3c9e4120
-	WORD $0x17ffffb8
-	WORD $0xaa0b03e8
-	WORD $0x38401d09
-	WORD $0x35000069
-	WORD $0xaa0803eb
-	WORD $0x17ffff85
-	WORD $0x9100096a
-	WORD $0x52800408
-	WORD $0xaa0a03eb
-	WORD $0x38401549
-	WORD $0x34fff009
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679988
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xaa0c03f4
-	WORD $0xf90047f6
-	WORD $0xf9003fea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xf9403fea
-	WORD $0xf94047f6
-	WORD $0xf94033ec
-	WORD $0x17ffffeb
-	WORD $0xf9400129
-	WORD $0xa9017d9f
-	WORD $0xb900219f
-	WORD $0xf9000589
-	WORD $0xb4000109
-	WORD $0x3940f128
-	WORD $0x362000c8
-	WORD $0xf940212a
-	WORD $0xf9401928
-	WORD $0x2a1f03eb
-	WORD $0xa901218a
-	WORD $0x17fffe89
-	WORD $0x2a1f03eb
-	WORD $0xaa1f03ea
-	WORD $0x17fffe86
-	WORD $0xf9402fe8
-	WORD $0x91010194
-	WORD $0x928000d7
-	WORD $0xf9400915
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·__JS_FreeValueRT(SB)
-	WORD $0xf94033ec
-	WORD $0x17ffffa8
-	WORD $0x9100216b
+	WORD $0x14000044
+	WORD $0xaa0d03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901cb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000060
+	WORD $0xaa0803ed
+	WORD $0x17ffffc3
+	WORD $0x910041ab
 	WORD $0x528002e8
-	WORD $0xf9400169
-	WORD $0xcb09014a
+	WORD $0xb201c3ef
+	WORD $0xaa0b03ed
+	WORD $0xf8408569
+	WORD $0xcb0901ca
 	WORD $0xaa09014a
-	WORD $0xea2a01bf
-	WORD $0x54ffe961
+	WORD $0xea2a01ff
+	WORD $0x54fff741
 	WORD $0xf1000508
-	WORD $0xf9003feb
-	WORD $0xf90047f6
-	WORD $0x54000400
-	WORD $0xf9403feb
-	WORD $0xf94033ec
-	WORD $0xb200c3ea
-	WORD $0xf94047f6
-	WORD $0xf280200a
-	WORD $0xb201c3ed
-	WORD $0x9100216b
-	WORD $0x17fffff0
-	WORD $0x5280002e
-	WORD $0xb900218e
-	WORD $0x17fffe92
-	WORD $0x91010194
-	WORD $0x2a1f03f6
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·__dbuf_putc(SB)
-	WORD $0xf94033ec
-	WORD $0xf9402bf5
-	WORD $0x17fffebd
-	WORD $0xaa1603e8
-	WORD $0x17ffff34
-	WORD $0x5280002b
-	WORD $0xb900218b
-	WORD $0x17fffe57
-	WORD $0xaa0c03f4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xb9406feb
-	WORD $0xf94033ec
-	WORD $0x17fffe88
-	WORD $0xf94033e8
-	WORD $0x92679908
+	WORD $0x54ffff21
+	WORD $0x92679988
 	WORD $0xf940c109
 	WORD $0xd1005d29
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x5400006d
 	WORD $0x528002e8
-	WORD $0x17ffffd9
-	WORD $0xf94033f4
+	WORD $0x54fffe4c
+	WORD $0xaa0c03f4
+	WORD $0xf90047f6
+	WORD $0xf9003feb
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
+	WORD $0xf9403feb
+	WORD $0xb200c3ee
+	WORD $0xf94047f6
+	WORD $0xf94033ec
+	WORD $0xb201c3ef
+	WORD $0xf280200e
 	WORD $0x528002e8
-	WORD $0x17ffffd4
+	WORD $0x17ffffe5
+	WORD $0x910005ad
+	WORD $0x52800408
+	WORD $0x394001a9
+	WORD $0x34fff449
+	WORD $0xf1000508
+	WORD $0x54000060
+	WORD $0x910005ad
+	WORD $0x17fffffb
+	WORD $0x92679988
+	WORD $0xaa0c03ea
+	WORD $0xf9003fed
+	WORD $0xf940c109
+	WORD $0xf90047f6
+	WORD $0xd1008129
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x540000cd
+	WORD $0x52800408
+	WORD $0xaa0a03ec
+	WORD $0xf94047f6
+	WORD $0xf9403fed
+	WORD $0x17fffff1
+	WORD $0xaa0a03f4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xf94033ec
+	WORD $0x52800408
+	WORD $0x17fffff8
 	RET
 
 TEXT ·js_dbuf_init(SB), $56-24
@@ -20142,28 +20403,12 @@ TEXT ·js_new_function_proto(SB), $104-40
 	WORD $0xf940c108
 	WORD $0xb94015c9
 	WORD $0x6b0b013f
-	WORD $0x540000c1
+	WORD $0x54000ca1
 	WORD $0xf9401dc9
 	WORD $0xeb16013f
-	WORD $0x54000061
+	WORD $0x54000c41
 	WORD $0xb94021c9
-	WORD $0x34000229
-	WORD $0xf94019ce
-	WORD $0xb40012ee
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe8c
-	WORD $0xf90037f4
-	WORD $0xa90537f8
-	WORD $0xa9043bf6
-	WORD $0xb9003feb
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa9443bf6
-	WORD $0xb9403feb
-	WORD $0xa94537f8
-	WORD $0xf94037f4
-	WORD $0x17ffffe7
+	WORD $0x35000c09
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0xb85fc1c8
@@ -20185,10 +20430,10 @@ TEXT ·js_new_function_proto(SB), $104-40
 	WORD $0xf944a6a9
 	WORD $0x91010108
 	WORD $0xeb09011f
-	WORD $0x54001368
+	WORD $0x54001568
 	WORD $0xd107e6c8
 	WORD $0xb107e11f
-	WORD $0x540009a3
+	WORD $0x54000ba3
 	WORD $0x91001eca
 	MOVD $·engine_rodata+5404(SB), R9
 	WORD $0xd343fd48
@@ -20226,12 +20471,12 @@ TEXT ·js_new_function_proto(SB), $104-40
 	WORD $0xf9000540
 	WORD $0xa900240a
 	WORD $0xf9159900
-	WORD $0x14000082
+	WORD $0x14000092
 	WORD $0x927d1948
 	WORD $0xf100251f
-	WORD $0x54000ae3
+	WORD $0x54000a83
 	WORD $0xf101e11f
-	WORD $0x54000368
+	WORD $0x54000568
 	WORD $0x91003d08
 	WORD $0xd343fd08
 	WORD $0xd1000916
@@ -20241,7 +20486,7 @@ TEXT ·js_new_function_proto(SB), $104-40
 	WORD $0xf9414900
 	WORD $0x910a2108
 	WORD $0xeb08001f
-	WORD $0x54000980
+	WORD $0x54000b80
 	WORD $0x79404c09
 	WORD $0x7940480b
 	WORD $0x9baa0128
@@ -20252,18 +20497,34 @@ TEXT ·js_new_function_proto(SB), $104-40
 	WORD $0x79000109
 	WORD $0x79004c0c
 	WORD $0x7900440a
-	WORD $0x540009a0
+	WORD $0x54000ba0
 	WORD $0x91002100
 	WORD $0x17ffffcb
 	WORD $0xaa1f03e8
 	WORD $0x17ffffd3
+	WORD $0xf94019ce
+	WORD $0xb400070e
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fff2ac
+	WORD $0xf90037f4
+	WORD $0xa90537ee
+	WORD $0xa90463f6
+	WORD $0xb9003feb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94463f6
+	WORD $0xb9403feb
+	WORD $0xa94537ee
+	WORD $0xf94037f4
+	WORD $0x17ffff88
 	WORD $0xf103e11f
-	WORD $0x54000489
+	WORD $0x54000449
 	WORD $0x91009d08
 	WORD $0xd345fd08
 	WORD $0x91003916
-	WORD $0x17ffffe4
-	WORD $0xa904e3ee
+	WORD $0x17ffffd4
+	WORD $0xa904bbf8
 	WORD $0xf9002fed
 	WORD $0xb40008b6
 	WORD $0xf90037f4
@@ -20271,90 +20532,90 @@ TEXT ·js_new_function_proto(SB), $104-40
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·js_malloc_large(SB)
-	WORD $0xa94537f8
+	WORD $0xa94537ee
 	WORD $0xf94037e8
-	WORD $0xf94027ee
-	WORD $0xb5fff6e0
+	WORD $0xf94027f8
+	WORD $0xb5fff4e0
 	WORD $0xaa0803f4
 	WORD $0xaa0d03f5
-	WORD $0xf9002fed
-	WORD $0xf90027ee
+	WORD $0xa90537ee
 	WORD $0xf90037e8
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·JS_ThrowOutOfMemory(SB)
-	WORD $0xf94027f6
-	WORD $0xf9402fe9
+	WORD $0xa94527f6
 	WORD $0xb85fc2c8
 	WORD $0xf9400935
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x5400076d
+	WORD $0x540007ad
 	WORD $0xaa1f03e0
 	WORD $0x528000c1
-	WORD $0x17ffffbc
+	WORD $0x17ffffae
 	WORD $0x91005d08
 	WORD $0xd344fd08
 	WORD $0x91001916
-	WORD $0x17ffffc1
+	WORD $0x17ffffb3
+	WORD $0xaa1f03f6
+	WORD $0x17ffffb1
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0xaa0d03f5
 	WORD $0x528001b7
 	WORD $0xf90037f4
-	WORD $0xa90537f8
+	WORD $0xf90027f8
+	WORD $0xf9002fed
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_new_proto_shape(SB)
-	WORD $0xa94537f8
-	WORD $0xaa0003ee
 	WORD $0xf94037f4
-	WORD $0xb5ffede0
+	WORD $0xf94027f8
+	WORD $0xaa0003ee
+	WORD $0xf9402fed
+	WORD $0xb5ffeba0
 	WORD $0x528000c1
-	WORD $0x17ffffa7
-	WORD $0xaa1f03f6
-	WORD $0x17ffffae
+	WORD $0x17ffff95
 	WORD $0xf90037f4
-	WORD $0xa90537f8
-	WORD $0xa9043bea
+	WORD $0xa90537ee
+	WORD $0xa90463ea
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·js_malloc_new_arena(SB)
-	WORD $0xa9443bea
+	WORD $0xa94463ea
 	WORD $0xf94037e8
-	WORD $0xa94537f8
-	WORD $0xb5fff560
+	WORD $0xa94537ee
+	WORD $0xb5fff360
 	WORD $0x17ffffcb
 	WORD $0xa9402809
 	WORD $0xf900052a
 	WORD $0xf9000149
 	WORD $0xa9007c1f
-	WORD $0x17ffffb0
-	WORD $0xa94537f8
+	WORD $0x17ffffa0
+	WORD $0xa94537ee
 	WORD $0x911202a0
-	WORD $0xf94027ee
-	WORD $0x17ffff78
+	WORD $0xf94027f8
+	WORD $0x17ffff68
 	WORD $0xf90037f4
-	WORD $0xa90537f8
-	WORD $0xa9043bf6
+	WORD $0xa90537ee
+	WORD $0xa90463f6
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·JS_RunGC(SB)
-	WORD $0xa94537f8
+	WORD $0xa94537ee
 	WORD $0xf94037f4
-	WORD $0xa9443bf6
+	WORD $0xa94463f6
 	WORD $0xf94009b5
-	WORD $0x17ffff5c
+	WORD $0x17ffff4c
 	WORD $0xf94037f4
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·js_free_shape0(SB)
-	WORD $0x17ffffc1
+	WORD $0x17ffffbf
 	RET
 
 TEXT ·js_method_set_home_object(SB), $72-48
@@ -21483,9 +21744,9 @@ TEXT ·js_proxy_get_prototype(SB), $120-32
 	WORD $0x52800041
 	WORD $0x1ac82529
 	WORD $0x3607d629
-	MOVD $·engine_rodata+56352(SB), R9
+	MOVD $·engine_rodata+56360(SB), R9
 	WORD $0xf94156aa
-	MOVD $·engine_rodata+56208(SB), R11
+	MOVD $·engine_rodata+56216(SB), R11
 	WORD $0xf8685929
 	WORD $0xf8685968
 	WORD $0xf8696949
@@ -21922,28 +22183,12 @@ TEXT ·JS_NewObjectProto(SB), $104-32
 	WORD $0xf940c108
 	WORD $0xb9401409
 	WORD $0x6b0b013f
-	WORD $0x540000c1
+	WORD $0x540002a1
 	WORD $0xf9401c09
 	WORD $0xeb16013f
-	WORD $0x54000061
+	WORD $0x54000241
 	WORD $0xb9402009
-	WORD $0x34000229
-	WORD $0xf9401800
-	WORD $0xb40003c0
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffe8c
-	WORD $0xf90037f4
-	WORD $0xa90557f6
-	WORD $0xf90027e0
-	WORD $0xb90047eb
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa944dbe0
-	WORD $0xb94047eb
-	WORD $0xf94037f4
-	WORD $0xf9402ff5
-	WORD $0x17ffffe7
+	WORD $0x35000209
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0xb85fc008
@@ -21958,7 +22203,23 @@ TEXT ·JS_NewObjectProto(SB), $104-32
 	WORD $0xf90013f7
 	WORD $0xf90017f8
 	BL ·JS_NewObjectFromShape(SB)
-	WORD $0x14000010
+	WORD $0x14000020
+	WORD $0xf9401800
+	WORD $0xb40001e0
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fffcac
+	WORD $0xf90037f4
+	WORD $0xa90557f6
+	WORD $0xf90027e0
+	WORD $0xb90047eb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa944dbe0
+	WORD $0xb94047eb
+	WORD $0xf94037f4
+	WORD $0xf9402ff5
+	WORD $0x17ffffd8
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0x52800037
@@ -21971,9 +22232,9 @@ TEXT ·JS_NewObjectProto(SB), $104-32
 	BL ·js_new_proto_shape(SB)
 	WORD $0xf94037f4
 	WORD $0xf9402ff5
-	WORD $0xb5fffd40
+	WORD $0xb5fffb40
 	WORD $0x528000c1
-	WORD $0x17fffff1
+	WORD $0x17ffffe1
 	RET
 
 TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
@@ -22043,7 +22304,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_own_keys_next(SB)
-	WORD $0x37f85640
+	WORD $0x37f856c0
 	WORD $0xf94083e8
 	WORD $0xf94077e9
 	WORD $0xf9409fea
@@ -22224,7 +22485,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0xf9400e28
 	WORD $0xb9402114
 	WORD $0x7100069f
-	WORD $0x54003ecb
+	WORD $0x54003f4b
 	WORD $0xb9401909
 	WORD $0xf9409fee
 	WORD $0xaa1f03f5
@@ -22293,7 +22554,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0x1100058c
 	WORD $0x17ffffdc
 	WORD $0x71000d7f
-	WORD $0x54003721
+	WORD $0x540037a1
 	WORD $0xea2a02ff
 	WORD $0x1a981703
 	WORD $0x17ffffd5
@@ -22514,7 +22775,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0x91002117
 	WORD $0x17ffff4d
 	WORD $0x7100c17f
-	WORD $0x540019e0
+	WORD $0x54001960
 	WORD $0x7100095f
 	WORD $0x54ffe0c3
 	WORD $0x92407aca
@@ -22539,7 +22800,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0x17fffff1
 	WORD $0x5100c161
 	WORD $0x7100c17f
-	WORD $0x54001980
+	WORD $0x54001720
 	WORD $0x7100095f
 	WORD $0x54005f23
 	WORD $0xaa0103eb
@@ -22583,7 +22844,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	MOVD $·num_keys_cmp(SB), R8
 	WORD $0xaa0d03f5
 	WORD $0xa90121a9
-	MOVD $·engine_rodata+100836(SB), R8
+	MOVD $·engine_rodata+100844(SB), R8
 	WORD $0xa90221ae
 	WORD $0xb900c3f3
 	WORD $0xf90067f7
@@ -22607,7 +22868,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0x7940212b
 	WORD $0x17ffff46
 	WORD $0x71007e7f
-	WORD $0x54000d89
+	WORD $0x54000de9
 	WORD $0x91009ec8
 	WORD $0xd345fd08
 	WORD $0x91003916
@@ -22617,7 +22878,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0x7103fd1f
 	WORD $0x540003c8
 	WORD $0x32180108
-	MOVD $·engine_rodata+57933(SB), R22
+	MOVD $·engine_rodata+57941(SB), R22
 	WORD $0x910541b4
 	WORD $0x9100c1b7
 	WORD $0xaa0e03f5
@@ -22714,22 +22975,26 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	BL ·JS_ThrowReferenceErrorUninitialized(SB)
 	WORD $0x12800000
 	WORD $0x17fffde7
+	WORD $0x7100055f
+	WORD $0x54ffc780
+	WORD $0x17fffe50
 	WORD $0x91005ec8
 	WORD $0xd344fd08
 	WORD $0x91001916
-	WORD $0x17ffff1c
+	WORD $0x17ffff19
 	WORD $0x7100055f
-	WORD $0x54ffc700
-	WORD $0x17fffe4c
+	WORD $0xb940ebea
+	WORD $0x54ffd540
+	WORD $0x17fffed2
 	WORD $0xf9409fee
 	WORD $0xb94123f0
 	WORD $0x2a1f03ec
 	WORD $0x2a1f03f3
 	WORD $0x2a1f03ef
-	WORD $0x17fffe52
+	WORD $0x17fffe4e
 	WORD $0x2a1f03e8
-	WORD $0x17fffdd0
-	WORD $0x340004cb
+	WORD $0x17fffdcc
+	WORD $0x3400044b
 	WORD $0xf94097ed
 	WORD $0xf9409fee
 	WORD $0x52800023
@@ -22739,11 +23004,7 @@ TEXT ·JS_GetOwnPropertyNamesInternal(SB), $312-48
 	WORD $0x12a80000
 	WORD $0x52800141
 	WORD $0x12800002
-	WORD $0x17fffe15
-	WORD $0x7100055f
-	WORD $0xb940ebea
-	WORD $0x54ffd2e0
-	WORD $0x17fffebf
+	WORD $0x17fffe11
 	WORD $0x79402628
 	WORD $0xb900dbf3
 	WORD $0xb900e3ec
@@ -25591,7 +25852,7 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0xaa1003e9
 	WORD $0xf100011f
 	WORD $0x54fffccc
-	WORD $0x140000c3
+	WORD $0x140000b4
 	WORD $0xf94001ad
 	WORD $0xb400022d
 	WORD $0x3940f1a9
@@ -25631,7 +25892,7 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0xf85f0129
 	WORD $0x7940252a
 	WORD $0x7100355f
-	WORD $0x54001221
+	WORD $0x54001041
 	WORD $0xf940152a
 	WORD $0x7841114b
 	WORD $0x3767f9eb
@@ -25640,7 +25901,7 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0x3657fccb
 	WORD $0xb940794b
 	WORD $0x7103c97f
-	WORD $0x54000d4b
+	WORD $0x54000b6b
 	WORD $0xf9447188
 	WORD $0xf86b7908
 	WORD $0xb85fc109
@@ -25655,7 +25916,7 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0x4b0a03ea
 	WORD $0x1aca2529
 	WORD $0xf869590a
-	WORD $0xb4000baa
+	WORD $0xb40009ca
 	WORD $0x5280002d
 	WORD $0x52800268
 	WORD $0xb9401149
@@ -25685,7 +25946,7 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0xb4fff72a
 	WORD $0xf940b141
 	WORD $0x71000c3f
-	WORD $0x54000461
+	WORD $0x540004e1
 	WORD $0xf9400aa8
 	WORD $0x5280002b
 	WORD $0xf9003fea
@@ -25695,38 +25956,16 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0x4b0903e9
 	WORD $0x1ac92569
 	WORD $0xf8695916
-	WORD $0xb4000896
+	WORD $0xb4000bb6
 	WORD $0x92679ae8
 	WORD $0xf940c108
 	WORD $0xb94016c9
 	WORD $0x6b0b013f
-	WORD $0x540000a1
+	WORD $0x54000461
 	WORD $0xf9401ec9
-	WORD $0xb5000069
+	WORD $0xb5000429
 	WORD $0xb94022c9
-	WORD $0x340002e9
-	WORD $0xf9401ad6
-	WORD $0xb40006f6
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffeac
-	WORD $0xaa1703f4
-	WORD $0xa90657f7
-	WORD $0xf9002ff6
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa945dff6
-	WORD $0x5280002b
-	WORD $0xf94037f5
-	WORD $0x72a78dcb
-	WORD $0x17ffffe9
-	WORD $0xf940ad40
-	WORD $0x3100243f
-	WORD $0x54fff363
-	WORD $0xb85fc008
-	WORD $0x11000508
-	WORD $0xb81fc008
-	WORD $0x17ffff97
+	WORD $0x350003e9
 	WORD $0x92679ae9
 	WORD $0xf900c128
 	WORD $0xb85fc2c8
@@ -25742,14 +25981,36 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0xf90017f8
 	BL ·JS_NewObjectFromShape(SB)
 	WORD $0x7100183f
-	WORD $0x54fff0a0
+	WORD $0x54fff360
 	WORD $0xf9403fe8
 	WORD $0xa9158500
-	WORD $0x17ffffe8
-	WORD $0x35fff38b
-	WORD $0x17ffff78
+	WORD $0x14000002
+	WORD $0xf940ad40
+	WORD $0x3100243f
+	WORD $0x54fff2e3
+	WORD $0xb85fc008
+	WORD $0x11000508
+	WORD $0xb81fc008
+	WORD $0x17ffff93
+	WORD $0x35fff56b
+	WORD $0x17ffff87
 	WORD $0x2a1f03ed
-	WORD $0x17ffffb0
+	WORD $0x17ffffbf
+	WORD $0xf9401ad6
+	WORD $0xb4000656
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fffaec
+	WORD $0xaa1703f4
+	WORD $0xa90657f7
+	WORD $0xf9002ff6
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa945dff6
+	WORD $0x5280002b
+	WORD $0xf94037f5
+	WORD $0x72a78dcb
+	WORD $0x17ffffcb
 	WORD $0x910042f4
 	WORD $0xa90657f7
 	WORD $0xaa0c03f5
@@ -25761,30 +26022,15 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0xa94657f7
 	WORD $0xf9403fea
 	WORD $0x17ffffb2
-	WORD $0x92679ae9
-	WORD $0xf900c128
-	WORD $0xa90657f7
-	WORD $0x910042f4
-	WORD $0xaa1f03f6
-	WORD $0x52800037
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_new_proto_shape(SB)
-	WORD $0xa94657f7
-	WORD $0xaa0003f6
-	WORD $0xb5fffac0
-	WORD $0x17ffff65
 	WORD $0x7100ed5f
-	WORD $0x54ffeb08
+	WORD $0x54ffece8
 	WORD $0x5280002b
 	WORD $0x9aca216a
 	WORD $0xd2a0002b
 	WORD $0xf2e1100b
 	WORD $0xea0b015f
-	WORD $0x54ffed21
-	WORD $0x17ffff51
+	WORD $0x54ffef01
+	WORD $0x17ffff60
 	WORD $0xaa1703f4
 	WORD $0xa90657f7
 	WORD $0xa90533f0
@@ -25800,7 +26046,22 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0x5280002e
 	WORD $0x92679ae8
 	WORD $0xf940c108
-	WORD $0x17ffff13
+	WORD $0x17ffff22
+	WORD $0x92679ae9
+	WORD $0xf900c128
+	WORD $0xa90657f7
+	WORD $0x910042f4
+	WORD $0xaa1f03f6
+	WORD $0x52800037
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_new_proto_shape(SB)
+	WORD $0xa94657f7
+	WORD $0xaa0003f6
+	WORD $0xb5fff4e0
+	WORD $0x17ffff4c
 	WORD $0x92679ae8
 	WORD $0xf9003fea
 	WORD $0xaa1703ea
@@ -25829,7 +26090,7 @@ TEXT ·js_import_meta(SB), $120-16
 	WORD $0x17fffff5
 	RET
 
-TEXT ·js_host_resolve_imported_module(SB), $232-48
+TEXT ·js_host_resolve_imported_module(SB), $200-48
 	NO_LOCAL_POINTERS
 	MOVD a0+0(FP), R20
 	MOVD a1+8(FP), R21
@@ -25838,14 +26099,14 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	MOVD a4+32(FP), R24
 	MOVD a5+40(FP), R25
 	PCALIGN $16
-	WORD $0xf9400aab
-	WORD $0xf9006ff4
-	WORD $0xa90be7f8
-	WORD $0xf9450968
-	WORD $0xf90077f5
-	WORD $0xf90067eb
-	WORD $0xb4000d48
-	WORD $0xf9451978
+	WORD $0xf9400aac
+	WORD $0xf9005ff4
+	WORD $0xa909e7f8
+	WORD $0xf9450988
+	WORD $0xf90067f5
+	WORD $0xf90057ec
+	WORD $0xb4000908
+	WORD $0xf9451998
 	WORD $0x91004294
 	WORD $0xaa0803e9
 	WORD $0xf90007f4
@@ -25854,67 +26115,212 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf90013f7
 	WORD $0xf90017f8
 	CALL (R9)
-	WORD $0xb4001760
-	WORD $0xf9406ff4
-	WORD $0xf94077f5
-	WORD $0x9240080c
-	WORD $0xaa0003eb
-	WORD $0xf9006be0
-	WORD $0xb400058c
+	WORD $0xb40020c0
+	WORD $0xf9405ff4
+	WORD $0xf94067f5
+	WORD $0x92400813
+	WORD $0xaa0003ec
+	WORD $0xf9005be0
+	WORD $0xb40017b3
 	WORD $0x39400009
 	WORD $0xaa0003e8
-	WORD $0x34000689
+	WORD $0x340018a9
 	WORD $0x91000408
-	WORD $0xcb0c0009
+	WORD $0xcb130009
 	WORD $0xf240091f
-	WORD $0x9100212b
-	WORD $0x54000480
+	WORD $0x9100212c
+	WORD $0x540016a0
 	WORD $0x39400109
-	WORD $0x340005a9
+	WORD $0x340017c9
 	WORD $0x91000808
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x54001600
 	WORD $0x39400109
-	WORD $0x34000509
+	WORD $0x34001729
 	WORD $0x91000c08
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x54001560
 	WORD $0x39400109
-	WORD $0x34000469
+	WORD $0x34001689
 	WORD $0x91001008
 	WORD $0xf240091f
-	WORD $0x540002a0
+	WORD $0x540014c0
 	WORD $0x39400109
-	WORD $0x340003c9
+	WORD $0x340015e9
 	WORD $0x91001408
+	WORD $0xaa1503ea
+	WORD $0xaa0003eb
 	WORD $0xf240091f
-	WORD $0x54000200
+	WORD $0x54001380
 	WORD $0x39400109
-	WORD $0x34000329
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03e0
+	WORD $0x340014a9
 	WORD $0x91001808
 	WORD $0xf240091f
-	WORD $0x54000160
+	WORD $0x54001280
 	WORD $0x39400109
-	WORD $0x34000289
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03e0
+	WORD $0x340013a9
 	WORD $0x91001c08
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x54001180
 	WORD $0x39400109
-	WORD $0x340001e9
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03e0
+	WORD $0x340012a9
 	WORD $0x91002008
 	WORD $0xf240091f
-	WORD $0x54000181
-	WORD $0xf9400169
-	WORD $0xb200c3ec
-	WORD $0xb201c3ed
-	WORD $0xf280200c
-	WORD $0xcb090188
+	WORD $0x54001241
+	WORD $0x14000086
+	WORD $0x394002e8
+	WORD $0x7100b91f
+	WORD $0x540008c1
+	WORD $0xb200c3ef
+	WORD $0xf2400ac9
+	WORD $0xaa1603ed
+	WORD $0xf280200f
+	WORD $0x540058a0
+	WORD $0x394002c8
+	WORD $0x34005308
+	WORD $0x910006c8
+	WORD $0xcb0902c9
+	WORD $0xf240091f
+	WORD $0x9100212d
+	WORD $0x540057c0
+	WORD $0x39400109
+	WORD $0x340058a9
+	WORD $0x91000ac8
+	WORD $0xf240091f
+	WORD $0x54005720
+	WORD $0x39400109
+	WORD $0x34005809
+	WORD $0x91000ec8
+	WORD $0xf240091f
+	WORD $0x54005680
+	WORD $0x39400109
+	WORD $0x34005769
+	WORD $0x910012c8
+	WORD $0xf240091f
+	WORD $0x540055e0
+	WORD $0x39400109
+	WORD $0x340056c9
+	WORD $0x910016c8
+	WORD $0xaa0d03f0
+	WORD $0xaa1703ed
+	WORD $0xaa0c03eb
+	WORD $0xaa1503ea
+	WORD $0xaa1603ee
+	WORD $0xf240091f
+	WORD $0x540053e0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03f6
+	WORD $0x340054e9
+	WORD $0x91001ac8
+	WORD $0xf240091f
+	WORD $0x540052a0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03f6
+	WORD $0x340053a9
+	WORD $0x91001ec8
+	WORD $0xf240091f
+	WORD $0x54005160
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03f6
+	WORD $0x34005269
+	WORD $0x910022c8
+	WORD $0xaa1003ed
+	WORD $0xf240091f
+	WORD $0x540051e1
+	WORD $0x14000285
+	WORD $0xf2400ae9
+	WORD $0xaa1703ed
+	WORD $0x54006500
+	WORD $0x34004b08
+	WORD $0x910006e8
+	WORD $0xcb0902e9
+	WORD $0xf240091f
+	WORD $0x9100212d
+	WORD $0x54006440
+	WORD $0x39400109
+	WORD $0x34006569
+	WORD $0x91000ae8
+	WORD $0xf240091f
+	WORD $0x540063a0
+	WORD $0x39400109
+	WORD $0x340064c9
+	WORD $0x91000ee8
+	WORD $0xf240091f
+	WORD $0x54006300
+	WORD $0x39400109
+	WORD $0x34006429
+	WORD $0x910012e8
+	WORD $0xf240091f
+	WORD $0x54006260
+	WORD $0x39400109
+	WORD $0x34006389
+	WORD $0x910016e8
+	WORD $0xaa0d03ee
+	WORD $0xaa1503ea
+	WORD $0xaa1703ed
+	WORD $0xf240091f
+	WORD $0x540060e0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0d03f7
+	WORD $0x34006229
+	WORD $0x91001ae8
+	WORD $0xf240091f
+	WORD $0x54005fe0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0d03f7
+	WORD $0x34006129
+	WORD $0x91001ee8
+	WORD $0xf240091f
+	WORD $0x54005ee0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0d03f7
+	WORD $0x34006029
+	WORD $0x910022e8
+	WORD $0xaa0e03ed
+	WORD $0xf240091f
+	WORD $0x54005fa1
+	WORD $0x140002f1
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03e0
+	WORD $0xf9400189
+	WORD $0xb200c3ed
+	WORD $0xb201c3ea
+	WORD $0xf280200d
+	WORD $0xcb0901a8
 	WORD $0xaa090108
-	WORD $0xea2801bf
-	WORD $0x54006be0
+	WORD $0xea28015f
+	WORD $0x540007a0
 	WORD $0xf2401d3f
-	WORD $0x54001021
-	WORD $0xaa0b03e8
+	WORD $0x54001b21
+	WORD $0xaa0c03e8
 	WORD $0xcb000117
 	WORD $0x91004294
 	WORD $0xaa0003f6
@@ -25923,117 +26329,47 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·JS_NewAtomLen(SB)
-	WORD $0x34000c20
-	WORD $0xf94077ef
-	WORD $0xf9406bed
+	WORD $0x34000360
+	WORD $0xf94067ef
+	WORD $0xf9405bed
 	WORD $0x2a0003f1
 	WORD $0xf94209e8
-	WORD $0xb40035e8
+	WORD $0xb4000688
 	WORD $0x528f3629
 	WORD $0xb94419ea
-	WORD $0xf9406fee
+	WORD $0xf9405fee
 	WORD $0x72b3c6e9
 	WORD $0x1b097e29
 	WORD $0x4b0a03ea
 	WORD $0x1aca2529
-	WORD $0xf94067ea
+	WORD $0xf94057ea
 	WORD $0xf8695910
-	WORD $0xb4004630
+	WORD $0xb4001430
 	WORD $0x5280002b
 	WORD $0x52800268
 	WORD $0xb9401209
 	WORD $0x6b11013f
-	WORD $0x54003480
+	WORD $0x54000520
 	WORD $0xf9401610
-	WORD $0xb4003450
+	WORD $0xb40004f0
 	WORD $0xf1000508
-	WORD $0x5400a560
+	WORD $0x54009fe0
 	WORD $0x1100056b
 	WORD $0x17fffff8
-	WORD $0x394002e8
-	WORD $0x7100b91f
-	WORD $0x54000be1
-	WORD $0xb200c3ed
-	WORD $0xf2400ac9
-	WORD $0xaa1603ec
-	WORD $0xf280200d
-	WORD $0x54000560
-	WORD $0x394002c8
-	WORD $0x34008908
-	WORD $0x910006c8
-	WORD $0xcb0902c9
-	WORD $0xf240091f
-	WORD $0x9100212c
-	WORD $0x54000480
-	WORD $0x39400109
-	WORD $0x34000569
-	WORD $0x91000ac8
-	WORD $0xf240091f
-	WORD $0x540003e0
-	WORD $0x39400109
-	WORD $0x340004c9
-	WORD $0x91000ec8
-	WORD $0xf240091f
-	WORD $0x54000340
-	WORD $0x39400109
-	WORD $0x34000429
-	WORD $0x910012c8
-	WORD $0xf240091f
-	WORD $0x540002a0
-	WORD $0x39400109
-	WORD $0x34000389
-	WORD $0x910016c8
-	WORD $0xf240091f
-	WORD $0x54000200
-	WORD $0x39400109
-	WORD $0x340002e9
-	WORD $0x91001ac8
-	WORD $0xf240091f
-	WORD $0x54000160
-	WORD $0x39400109
-	WORD $0x34000249
-	WORD $0x91001ec8
-	WORD $0xf240091f
-	WORD $0x540000c0
-	WORD $0x39400109
-	WORD $0x340001a9
-	WORD $0x910022c8
-	WORD $0xf240091f
-	WORD $0x54000141
-	WORD $0xf9400189
-	WORD $0xb201c3ee
-	WORD $0xcb0901a8
-	WORD $0xaa090108
-	WORD $0xea2801df
-	WORD $0x540068c0
-	WORD $0xf2401d3f
-	WORD $0x54003fe1
-	WORD $0xaa0c03e8
-	WORD $0xcb16010a
-	WORD $0x528002e8
-	WORD $0xb100055f
-	WORD $0x540060e0
-	WORD $0x386a6ac9
-	WORD $0x7100bd3f
-	WORD $0x54000c00
-	WORD $0xf1000508
-	WORD $0x540098a0
-	WORD $0xd100054a
-	WORD $0x17fffff8
-	WORD $0xf9406bf7
-	WORD $0xf94077ea
+	WORD $0xf9405bf7
+	WORD $0xf94067ea
 	WORD $0x529fffe9
 	WORD $0xaa1703ed
 	WORD $0xf9400955
 	WORD $0x785f8da8
 	WORD $0x6b09011f
-	WORD $0x54007140
+	WORD $0x54002480
 	WORD $0x385fa2e9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x540072ca
+	WORD $0x5400260a
 	WORD $0xaa1f03e0
 	WORD $0x8b090ea8
 	WORD $0xf942410c
@@ -26041,325 +26377,17 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf902410d
 	WORD $0x11000568
 	WORD $0xb8297948
-	WORD $0x140006ef
-	WORD $0xaa0b03e8
-	WORD $0x38401d09
-	WORD $0x35003649
-	WORD $0xaa0803eb
-	WORD $0x17ffff7c
-	WORD $0xf2400ae9
-	WORD $0xaa1703ec
-	WORD $0x54000540
-	WORD $0x34007de8
-	WORD $0x910006e8
-	WORD $0xcb0902e9
-	WORD $0xf240091f
-	WORD $0x9100212c
-	WORD $0x54000480
-	WORD $0x39400109
-	WORD $0x340005a9
-	WORD $0x91000ae8
-	WORD $0xf240091f
-	WORD $0x540003e0
-	WORD $0x39400109
-	WORD $0x34000509
-	WORD $0x91000ee8
-	WORD $0xf240091f
-	WORD $0x54000340
-	WORD $0x39400109
-	WORD $0x34000469
-	WORD $0x910012e8
-	WORD $0xf240091f
-	WORD $0x540002a0
-	WORD $0x39400109
-	WORD $0x340003c9
-	WORD $0x910016e8
-	WORD $0xf240091f
-	WORD $0x54000200
-	WORD $0x39400109
-	WORD $0x34000329
-	WORD $0x91001ae8
-	WORD $0xf240091f
-	WORD $0x54000160
-	WORD $0x39400109
-	WORD $0x34000289
-	WORD $0x91001ee8
-	WORD $0xf240091f
-	WORD $0x540000c0
-	WORD $0x39400109
-	WORD $0x340001e9
-	WORD $0x910022e8
-	WORD $0xf240091f
-	WORD $0x54000181
-	WORD $0xf9400189
-	WORD $0xb200c3ea
-	WORD $0xb201c3ed
-	WORD $0xf280200a
-	WORD $0xcb090148
-	WORD $0xaa090108
-	WORD $0xea2801bf
-	WORD $0x54005fa0
-	WORD $0xf2401d3f
-	WORD $0x540034e1
+	WORD $0x140007b1
 	WORD $0xaa0c03e8
-	WORD $0xaa1703f6
-	WORD $0xcb170117
-	WORD $0x91004294
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_strndup(SB)
-	WORD $0x17ffff00
-	WORD $0x8b0a02c8
-	WORD $0x4b160109
-	WORD $0xf100011f
-	WORD $0xaa1703ec
-	WORD $0x93407d29
-	WORD $0x9a8903f0
-	WORD $0xf2400ae9
-	WORD $0x54000520
-	WORD $0x910006e8
-	WORD $0xcb0902e9
-	WORD $0xf240091f
-	WORD $0x9100212c
-	WORD $0x54000480
-	WORD $0x39400109
-	WORD $0x34000569
-	WORD $0x91000ae8
-	WORD $0xf240091f
-	WORD $0x540003e0
-	WORD $0x39400109
-	WORD $0x340004c9
-	WORD $0x91000ee8
-	WORD $0xf240091f
-	WORD $0x54000340
-	WORD $0x39400109
-	WORD $0x34000429
-	WORD $0x910012e8
-	WORD $0xf240091f
-	WORD $0x540002a0
-	WORD $0x39400109
-	WORD $0x34000389
-	WORD $0x910016e8
-	WORD $0xf240091f
-	WORD $0x54000200
-	WORD $0x39400109
-	WORD $0x340002e9
-	WORD $0x91001ae8
-	WORD $0xf240091f
-	WORD $0x54000160
-	WORD $0x39400109
-	WORD $0x34000249
-	WORD $0x91001ee8
-	WORD $0xf240091f
-	WORD $0x540000c0
-	WORD $0x39400109
-	WORD $0x340001a9
-	WORD $0x910022e8
-	WORD $0xf240091f
-	WORD $0x54000141
-	WORD $0xf9400189
-	WORD $0xb201c3ee
-	WORD $0xcb0901a8
-	WORD $0xaa090108
-	WORD $0xea2801df
-	WORD $0x54005220
-	WORD $0xf2401d3f
-	WORD $0x54002b61
-	WORD $0xaa0c03e8
-	WORD $0x4b170209
-	WORD $0x0b080128
-	WORD $0x11000908
-	WORD $0x93407d0e
-	WORD $0xd107e5c8
-	WORD $0xb107e11f
-	WORD $0x54006523
-	WORD $0x91001dca
-	MOVD $·engine_rodata+5404(SB), R9
-	WORD $0xd343fd48
-	WORD $0x38686928
-	WORD $0x91120169
-	WORD $0xf8687920
-	WORD $0xb4003d20
-	WORD $0x8b08096a
-	WORD $0xf8408c0c
-	WORD $0xaa1603ef
-	WORD $0xf828792c
-	WORD $0xb945814b
-	WORD $0x51000568
-	WORD $0xb9058148
-	WORD $0xf100421f
-	WORD $0x540030c8
-	WORD $0xf100221f
-	WORD $0x54002683
-	WORD $0xf94001e8
-	WORD $0x8b1001e9
-	WORD $0xf85f8129
-	WORD $0xf9000008
-	WORD $0x8b100008
-	WORD $0xf81f8109
-	WORD $0x3830681f
-	WORD $0x394002e8
-	WORD $0x7100b91f
-	WORD $0x54009a01
-	WORD $0x927df008
-	WORD $0xf240080c
-	WORD $0x9100040f
-	WORD $0x91002111
-	WORD $0x91000810
-	WORD $0x91000c13
-	WORD $0x1a9f17e8
-	WORD $0x9a910016
-	WORD $0xf24009ff
-	WORD $0x92400a18
-	WORD $0x92400a79
-	WORD $0x1a9f1501
-	WORD $0xd1000402
-	WORD $0xb201c3e3
-	WORD $0x92679a88
-	WORD $0xf940c108
-	WORD $0x394006e9
-	WORD $0x7100bd3f
-	WORD $0x54000600
-	WORD $0x7100b93f
-	WORD $0x54009721
-	WORD $0x39400ae9
-	WORD $0x7100bd3f
-	WORD $0x540096c1
-	WORD $0x39400009
-	WORD $0x34004609
-	WORD $0xaa1603e4
-	WORD $0x37000601
-	WORD $0x394001e9
-	WORD $0x34005c09
-	WORD $0xaa1103e4
-	WORD $0xb4000598
-	WORD $0x39400209
-	WORD $0x34005d09
-	WORD $0xaa1103e4
-	WORD $0xb4000519
-	WORD $0x39400269
-	WORD $0x34005fe9
-	WORD $0x91001009
-	WORD $0xaa1103e4
-	WORD $0xf240093f
-	WORD $0x54000440
-	WORD $0x3940012a
-	WORD $0x3400050a
-	WORD $0x91001409
-	WORD $0xaa1103e4
-	WORD $0xf240093f
-	WORD $0x54000380
-	WORD $0x3940012a
-	WORD $0x3400044a
-	WORD $0x91001809
-	WORD $0xaa1103e4
-	WORD $0xf240093f
-	WORD $0x540002c0
-	WORD $0x3940012a
-	WORD $0x3400038a
-	WORD $0x91001c09
-	WORD $0xaa1103e4
-	WORD $0xf240093f
-	WORD $0x54000200
-	WORD $0x39401c0b
-	WORD $0x9100200a
-	WORD $0x7100017f
-	WORD $0x9a8a0129
-	WORD $0x35003deb
-	WORD $0x14000012
-	WORD $0x52800049
-	WORD $0x8b0902f7
-	WORD $0x394002e9
-	WORD $0x7100b93f
-	WORD $0x540090e1
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fff8ec
-	WORD $0x1400040c
-	WORD $0xf9400089
-	WORD $0xcb0901aa
-	WORD $0xaa09014a
-	WORD $0xea2a007f
-	WORD $0x5400bac0
-	WORD $0xf2401d3f
-	WORD $0x54000421
-	WORD $0xaa0403e9
-	WORD $0xcb000129
-	WORD $0x91000524
-	WORD $0xaa1f03e9
-	WORD $0x8b04004a
-	WORD $0xab09009f
-	WORD $0x54003da0
-	WORD $0x3869694b
-	WORD $0x7100bd7f
-	WORD $0x540000a0
-	WORD $0xd1000529
-	WORD $0xb1005d3f
-	WORD $0x54ffff21
-	WORD $0x1400038e
-	WORD $0x8b04004a
-	WORD $0x8b090149
-	WORD $0xf100013f
-	WORD $0x9a89040a
-	WORD $0x39400149
-	WORD $0x7100b93f
-	WORD $0x540000c1
-	WORD $0xaa0a03eb
-	WORD $0x38401d69
-	WORD $0x34008c89
-	WORD $0x7100b93f
-	WORD $0x540087e0
-	WORD $0xeb00015f
-	WORD $0x1a9f97e9
-	WORD $0xcb090149
-	WORD $0x3900013f
-	WORD $0x52800069
-	WORD $0x17ffffd2
-	WORD $0xaa0403e9
-	WORD $0x38401d2a
-	WORD $0x3500006a
-	WORD $0xaa0903e4
-	WORD $0x17ffffdc
-	WORD $0x9100088b
-	WORD $0x52800409
-	WORD $0xaa0b03e4
-	WORD $0x3840156a
-	WORD $0x34fffaea
-	WORD $0xf1000529
-	WORD $0xaa0b03e4
-	WORD $0x54ffff81
-	WORD $0xd1008108
-	WORD $0xf100011f
-	WORD $0x54fffeec
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909b3ef
-	WORD $0xa908c3f1
-	WORD $0xa907cff6
-	WORD $0xa906e3f9
-	WORD $0xb90067e1
-	WORD $0xa9050beb
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94d53e0
-	WORD $0xb200c3ed
-	WORD $0xa9450beb
-	WORD $0xb201c3e3
-	WORD $0xa946e3f9
-	WORD $0xf280200d
-	WORD $0xa947cff6
-	WORD $0x92679a88
-	WORD $0xa948c3f1
-	WORD $0xb94067e1
-	WORD $0xa949b3ef
-	WORD $0xf94077f5
-	WORD $0xf940c108
-	WORD $0xa94adfee
-	WORD $0x17ffffde
-	WORD $0xf9406fee
-	WORD $0xf94067ea
+	WORD $0xf8408d09
+	WORD $0xcb0901ab
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000f80
+	WORD $0xaa0803ec
+	WORD $0x17ffffbd
+	WORD $0xf9405fee
+	WORD $0xf94057ea
 	WORD $0x2a1f03eb
 	WORD $0xaa1f03f0
 	WORD $0xf94009f5
@@ -26372,13 +26400,13 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x529fffe9
 	WORD $0x785f8e68
 	WORD $0x6b09011f
-	WORD $0x54003fa0
+	WORD $0x54001980
 	WORD $0x385fa1a9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x540041ea
+	WORD $0x54001bca
 	WORD $0x8b090ea8
 	WORD $0xf942410c
 	WORD $0xf90001ac
@@ -26388,7 +26416,7 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x7103ca3f
 	WORD $0x5400092a
 	WORD $0xaa1003e0
-	WORD $0x17fffea4
+	WORD $0x17ffffd9
 	WORD $0x7103ca3f
 	WORD $0x5400010b
 	WORD $0xf94472a8
@@ -26397,18 +26425,18 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x540047ad
+	WORD $0x5400214d
 	WORD $0xb949e2a8
-	WORD $0x35005268
+	WORD $0x35002768
 	WORD $0xf9451148
-	WORD $0xb4000fc8
+	WORD $0xb4000e68
 	WORD $0xb94a1949
 	WORD $0xf9451957
 	WORD $0x910041d4
 	WORD $0xaa0f03f5
 	WORD $0xaa0d03f6
-	WORD $0x340016c9
-	WORD $0xa94be7f8
+	WORD $0x34001449
+	WORD $0xa949e7f8
 	WORD $0xaa0803e9
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -26417,20 +26445,20 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf90017f8
 	WORD $0xf9001bf9
 	CALL (R9)
-	WORD $0xf9406bf7
-	WORD $0xf94077ea
+	WORD $0xf9405bf7
+	WORD $0xf94067ea
 	WORD $0x529fffe9
 	WORD $0xaa1703ed
 	WORD $0xf9400955
 	WORD $0x785f8da8
 	WORD $0x6b09011f
-	WORD $0x54004920
+	WORD $0x54001f20
 	WORD $0x385fa2e9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x54ffce8b
+	WORD $0x54fff52b
 	MOVD $·engine_rodata+240(SB), R10
 	WORD $0x7869794a
 	WORD $0x9ba8b54a
@@ -26441,14 +26469,14 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x54005ee0
+	WORD $0x54003160
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x54ffcd41
+	WORD $0x54fff3e1
 	WORD $0xa97ea548
 	WORD $0x6f00e400
-	WORD $0xf9005be0
+	WORD $0xf9004be0
 	WORD $0xaa0b03f6
 	WORD $0xf9000509
 	WORD $0xf9000128
@@ -26457,7 +26485,7 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0x140002e0
+	WORD $0x14000174
 	WORD $0xf94009f5
 	WORD $0xaa1003e0
 	WORD $0xf94472a8
@@ -26466,66 +26494,55 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x51000508
 	WORD $0x7100011f
 	WORD $0xb81fc2c8
-	WORD $0x54ffcaac
-	WORD $0xf9406fe8
-	WORD $0xf9005be0
+	WORD $0x54fff14c
+	WORD $0xf9405fe8
+	WORD $0xf9004be0
 	WORD $0x91004114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_FreeAtomStruct(SB)
-	WORD $0xf9405be0
-	WORD $0x17fffe4c
-	WORD $0x9100096a
-	WORD $0x52800408
-	WORD $0xaa0a03eb
-	WORD $0x38401549
-	WORD $0x34ffb909
+	WORD $0xf9404be0
+	WORD $0x17ffff81
+	WORD $0x2a1f03eb
+	WORD $0x17ffff8c
+	WORD $0x9100418b
+	WORD $0x528002e8
+	WORD $0xb201c3ee
+	WORD $0xaa0b03ec
+	WORD $0xf8408569
+	WORD $0xcb0901aa
+	WORD $0xaa09014a
+	WORD $0xea2a01df
+	WORD $0x54ffe761
 	WORD $0xf1000508
-	WORD $0x54ffff81
+	WORD $0x54ffff21
 	WORD $0x92679a88
 	WORD $0xf940c109
-	WORD $0xd1008129
+	WORD $0xd1005d29
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xf9005bea
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xf9004beb
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0xa94d53e0
-	WORD $0xf9405bea
-	WORD $0xf94077f5
-	WORD $0x17ffffed
-	WORD $0x2a1f03eb
-	WORD $0x17ffff77
-	WORD $0xf100121f
-	WORD $0x540018e2
-	WORD $0xb4ffda30
-	WORD $0x394001e8
-	WORD $0xd341fe09
-	WORD $0xd100060a
-	WORD $0x386969eb
-	WORD $0x39000008
-	WORD $0x386a69e8
-	WORD $0x3829680b
-	WORD $0x382a6808
-	WORD $0x17fffec8
-	WORD $0xaa0c03e8
-	WORD $0x38401d09
-	WORD $0x35000a49
-	WORD $0xaa0803ec
-	WORD $0x17fffea2
-	WORD $0xaa0c03e8
-	WORD $0x38401d09
-	WORD $0x35000d09
-	WORD $0xaa0803ec
-	WORD $0x17fffdfe
-	WORD $0xaa0c03e8
-	WORD $0x38401d09
-	WORD $0x35000f89
-	WORD $0xaa0803ec
-	WORD $0x17fffe56
+	WORD $0xa94b53e0
+	WORD $0xb200c3ed
+	WORD $0xf9404beb
+	WORD $0xf94067f5
+	WORD $0xb201c3ee
+	WORD $0xf280200d
+	WORD $0x528002e8
+	WORD $0x17ffffe7
+	WORD $0x9100058c
+	WORD $0x52800408
+	WORD $0x39400189
+	WORD $0x34ffe4a9
+	WORD $0xf1000508
+	WORD $0x54009760
+	WORD $0x9100058c
+	WORD $0x17fffffb
 	WORD $0xaa0e03f4
 	MOVD $·engine_rodata+12724(SB), R22
 	WORD $0xaa0e03f7
@@ -26536,20 +26553,20 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·JS_ThrowReferenceError(SB)
-	WORD $0xf9406bf7
-	WORD $0xf94077ea
+	WORD $0xf9405bf7
+	WORD $0xf94067ea
 	WORD $0x529fffe9
 	WORD $0xaa1703ed
 	WORD $0xf9400955
 	WORD $0x785f8da8
 	WORD $0x6b09011f
-	WORD $0x54003d20
+	WORD $0x54001400
 	WORD $0x385fa2e9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x54ffbf4b
+	WORD $0x54ffe74b
 	MOVD $·engine_rodata+240(SB), R10
 	WORD $0x7869794a
 	WORD $0x9ba8b54a
@@ -26560,15 +26577,15 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x54005760
+	WORD $0x54002580
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x540031e1
+	WORD $0x54000d21
 	WORD $0xa97ea548
 	WORD $0x6f00e400
 	WORD $0xaa0b03f6
-	WORD $0xf90077f5
+	WORD $0xf90067f5
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0xa97da548
@@ -26576,330 +26593,37 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0x140002a8
-	WORD $0xf100821f
-	WORD $0x54000fc8
-	WORD $0x3dc001e0
-	WORD $0x8b1001e8
-	WORD $0x3d800000
-	WORD $0x3cdf0100
-	WORD $0x8b100008
-	WORD $0x3c9f0100
-	WORD $0x17fffe7b
+	WORD $0x14000119
 	WORD $0xaa0803e9
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	CALL (R9)
-	WORD $0x17ffff4e
-	WORD $0x9100098a
-	WORD $0x52800408
-	WORD $0xaa0a03ec
-	WORD $0x38401549
-	WORD $0x34ffc9c9
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xa90adfea
-	WORD $0xf9006bf6
-	WORD $0xf90053f0
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94a2bf0
-	WORD $0xb200c3ed
-	WORD $0xa94cdbeb
-	WORD $0xf280200d
-	WORD $0xf9405bf7
-	WORD $0xf94077f5
-	WORD $0xf9406ff4
-	WORD $0x17ffffe7
-	WORD $0x9100098a
-	WORD $0x52800408
-	WORD $0xaa0a03ec
-	WORD $0x38401549
-	WORD $0x34ffb289
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xa90adfea
-	WORD $0xf9006bf6
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94adfea
-	WORD $0xb200c3ed
-	WORD $0xa94cdbeb
-	WORD $0xf280200d
-	WORD $0xf94077f5
-	WORD $0xf9406ff4
-	WORD $0x17ffffe9
-	WORD $0x9100098a
-	WORD $0x52800408
-	WORD $0xaa0a03ec
-	WORD $0x38401549
-	WORD $0x34ffbb09
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xf9005bf7
-	WORD $0xf9006bea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94d53ea
-	WORD $0xf9405bf7
-	WORD $0xf94077f5
-	WORD $0x17ffffec
-	WORD $0x927d1948
-	WORD $0xaa1603ef
-	WORD $0xf100251f
-	WORD $0x54003383
-	WORD $0xf101e11f
-	WORD $0x54001168
-	WORD $0x91003d08
-	WORD $0xd343fd08
-	WORD $0xd1000916
-	WORD $0x8b161168
-	MOVD $·engine_rodata+240(SB), R9
-	WORD $0x7876792a
-	WORD $0xf9414900
-	WORD $0x910a2108
-	WORD $0xeb08001f
-	WORD $0x540038a0
-	WORD $0x79404c09
-	WORD $0x7940480b
-	WORD $0x9baa0128
-	WORD $0x7940440a
-	WORD $0x1100054a
-	WORD $0x78428d0c
-	WORD $0x6b2a217f
-	WORD $0x79000109
-	WORD $0x79004c0c
-	WORD $0x7900440a
-	WORD $0x54003960
-	WORD $0x91002100
-	WORD $0x17fffe02
-	WORD $0xb94001e8
-	WORD $0x8b1001e9
-	WORD $0xb85fc129
-	WORD $0xb9000008
-	WORD $0x8b100008
-	WORD $0xb81fc109
-	WORD $0x17fffe05
-	WORD $0xf101021f
-	WORD $0x54000749
-	WORD $0xf102021f
-	WORD $0x54000ba9
-	WORD $0x92400c08
-	WORD $0x3dc001e0
-	WORD $0x8b10000b
-	WORD $0x8b080209
-	WORD $0x8b1001ec
-	WORD $0xd1004529
-	WORD $0x3d800000
-	WORD $0xf279e131
-	WORD $0x54000940
-	WORD $0xaa1f03f3
-	WORD $0xcb080016
-	WORD $0xcb0801ef
-	WORD $0x92679a88
-	WORD $0xf940c108
-	WORD $0x8b1301e9
-	WORD $0x8b1302ca
-	WORD $0x91020273
-	WORD $0xad408520
-	WORD $0xeb11027f
-	WORD $0x3d800540
-	WORD $0xad418920
-	WORD $0xad010141
-	WORD $0xad428520
-	WORD $0x3d801142
-	WORD $0x3dc01d22
-	WORD $0x3d801540
-	WORD $0x3dc02120
-	WORD $0xad030941
-	WORD $0x3d802140
-	WORD $0x54000662
-	WORD $0xd1000508
-	WORD $0xf100011f
-	WORD $0x54fffdcc
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909c3eb
-	WORD $0xa908b3f1
-	WORD $0xa907cff6
-	WORD $0xf9003bef
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa9475bef
-	WORD $0xb200c3ed
-	WORD $0xa94847f3
-	WORD $0xf280200d
-	WORD $0xa9492fec
-	WORD $0xf9405bf7
-	WORD $0xa94a3bf0
-	WORD $0xf94077f5
-	WORD $0xa94d53e0
-	WORD $0x17ffffda
-	WORD $0x9240094a
-	WORD $0xaa1103e4
-	WORD $0xb5ffc44a
-	WORD $0x17fffe19
-	WORD $0xad4001e1
-	WORD $0x8b1001e8
-	WORD $0xad000001
-	WORD $0xad7f0101
-	WORD $0x8b100008
-	WORD $0xad3f0101
-	WORD $0x17fffdc3
-	WORD $0x9100216b
-	WORD $0x528002e8
-	WORD $0xf9400169
-	WORD $0xcb09018a
-	WORD $0xaa09014a
-	WORD $0xea2a01bf
-	WORD $0x54ff9381
-	WORD $0xf1000508
-	WORD $0x54004780
-	WORD $0x9100216b
-	WORD $0x17fffff8
-	WORD $0xaa1f03e9
-	WORD $0x17fffe1c
-	WORD $0xaa1f03e8
-	WORD $0x17fffd5c
-	WORD $0x92679a89
-	WORD $0xf900c128
-	WORD $0x140002c6
-	WORD $0x92679a89
-	WORD $0xf900c128
-	WORD $0xad7c0580
-	WORD $0x3c980160
-	WORD $0xad7d0980
-	WORD $0xad3c8161
-	WORD $0xad7e0580
-	WORD $0xad3d8162
-	WORD $0xad7f0980
-	WORD $0xad3e8161
-	WORD $0x3c9f0162
-	WORD $0x17fffda5
-	WORD $0xad4101e1
-	WORD $0x8b1001e8
-	WORD $0xad400de2
-	WORD $0x8b100009
-	WORD $0xad010001
-	WORD $0xad000c02
-	WORD $0xad7f0101
-	WORD $0xad7e0d02
-	WORD $0xad3f0121
-	WORD $0xad3e0d22
-	WORD $0x17fffd9a
-	WORD $0xf103e11f
-	WORD $0x54001ae9
-	WORD $0x91009d08
-	WORD $0xd345fd08
-	WORD $0x91003916
-	WORD $0x17ffff74
-	WORD $0x9100218c
-	WORD $0x528002e8
-	WORD $0xf9400189
-	WORD $0xcb0901aa
-	WORD $0xaa09014a
-	WORD $0xea2a01df
-	WORD $0x54ffad41
-	WORD $0xf1000508
-	WORD $0xa90a33f0
-	WORD $0xf9006bf6
-	WORD $0xf9005bf7
-	WORD $0x54004360
-	WORD $0xa94adfec
-	WORD $0xb200c3ed
-	WORD $0xa94d53f6
-	WORD $0xf280200d
-	WORD $0xf94077f5
-	WORD $0xf94067eb
-	WORD $0xb201c3ee
-	WORD $0xf94053f0
-	WORD $0x9100218c
-	WORD $0x17ffffed
-	WORD $0x9100218c
-	WORD $0x528002e8
-	WORD $0xf9400189
-	WORD $0xcb0901aa
-	WORD $0xaa09014a
-	WORD $0xea2a01df
-	WORD $0x54ff96a1
-	WORD $0xf1000508
-	WORD $0xa90adfec
-	WORD $0xf9006bf6
-	WORD $0x540041e0
-	WORD $0xa94adfec
-	WORD $0xb200c3ed
-	WORD $0xa94d53f6
-	WORD $0xf280200d
-	WORD $0xf94077f5
-	WORD $0xf94067eb
-	WORD $0xb201c3ee
-	WORD $0x9100218c
-	WORD $0x17ffffef
-	WORD $0x9100218c
-	WORD $0x528002e8
-	WORD $0xf9400189
-	WORD $0xcb09014a
-	WORD $0xaa09014a
-	WORD $0xea2a01bf
-	WORD $0x54ff9fc1
-	WORD $0xf1000508
-	WORD $0xf9006bec
-	WORD $0xf9005bf7
-	WORD $0x54004080
-	WORD $0xa94d53ec
-	WORD $0xb200c3ea
-	WORD $0xf94077f5
-	WORD $0xf9405bf7
-	WORD $0xf280200a
-	WORD $0xb201c3ed
-	WORD $0x9100218c
-	WORD $0x17fffff0
+	WORD $0x17ffff62
 	WORD $0x910041d4
 	WORD $0xaa1303f6
 	WORD $0xaa0d03f7
-	WORD $0xa90c57f3
-	WORD $0xf9005bf0
-	WORD $0xb900abf1
+	WORD $0xa90a57f3
+	WORD $0xf9004bf0
+	WORD $0xb9008bf1
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_large_give(SB)
-	WORD $0xf94067f5
-	WORD $0xb940abf1
-	WORD $0xf9405bf0
-	WORD $0xf94077ef
-	WORD $0xf9406fee
-	WORD $0x35ffc000
-	WORD $0xf94063f3
-	WORD $0xf9406bea
+	WORD $0xf94057f5
+	WORD $0xb9408bf1
+	WORD $0xf9404bf0
+	WORD $0xf94067ef
+	WORD $0xf9405fee
+	WORD $0x35ffe620
+	WORD $0xf94053f3
+	WORD $0xf9405bea
 	WORD $0x529fffe9
 	WORD $0x79400268
 	WORD $0x6b09011f
-	WORD $0x54001700
+	WORD $0x540011e0
 	WORD $0x385fa149
 	MOVD $·engine_rodata+240(SB), R10
 	WORD $0x7869794a
@@ -26911,11 +26635,11 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x54001740
+	WORD $0x54001220
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x54ffbd21
+	WORD $0x54ffe341
 	WORD $0xa97ea548
 	WORD $0x6f00e400
 	WORD $0xaa0b03f6
@@ -26926,11 +26650,11 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0x140000a0
-	WORD $0xf9406fe8
+	WORD $0x14000077
+	WORD $0xf9405fe8
 	WORD $0xaa0d03f6
-	WORD $0xf90067f5
-	WORD $0xf90077ed
+	WORD $0xf90057f5
+	WORD $0xf90067ed
 	WORD $0x91004114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
@@ -26938,12 +26662,12 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf90013f7
 	BL ·js_large_give(SB)
 	WORD $0x35000300
-	WORD $0xf94077ed
-	WORD $0xa94cabf5
+	WORD $0xf94067ed
+	WORD $0xa94aabf5
 	WORD $0x529fffe9
 	WORD $0x794001a8
 	WORD $0x6b09011f
-	WORD $0x54001420
+	WORD $0x54000f00
 	WORD $0x385fa149
 	MOVD $·engine_rodata+240(SB), R10
 	WORD $0x7869794a
@@ -26955,166 +26679,125 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x54001320
+	WORD $0x54000e00
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x54001380
+	WORD $0x54000e60
 	WORD $0xaa1f03e0
-	WORD $0x17fffc61
-	WORD $0x91000409
-	WORD $0x17fffd55
+	WORD $0x17fffec7
 	WORD $0x910041d4
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·JS_FreeAtomStruct(SB)
-	WORD $0xf94077ef
-	WORD $0xa94cb7ea
-	WORD $0xf9406fee
+	WORD $0xf94067ef
+	WORD $0xa94ab7ea
+	WORD $0xf9405fee
 	WORD $0xf94009f5
-	WORD $0x17fffdbb
-	WORD $0x91000809
-	WORD $0x17fffd49
-	WORD $0xf90053f0
-	WORD $0xf9006bf6
-	WORD $0xf9005bf7
-	WORD $0x3400280e
-	WORD $0x91004294
-	WORD $0xaa0b03f5
-	WORD $0xaa0e03f6
-	WORD $0xf90057ee
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·js_malloc_large(SB)
-	WORD $0xa94adfee
-	WORD $0xb200c3ed
-	WORD $0xa94d53ef
-	WORD $0xf280200d
-	WORD $0xf94077f5
-	WORD $0xf94053f0
-	WORD $0xb5ff9aa0
-	WORD $0x91004294
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	BL ·JS_ThrowOutOfMemory(SB)
-	WORD $0xaa1f03e0
-	WORD $0x17fffc3a
-	WORD $0x91000c09
-	WORD $0x17fffd2e
-	WORD $0xf9406fe8
+	WORD $0x17fffeee
+	WORD $0xf9405fe8
 	WORD $0xaa0d03f6
-	WORD $0xf9005be0
-	WORD $0xf90067f5
+	WORD $0xf9004be0
+	WORD $0xf90057f5
 	WORD $0x91004114
-	WORD $0xf90077ed
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·js_large_give(SB)
-	WORD $0x35ffbbe0
-	WORD $0xf94077ed
-	WORD $0xa94cabf5
-	WORD $0x529fffe9
-	WORD $0xf9405be0
-	WORD $0x794001a8
-	WORD $0x6b09011f
-	WORD $0x54001460
-	WORD $0x385fa149
-	WORD $0x17fffdaa
-	WORD $0x91005d08
-	WORD $0xd344fd08
-	WORD $0x91001916
-	WORD $0x17fffe9e
-	WORD $0xf9406fe8
-	WORD $0xaa0d03f6
-	WORD $0xf90077f5
 	WORD $0xf90067ed
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_large_give(SB)
+	WORD $0x35ffe5e0
+	WORD $0xf94067ed
+	WORD $0xa94aabf5
+	WORD $0x529fffe9
+	WORD $0xf9404be0
+	WORD $0x794001a8
+	WORD $0x6b09011f
+	WORD $0x540010e0
+	WORD $0x385fa149
+	WORD $0x17fffefa
+	WORD $0xf9405fe8
+	WORD $0xaa0d03f6
+	WORD $0xf90067f5
+	WORD $0xf90057ed
 	WORD $0x91004114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_large_give(SB)
-	WORD $0x35fff640
-	WORD $0xf94067ed
+	WORD $0x35fffaa0
+	WORD $0xf94057ed
 	WORD $0x529fffe9
 	WORD $0x794001a8
 	WORD $0x6b09011f
-	WORD $0x540019a0
-	WORD $0xf9406be9
-	WORD $0xf94077f5
+	WORD $0x540010e0
+	WORD $0xf9405be9
+	WORD $0xf94067f5
 	WORD $0x385fa129
-	WORD $0x17fffe0b
-	WORD $0xaa1603e8
-	WORD $0x17fffbe9
-	WORD $0xaa1703e8
-	WORD $0x17fffc44
+	WORD $0x17ffff54
 	WORD $0x910041d4
 	WORD $0xaa0f03f5
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	BL ·__js_poll_interrupts(SB)
-	WORD $0xf9406bf7
-	WORD $0xf94077ea
+	WORD $0xf9405bf7
+	WORD $0xf94067ea
 	WORD $0xaa1703e9
 	WORD $0xf9400955
 	WORD $0x785f8d28
-	WORD $0xf90067e9
+	WORD $0xf90057e9
 	WORD $0x529fffe9
 	WORD $0x6b09011f
-	WORD $0x54001b00
+	WORD $0x54006fe0
 	WORD $0x385fa2e9
 	WORD $0x911602aa
 	WORD $0xb94602ac
 	WORD $0xb869794b
 	WORD $0x6b0c017f
-	WORD $0x54000a8a
+	WORD $0x5400078a
 	WORD $0x8b090ea8
 	WORD $0xaa1f03e0
 	WORD $0xf942410c
 	WORD $0xf90002ec
-	WORD $0xf94067ec
+	WORD $0xf94057ec
 	WORD $0xf902410c
-	WORD $0x17fffbea
-	WORD $0xaa1f03f6
-	WORD $0x17fffe69
+	WORD $0x17fffe77
 	WORD $0x9111e2a8
 	WORD $0xaa1303f6
 	WORD $0xeb08027f
-	WORD $0x54ffa7e0
+	WORD $0x54ffd320
 	WORD $0x910041d4
-	WORD $0xb900abf1
-	WORD $0xf9005bf0
+	WORD $0xb9008bf1
+	WORD $0xf9004bf0
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·heap_free(SB)
-	WORD $0xb940abf1
-	WORD $0xf9405bf0
-	WORD $0xf94077ef
-	WORD $0x17fffd34
+	WORD $0xb9408bf1
+	WORD $0xf9404bf0
+	WORD $0xf94067ef
+	WORD $0x17fffe8e
 	WORD $0x8b0912a8
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17ffff41
+	WORD $0x17ffff6a
 	WORD $0x9111e2a8
 	WORD $0xaa0d03f6
 	WORD $0xeb0801bf
 	WORD $0x54000261
-	WORD $0x17ffff6d
+	WORD $0x17ffff96
 	WORD $0x8b0912a8
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17ffff62
+	WORD $0x17ffff8b
 	WORD $0xa97ea548
 	WORD $0x6f00e400
 	WORD $0xaa0b03f6
@@ -27125,39 +26808,17 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0xf9406fe8
+	WORD $0xf9405fe8
 	WORD $0x91004114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·heap_free(SB)
 	WORD $0xaa1f03e0
-	WORD $0x17fffbb6
-	WORD $0xf94067f5
-	WORD $0x91004294
-	WORD $0xa90adfee
-	WORD $0xf9006bef
-	WORD $0xa909c3ea
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·js_malloc_new_arena(SB)
-	WORD $0xa949c3ea
-	WORD $0xb200c3ed
-	WORD $0xa94d53ef
-	WORD $0xf280200d
-	WORD $0xa94adfee
-	WORD $0xf94077f5
-	WORD $0xb5ffc5a0
-	WORD $0x17ffff66
-	WORD $0xa9402809
-	WORD $0xf900052a
-	WORD $0xf9000149
-	WORD $0xa9007c1f
-	WORD $0x17fffe32
-	WORD $0xf90077f5
+	WORD $0x17fffe45
+	WORD $0xf90067f5
 	MOVD $·engine_rodata+240(SB), R10
-	WORD $0xf94067ec
+	WORD $0xf94057ec
 	WORD $0x7869794a
 	WORD $0x9ba8b14a
 	WORD $0x785fe14b
@@ -27167,14 +26828,14 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x781fe148
 	WORD $0x6b0b019f
 	WORD $0xd100a14b
-	WORD $0x54001560
+	WORD $0x540081e0
 	WORD $0x51000588
 	WORD $0x72003d1f
 	WORD $0x781fa148
-	WORD $0x54ffe581
+	WORD $0x54ffed61
 	WORD $0xa97ea548
 	WORD $0x6f00e400
-	WORD $0xf90067eb
+	WORD $0xf90057eb
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0xa97da548
@@ -27182,224 +26843,1045 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf9000509
 	WORD $0xf9000128
 	WORD $0x3c9d8140
-	WORD $0x14000098
+	WORD $0x140003fc
+	WORD $0xaa1603e8
+	WORD $0x14000033
+	WORD $0xaa1703e8
+	WORD $0x140000d9
 	WORD $0x9111e2a8
 	WORD $0xaa0d03f6
 	WORD $0xeb0801bf
-	WORD $0x54ffa640
-	WORD $0xf9406fe8
+	WORD $0x54ffd3c0
+	WORD $0xf9405fe8
 	WORD $0x91004114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	BL ·heap_free(SB)
-	WORD $0x17fffd2b
+	WORD $0x17fffe97
 	WORD $0x8b0912a8
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17fffd04
-	WORD $0xd1005d08
-	WORD $0x8b090084
-	WORD $0xf100011f
-	WORD $0x54ff8cac
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909b3ef
-	WORD $0xa908c3f1
-	WORD $0xa907cff6
-	WORD $0xa906e3f9
-	WORD $0xb90067e1
-	WORD $0xa9050be4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94d53e0
-	WORD $0xb200c3ed
-	WORD $0xa9450be4
-	WORD $0xb201c3e3
-	WORD $0xa946e3f9
-	WORD $0xf280200d
-	WORD $0xa947cff6
-	WORD $0x92679a88
-	WORD $0xa948c3f1
-	WORD $0xb94067e1
-	WORD $0xa949b3ef
-	WORD $0xf94077f5
-	WORD $0xf940c108
-	WORD $0xa94adfee
-	WORD $0x17fffc4c
-	WORD $0x92679a88
-	WORD $0xa90adfea
-	WORD $0xf940c109
-	WORD $0xf9006bf6
-	WORD $0xd1005d29
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54003bed
-	WORD $0xf9406ff4
-	WORD $0x528002e8
-	WORD $0xa94adfea
-	WORD $0xb200c3ed
-	WORD $0xa94cdbeb
-	WORD $0xf280200d
-	WORD $0xf94077f5
-	WORD $0xd100054a
-	WORD $0x17fffb25
-	WORD $0xf94077e8
+	WORD $0x17fffe70
+	WORD $0xf94067e8
 	WORD $0xaa0d03f6
 	WORD $0x9111e108
 	WORD $0xeb0801bf
-	WORD $0x54ffdb80
-	WORD $0xf9406fe8
-	WORD $0xf94077f5
-	WORD $0x17ffff7f
+	WORD $0x54ffe8a0
+	WORD $0xf9405fe8
+	WORD $0xf94067f5
+	WORD $0x17ffffbf
 	WORD $0x8b0912a8
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17fffd40
-	WORD $0x926799c8
-	WORD $0xb900a3eb
+	WORD $0x17fffecf
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03f6
+	WORD $0xaa1003ed
+	WORD $0xf94001a9
+	WORD $0xb201c3ea
+	WORD $0xcb0901e8
+	WORD $0xaa090108
+	WORD $0xea28015f
+	WORD $0x54000b60
+	WORD $0xf2401d3f
+	WORD $0x54001001
+	WORD $0xaa0d03e8
+	WORD $0xcb16010a
+	WORD $0x528002e8
+	WORD $0xb100055f
+	WORD $0x54001060
+	WORD $0x386a6ac9
+	WORD $0x7100bd3f
+	WORD $0x540000a0
+	WORD $0xf1000508
+	WORD $0x54001000
+	WORD $0xd100054a
+	WORD $0x17fffff8
+	WORD $0x8b0a02c8
+	WORD $0x4b160109
+	WORD $0xf100011f
+	WORD $0xaa1703ed
+	WORD $0x93407d29
+	WORD $0x9a8903f1
+	WORD $0xf2400ae9
+	WORD $0x54001ac0
+	WORD $0x910006e8
+	WORD $0xcb0902e9
+	WORD $0xf240091f
+	WORD $0x9100212d
+	WORD $0x54001a20
+	WORD $0x39400109
+	WORD $0x34001b09
+	WORD $0x91000ae8
+	WORD $0xf240091f
+	WORD $0x54001980
+	WORD $0x39400109
+	WORD $0x34001a69
+	WORD $0x91000ee8
+	WORD $0xf240091f
+	WORD $0x540018e0
+	WORD $0x39400109
+	WORD $0x340019c9
+	WORD $0x910012e8
+	WORD $0xf240091f
+	WORD $0x54001840
+	WORD $0x39400109
+	WORD $0x34001929
+	WORD $0x910016e8
+	WORD $0xaa0d03f3
+	WORD $0xaa1103f0
+	WORD $0xaa1603ee
+	WORD $0xaa0c03eb
+	WORD $0xaa1503ea
+	WORD $0xaa1703ed
+	WORD $0xf240091f
+	WORD $0x540015c0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xf280200f
+	WORD $0xaa0e03f6
+	WORD $0xaa1003f1
+	WORD $0x340016c9
+	WORD $0x91001ae8
+	WORD $0xf240091f
+	WORD $0x540061e0
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03f6
+	WORD $0xaa1003f1
+	WORD $0x34001569
+	WORD $0x91001ee8
+	WORD $0xf240091f
+	WORD $0x54006080
+	WORD $0x39400109
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03f6
+	WORD $0xaa1003f1
+	WORD $0x34001409
+	WORD $0x910022e8
+	WORD $0xaa1303ed
+	WORD $0xf240091f
+	WORD $0x54001381
+	WORD $0x14000092
+	WORD $0xaa0d03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901eb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000060
+	WORD $0xaa0803ed
+	WORD $0x17ffff9f
+	WORD $0x910041ab
+	WORD $0x528002e8
+	WORD $0xb201c3ee
+	WORD $0xaa0b03ed
+	WORD $0xf8408569
+	WORD $0xcb0901ea
+	WORD $0xaa09014a
+	WORD $0xea2a01df
+	WORD $0x54fff2c1
+	WORD $0xf1000508
+	WORD $0x54ffff21
+	WORD $0x92679a88
 	WORD $0xf940c109
-	WORD $0xb900abf1
-	WORD $0xf9005bf0
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xa908dfeb
+	WORD $0xf9005bf6
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa948dfeb
+	WORD $0xb200c3ef
+	WORD $0xa94adbec
+	WORD $0xb201c3ee
+	WORD $0xf94067f5
+	WORD $0xf9405ff4
+	WORD $0xf280200f
+	WORD $0x528002e8
+	WORD $0x17ffffe5
+	WORD $0x910005ad
+	WORD $0x52800408
+	WORD $0x394001a9
+	WORD $0x34ffefc9
+	WORD $0xf1000508
+	WORD $0x54006420
+	WORD $0x910005ad
+	WORD $0x17fffffb
+	WORD $0xaa1f03e8
+	WORD $0x17ffff85
+	WORD $0x92679a88
+	WORD $0xa908dfea
+	WORD $0xf940c109
+	WORD $0xf9005bf6
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x54009cad
+	WORD $0xf9405ff4
+	WORD $0x528002e8
+	WORD $0xa948dfea
+	WORD $0xb200c3ef
+	WORD $0xa94adbec
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0xd100054a
+	WORD $0x17ffff6a
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03ed
+	WORD $0xf94001a9
+	WORD $0xb200c3ee
+	WORD $0xb201c3ea
+	WORD $0xf280200e
+	WORD $0xcb0901c8
+	WORD $0xaa090108
+	WORD $0xea28015f
+	WORD $0x540001a0
+	WORD $0xf2401d3f
+	WORD $0x54000621
+	WORD $0xaa0d03e8
+	WORD $0xaa1703f6
+	WORD $0xcb170117
+	WORD $0x91004294
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	WORD $0xf90013f7
+	BL ·js_strndup(SB)
+	WORD $0x17fffc3d
+	WORD $0xaa0d03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901cb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000060
+	WORD $0xaa0803ed
+	WORD $0x17ffffed
+	WORD $0x910041ab
+	WORD $0x528002e8
+	WORD $0xb201c3ef
+	WORD $0xaa0b03ed
+	WORD $0xf8408569
+	WORD $0xcb0901ca
+	WORD $0xaa09014a
+	WORD $0xea2a01ff
+	WORD $0x54fffc81
+	WORD $0xf1000508
+	WORD $0x54ffff21
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xf9004bf7
+	WORD $0xf9005beb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94b53eb
+	WORD $0xb200c3ee
+	WORD $0xf9404bf7
+	WORD $0xf94067f5
+	WORD $0xb201c3ef
+	WORD $0xf280200e
+	WORD $0x528002e8
+	WORD $0x17ffffe6
+	WORD $0x910005ad
+	WORD $0x52800408
+	WORD $0x394001a9
+	WORD $0x34fff9a9
+	WORD $0xf1000508
+	WORD $0x54005b00
+	WORD $0x910005ad
+	WORD $0x17fffffb
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0xf280200f
+	WORD $0xaa0e03f6
+	WORD $0xaa1003f1
+	WORD $0xaa1303ed
+	WORD $0xf94001a9
+	WORD $0xb201c3ea
+	WORD $0xcb0901e8
+	WORD $0xaa090108
+	WORD $0xea28015f
+	WORD $0x540013c0
+	WORD $0xf2401d3f
+	WORD $0x54001e61
+	WORD $0xaa0d03e8
+	WORD $0x4b170229
+	WORD $0x0b080128
+	WORD $0x11000908
+	WORD $0x93407d10
+	WORD $0xd107e608
+	WORD $0xb107e11f
+	WORD $0x54002fa3
+	WORD $0x91001e0a
+	MOVD $·engine_rodata+5404(SB), R9
+	WORD $0xd343fd48
+	WORD $0x38686928
+	WORD $0x91120189
+	WORD $0xf8687920
+	WORD $0xb40013a0
+	WORD $0x8b08098a
+	WORD $0xf8408c0c
+	WORD $0xaa1603ed
+	WORD $0xf828792c
+	WORD $0xb945814b
+	WORD $0x51000568
+	WORD $0xb9058148
+	WORD $0xf100423f
+	WORD $0x54001168
+	WORD $0xf100223f
+	WORD $0x54000ea3
+	WORD $0xf94001a8
+	WORD $0x8b1101a9
+	WORD $0xf85f8129
+	WORD $0xf9000008
+	WORD $0x8b110008
+	WORD $0xf81f8109
+	WORD $0x3831681f
+	WORD $0x394002e8
+	WORD $0x7100b91f
+	WORD $0x54005c01
+	WORD $0x927df008
+	WORD $0xf2400813
+	WORD $0x91000401
+	WORD $0x91002118
+	WORD $0x1a9f17e8
+	WORD $0xd1000407
+	WORD $0x9a980004
+	WORD $0xf240083f
+	WORD $0x1a9f1505
+	WORD $0x92679a88
+	WORD $0xf940c108
+	WORD $0x394006e9
+	WORD $0x7100bd3f
+	WORD $0x540001c0
+	WORD $0x7100b93f
+	WORD $0x540059c1
+	WORD $0x39400ae9
+	WORD $0x7100bd3f
+	WORD $0x54005961
+	WORD $0x39400009
+	WORD $0x34002569
+	WORD $0xaa0403e3
+	WORD $0x370001c5
+	WORD $0x39400029
+	WORD $0x35001e89
+	WORD $0x91000409
+	WORD $0x14000013
+	WORD $0x52800049
+	WORD $0x8b0902f7
+	WORD $0x394002e9
+	WORD $0x7100b93f
+	WORD $0x540057c1
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fffd2c
+	WORD $0x14000203
+	WORD $0xf9400069
+	WORD $0xb201c3ec
+	WORD $0xcb0901ea
+	WORD $0xaa09014a
+	WORD $0xea2a019f
+	WORD $0x54000460
+	WORD $0xf2401d3f
+	WORD $0x540006a1
+	WORD $0xaa0303e9
+	WORD $0xcb000129
+	WORD $0x9100052c
+	WORD $0xaa1f03e9
+	WORD $0x8b0c00ea
+	WORD $0xab09019f
+	WORD $0x54002160
+	WORD $0x3869694b
+	WORD $0x7100bd7f
+	WORD $0x540000a0
+	WORD $0xd1000529
+	WORD $0xb1005d3f
+	WORD $0x54ffff21
+	WORD $0x14000172
+	WORD $0x8b0c00ea
+	WORD $0x8b090149
+	WORD $0xf100013f
+	WORD $0x9a89040a
+	WORD $0x39400149
+	WORD $0x7100b93f
+	WORD $0x540000c1
+	WORD $0xaa0a03eb
+	WORD $0x38401d69
+	WORD $0x34005349
+	WORD $0x7100b93f
+	WORD $0x54004f20
+	WORD $0xeb00015f
+	WORD $0x1a9f97e9
+	WORD $0xcb090149
+	WORD $0x3900013f
+	WORD $0x52800069
+	WORD $0x17ffffd1
+	WORD $0xaa0303ea
+	WORD $0xf8408d49
+	WORD $0xcb0901eb
+	WORD $0xaa09016b
+	WORD $0xea2b019f
+	WORD $0x54000060
+	WORD $0xaa0a03e3
+	WORD $0x17ffffd7
+	WORD $0x9100406e
+	WORD $0x928002ca
+	WORD $0xaa0e03e3
+	WORD $0xf84085c9
+	WORD $0xcb0901eb
+	WORD $0xaa09016b
+	WORD $0xea2b019f
+	WORD $0x54fff9e1
+	WORD $0xb100054a
+	WORD $0xaa0e03e3
+	WORD $0x54ffff23
+	WORD $0x140001eb
+	WORD $0x52800409
+	WORD $0xaa0303ea
+	WORD $0x38401c6b
+	WORD $0x340000ab
+	WORD $0xf1000529
+	WORD $0xaa0303ea
+	WORD $0x54ffff81
+	WORD $0x140001fd
+	WORD $0x91000543
+	WORD $0x17ffffc3
+	WORD $0xf100123f
+	WORD $0x54000742
+	WORD $0xb4fff211
+	WORD $0x394001a8
+	WORD $0xd341fe29
+	WORD $0xd100062a
+	WORD $0x386969ab
+	WORD $0x39000008
+	WORD $0x386a69a8
+	WORD $0x3829680b
+	WORD $0x382a6808
+	WORD $0x17ffff87
+	WORD $0xaa0d03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901eb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000620
+	WORD $0xaa0803ed
+	WORD $0x17ffff5c
+	WORD $0xf100823f
+	WORD $0x54000ac8
+	WORD $0x3dc001a0
+	WORD $0x8b1101a8
+	WORD $0x3d800000
+	WORD $0x3cdf0100
+	WORD $0x8b110008
+	WORD $0x3c9f0100
+	WORD $0x17ffff76
+	WORD $0x927d1948
+	WORD $0xaa1603ed
+	WORD $0xf100251f
+	WORD $0x54001e23
+	WORD $0xf101e11f
+	WORD $0x540019a8
+	WORD $0x91003d08
+	WORD $0xd343fd08
+	WORD $0xd1000916
+	WORD $0x8b161188
+	MOVD $·engine_rodata+240(SB), R9
+	WORD $0x7876792a
+	WORD $0xf9414900
+	WORD $0x910a2108
+	WORD $0xeb08001f
+	WORD $0x54001cc0
+	WORD $0x79404c09
+	WORD $0x7940480b
+	WORD $0x9baa0128
+	WORD $0x7940440a
+	WORD $0x1100054a
+	WORD $0x78428d0c
+	WORD $0x6b2a217f
+	WORD $0x79000109
+	WORD $0x79004c0c
+	WORD $0x7900440a
+	WORD $0x54001d80
+	WORD $0x91002100
+	WORD $0x17ffff4e
+	WORD $0xb94001a8
+	WORD $0x8b1101a9
+	WORD $0xb85fc129
+	WORD $0xb9000008
+	WORD $0x8b110008
+	WORD $0xb81fc109
+	WORD $0x17ffff51
+	WORD $0x910041ab
+	WORD $0x528002e8
+	WORD $0xb201c3ee
+	WORD $0xaa0b03ed
+	WORD $0xf8408569
+	WORD $0xcb0901ea
+	WORD $0xaa09014a
+	WORD $0xea2a01df
+	WORD $0x54ffe4a1
+	WORD $0xf1000508
+	WORD $0x54ffff21
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xa908dff1
+	WORD $0xf9005bf6
+	WORD $0xf90043eb
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94847eb
+	WORD $0xb200c3ef
+	WORD $0xa94adbec
+	WORD $0xb201c3ee
+	WORD $0xf9404bf7
+	WORD $0xf94067f5
+	WORD $0xf280200f
+	WORD $0xf9405ff4
+	WORD $0x528002e8
+	WORD $0x17ffffe3
+	WORD $0x910005ad
+	WORD $0x52800408
+	WORD $0x394001a9
+	WORD $0x34ffe169
+	WORD $0xf1000508
+	WORD $0x54003560
+	WORD $0x910005ad
+	WORD $0x17fffffb
+	WORD $0xf101023f
+	WORD $0x54000c09
+	WORD $0xf102023f
+	WORD $0x54000ec9
+	WORD $0x92400c08
+	WORD $0x3dc001a0
+	WORD $0x8b11000b
+	WORD $0x8b080229
+	WORD $0x8b1101ac
+	WORD $0xd1004529
+	WORD $0x3d800000
+	WORD $0xf279e12e
+	WORD $0x54000c60
+	WORD $0xaa1f03f3
+	WORD $0xcb080016
+	WORD $0xcb0801ad
+	WORD $0x92679a88
+	WORD $0xf940c108
+	WORD $0x8b1301a9
+	WORD $0x8b1302ca
+	WORD $0x91020273
+	WORD $0xad408520
+	WORD $0xeb0e027f
+	WORD $0x3d800540
+	WORD $0xad418920
+	WORD $0xad010141
+	WORD $0xad428520
+	WORD $0x3d801142
+	WORD $0x3dc01d22
+	WORD $0x3d801540
+	WORD $0x3dc02120
+	WORD $0xad030941
+	WORD $0x3d802140
+	WORD $0x54000982
+	WORD $0xd1000508
+	WORD $0xf100011f
+	WORD $0x54fffdcc
+	WORD $0xa908dff1
+	WORD $0xf9005be0
+	WORD $0xa907c3eb
+	WORD $0xa906b3ee
+	WORD $0xa905cff6
+	WORD $0xf9002bed
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9455bed
+	WORD $0xb200c3ef
+	WORD $0xa9463bf3
+	WORD $0xf280200f
+	WORD $0xa9472fec
+	WORD $0xf9404bf7
+	WORD $0xa94847f0
+	WORD $0xf94067f5
+	WORD $0xa94b53e0
+	WORD $0x17ffffda
+	WORD $0x91000809
+	WORD $0xaa1803e3
+	WORD $0xf240093f
+	WORD $0x54ffe2a0
+	WORD $0x3940012a
+	WORD $0x34ffe38a
+	WORD $0x91000c09
+	WORD $0xaa1803e3
+	WORD $0xf240093f
+	WORD $0x54ffe1e0
+	WORD $0x3940012a
+	WORD $0x34ffe2ca
+	WORD $0x91001009
+	WORD $0xaa1803e3
+	WORD $0xf240093f
+	WORD $0x54ffe120
+	WORD $0x3940012a
+	WORD $0x2a0503e6
+	WORD $0xaa0403eb
+	WORD $0xaa0103e2
+	WORD $0xaa1803f9
+	WORD $0xaa1303f6
+	WORD $0xaa1003f1
+	WORD $0xaa0003ee
+	WORD $0xaa1703ed
+	WORD $0xaa1503ec
+	WORD $0xf90047e7
+	WORD $0x35000d8a
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0c03f5
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03e0
+	WORD $0xf280200f
+	WORD $0xf94047e7
+	WORD $0xaa1103f0
+	WORD $0xaa1603f3
+	WORD $0xaa1903f8
+	WORD $0xaa0203e1
+	WORD $0xaa0b03e4
+	WORD $0x2a0603e5
+	WORD $0x17fffef8
+	WORD $0xad4001a1
+	WORD $0x8b1101a8
+	WORD $0xad000001
+	WORD $0xad7f0101
+	WORD $0x8b110008
+	WORD $0xad3f0101
+	WORD $0x17fffec0
+	WORD $0xaa1f03e9
+	WORD $0x17fffefe
+	WORD $0x92679a89
+	WORD $0xf900c128
+	WORD $0x14000206
+	WORD $0x92679a89
+	WORD $0xf900c128
+	WORD $0xad7c0580
+	WORD $0x3c980160
+	WORD $0xad7d0980
+	WORD $0xad3c8161
+	WORD $0xad7e0580
+	WORD $0xad3d8162
+	WORD $0xad7f0980
+	WORD $0xad3e8161
+	WORD $0x3c9f0162
+	WORD $0x17fffeaf
+	WORD $0xad4101a1
+	WORD $0x8b1101a8
+	WORD $0xad400da2
+	WORD $0x8b110009
+	WORD $0xad010001
+	WORD $0xad000c02
+	WORD $0xad7f0101
+	WORD $0xad7e0d02
+	WORD $0xad3f0121
+	WORD $0xad3e0d22
+	WORD $0x17fffea4
+	WORD $0xf103e11f
+	WORD $0x540003a9
+	WORD $0x91009d08
+	WORD $0xd345fd08
+	WORD $0x91003916
+	WORD $0x17ffff32
+	WORD $0xa908dff1
+	WORD $0xf9005bf6
+	WORD $0x340017d0
+	WORD $0x91004294
+	WORD $0xaa0c03f5
+	WORD $0xaa1003f6
+	WORD $0xf90043f0
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·js_malloc_large(SB)
+	WORD $0xa94847f0
+	WORD $0xb200c3ef
+	WORD $0xa94b53ed
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0xf9404bf7
+	WORD $0xb5ffd040
+	WORD $0x91004294
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	BL ·JS_ThrowOutOfMemory(SB)
+	WORD $0xaa1f03e0
+	WORD $0x17fffb68
+	WORD $0x91005d08
+	WORD $0xd344fd08
+	WORD $0x91001916
+	WORD $0x17ffff16
+	WORD $0xaa1f03f6
+	WORD $0x17ffff14
+	WORD $0xf94057f5
+	WORD $0x91004294
+	WORD $0xa908dff1
+	WORD $0xa907c3ea
+	WORD $0xf9005bed
+	WORD $0xf90007f4
+	WORD $0xf9000bf5
+	WORD $0xf9000ff6
+	BL ·js_malloc_new_arena(SB)
+	WORD $0xa947c3ea
+	WORD $0xb200c3ef
+	WORD $0xa948dff1
+	WORD $0xf280200f
+	WORD $0xa94b53ed
+	WORD $0xf94067f5
+	WORD $0xb5ffe180
+	WORD $0x17ffffe4
+	WORD $0xa9402809
+	WORD $0xf900052a
+	WORD $0xf9000149
+	WORD $0xa9007c1f
+	WORD $0x17ffff11
+	WORD $0x910015c9
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xf94047e7
+	WORD $0xaa0e03e0
+	WORD $0xf240093f
+	WORD $0xaa1903f8
+	WORD $0xaa1903e3
+	WORD $0xaa0c03f5
+	WORD $0xaa0d03f7
+	WORD $0xf280200f
+	WORD $0xaa1103f0
+	WORD $0xaa1603f3
+	WORD $0xaa0203e1
+	WORD $0xaa0b03e4
+	WORD $0x2a0603e5
+	WORD $0x54ffd020
+	WORD $0x3940012a
+	WORD $0x3500088a
+	WORD $0xf9405ff4
+	WORD $0xaa0c03f5
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03e0
+	WORD $0x17ffff84
+	WORD $0xd1005d08
+	WORD $0x8b09018c
+	WORD $0xf100011f
+	WORD $0x54ffd02c
+	WORD $0xa908dfe7
+	WORD $0xf9005be0
+	WORD $0xa907c3f3
+	WORD $0xa906e3e1
+	WORD $0xf90033e4
+	WORD $0xb9005be5
+	WORD $0xf9002bec
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94b53e0
+	WORD $0xb200c3ef
+	WORD $0xa9481ff0
+	WORD $0xf280200f
+	WORD $0xa94607e4
+	WORD $0xf9402bec
+	WORD $0xa9474ff8
+	WORD $0x92679a88
+	WORD $0xb9405be5
+	WORD $0xf9404bf7
+	WORD $0xf94067f5
+	WORD $0xf940c108
+	WORD $0x17fffe6b
+	WORD $0x926799c8
+	WORD $0xb90083eb
+	WORD $0xf940c109
+	WORD $0xb9008bf1
+	WORD $0xf9004bf0
 	WORD $0xd1004d29
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x5400384d
-	WORD $0xf9406fee
+	WORD $0x540052cd
+	WORD $0xf9405fee
 	WORD $0x52800268
-	WORD $0xa94cb7ea
-	WORD $0xb940a3eb
-	WORD $0xf94077ef
-	WORD $0xf9405bf0
-	WORD $0xb940abf1
+	WORD $0xa94ab7ea
+	WORD $0xb94083eb
+	WORD $0xf94067ef
+	WORD $0xf9404bf0
+	WORD $0xb9408bf1
 	WORD $0x1100056b
-	WORD $0x17fffabe
-	WORD $0xf9406fe8
-	WORD $0xf94067f6
-	WORD $0xf90077f5
+	WORD $0x17fffaea
+	WORD $0xf9405fe8
+	WORD $0xf94057f6
+	WORD $0xf90067f5
 	WORD $0x91004114
 	WORD $0xf90007f4
 	WORD $0xf9000bf5
 	WORD $0xf9000ff6
 	WORD $0xf90013f7
 	BL ·js_large_give(SB)
-	WORD $0x35ffd6c0
-	WORD $0xf94067e8
+	WORD $0x35ff86c0
+	WORD $0xf94057e8
 	WORD $0x529fffe9
 	WORD $0x79400108
 	WORD $0x6b09011f
-	WORD $0x54000460
-	WORD $0xf9406be9
+	WORD $0x54001900
+	WORD $0xf9405be9
 	WORD $0x385fa129
-	WORD $0x17ffff72
-	WORD $0xf94077f5
-	WORD $0xf9405bf7
-	WORD $0xb200c3ed
-	WORD $0xf9406bef
-	WORD $0xf94053f0
-	WORD $0x91120160
-	WORD $0xf280200d
-	WORD $0x17fffb9d
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909b3ef
-	WORD $0xa908c3f1
-	WORD $0xa907cff6
-	WORD $0xa906e3f9
-	WORD $0xb90067e1
-	WORD $0xf9002fe2
+	WORD $0x17fffcb3
+	WORD $0x910019c9
+	WORD $0xf9405ff4
+	WORD $0xf94047e7
+	WORD $0xaa0e03e0
+	WORD $0xf240093f
+	WORD $0xaa1903f8
+	WORD $0xaa1903e3
+	WORD $0xaa0c03f5
+	WORD $0xaa0d03f7
+	WORD $0xaa1103f0
+	WORD $0xaa1603f3
+	WORD $0xaa0203e1
+	WORD $0xaa0b03e4
+	WORD $0x2a0603e5
+	WORD $0x54ffc5a0
+	WORD $0x3940012a
+	WORD $0x34fff5aa
+	WORD $0x91001dc9
+	WORD $0xf9405ff4
+	WORD $0xf94047e7
+	WORD $0xaa0e03e0
+	WORD $0xf240093f
+	WORD $0xaa1903f8
+	WORD $0xaa1903e3
+	WORD $0xaa0c03f5
+	WORD $0xaa0d03f7
+	WORD $0xaa1103f0
+	WORD $0xaa1603f3
+	WORD $0xaa0203e1
+	WORD $0xaa0b03e4
+	WORD $0x2a0603e5
+	WORD $0x54ffc380
+	WORD $0x39401c0f
+	WORD $0x9100200a
+	WORD $0x710001ff
+	WORD $0x9a8a0129
+	WORD $0x34ffe36f
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xf94047e7
+	WORD $0x9240094a
+	WORD $0xaa1903f8
+	WORD $0xaa1903e3
+	WORD $0xaa0c03f5
+	WORD $0xaa0d03f7
+	WORD $0xaa0e03e0
+	WORD $0xf280200f
+	WORD $0xaa1103f0
+	WORD $0xaa1603f3
+	WORD $0xaa0203e1
+	WORD $0xaa0b03e4
+	WORD $0x2a0603e5
+	WORD $0xb5ffc20a
+	WORD $0x17fffe06
+	WORD $0xa948dff1
+	WORD $0xb200c3ef
+	WORD $0xf94067f5
+	WORD $0xf9405bed
+	WORD $0x91120180
+	WORD $0xf280200f
+	WORD $0x17fffdcd
+	WORD $0xa908dfe7
+	WORD $0xf9005be0
+	WORD $0xa907c3f3
+	WORD $0xa906e3e1
+	WORD $0xf90033e4
+	WORD $0xb9005be5
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0xa946e3f9
-	WORD $0xb200c3ed
-	WORD $0xa947cff6
-	WORD $0xb201c3e3
-	WORD $0xa948c3f1
-	WORD $0xf280200d
-	WORD $0xa949b3ef
-	WORD $0xf9402fe2
-	WORD $0xa94adfee
-	WORD $0xb94067e1
-	WORD $0xf94077f5
-	WORD $0xa94d53e0
-	WORD $0x17fffba2
-	WORD $0xf94077e8
-	WORD $0xf94067e9
+	WORD $0xa9481ff0
+	WORD $0xb200c3ef
+	WORD $0xa94607e4
+	WORD $0xf280200f
+	WORD $0xa9474ff8
+	WORD $0xb9405be5
+	WORD $0xa94b53e0
+	WORD $0xf9404bf7
+	WORD $0xf94067f5
+	WORD $0x17fffdd2
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03ec
+	WORD $0xaa0d03f7
+	WORD $0x17fffd94
+	WORD $0x92679a88
+	WORD $0xf9004bec
+	WORD $0xf940c109
+	WORD $0xd1008129
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x5400450d
+	WORD $0xf9405ff4
+	WORD $0x52800408
+	WORD $0xf94067f5
+	WORD $0xf9405be0
+	WORD $0xf9404bec
+	WORD $0x17fffb3a
+	WORD $0xd1005d08
+	WORD $0xf100011f
+	WORD $0x54ffc12c
+	WORD $0xa908dfe7
+	WORD $0xf9005be0
+	WORD $0xa907c3f3
+	WORD $0xa906e3e1
+	WORD $0xf90033e4
+	WORD $0xb9005be5
+	WORD $0xf9002bee
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94b53e0
+	WORD $0xb200c3ef
+	WORD $0xa9481ff0
+	WORD $0xb201c3ec
+	WORD $0xa94607e4
+	WORD $0xf280200f
+	WORD $0xa9474ff8
+	WORD $0x92679a88
+	WORD $0xf9402bee
+	WORD $0xb9405be5
+	WORD $0xf9404bf7
+	WORD $0xf94067f5
+	WORD $0xf940c108
+	WORD $0x17fffdf2
+	WORD $0xd1008108
+	WORD $0xf100011f
+	WORD $0x54ffbf4c
+	WORD $0xa908dfe7
+	WORD $0xf9005be0
+	WORD $0xa907c3f3
+	WORD $0xa906e3e1
+	WORD $0xf90033e4
+	WORD $0xb9005be5
+	WORD $0xf9002be3
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa94b53e0
+	WORD $0xb200c3ef
+	WORD $0xa9481ff0
+	WORD $0xf280200f
+	WORD $0xa94607e4
+	WORD $0xf9402be3
+	WORD $0xa9474ff8
+	WORD $0x92679a88
+	WORD $0xb9405be5
+	WORD $0xf9404bf7
+	WORD $0xf94067f5
+	WORD $0xf940c108
+	WORD $0x17fffde4
+	WORD $0x92679a88
+	WORD $0xa90847ed
+	WORD $0xf940c109
+	WORD $0xf9005bf6
+	WORD $0xf9004bf7
+	WORD $0xd1008129
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x54003d4d
+	WORD $0xf9405ff4
+	WORD $0x52800408
+	WORD $0xa94adbec
+	WORD $0xb200c3ef
+	WORD $0xa948dff1
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0xf94043ed
+	WORD $0x17fffe45
+	WORD $0x92679a88
+	WORD $0xa908dfed
+	WORD $0xf940c109
+	WORD $0xf9005bf6
+	WORD $0xd1008129
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x54003bad
+	WORD $0xf9405ff4
+	WORD $0x52800408
+	WORD $0xa94adbec
+	WORD $0xb200c3ef
+	WORD $0xa948dfed
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0x17fffcd1
+	WORD $0x92679a88
+	WORD $0xf9005bed
+	WORD $0xf940c109
+	WORD $0xf9004bf7
+	WORD $0xd1008129
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x54003a2d
+	WORD $0xf9405ff4
+	WORD $0x52800408
+	WORD $0xf94067f5
+	WORD $0xf9404bf7
+	WORD $0xf9405bed
+	WORD $0x17fffd1c
+	WORD $0xf94067e8
+	WORD $0xf94057e9
 	WORD $0x9111e108
 	WORD $0xeb08013f
-	WORD $0x54ffd140
-	WORD $0xf9406fe8
-	WORD $0xf94077f5
-	WORD $0xf94067f6
-	WORD $0x17ffff2c
-	WORD $0xf94077e8
+	WORD $0x54ff6ca0
+	WORD $0xf9405fe8
+	WORD $0xf94067f5
+	WORD $0xf94057f6
+	WORD $0x17fffbde
+	WORD $0xf94067e8
 	WORD $0x8b091108
 	WORD $0xf941490d
 	WORD $0x910a2109
 	WORD $0xf901490b
 	WORD $0xa93db549
 	WORD $0xf90001ab
-	WORD $0x17ffff4f
-	WORD $0x92679a88
-	WORD $0xf9005beb
-	WORD $0xf940c109
-	WORD $0xd1005d29
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54002f0d
-	WORD $0xf9406ff4
-	WORD $0x528002e8
-	WORD $0xf9405beb
-	WORD $0xf94077f5
-	WORD $0xb200c3ec
-	WORD $0xf9406be0
-	WORD $0xf280200c
-	WORD $0xb201c3ed
-	WORD $0x9100216b
-	WORD $0x17fffdae
-	WORD $0xf9406fe8
-	WORD $0x92679908
-	WORD $0xf940c109
-	WORD $0xd1005d29
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54002d6d
-	WORD $0x528002e8
-	WORD $0x17fffdde
-	WORD $0xf9406fe8
-	WORD $0x92679908
-	WORD $0xf940c109
-	WORD $0xd1005d29
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54002ced
-	WORD $0x528002e8
-	WORD $0x17fffdea
-	WORD $0xf9406fe8
-	WORD $0x92679908
-	WORD $0xf940c109
-	WORD $0xd1005d29
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54002c6d
-	WORD $0x528002e8
-	WORD $0x17fffdf5
+	WORD $0x17fffbeb
 	MOVD $·engine_rodata+12752(SB), R9
-	WORD $0xa9050beb
-	WORD $0xb90067e1
-	WORD $0xa906e3f9
-	WORD $0xa907cff6
-	WORD $0xa908c3f1
-	WORD $0xa909b3ef
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa90427ea
+	WORD $0xf90023ea
+	WORD $0xa9081ff0
+	WORD $0xb9005be5
+	WORD $0xa90607e4
+	WORD $0xa9074ff8
+	WORD $0xf9005be0
+	WORD $0xf9004bf7
+	WORD $0xa904afe9
 	WORD $0x528002a9
 	WORD $0xa944afec
 	WORD $0x38401d6a
@@ -27408,82 +27890,117 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0xf90027ec
 	WORD $0x3400006a
 	WORD $0x6b0b015f
-	WORD $0x54002a40
-	WORD $0xa94d53e0
+	WORD $0x54003660
+	WORD $0xa94b53e0
 	WORD $0x6b0b015f
-	WORD $0xa94adfee
-	WORD $0xb200c3ed
-	WORD $0xa949b3ef
-	WORD $0xf280200d
-	WORD $0xa948c3f1
-	WORD $0xb201c3e3
-	WORD $0xa947cff6
-	WORD $0xf94077f5
-	WORD $0xa946e3f9
-	WORD $0xb94067e1
-	WORD $0xf9402fe2
+	WORD $0xa948dfe7
+	WORD $0xb200c3ef
+	WORD $0xa947c3f3
+	WORD $0xf280200f
+	WORD $0xa946e3e1
+	WORD $0xf94067f5
+	WORD $0xf94033e4
+	WORD $0xb9405be5
 	WORD $0xf94023ea
-	WORD $0x54ff7401
+	WORD $0x54ffad41
 	WORD $0x92679a89
 	WORD $0xf900c128
 	WORD $0x39400008
-	WORD $0x9240080c
-	WORD $0x34000808
-	WORD $0xaa0003eb
-	WORD $0xb400052c
+	WORD $0x92400813
+	WORD $0x34000cc8
+	WORD $0xaa0003ec
+	WORD $0xb40009f3
 	WORD $0x91000408
-	WORD $0xcb0c0009
+	WORD $0xcb130009
 	WORD $0xf240091f
-	WORD $0x9100212b
-	WORD $0x54000480
+	WORD $0x9100212c
+	WORD $0x54000940
 	WORD $0x39400109
-	WORD $0x34000569
+	WORD $0x34000a29
 	WORD $0x91000808
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x540008a0
 	WORD $0x39400109
-	WORD $0x340004c9
+	WORD $0x34000989
 	WORD $0x91000c08
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x54000800
 	WORD $0x39400109
-	WORD $0x34000429
+	WORD $0x340008e9
 	WORD $0x91001008
+	WORD $0xaa0c03ee
+	WORD $0x92400813
+	WORD $0xaa1003ed
+	WORD $0xaa1703eb
+	WORD $0xaa1503ea
+	WORD $0xaa0003ec
 	WORD $0xf240091f
-	WORD $0x540002a0
+	WORD $0x540005a0
 	WORD $0x39400109
-	WORD $0x34000389
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xf280200f
+	WORD $0xaa0d03f0
+	WORD $0x340006a9
 	WORD $0x91001408
 	WORD $0xf240091f
-	WORD $0x54000200
+	WORD $0x54002300
 	WORD $0x39400109
-	WORD $0x340002e9
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xaa0d03f0
+	WORD $0x34000569
 	WORD $0x91001808
 	WORD $0xf240091f
-	WORD $0x54000160
+	WORD $0x540021c0
 	WORD $0x39400109
-	WORD $0x34000249
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xaa0d03f0
+	WORD $0x34000429
 	WORD $0x91001c08
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x54002080
 	WORD $0x39400109
-	WORD $0x340001a9
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xaa0d03f0
+	WORD $0x340002e9
 	WORD $0x91002008
+	WORD $0xaa0e03ec
 	WORD $0xf240091f
-	WORD $0x54000141
-	WORD $0xf9400169
-	WORD $0xb201c3ef
-	WORD $0xcb0901a8
+	WORD $0x54000261
+	WORD $0x14000009
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xf280200f
+	WORD $0xaa0d03f0
+	WORD $0xaa0e03ec
+	WORD $0xf9400189
+	WORD $0xb201c3ea
+	WORD $0xcb0901e8
 	WORD $0xaa090108
-	WORD $0xea2801ff
-	WORD $0x54001680
+	WORD $0xea28015f
+	WORD $0x54000b20
 	WORD $0xf2401d3f
-	WORD $0x54000cc1
-	WORD $0xaa0b03e8
+	WORD $0x54001001
+	WORD $0xaa0c03e8
 	WORD $0xcb000108
-	WORD $0x6b0801df
+	WORD $0x6b08021f
 	WORD $0x5400014d
-	WORD $0x4b0801c9
+	WORD $0x4b080209
 	WORD $0x7100053f
 	WORD $0x540000eb
 	WORD $0x8b28c008
@@ -27492,607 +28009,333 @@ TEXT ·js_host_resolve_imported_module(SB), $232-48
 	WORD $0x528005e9
 	WORD $0x38001509
 	WORD $0x3900011f
-	WORD $0xaa0003eb
-	WORD $0xb400058c
+	WORD $0xaa0003ec
+	WORD $0xb4001053
 	WORD $0x39400009
 	WORD $0xaa0003e8
-	WORD $0x34000649
+	WORD $0x34001109
 	WORD $0x91000408
-	WORD $0xcb0c0009
+	WORD $0xcb130009
 	WORD $0xf240091f
-	WORD $0x9100212b
-	WORD $0x54000480
+	WORD $0x9100212c
+	WORD $0x54000f40
 	WORD $0x39400109
-	WORD $0x34000569
+	WORD $0x34001029
 	WORD $0x91000808
 	WORD $0xf240091f
-	WORD $0x540003e0
+	WORD $0x54000ea0
 	WORD $0x39400109
-	WORD $0x340004c9
+	WORD $0x34000f89
 	WORD $0x91000c08
 	WORD $0xf240091f
-	WORD $0x54000340
+	WORD $0x54000e00
 	WORD $0x39400109
-	WORD $0x34000429
+	WORD $0x34000ee9
 	WORD $0x91001008
 	WORD $0xf240091f
-	WORD $0x540002a0
+	WORD $0x54000d60
 	WORD $0x39400109
-	WORD $0x34000389
+	WORD $0x34000e49
 	WORD $0x91001408
+	WORD $0xaa0c03f1
+	WORD $0xaa1303ee
+	WORD $0xaa1003ed
+	WORD $0xaa1703eb
+	WORD $0xaa1503ea
+	WORD $0xaa0003ec
 	WORD $0xf240091f
-	WORD $0x54000200
+	WORD $0x54000ae0
 	WORD $0x39400109
-	WORD $0x340002e9
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xaa0d03f0
+	WORD $0xaa0e03f3
+	WORD $0x34000c29
 	WORD $0x91001808
 	WORD $0xf240091f
-	WORD $0x54000160
+	WORD $0x54000980
 	WORD $0x39400109
-	WORD $0x34000249
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xaa0d03f0
+	WORD $0xaa0e03f3
+	WORD $0x34000ac9
 	WORD $0x91001c08
 	WORD $0xf240091f
-	WORD $0x540000c0
+	WORD $0x54000820
 	WORD $0x39400109
-	WORD $0x340001a9
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xf280200f
+	WORD $0xaa0d03f0
+	WORD $0xaa0e03f3
+	WORD $0x34000929
 	WORD $0x91002008
+	WORD $0xaa1103ec
 	WORD $0xf240091f
-	WORD $0x54000141
-	WORD $0xf9400169
-	WORD $0xb201c3ef
-	WORD $0xcb0901a8
+	WORD $0x540008a1
+	WORD $0x1400003b
+	WORD $0xaa0c03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901eb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000060
+	WORD $0xaa0803ec
+	WORD $0x17ffffa1
+	WORD $0x9100418b
+	WORD $0x528002e8
+	WORD $0xb201c3ed
+	WORD $0xaa0b03ec
+	WORD $0xf8408569
+	WORD $0xcb0901ea
+	WORD $0xaa09014a
+	WORD $0xea2a01bf
+	WORD $0x54fff301
+	WORD $0xf1000508
+	WORD $0x54ffff21
+	WORD $0x92679a88
+	WORD $0xf940c109
+	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xa908dfeb
+	WORD $0xf9005be0
+	WORD $0xa907c3f3
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9482ff0
+	WORD $0xb200c3ef
+	WORD $0xa94b53e0
+	WORD $0xb201c3ed
+	WORD $0xf9403ff3
+	WORD $0xf9404bf7
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0x528002e8
+	WORD $0x17ffffe3
+	WORD $0x9100058c
+	WORD $0x52800408
+	WORD $0x39400189
+	WORD $0x34ffefc9
+	WORD $0xf1000508
+	WORD $0x540011c0
+	WORD $0x9100058c
+	WORD $0x17fffffb
+	WORD $0xf9405ff4
+	WORD $0xb200c3ef
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0xf280200f
+	WORD $0xaa0d03f0
+	WORD $0xaa0e03f3
+	WORD $0xaa1103ec
+	WORD $0xf9400189
+	WORD $0xb201c3ea
+	WORD $0xcb0901e8
 	WORD $0xaa090108
-	WORD $0xea2801ff
-	WORD $0x54000ba0
+	WORD $0xea28015f
+	WORD $0x54000420
 	WORD $0xf2401d3f
-	WORD $0x540003a1
-	WORD $0xaa0b03e8
+	WORD $0x54000901
+	WORD $0xaa0c03e8
 	WORD $0xcb000109
-	WORD $0x6b0901df
-	WORD $0x54ff2bad
-	WORD $0x4b0901c8
+	WORD $0x6b09021f
+	WORD $0x54ff00ed
+	WORD $0x4b090208
 	WORD $0x7100051f
-	WORD $0x54ff2b4b
+	WORD $0x54ff008b
 	WORD $0x93407d29
 	WORD $0x7100051f
 	WORD $0x8b09000a
-	WORD $0x540002e0
+	WORD $0x54000240
 	WORD $0x394002eb
-	WORD $0x340002ab
+	WORD $0x3400020b
 	WORD $0x8b284148
 	WORD $0x8b000129
 	WORD $0x9100052a
 	WORD $0x910006e9
-	WORD $0xd100050d
+	WORD $0xd100050c
 	WORD $0x528002a8
 	WORD $0x381ff14b
 	WORD $0x3840152b
-	WORD $0x3400018b
-	WORD $0xeb0d015f
-	WORD $0x54000142
+	WORD $0x340000eb
+	WORD $0xeb0c015f
+	WORD $0x540000a2
 	WORD $0xf1000508
-	WORD $0x54000d60
+	WORD $0x54000760
 	WORD $0x9100054a
 	WORD $0x17fffff8
-	WORD $0xaa0b03e8
-	WORD $0x38401d09
-	WORD $0x35000149
-	WORD $0xaa0803eb
-	WORD $0x17ffffe0
 	WORD $0x3900015f
-	WORD $0x17fff93e
-	WORD $0xaa0b03e8
-	WORD $0x38401d09
-	WORD $0x35000369
-	WORD $0xaa0803eb
-	WORD $0x17ffff97
-	WORD $0x9100096a
-	WORD $0x52800408
-	WORD $0xaa0a03eb
-	WORD $0x38401549
-	WORD $0x34fffa89
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909b3ea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa949b3ea
-	WORD $0xf94077f5
-	WORD $0xa94adfee
-	WORD $0xa94d53e0
-	WORD $0x17ffffea
-	WORD $0x9100096a
-	WORD $0x52800408
-	WORD $0xaa0a03eb
-	WORD $0x38401549
-	WORD $0x34ffef49
-	WORD $0xf1000508
-	WORD $0x54ffff81
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1008129
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x52800408
-	WORD $0x54fffeac
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909b3ea
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa949b3ea
-	WORD $0xb200c3ed
-	WORD $0xa94adfee
-	WORD $0xf280200d
-	WORD $0xa94d53e0
-	WORD $0xf94077f5
-	WORD $0x17ffffe8
-	WORD $0x9100216b
+	WORD $0x17fff7ed
+	WORD $0xaa0c03e8
+	WORD $0xf8408d09
+	WORD $0xcb0901eb
+	WORD $0xaa09016b
+	WORD $0xea2b015f
+	WORD $0x54000060
+	WORD $0xaa0803ec
+	WORD $0x17ffffd9
+	WORD $0x9100418b
 	WORD $0x528002e8
-	WORD $0xf9400169
-	WORD $0xcb0901aa
+	WORD $0xb201c3ed
+	WORD $0xaa0b03ec
+	WORD $0xf8408569
+	WORD $0xcb0901ea
 	WORD $0xaa09014a
-	WORD $0xea2a01ff
-	WORD $0x54fff3c1
+	WORD $0xea2a01bf
+	WORD $0x54fffa01
 	WORD $0xf1000508
-	WORD $0xa909b3eb
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0x54000660
-	WORD $0xa949b3eb
-	WORD $0xb200c3ed
-	WORD $0xa94d53e0
-	WORD $0xf280200d
-	WORD $0xa94adfee
-	WORD $0xb201c3ef
-	WORD $0xf94077f5
-	WORD $0x9100216b
-	WORD $0x17ffffee
-	WORD $0x9100216b
-	WORD $0x528002e8
-	WORD $0xf9400169
-	WORD $0xcb0901aa
-	WORD $0xaa09014a
-	WORD $0xea2a01ff
-	WORD $0x54ffe8e1
-	WORD $0xf1000508
-	WORD $0xa909b3eb
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0x540004e0
-	WORD $0xa949b3eb
-	WORD $0xb200c3ed
-	WORD $0xa94d53e0
-	WORD $0xf280200d
-	WORD $0xa94adfee
-	WORD $0xb201c3ef
-	WORD $0xf94077f5
-	WORD $0x9100216b
-	WORD $0x17ffffee
+	WORD $0x54ffff21
 	WORD $0x92679a88
-	WORD $0xa90937e9
-	WORD $0xf940c109
-	WORD $0xb900abeb
-	WORD $0xf9005bea
-	WORD $0xd1005529
-	WORD $0xf90053ec
-	WORD $0xf100013f
-	WORD $0xf9006be0
-	WORD $0xf900c109
-	WORD $0x5400048d
-	WORD $0xf9406ff4
-	WORD $0x528002a8
-	WORD $0xa949b3ed
-	WORD $0xf94077f5
-	WORD $0xf9406be0
-	WORD $0xf9405bea
-	WORD $0xb940abeb
-	WORD $0xf9404be9
-	WORD $0x17ffff83
-	WORD $0xf9406fe8
-	WORD $0x92679908
 	WORD $0xf940c109
 	WORD $0xd1005d29
+	WORD $0xf100013f
+	WORD $0xf900c109
+	WORD $0x528002e8
+	WORD $0x54fffe4c
+	WORD $0xa908dfeb
+	WORD $0xf9005be0
+	WORD $0xa907c3f3
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0xa9482ff0
+	WORD $0xb200c3ef
+	WORD $0xa94b53e0
+	WORD $0xb201c3ed
+	WORD $0xf9403ff3
+	WORD $0xf9404bf7
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0x528002e8
+	WORD $0x17ffffe3
+	WORD $0x9100058c
+	WORD $0x52800408
+	WORD $0x39400189
+	WORD $0x34fff6c9
+	WORD $0xf1000508
+	WORD $0x540003a0
+	WORD $0x9100058c
+	WORD $0x17fffffb
+	WORD $0xf9405ff4
+	WORD $0xaa0a03f5
+	WORD $0xaa0b03f7
+	WORD $0xaa0c03e0
+	WORD $0x17ffff0b
+	WORD $0x92679a88
+	WORD $0xa9074fe9
+	WORD $0xf940c109
+	WORD $0xf90043ec
+	WORD $0xb9008beb
+	WORD $0xd1005529
+	WORD $0xf9004bea
+	WORD $0xf100013f
+	WORD $0xf9005be0
+	WORD $0xf900c109
+	WORD $0x540006ed
+	WORD $0xf9405ff4
+	WORD $0x528002a8
+	WORD $0xa947b3f3
+	WORD $0xf9404bea
+	WORD $0xf94067f5
+	WORD $0xf9405be0
+	WORD $0xb9408beb
+	WORD $0x9100054a
+	WORD $0xf9403be9
+	WORD $0x17ffffab
+	WORD $0x92679a88
+	WORD $0xa90833f0
+	WORD $0xf940c109
+	WORD $0xf9003ff3
+	WORD $0xf9005be0
+	WORD $0xd1008129
+	WORD $0xf9004bf7
 	WORD $0xf100013f
 	WORD $0xf900c109
 	WORD $0x540006ed
-	WORD $0x528002e8
-	WORD $0x17ffffc6
-	WORD $0xf9406fe8
-	WORD $0x92679908
+	WORD $0xf9405ff4
+	WORD $0x52800408
+	WORD $0xa948dfec
+	WORD $0xf94067f5
+	WORD $0xa947c3f3
+	WORD $0xf9405be0
+	WORD $0x17ffffd4
+	WORD $0x92679a88
+	WORD $0xa90833f0
 	WORD $0xf940c109
-	WORD $0xd1005d29
+	WORD $0xf9003ff3
+	WORD $0xf9005be0
+	WORD $0xd1008129
+	WORD $0xf9004bf7
 	WORD $0xf100013f
 	WORD $0xf900c109
-	WORD $0x5400066d
-	WORD $0x528002e8
-	WORD $0x17ffffd2
-	WORD $0xf9406ff4
+	WORD $0x5400054d
+	WORD $0xf9405ff4
+	WORD $0x52800408
+	WORD $0xa948dfec
+	WORD $0xb200c3ef
+	WORD $0xa947c3f3
+	WORD $0xf280200f
+	WORD $0xf94067f5
+	WORD $0xf9405be0
+	WORD $0x17ffff61
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17fffe1f
-	WORD $0xf9406ff4
+	WORD $0x17fffb19
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17fffe3c
-	WORD $0xf9406ff4
+	WORD $0x17fffd68
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17ffffda
-	WORD $0xf9406ff4
+	WORD $0x17ffffc7
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x17fffe86
-	WORD $0xf9406ff4
+	WORD $0x17fffdd6
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x528002e8
-	WORD $0x17fffc71
-	WORD $0xf9406ff4
+	WORD $0x17fffe14
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x528002e8
-	WORD $0x17fffc81
-	WORD $0xf9406ff4
+	WORD $0x17fffe21
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0x528002e8
-	WORD $0x17fffc90
+	WORD $0x17fffe2d
+	WORD $0xf9405ff4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0x17ffffc7
+	WORD $0xf9405ff4
+	WORD $0xf90007f4
+	BL ·host_poll(SB)
+	WORD $0x17ffffd4
 	WORD $0xf1000529
-	WORD $0x54ffd4c1
+	WORD $0x54ffc8a1
 	WORD $0xd1005508
 	WORD $0xf100011f
-	WORD $0x54ffd44c
-	WORD $0xf9406ff4
+	WORD $0x54ffc82c
+	WORD $0xf9405ff4
 	WORD $0xf90007f4
 	BL ·host_poll(SB)
-	WORD $0xf9406fe8
+	WORD $0xf9405fe8
 	WORD $0x92679908
 	WORD $0xf940c108
-	WORD $0x17fffe9b
-	WORD $0xf9406ff4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x528002e8
-	WORD $0x17ffff8d
-	WORD $0xf9406ff4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0x528002e8
-	WORD $0x17ffff9d
-	WORD $0x91002084
-	WORD $0x928002ca
-	WORD $0xf9400089
-	WORD $0xcb0901ab
-	WORD $0xaa09016b
-	WORD $0xea2b007f
-	WORD $0x54ff44a1
-	WORD $0xb100054a
-	WORD $0x91002084
-	WORD $0x54ffff23
-	WORD $0xd1005d08
-	WORD $0xd1002084
-	WORD $0xf100011f
-	WORD $0x54fffe6c
-	WORD $0xa90adfee
-	WORD $0xf9006be0
-	WORD $0xa909b3ef
-	WORD $0xa908c3f1
-	WORD $0xa907cff6
-	WORD $0xa906e3f9
-	WORD $0xb90067e1
-	WORD $0xa9050be4
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xa94d53e0
-	WORD $0xb200c3ed
-	WORD $0xa9450be4
-	WORD $0xb201c3e3
-	WORD $0xa946e3f9
-	WORD $0xf280200d
-	WORD $0xa947cff6
-	WORD $0x92679a88
-	WORD $0xa948c3f1
-	WORD $0xb94067e1
-	WORD $0xa949b3ef
-	WORD $0xf94077f5
-	WORD $0xf940c108
-	WORD $0xa94adfee
-	WORD $0x17ffffda
-	RET
-
-TEXT ·js_resolve_module(SB), $152-24
-	NO_LOCAL_POINTERS
-	MOVD a0+0(FP), R20
-	MOVD a1+8(FP), R21
-	MOVD a2+16(FP), R22
-	PCALIGN $16
-	WORD $0xf9400aa8
-	WORD $0xb949ad09
-	WORD $0x711f3d3f
-	WORD $0x54001d4c
-	WORD $0x11004289
-	WORD $0xf944c10a
-	WORD $0x321c53eb
-	WORD $0x92406129
-	WORD $0xcb090169
-	WORD $0xcb0a0129
-	WORD $0xf140413f
-	WORD $0x54001c4b
-	WORD $0xb949ad09
-	WORD $0x11000529
-	WORD $0xb909ad09
-	WORD $0xf9405ac8
-	WORD $0xf2781d1f
-	WORD $0x540000e0
-	WORD $0x2a1f03e0
-	WORD $0xf9400aa8
-	WORD $0xb949ad09
-	WORD $0x51000529
-	WORD $0xb909ad09
-	WORD $0x14000101
-	WORD $0xb2780108
-	WORD $0xf9005ac8
-	WORD $0xb94052c8
-	WORD $0xf94212a9
-	WORD $0xf90212b6
-	WORD $0x7100051f
-	WORD $0xf9005ec9
-	WORD $0x54fffe6b
-	WORD $0xaa1f03eb
-	WORD $0x5280002c
-	WORD $0x52b0000d
-	WORD $0xf9004ff5
-	WORD $0xf9002bf6
-	WORD $0xf90047f4
-	WORD $0xf9400aa8
-	WORD $0xf94026ce
-	WORD $0xf90037ec
-	WORD $0xb949ed09
-	WORD $0xa9072fee
-	WORD $0x71000529
-	WORD $0xb909ed09
-	WORD $0x54001964
-	WORD $0x8b0b01c8
-	WORD $0xb94012d6
-	WORD $0xa941410f
-	WORD $0xb9400111
-	WORD $0xf90043f1
-	WORD $0xa905bff0
-	WORD $0x37f81436
-	WORD $0xf9400aa8
-	WORD $0xb948d109
-	WORD $0x6b0902df
-	WORD $0x54001ac2
-	WORD $0xf9447108
-	WORD $0xf8767917
-	WORD $0xf94002e9
-	WORD $0xd37efd2a
-	WORD $0xf100055f
-	WORD $0x7a4d1120
-	WORD $0x540019a0
-	WORD $0xb85fc2e8
-	WORD $0x928000d8
-	WORD $0x11000508
-	WORD $0xb81fc2e8
-	WORD $0x71001b1f
-	WORD $0x54001800
-	WORD $0xf94047e8
-	WORD $0xaa1f03f6
-	WORD $0x2a1f03f9
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	WORD $0xf90017f8
-	WORD $0xf9001bf9
-	BL ·js_string_to_cstring(SB)
-	WORD $0xb4000c60
-	WORD $0xf94043f6
-	WORD $0x37f811b6
-	WORD $0xf9404ff5
-	WORD $0xf9400aa8
-	WORD $0xb948d109
-	WORD $0x6b0902df
-	WORD $0x540016c2
-	WORD $0xf9447108
-	WORD $0xf8767917
-	WORD $0xf94002e9
-	WORD $0xd37efd2a
-	WORD $0xf100055f
-	WORD $0x54001521
-	WORD $0xb85fc2e8
-	WORD $0x928000d8
-	WORD $0x11000508
-	WORD $0xb81fc2e8
-	WORD $0x71001b1f
-	WORD $0x540000e1
-	WORD $0xb85ec008
-	WORD $0x51000508
-	WORD $0x7100051f
-	WORD $0xb81ec008
-	WORD $0x5400138a
-	WORD $0x1400004d
-	WORD $0xf94047e8
-	WORD $0xf9404ff5
-	WORD $0xaa1f03f6
-	WORD $0x2a1f03f9
-	WORD $0xf90043e0
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	WORD $0xf90017f8
-	WORD $0xf9001bf9
-	BL ·js_string_to_cstring(SB)
-	WORD $0xf9404ff5
-	WORD $0xaa0003e9
-	WORD $0xf94043e0
-	WORD $0xb4fffd49
-	WORD $0xf94047e8
-	WORD $0xa945e3f9
-	WORD $0xaa0003f6
-	WORD $0xaa0903f7
-	WORD $0xf90027e9
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	WORD $0xf90017f8
-	WORD $0xf9001bf9
-	BL ·js_host_resolve_imported_module(SB)
-	WORD $0xf94043e9
-	WORD $0xaa0003f6
-	WORD $0xb85ec128
-	WORD $0x51000508
-	WORD $0x7100011f
-	WORD $0xb81ec128
-	WORD $0x5400070d
-	WORD $0xf94027e0
-	WORD $0xf9404ff5
-	WORD $0xb85ec008
-	WORD $0x51000508
-	WORD $0x7100011f
-	WORD $0xb81ec008
-	WORD $0x5400044d
-	WORD $0xb4000dd6
-	WORD $0xa94723e9
-	WORD $0x8b080128
-	WORD $0xf9000516
-	WORD $0xf94047e8
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·js_resolve_module(SB)
-	WORD $0x37f80260
-	WORD $0xf9402bf6
-	WORD $0xf94037ec
-	WORD $0xf9404ff5
-	WORD $0xb98052c8
-	WORD $0xeb08019f
-	WORD $0x54ffed6a
-	WORD $0xf94047f4
-	WORD $0x92679a88
-	WORD $0xf940c109
-	WORD $0xd1000529
-	WORD $0xf100013f
-	WORD $0xf900c109
-	WORD $0x54000c8d
-	WORD $0xf9403feb
-	WORD $0x9100058c
-	WORD $0x52b0000d
-	WORD $0x9100816b
-	WORD $0x17ffff73
-	WORD $0xf9404ff5
-	WORD $0x12800000
-	WORD $0x17ffff5d
-	WORD $0xaa1f03f6
-	WORD $0xf9404fe8
-	WORD $0xf90033f6
-	WORD $0xd1004016
-	WORD $0x928000d7
-	WORD $0xf9400915
-	WORD $0xf94047e8
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·__JS_FreeValueRT(SB)
-	WORD $0xf94033f6
-	WORD $0xf9404ff5
-	WORD $0x17ffffd1
-	WORD $0xf9404fe8
-	WORD $0xf90033f6
-	WORD $0xd1004136
-	WORD $0x928000d7
-	WORD $0xf9400915
-	WORD $0xf94047e8
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·__JS_FreeValueRT(SB)
-	WORD $0xf94033f6
-	WORD $0x17ffffbc
-	WORD $0xf94047e8
-	WORD $0xf9404ff5
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·js_index_atom_to_string(SB)
-	WORD $0xf9404ff5
-	WORD $0xaa0003f7
-	WORD $0xaa0103f8
-	WORD $0x17ffff65
-	WORD $0xf94047e8
-	WORD $0xf9404ff5
-	WORD $0xf90043e0
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	BL ·js_index_atom_to_string(SB)
-	WORD $0xf9404ff5
-	WORD $0xaa0003f7
-	WORD $0xf94043e0
-	WORD $0xaa0103f8
-	WORD $0x17ffff77
-	WORD $0xaa1403f7
-	MOVD $·engine_rodata+6696(SB), R22
-	WORD $0x91004294
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	WORD $0xf9000ff6
-	WORD $0xf90013f7
-	BL ·JS_ThrowRangeError(SB)
-	WORD $0x12800000
-	WORD $0x17ffff20
-	WORD $0x52880009
-	WORD $0xf9404ff5
-	WORD $0xb909ed09
-	WORD $0xf94047e8
-	WORD $0x91004114
-	WORD $0xf90007f4
-	WORD $0xf9000bf5
-	BL ·js_compile_read(SB)
-	WORD $0xa9472fee
-	WORD $0x52b0000d
-	WORD $0xf9402bf6
-	WORD $0xf9404ff5
-	WORD $0x34ffe540
-	WORD $0x12800000
-	WORD $0x17ffff0d
-	WORD $0x52b0000a
-	WORD $0x6b0a013f
-	WORD $0x54ffeac1
-	WORD $0xf940bd17
-	WORD $0x17ffff54
-	WORD $0xf940bd17
-	WORD $0x17ffff33
-	WORD $0xf94047e8
-	WORD $0x91004114
-	WORD $0xf90007f4
-	BL ·abort(SB)
-	WORD $0xf90007f4
-	BL ·host_poll(SB)
-	WORD $0xf94037ec
-	WORD $0xf9402bf6
-	WORD $0xf9404ff5
-	WORD $0x17ffff98
+	WORD $0x17fffe3a
 	RET
 
