@@ -3,7 +3,7 @@ summary: 'beastjs 的 VM 里内置了什么（语言本身、Intl、Temporal、U
 description: '了解 beastjs 的 VM 有什么，比如 URL 和 TextEncoder，又缺什么：console、setTimeout、fetch 等。'
 audience: app
 order: 2
-translatedFrom: 82b2800cce77
+translatedFrom: 0824d521d541
 read_when:
   - 脚本报错 is not defined，比如 console、setTimeout、fetch、atob、require 或 process
   - 想知道 beastjs 的 VM 支持哪些 JavaScript 特性、语言环境和时区
@@ -22,7 +22,7 @@ beastjs 的 VM 是一个 JavaScript 引擎，仅此而已。它有语言本身�
 - **`Intl`**，Chromium 有的每种语言环境都有：`NumberFormat`、`DateTimeFormat`、`Collator`、`PluralRules`、`RelativeTimeFormat`、`ListFormat`、`Segmenter`、`DisplayNames` 等等。`toLocaleString` 系列方法和 `localeCompare` 都用它，没给语言环境时用 `en-US`。
 - **`Temporal`**，V8 提供的每个类型和方法都有。
 - **`URL` 和 `URLSearchParams`**，完整的标准，在 Go 里解析。
-- **`TextEncoder` 和 `TextDecoder`**，只支持 UTF-8，`encodeInto`、`stream`、`fatal` 和 `ignoreBOM` 都有。给 `new TextDecoder` 别的编码的名字，比如 `'latin1'`，会抛出 `RangeError`。没有 `TextEncoderStream` 和 `TextDecoderStream` 这两个流。
+- **`TextEncoder` 和 `TextDecoder`**，`encodeInto`、`stream`、`fatal` 和 `ignoreBOM` 都有。它们读写 UTF-8，`TextDecoder` 还能读 windows-1252，也就是 Encoding 标准里 `'ascii'`、`'latin1'` 和 `'iso-8859-1'` 指的那种编码。给 `new TextDecoder` 其他编码的名字，比如 `'utf-16le'`，会抛出 `RangeError`。没有 `TextEncoderStream` 和 `TextDecoderStream` 这两个流。
 
 后面四项都在脚本第一次碰到时才创建，所以从不用它们的 VM 只为名字付出代价。
 

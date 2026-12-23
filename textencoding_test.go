@@ -7,6 +7,7 @@ package beastjs
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -142,28 +143,81 @@ func TestTextLabels(t *testing.T) {
 		for (const section of encodings_table) for (const encoding of section.encodings) for (const label of encoding.labels) {
 			for (const l of [label, label.toUpperCase(), ' \t\n\f\r' + label + '\r\f\n\t ']) {
 				try {
-					if (new TextDecoder(l).encoding !== 'utf-8' || encoding.name !== 'UTF-8') return 'takes ' + l;
+					const name = new TextDecoder(l).encoding;
+					if (name !== encoding.name.toLowerCase() || name !== 'utf-8' && name !== 'windows-1252') return 'takes ' + l;
 					good++;
 				} catch (e) {
-					if (!(e instanceof RangeError) || encoding.name === 'UTF-8') return l + ': ' + e;
+					if (!(e instanceof RangeError) || encoding.name === 'UTF-8' || encoding.name === 'windows-1252') return l + ': ' + e;
 					refused++;
 				}
 			}
 		}
-		return good + ' ' + (refused > 600);
+		return good + ' ' + (refused > 550);
 	})()`)
-	if got != "18 true" {
+	// 6 labels of UTF-8 and 17 of windows-1252, each written three ways
+	if got != "69 true" {
 		t.Error(got)
 	}
 	textCases(t, textErrorJS, [][2]string{
 		{`new TextDecoder(undefined).encoding + new TextDecoder('UTF8', null).fatal`, "utf-8false"},
 		{`['', ' ', 'utf-8\0', '\vutf-8', '\u00a0utf-8', 'utf 8', 'utf-88', 'ＵＴＦ-8', null, {}].map((l) => caught(() => new TextDecoder(l))).join()`, strings.Repeat("RangeError,", 9) + "RangeError"},
 		{`caught(() => new TextDecoder(Symbol()))`, "TypeError"},
-		{`caught(() => new TextDecoder(' '.repeat(1 << 20) + 'latin1' + ' '.repeat(1 << 20)))`, "RangeError"},
+		{`new TextDecoder(' '.repeat(1 << 20) + 'latin1' + ' '.repeat(1 << 20)).encoding`, "windows-1252"},
+		{`caught(() => new TextDecoder(' '.repeat(1 << 20) + 'latin2' + ' '.repeat(1 << 20)))`, "RangeError"},
+		{`['latin 1', 'latin-1', 'iso-8859-15', 'windows-1251', 'cp1250', 'ascii\0', 'l2', 'iso_8859-1:1988'].map((l) => caught(() => new TextDecoder(l))).join()`, strings.Repeat("RangeError,", 7) + "RangeError"},
 		{`new TextDecoder(' '.repeat(1 << 16) + 'utf8').encoding`, "utf-8"},
-		{`try { new TextDecoder('utf-16le') } catch (e) { e.message }`, "Failed to construct 'TextDecoder': The encoding label provided ('utf-16le') does not name UTF-8, the only encoding supported."},
+		{`try { new TextDecoder('utf-16le') } catch (e) { e.message }`, "Failed to construct 'TextDecoder': The encoding label provided ('utf-16le') names neither UTF-8 nor windows-1252, the only encodings supported."},
 		{`try { new TextDecoder('x'.repeat(1 << 20)) } catch (e) { e.message.length < 200 }`, "true"},
 		{`new TextEncoder('latin1').encoding`, "utf-8"},
+	})
+}
+
+// TestTextWindows1252 checks the one other encoding a TextDecoder takes,
+// windows-1252, which the standard also gives the names ascii, latin1 and
+// iso-8859-1: every byte is a character, the 32 from 0x80 those of the index of
+// the standard (the 27 the code page defines as iconv gives them, and the 5 it
+// leaves out as the control of their number), so fatal never throws, no byte
+// order mark is taken away and a stream holds nothing between two calls.
+func TestTextWindows1252(t *testing.T) {
+	high := []rune{0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F,
+		0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x9D, 0x017E, 0x0178}
+	var all strings.Builder
+	for b := range 256 {
+		c := rune(b)
+		if b >= 0x80 && b < 0xA0 {
+			c = high[b-0x80]
+		}
+		all.WriteString(strconv.Itoa(int(c)))
+		if b < 255 {
+			all.WriteByte(',')
+		}
+	}
+	textCases(t, textErrorJS+"; var every = new Uint8Array(256).map((_, i) => i); var codes = (s) => Array.from(s, (c) => c.charCodeAt(0)).join(); var w = (o) => new TextDecoder('windows-1252', o)", [][2]string{
+		{"codes(w().decode(every))", all.String()},
+		{"codes(w({fatal: true}).decode(every))", all.String()},
+		{"w().decode(every).length", "256"},
+		{"var d = w({fatal: true, ignoreBOM: true}); d.encoding + ' ' + d.fatal + ' ' + d.ignoreBOM", "windows-1252 true true"},
+		{"var d = new TextDecoder('ASCII'); d.encoding + ' ' + d.fatal + ' ' + d.ignoreBOM", "windows-1252 false false"},
+		{"Object.prototype.toString.call(w())", "[object TextDecoder]"},
+		// The three bytes of the byte order mark of UTF-8 are three characters,
+		// with ignoreBOM or without, and so are the two of UTF-16.
+		{"codes(w().decode(new Uint8Array([0xEF, 0xBB, 0xBF, 0x41])))", "239,187,191,65"},
+		{"codes(w({ignoreBOM: true}).decode(new Uint8Array([0xEF, 0xBB, 0xBF, 0x41])))", "239,187,191,65"},
+		{"codes(w().decode(new Uint8Array([0xFF, 0xFE, 0x41, 0])))", "255,254,65,0"},
+		// Bytes that are not UTF-8 are characters, and nothing waits for more.
+		{"codes(w({fatal: true}).decode(new Uint8Array([0xC3, 0x28, 0xF0, 0x9F, 0x80])))", "195,40,240,376,8364"},
+		{"var d = w(); codes(d.decode(new Uint8Array([0xE2, 0x82]), {stream: true})) + ' ' + codes(d.decode(new Uint8Array([0xAC]), {stream: true})) + ' ' + codes(d.decode())", "226,8218 172 "},
+		{"w().decode() + w().decode(new Uint8Array(0)) + w().decode(undefined, {stream: true})", ""},
+		// Every kind of buffer, as for UTF-8.
+		{"var b = new Uint8Array([0x63, 0x61, 0x66, 0xE9, 0x80]); [w().decode(b), w().decode(b.buffer), w().decode(new DataView(b.buffer, 1, 3)), w().decode(new Uint16Array(b.buffer, 0, 2)), w().decode(b.subarray(3))].join('|')", "café€|café€|afé|café|é€"},
+		{"caught(() => w().decode(new ArrayBuffer(8, {maxByteLength: 16}))) + caught(() => w().decode('abc')) + caught(() => w().decode(1))", "TypeErrorTypeErrorTypeError"},
+		// A text of more than one piece, with a byte from 0x80 at each end of a
+		// piece and a run without any.
+		{"var n = 200000, b = new Uint8Array(n).map((_, i) => i * 7 + (i >> 8)), s = w().decode(b), bad = -1; for (let i = 0; i < n && bad < 0; i++) if (s.charCodeAt(i) !== w().decode(b.subarray(i, i + 1)).charCodeAt(0)) bad = i; s.length + ' ' + bad", "200000 -1"},
+		{"var b = new Uint8Array(150000).fill(0xE9); b[49151] = 0x80; b[49152] = 0x99; b[98303] = 0x9F; var s = w().decode(b); [s.length, s.charCodeAt(49150), s.charCodeAt(49151), s.charCodeAt(49152), s.charCodeAt(98303), s.charCodeAt(98304), s.charCodeAt(149999)].join()", "150000,233,8364,8482,376,233,233"},
+		{"var b = new Uint8Array(150000).fill(0x41); var s = w().decode(b); s.length + s.slice(0, 3) + s.slice(-2)", "150000AAAAA"},
+		// The encoder is UTF-8 whatever it is given.
+		{"new TextEncoder('windows-1252').encode('é€').join()", "195,169,226,130,172"},
 	})
 }
 
@@ -265,7 +319,7 @@ func TestTextTampered(t *testing.T) {
 		const e = new TextEncoder(), d = new TextDecoder(' UTF-8 ', {ignoreBOM: true, fatal: false});
 		const b = e.encode(long), r = e.encodeInto(long, into);
 		let refused = '';
-		try { new TextDecoder('latin1'); } catch (x) { refused += x.name; }
+		try { new TextDecoder('utf-16le'); } catch (x) { refused += x.name; }
 		try { d.decode({}); } catch (x) { refused += x.name; }
 		return (d.decode(b) === long) + ' ' + r.read + ' ' + r.written + ' ' + (d.decode(into) === longer) + ' ' + d.decode(view) + d.decode(shared).length +
 			d.decode(e.encode('é')) + d.decode(b, {__proto__: null, stream: true}).length + ' ' + refused + ' ' + d.ignoreBOM + d.fatal;
