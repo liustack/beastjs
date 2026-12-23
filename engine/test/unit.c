@@ -5997,6 +5997,75 @@ static void test_buffer_new_polls(void)
     host_free_runtime(rt);
 }
 
+/* The base64 and hex functions of a Uint8Array read the interrupt flag
+   every 65,536 characters of the string they write or decode: toBase64 and
+   toHex after each step (b64_encode_steps, u8a_hex_encode_steps), fromBase64,
+   fromHex, setFromBase64 and setFromHex in the conversion of the string to
+   a C string, in the groups of four characters, in the groups white space
+   breaks up, and in the white space itself, before and after the padding
+   (from_base64_steps, b64_skip_ws, u8a_hex_decode_steps). Each, on 4 MiB of bytes, is
+   stopped at each of its readings, or 64 spread over them: the call ends
+   with "interrupted", the array it read keeps its bytes, the one
+   setFromBase64 and setFromHex write has at each place the byte it had or
+   the one they put, and the call works after the stops. The runtime is
+   freed with no block left: a stop frees the string or the bytes it found
+   half made. Before, each went over its input in one go and read no flag. */
+static void test_base64_polls(void)
+{
+    static const char setup[] =
+        "var n = 1 << 22, u = new Uint8Array(n).fill(7), d = new Uint8Array(n).fill(5), r, "
+        "s64 = u.toBase64(), sh = u.toHex(), sg = 'BwcH\\n'.repeat(n >> 3), sp = ' '.repeat(n), "
+        "spad = 'Bw=' + sp + '=' + sp; 0\n";
+    static const char after[] =
+        "[u.length === n, u[0], u[n - 1], d.length === n, "
+        "d[0] === 7 || d[0] === 5, d[n - 1] === 7 || d[n - 1] === 5].join()";
+    static const struct {
+        const char *call, *result;
+    } cases[] = {
+        { "r = u.toBase64()",
+          "String(r.length === 4 * Math.ceil(n / 3) && r.startsWith('BwcH') && r.endsWith('BwcHBw=='))" },
+        { "r = u.toHex()", "String(r.length === 2 * n && r.startsWith('0707') && r.endsWith('0707'))" },
+        { "r = Uint8Array.fromBase64(s64)", "String(r.length === n && r[0] === 7 && r[n - 1] === 7)" },
+        { "r = Uint8Array.fromHex(sh)", "String(r.length === n && r[0] === 7 && r[n - 1] === 7)" },
+        { "r = d.setFromBase64(s64)",
+          "String(r.read === s64.length && r.written === n && d[0] === 7 && d[n >> 1] === 7 && d[n - 1] === 7)" },
+        { "r = d.setFromHex(sh)",
+          "String(r.read === sh.length && r.written === n && d[0] === 7 && d[n >> 1] === 7 && d[n - 1] === 7)" },
+        { "r = Uint8Array.fromBase64(sg)",
+          "String(r.length === 3 * (n >> 3) && r[0] === 7 && r[r.length - 1] === 7)" },
+        { "r = Uint8Array.fromBase64(sp)", "String(r.length === 0)" },
+        { "r = Uint8Array.fromBase64(spad)", "String(r.length === 1 && r[0] === 7)" },
+    };
+    JSRuntime *rt = host_new_runtime();
+    JSContext *ctx = JS_NewContext(rt);
+    size_t i;
+
+    CHECK(eval(ctx, setup), "the setup threw");
+    for(i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        const char *call = cases[i].call;
+        long reads = eval_reads(ctx, call), j, k, stops;
+
+        CHECK(reads >= 0, "%s: the script threw", call);
+        /* 4 Mi characters or more, written or decoded */
+        CHECK(reads >= 40, "%s: %ld readings of the flag, want at least 40", call, reads);
+        CHECK(eval(ctx, "r = undefined; d.fill(5); 0"), "%s: the reset", call);
+        stops = reads < 64 ? reads : 64;
+        for(j = 0; j < stops; j++) {
+            k = 1 + j * reads / stops;
+            host_poll_stop_after(k);
+            CHECK(interrupted(ctx, call), "%s was not stopped at reading %ld of %ld", call, k, reads);
+            host_poll_stop_after(0);
+            CHECK(eval_is(ctx, after, "true,7,7,true,true,true"),
+                  "the arrays after %s was stopped at reading %ld", call, k);
+        }
+        CHECK(eval(ctx, call), "%s after the stops: the script threw", call);
+        CHECK(eval_is(ctx, cases[i].result, "true"), "the result of %s after the stops", call);
+        CHECK(eval(ctx, "r = undefined; 0"), "%s: the reset", call);
+    }
+    JS_FreeContext(ctx);
+    host_free_runtime(rt);
+}
+
 /* readings of the flag while js_make_error made its error */
 static long error_reads;
 
@@ -6326,6 +6395,7 @@ int main(void)
     test_heap_move_polls();
     test_array_growth_polls();
     test_buffer_new_polls();
+    test_base64_polls();
     test_error_reads_no_flag();
     test_tag_polls();
     test_rope_flat_polls();
