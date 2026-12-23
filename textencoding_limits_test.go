@@ -18,26 +18,26 @@ import (
 // of its VM, with no limit on the length of the text: Go has a piece of
 // textPiece bytes at a time, and the loops over the pieces are javascript.
 
+// textLongN is the length of the text of textLong, in units.
+const textLongN = 8 << 20
+
 // textLong are single calls on a long text, after a setup that makes it of N
-// units: 8 Mi, and 1 Mi where the call makes a Uint8Array of all its output.
-// The engine makes one in a step with no check, which clears its bytes, as for
-// any script that asks for one: 24 MiB took 8 ms on the linux runners of CI,
-// more than the grace of a sweep, and 3 MiB stays well inside it.
+// units, textLongN. encode makes a Uint8Array of all its output, 24 MiB for
+// the Chinese, which the engine clears a MiB at a time with a check before
+// each.
 var textLong = []struct {
-	name        string
-	n           int
-	setup, call string
+	name, setup, call string
 }{
-	{"encode ASCII", 1 << 20, `var s = 'abcdefgh'.repeat(N / 8)`, `new TextEncoder().encode(s)`},
-	{"encode Latin-1", 1 << 20, `var s = 'abcdéfgh'.repeat(N / 8)`, `new TextEncoder().encode(s)`},
-	{"encode Chinese", 1 << 20, `var s = '水火木金'.repeat(N / 4)`, `new TextEncoder().encode(s)`},
-	{"encode ASCII in 16-bit units", 1 << 20, `var s = '水' + 'abcdefgh'.repeat(N / 8)`, `new TextEncoder().encode(s)`},
-	{"encode lone surrogates", 1 << 20, `var s = '\ud800'.repeat(N)`, `new TextEncoder().encode(s)`},
-	{"encodeInto", 8 << 20, `var s = '水火木金'.repeat(N / 4), into = new Uint8Array(3 * N)`, `new TextEncoder().encodeInto(s, into)`},
-	{"decode ASCII", 8 << 20, `var b = new Uint8Array(N).fill(97)`, `new TextDecoder().decode(b)`},
-	{"decode Chinese", 8 << 20, `var b = new TextEncoder().encode('水火木金'.repeat(N / 4))`, `new TextDecoder().decode(b)`},
-	{"decode invalid", 8 << 20, `var b = new Uint8Array(N).fill(255)`, `new TextDecoder().decode(b)`},
-	{"decode a DataView with fatal", 8 << 20, `var b = new DataView(new Uint8Array(N).fill(97).buffer, 1)`, `new TextDecoder('utf-8', {fatal: true}).decode(b)`},
+	{"encode ASCII", `var s = 'abcdefgh'.repeat(N / 8)`, `new TextEncoder().encode(s)`},
+	{"encode Latin-1", `var s = 'abcdéfgh'.repeat(N / 8)`, `new TextEncoder().encode(s)`},
+	{"encode Chinese", `var s = '水火木金'.repeat(N / 4)`, `new TextEncoder().encode(s)`},
+	{"encode ASCII in 16-bit units", `var s = '水' + 'abcdefgh'.repeat(N / 8)`, `new TextEncoder().encode(s)`},
+	{"encode lone surrogates", `var s = '\ud800'.repeat(N)`, `new TextEncoder().encode(s)`},
+	{"encodeInto", `var s = '水火木金'.repeat(N / 4), into = new Uint8Array(3 * N)`, `new TextEncoder().encodeInto(s, into)`},
+	{"decode ASCII", `var b = new Uint8Array(N).fill(97)`, `new TextDecoder().decode(b)`},
+	{"decode Chinese", `var b = new TextEncoder().encode('水火木金'.repeat(N / 4))`, `new TextDecoder().decode(b)`},
+	{"decode invalid", `var b = new Uint8Array(N).fill(255)`, `new TextDecoder().decode(b)`},
+	{"decode a DataView with fatal", `var b = new DataView(new Uint8Array(N).fill(97).buffer, 1)`, `new TextDecoder('utf-8', {fatal: true}).decode(b)`},
 }
 
 // TestTextLongCallsStop stops each long call at many eval timeouts
@@ -46,10 +46,10 @@ func TestTextLongCallsStop(t *testing.T) {
 	for _, c := range textLong {
 		t.Run(c.name, func(t *testing.T) {
 			vm := newURLVM(t)
-			if _, err := vm.Eval(bg, "var N = "+strconv.Itoa(c.n)+"; "+c.setup+"; 1"); err != nil {
+			if _, err := vm.Eval(bg, "var N = "+strconv.Itoa(textLongN)+"; "+c.setup+"; 1"); err != nil {
 				t.Fatal(err)
 			}
-			stopsweep.Sweep(t, sweepVM{vm}, c.call+"; 1", c.n, textPiece)
+			stopsweep.Sweep(t, sweepVM{vm}, c.call+"; 1", textLongN, textPiece)
 		})
 	}
 }

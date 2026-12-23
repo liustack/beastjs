@@ -5902,6 +5902,101 @@ static void test_array_growth_polls(void)
     host_free_runtime(rt);
 }
 
+/* A new ArrayBuffer or typed array clears its bytes a MiB at a time with a
+   read of the interrupt flag before each step (js_array_buffer_clear), and
+   the slice of a buffer and of a typed array, a typed array made from one of
+   its type and set from one of its type copy theirs the same way
+   (js_array_buffer_move). A typed array made or set from one of another
+   type and a slice whose species makes one of another type read the flag
+   every 1,024 elements, and a slice whose species makes an array over the
+   same bytes every 65,536 bytes. Each, on 32 MiB or 4 Mi elements, is stopped
+   at each of its readings, or 64 spread over them: the call ends with
+   "interrupted", the array it read keeps its bytes, the one set writes has at
+   each place the byte it had or the one set puts, and the call works after
+   the stops. JS_NewArrayBufferCopy clears and copies in the same steps. The
+   runtime is freed with no block left: a stop frees the buffer it found
+   half made. Before, each cleared or copied in one go and read no flag. */
+static void test_buffer_new_polls(void)
+{
+    static const char setup[] =
+        "var n = 1 << 25, u = new Uint8Array(n).fill(7), b = u.buffer, d = new Uint8Array(n).fill(5), r, "
+        "i8 = new Int8Array(b, 0, n >> 3);\n"
+        "class Other extends Uint8Array { static get [Symbol.species]() { "
+        "return function (len) { return new Int8Array(len) } } }\n"
+        "class Same extends Uint8Array { static get [Symbol.species]() { "
+        "return function (len) { return new Uint8Array(b, 1, len) } } }\n"
+        "var so = new Other(b, 0, n >> 3), ss = new Same(b, 0, n - 1); 0\n";
+    static const char after[] =
+        "[u.length === n, u[0], u[n - 1], b.byteLength === n, d.length === n, "
+        "d[0] === 7 || d[0] === 5, d[n - 1] === 7 || d[n - 1] === 5].join()";
+    static const struct {
+        const char *call, *result;
+    } cases[] = {
+        { "r = new ArrayBuffer(n)", "String(r.byteLength === n && new Uint8Array(r)[n - 1] === 0)" },
+        { "r = new Uint8Array(n)", "String(r.length === n && r[0] === 0 && r[n - 1] === 0)" },
+        { "r = new Float64Array(n >> 3)", "String(r.length === n >> 3 && r[(n >> 3) - 1] === 0)" },
+        { "r = b.slice(1)", "String(r.byteLength === n - 1 && new Uint8Array(r)[n - 2] === 7)" },
+        { "r = u.slice(1)", "String(r.length === n - 1 && r[0] === 7 && r[n - 2] === 7)" },
+        { "r = new Uint8Array(u)", "String(r.length === n && r[0] === 7 && r[n - 1] === 7)" },
+        { "d.set(u)", "String(d[0] === 7 && d[n >> 1] === 7 && d[n - 1] === 7)" },
+        { "r = new Int8Array(u.subarray(0, n >> 3))",
+          "String(r.length === n >> 3 && r[0] === 7 && r[(n >> 3) - 1] === 7)" },
+        { "d.set(i8)", "String(d[0] === 7 && d[(n >> 3) - 1] === 7 && d[n >> 3] === 5)" },
+        { "r = so.slice(0)",
+          "String(r instanceof Int8Array && r.length === n >> 3 && r[0] === 7 && r[(n >> 3) - 1] === 7)" },
+        { "r = ss.slice(0)", "String(r.byteOffset === 1 && r.length === n - 1 && r[n - 2] === 7)" },
+    };
+    static uint8_t copied[1 << 25];
+    JSRuntime *rt = host_new_runtime();
+    JSContext *ctx = JS_NewContext(rt);
+    size_t i;
+
+    CHECK(eval(ctx, setup), "the setup threw");
+    for(i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        const char *call = cases[i].call;
+        long reads = eval_reads(ctx, call), j, k, stops;
+
+        CHECK(reads >= 0, "%s: the script threw", call);
+        /* the clear or the copy of 32 MiB */
+        CHECK(reads >= 32, "%s: %ld readings of the flag, want at least 32", call, reads);
+        CHECK(eval(ctx, "r = undefined; d.fill(5); 0"), "%s: the reset", call);
+        stops = reads < 64 ? reads : 64;
+        for(j = 0; j < stops; j++) {
+            k = 1 + j * reads / stops;
+            host_poll_stop_after(k);
+            CHECK(interrupted(ctx, call), "%s was not stopped at reading %ld of %ld", call, k, reads);
+            host_poll_stop_after(0);
+            CHECK(eval_is(ctx, after, "true,7,7,true,true,true,true"),
+                  "the arrays after %s was stopped at reading %ld", call, k);
+        }
+        CHECK(eval(ctx, call), "%s after the stops: the script threw", call);
+        CHECK(eval_is(ctx, cases[i].result, "true"), "the result of %s after the stops", call);
+        CHECK(eval(ctx, "r = undefined; 0"), "%s: the reset", call);
+    }
+    /* the clear and the copy of 32 MiB, stopped in each */
+    for(i = 0; i < 3; i++) {
+        static const long at[] = { 0, 8, 48 };
+        long before = host_poll_reads;
+        JSValue v;
+
+        host_poll_stop_after(at[i]);
+        v = JS_NewArrayBufferCopy(ctx, copied, sizeof(copied));
+        host_poll_stop_after(0);
+        *JS_GetInterruptFlag(rt) = 0;
+        if (at[i] == 0) {
+            CHECK(!JS_IsException(v), "JS_NewArrayBufferCopy threw");
+            CHECK(host_poll_reads - before >= 64,
+                  "JS_NewArrayBufferCopy: %ld readings of the flag, want at least 64", host_poll_reads - before);
+        } else {
+            CHECK(JS_IsException(v), "JS_NewArrayBufferCopy was not stopped at reading %ld", at[i]);
+            JS_FreeValue(ctx, JS_GetException(ctx));
+        }
+        JS_FreeValue(ctx, v);
+    }
+    JS_FreeContext(ctx);
+    host_free_runtime(rt);
+}
+
 /* readings of the flag while js_make_error made its error */
 static long error_reads;
 
@@ -6230,6 +6325,7 @@ int main(void)
     test_integrity_polls();
     test_heap_move_polls();
     test_array_growth_polls();
+    test_buffer_new_polls();
     test_error_reads_no_flag();
     test_tag_polls();
     test_rope_flat_polls();

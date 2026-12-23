@@ -78093,6 +78093,50 @@ static uint8_t const typed_array_size_log2[JS_TYPED_ARRAY_COUNT] = {
     1, 2, 3                 // Float16Array, Float32Array, Float64Array
 };
 
+/* memset(p, 0, n) of the bytes of a new buffer or of those a buffer gains,
+   JS_COPY_STEP bytes at a time with the interrupt flag read before each step
+   when there is more than one, as the heap copies a block that moves. -1
+   with "interrupted" thrown, and part of the bytes cleared. */
+static __exception int js_array_buffer_clear(JSContext *ctx, uint8_t *p, size_t n)
+{
+    size_t off, m;
+
+    if (likely(n < JS_COPY_STEP)) {
+        memset(p, 0, n);
+        return 0;
+    }
+    for (off = 0; off < n; off += m) {
+        if (js_poll_interrupts(ctx))
+            return -1;
+        m = n - off < JS_COPY_STEP ? n - off : JS_COPY_STEP;
+        memset(p + off, 0, m);
+    }
+    return 0;
+}
+
+/* memmove(dst, src, n) of the bytes of a buffer, in the same steps with the
+   same reads of the flag, from the end when the bytes move up, so that each
+   step reads what no step wrote yet. -1 with "interrupted" thrown, and part
+   of the bytes moved. */
+static __exception int js_array_buffer_move(JSContext *ctx, uint8_t *dst,
+                                            const uint8_t *src, size_t n)
+{
+    size_t done, off, m;
+
+    if (likely(n < JS_COPY_STEP)) {
+        memmove(dst, src, n);
+        return 0;
+    }
+    for (done = 0; done < n; done += m) {
+        if (js_poll_interrupts(ctx))
+            return -1;
+        m = n - done < JS_COPY_STEP ? n - done : JS_COPY_STEP;
+        off = dst > src ? n - done - m : done;
+        memmove(dst + off, src + off, m);
+    }
+    return 0;
+}
+
 static JSValue js_array_buffer_constructor3(JSContext *ctx,
                                             JSValueConst new_target,
                                             uint64_t len, uint64_t *max_len,
@@ -78145,11 +78189,18 @@ static JSValue js_array_buffer_constructor3(JSContext *ctx,
             if (!abuf->data)
                 goto fail;
             memset(abuf->data, 0, sab_alloc_len);
+            if (buf)
+                memcpy(abuf->data, buf, len);
         } else {
             /* the allocation must be done after the object creation */
-            abuf->data = js_mallocz(ctx, max_int(len, 1));
+            abuf->data = js_malloc(ctx, max_int(len, 1));
             if (!abuf->data)
                 goto fail;
+            if (js_array_buffer_clear(ctx, abuf->data, max_int(len, 1)) ||
+                (buf && js_array_buffer_move(ctx, abuf->data, buf, len))) {
+                js_free(ctx, abuf->data);
+                goto fail;
+            }
         }
     } else {
         if (class_id == JS_CLASS_SHARED_ARRAY_BUFFER &&
@@ -78163,8 +78214,6 @@ static JSValue js_array_buffer_constructor3(JSContext *ctx,
     abuf->shared = (class_id == JS_CLASS_SHARED_ARRAY_BUFFER);
     abuf->opaque = opaque;
     abuf->free_func = free_func;
-    if (alloc_flag && buf)
-        memcpy(abuf->data, buf, len);
     JS_SetOpaque(obj, abuf);
     return obj;
  fail:
@@ -78377,27 +78426,6 @@ static JSValue js_array_buffer_get_resizable(JSContext *ctx,
     if (!abuf)
         return JS_EXCEPTION;
     return JS_NewBool(ctx, array_buffer_is_resizable(abuf));
-}
-
-/* memset(p, 0, n) of the bytes a buffer gains, JS_COPY_STEP bytes at a time
-   with the interrupt flag read before each step when there is more than one,
-   as the heap copies a block that moves. -1 with "interrupted" thrown, and
-   part of the bytes cleared. */
-static __exception int js_array_buffer_clear(JSContext *ctx, uint8_t *p, size_t n)
-{
-    size_t off, m;
-
-    if (likely(n < JS_COPY_STEP)) {
-        memset(p, 0, n);
-        return 0;
-    }
-    for (off = 0; off < n; off += m) {
-        if (js_poll_interrupts(ctx))
-            return -1;
-        m = n - off < JS_COPY_STEP ? n - off : JS_COPY_STEP;
-        memset(p + off, 0, m);
-    }
-    return 0;
 }
 
 static void js_array_buffer_update_typed_arrays(JSArrayBuffer *abuf)
@@ -78734,7 +78762,8 @@ static JSValue js_array_buffer_slice(JSContext *ctx,
         JS_ThrowTypeErrorDetachedArrayBuffer(ctx);
         goto fail;
     }
-    memcpy(new_abuf->data, abuf->data + start, new_len);
+    if (js_array_buffer_move(ctx, new_abuf->data, abuf->data + start, new_len))
+        goto fail;
     return new_obj;
  fail:
     JS_FreeValue(ctx, new_obj);
@@ -78995,8 +79024,11 @@ static JSValue js_typed_array_set_internal(JSContext *ctx,
         /* copying between typed objects */
         if (src_p->class_id == p->class_id) {
             /* same type, use memmove */
-            memmove(dest_abuf->data + dest_ta->offset + (offset << shift),
-                    src_abuf->data + src_ta->offset, src_len << shift);
+            if (js_array_buffer_move(ctx, dest_abuf->data + dest_ta->offset +
+                                     ((size_t)offset << shift),
+                                     src_abuf->data + src_ta->offset,
+                                     (size_t)src_len << shift))
+                goto fail;
             goto done;
         }
         if (dest_abuf->data == src_abuf->data) {
@@ -79016,6 +79048,8 @@ static JSValue js_typed_array_set_internal(JSContext *ctx,
         }
     }
     for(i = 0; i < src_len; i++) {
+        if ((i & 1023) == 1023 && js_poll_interrupts(ctx))
+            goto fail;
         val = JS_GetPropertyUint32(ctx, src_obj, i);
         if (JS_IsException(val))
             goto fail;
@@ -79934,16 +79968,31 @@ static JSValue js_typed_array_toReversed(JSContext *ctx, JSValueConst this_val,
     return ret;
 }
 
-static void slice_memcpy(uint8_t *dst, const uint8_t *src, size_t len)
+/* -1 with "interrupted" thrown when the host stops a copy of JS_COPY_STEP
+   bytes or more that does not overlap (js_array_buffer_move) */
+static __exception int slice_memcpy(JSContext *ctx, uint8_t *dst,
+                                    const uint8_t *src, size_t len)
 {
     if (dst + len <= src || dst >= src + len) {
         /* no overlap: can use memcpy */
-        memcpy(dst, src, len);
+        return js_array_buffer_move(ctx, dst, src, len);
     } else {
-        /* otherwise the spec mandates byte copy */
-        while (len-- != 0)
-            *dst++ = *src++;
+        /* otherwise the spec mandates byte copy, JS_TA_CHUNK bytes
+           between two reads of the interrupt flag */
+        size_t m;
+
+        for (;;) {
+            m = len < JS_TA_CHUNK ? len : JS_TA_CHUNK;
+            len -= m;
+            while (m-- != 0)
+                *dst++ = *src++;
+            if (len == 0)
+                break;
+            if (js_poll_interrupts(ctx))
+                return -1;
+        }
     }
+    return 0;
 }
 
 static JSValue js_typed_array_slice(JSContext *ctx, JSValueConst this_val,
@@ -79991,11 +80040,14 @@ static JSValue js_typed_array_slice(JSContext *ctx, JSValueConst this_val,
            start or in the species constructor, and a source with no
            element has no data (NULL): form no pointer from it */
         if (count > 0 && p1 != NULL && p->class_id == p1->class_id) {
-            slice_memcpy(p1->u.array.u.uint8_ptr,
-                         p->u.array.u.uint8_ptr + (start << shift),
-                         count << shift);
+            if (slice_memcpy(ctx, p1->u.array.u.uint8_ptr,
+                             p->u.array.u.uint8_ptr + (start << shift),
+                             count << shift))
+                goto exception;
         } else {
             for (n = 0; n < count; n++) {
+                if ((n & 1023) == 1023 && js_poll_interrupts(ctx))
+                    goto exception;
                 val = JS_GetPropertyValue(ctx, this_val, JS_NewInt32(ctx, start + n));
                 if (JS_IsException(val))
                     goto exception;
@@ -81421,10 +81473,14 @@ static JSValue js_typed_array_constructor_ta(JSContext *ctx,
     if (p->class_id == classid &&
         (int64_t)ta->offset + (int64_t)abuf->byte_length <= src_abuf->byte_length) {
         /* same type and no overflow: copy the content */
-        memcpy(abuf->data, src_abuf->data + ta->offset, abuf->byte_length);
+        if (js_array_buffer_move(ctx, abuf->data, src_abuf->data + ta->offset,
+                                 abuf->byte_length))
+            goto fail;
     } else {
         for(i = 0; i < len; i++) {
             JSValue val;
+            if ((i & 1023) == 1023 && js_poll_interrupts(ctx))
+                goto fail;
             val = JS_GetPropertyUint32(ctx, src_obj, i);
             if (JS_IsException(val))
                 goto fail;

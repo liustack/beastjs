@@ -2,6 +2,12 @@
 
 What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.com/liustack/tifajs` at v0.32.0, `github.com/liustack/slowjs` from v0.28.0 to v0.29.11 and from v0.31.0 to v0.31.12, `github.com/liustack/quickjs` up to v0.27.3 and from v0.30.0 to v0.30.7) that programs using it can see. Each release is tagged on `main`: a patch version, or the next minor version when it removes or changes a public API. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [Fork changes](docs/internals/changes/README.md) has the details of each change, and [Performance](docs/internals/performance.md) how each speedup was measured. Times are for a server render of a page of tifa's example shop, on linux/amd64 (AMD EPYC) unless an entry says otherwise. Entries before v0.32.0 say the name the module had then: `github.com/liustack/slowjs` or `github.com/liustack/quickjs`.
 
+## [Unreleased]
+
+### Fixed
+
+- A timeout or a canceled context now stops the making of a large `ArrayBuffer` or typed array, `slice` of one, a typed array made from another and `set` within a few steps. Each cleared or copied all its bytes in one go, so on 256 MiB the stop came 17 to 43 ms late, and a typed array of 128 Mi elements made or set from one of another type ran to the end of the grace, which left the VM broken.
+
 ## [v0.36.3] - 2026-12-23
 
 ### Added

@@ -373,13 +373,11 @@ With the eval timeout set to each sixth of the time of one call, `resize` and `t
 Cost: a copy of less than a MiB is the `memcpy` it was and a clear of less than a MiB the `memset`, and `js_array_buffer_realloc` makes three stores around the resize, so a resize makes one more compare in the heap and one store of `stopped`. Counted by callgrind on linux/amd64 (`jsbench tifa-ssr` of `compare/engines`, the difference of 12 and 2 renders), a render of the two bench pages of tifa runs 265,290,640 instructions of the engine before and 265,227,430 after, -0.02%: `heap_realloc` runs 196 more, and the interpreter, whose generated code changes with the C around it, about 63,000 fewer. Every page of tifa renders the same HTML.
 
 
-Not covered: loops over bytes or elements that are bounded by the size of what the script makes, and so by the memory limit, but read no flag. With a 10 ms timeout on linux/amd64, a loop of each of the first four was killed, 1000 polls after the request:
-- the zero fill of a new `ArrayBuffer` or typed array (`new ArrayBuffer(1 << 30)` takes 576 ms),
-- the copy of `ArrayBuffer.prototype.slice`, `TypedArray.prototype.slice` and of a typed array made from another typed array (about 320 ms for 512 MiB),
+Not covered: loops over bytes or elements that are bounded by the size of what the script makes, and so by the memory limit, but read no flag. With a 10 ms timeout on linux/amd64, a loop of each of the first two was killed, 1000 polls after the request. The zero fill of a new `ArrayBuffer` or typed array, the copy of `ArrayBuffer.prototype.slice`, `TypedArray.prototype.slice` and of a typed array made from another, and `TypedArray.prototype.set` were on this list, and read the flag now (`js_array_buffer_clear` and `js_array_buffer_move` in `engine/quickjs.c`):
 - `Array.prototype.slice` of a fast array (410 ms for 32 Mi elements),
 - the sort of the index keys of an object when its keys are listed, as by `Object.keys` (`num_keys_cmp` with `rqsort`, 1.3 s for 4 Mi keys),
-- `TypedArray.prototype.set`, a `memmove`, 35 ms for 512 MiB, which runs to its end, not killed,
 - the move of any other large block, such as the elements of a long array, the table of a large Map or the shrink of a long string at its end, one `memcpy` of at most the size of the block,
+- `toBase64`, `toHex`, `setFromBase64` and `setFromHex` of a `Uint8Array` and `Uint8Array.fromBase64` and `fromHex`, whose loops over the bytes and the characters read no flag (`fromHex` of 128 Mi characters takes 72 ms),
 - `JS_DetectModule`, which looks at the start of a source for `import` and `export` and reads no flag, as it has no runtime. The Go API does not call it.
 - the `transfer` to a new length of a buffer whose memory the host gave with its own free function (`JS_NewArrayBuffer`), which makes a new buffer, cleared whole, and copies the old one into it with one `memcpy`. `resize` refuses such a buffer, and the Go API makes none,
 - the update of the views of a buffer after `resize` or `transfer`, one step for each view, bounded by the memory the views take.

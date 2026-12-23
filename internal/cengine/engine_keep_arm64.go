@@ -598,6 +598,7 @@ var goasmKeep = []any{
 	js_array_buffer_get_maxByteLength,
 	js_array_buffer_get_resizable,
 	js_array_buffer_isView,
+	js_array_buffer_move,
 	js_array_buffer_resize,
 	js_array_buffer_slice,
 	js_array_buffer_transfer,
