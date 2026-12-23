@@ -37,6 +37,8 @@ var textLong = []struct {
 	{"decode ASCII", `var b = new Uint8Array(N).fill(97)`, `new TextDecoder().decode(b)`},
 	{"decode Chinese", `var b = new TextEncoder().encode('水火木金'.repeat(N / 4))`, `new TextDecoder().decode(b)`},
 	{"decode invalid", `var b = new Uint8Array(N).fill(255)`, `new TextDecoder().decode(b)`},
+	{"decode windows-1252", `var b = new Uint8Array(N).fill(0xE9)`, `new TextDecoder('latin1').decode(b)`},
+	{"decode windows-1252 from 0x80", `var b = new Uint8Array(N).fill(0x80)`, `new TextDecoder('windows-1252', {fatal: true}).decode(b)`},
 	{"decode a DataView with fatal", `var b = new DataView(new Uint8Array(N).fill(97).buffer, 1)`, `new TextDecoder('utf-8', {fatal: true}).decode(b)`},
 }
 

@@ -44,11 +44,12 @@ var textScratches = sync.Pool{New: func() any { return new(textScratch) }}
 
 // The bits of the last argument of decodeText, as textencoding.js numbers
 // them: throw at bytes that are not UTF-8, keep a byte order mark, no more
-// bytes come.
+// bytes come, and the bytes are windows-1252.
 const (
 	textFatal = 1 << iota
 	textKeepBOM
 	textLast
+	textWindows1252
 )
 
 // The state of a stream between two calls of decodeText: its low 24 bits are
@@ -259,7 +260,8 @@ func pairEnd(u []uint16, n int) int {
 // base64 b64, at most textPiece, which follow what state says of the stream,
 // with the bits of mode. It answers the string when the state after it is
 // textStarted alone, an array of the string and the state for another, and 0
-// for bytes that are not UTF-8 with textFatal.
+// for bytes that are not UTF-8 with textFatal. With textWindows1252 the bytes
+// are windows-1252, each one a character, and the answer is the string.
 var decodeTextBuiltin = newBuiltin("decode", 3, func(a Args) (Value, error) {
 	enc, _, release, ok := textArg(a, 0)
 	if !ok {
@@ -293,6 +295,13 @@ var decodeTextBuiltin = newBuiltin("decode", 3, func(a Args) (Value, error) {
 		return vm.NewStringLatin1(b)
 	}
 
+	if mode&textWindows1252 != 0 {
+		if !decodeWindows1252(u, b) {
+			return vm.NewStringLatin1(b)
+		}
+		return vm.NewStringUTF16(u[:len(b)])
+	}
+
 	units, rest, valid := decodeUTF8(u, b, mode&textLast != 0)
 	if !valid && mode&textFatal != 0 {
 		return vm.NewInt(0), nil
@@ -316,6 +325,47 @@ var decodeTextBuiltin = newBuiltin("decode", 3, func(a Args) (Value, error) {
 	after |= rest << textHeldShift
 	return vm.NewArray(v, vm.NewInt(after))
 })
+
+// windows1252High are the characters of the bytes 0x80 to 0x9F in windows-1252,
+// as the index of the Encoding standard has them
+// (https://encoding.spec.whatwg.org/index-windows-1252.txt): the 5 bytes the
+// code page leaves out are the control of their number. Every other byte is
+// the character of its number.
+var windows1252High = [32]uint16{
+	0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+	0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+	0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+	0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178,
+}
+
+// decodeWindows1252 reports whether a byte of b is one of windows1252High,
+// and when one is it writes to out, which has room for a unit a byte of b,
+// the UTF-16 of the windows-1252 b. Without one, b is its own text in 8-bit
+// units.
+func decodeWindows1252(out []uint16, b []byte) bool {
+	i := 0
+	for ; i < len(b); i++ {
+		if b[i]-0x80 < 0x20 {
+			break
+		}
+	}
+	if i == len(b) {
+		return false
+	}
+	out = out[:len(b)]
+	for j, c := range b[:i] {
+		out[j] = uint16(c)
+	}
+	for ; i < len(b); i++ {
+		c := b[i]
+		if c-0x80 < 0x20 {
+			out[i] = windows1252High[c-0x80]
+		} else {
+			out[i] = uint16(c)
+		}
+	}
+	return true
+}
 
 // decodeUTF8 writes to out, which has room for a unit a byte of b, the UTF-16
 // of the UTF-8 b, as the decoder of the Encoding standard gives it: the longest

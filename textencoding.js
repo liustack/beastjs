@@ -4,8 +4,9 @@
 // root of this repository.
 //
 // The javascript half of TextEncoder and TextDecoder, as the Encoding standard
-// (https://encoding.spec.whatwg.org/#api) defines them, for UTF-8 only. Go
-// turns text into UTF-8 and back (textencoding_bridge.go), a piece of at most
+// (https://encoding.spec.whatwg.org/#api) defines them, for UTF-8, and for
+// windows-1252 in a TextDecoder. Go turns text into UTF-8 and back, and the
+// bytes of windows-1252 into text (textencoding_bridge.go), a piece of at most
 // 48 KiB of UTF-8 a call, and the loops over the pieces are here, where the
 // polls and the memory limit of the engine hold them. The bytes go between a
 // Uint8Array and Go as base64: the engine's own functions of Uint8Array read
@@ -31,8 +32,10 @@
 	// textencoding_bridge.go).
 	const PIECE = 49152;
 	// The bits of the last argument of rawDecode: throw at bytes that are not
-	// UTF-8, keep a byte order mark, and no more bytes come.
-	const FATAL = 1, KEEP_BOM = 2, LAST = 4;
+	// UTF-8, keep a byte order mark, no more bytes come, and the bytes are
+	// windows-1252, where each is a character and the first three bits change
+	// nothing.
+	const FATAL = 1, KEEP_BOM = 2, LAST = 4, WINDOWS_1252 = 8;
 	// The state of a stream between two calls of rawDecode is a number: the
 	// bytes of a character that is not whole yet, how many they are, and
 	// STARTED once the stream gave a character. This is a stream that started
@@ -155,9 +158,10 @@
 		}
 	}
 
-	// isUTF8 reports whether label names UTF-8: the labels of the standard for
-	// it, in any case, with ASCII whitespace around.
-	function isUTF8(label) {
+	// encodingOf is 0 when label names UTF-8, WINDOWS_1252 when it names
+	// windows-1252 and -1 otherwise: the labels of the standard for the two, in
+	// any case, with ASCII whitespace around.
+	function encodingOf(label) {
 		let start = 0, end = label.length;
 		while (start < end && isSpace(label[start])) {
 			start++;
@@ -165,9 +169,9 @@
 		while (end > start && isSpace(label[end - 1])) {
 			end--;
 		}
-		// The longest label for UTF-8 is unicode-1-1-utf-8.
+		// The longest label of the two is unicode-1-1-utf-8.
 		if (end - start > 17) {
-			return false;
+			return -1;
 		}
 		switch (apply(toLowerCase, apply(slice, label, [start, end]), noArgs)) {
 		case 'unicode-1-1-utf-8':
@@ -176,9 +180,27 @@
 		case 'utf-8':
 		case 'utf8':
 		case 'x-unicode20utf8':
-			return true;
+			return 0;
+		case 'ansi_x3.4-1968':
+		case 'ascii':
+		case 'cp1252':
+		case 'cp819':
+		case 'csisolatin1':
+		case 'ibm819':
+		case 'iso-8859-1':
+		case 'iso-ir-100':
+		case 'iso8859-1':
+		case 'iso88591':
+		case 'iso_8859-1':
+		case 'iso_8859-1:1987':
+		case 'l1':
+		case 'latin1':
+		case 'us-ascii':
+		case 'windows-1252':
+		case 'x-cp1252':
+			return WINDOWS_1252;
 		}
-		return false;
+		return -1;
 	}
 
 	function isSpace(c) {
@@ -186,7 +208,7 @@
 	}
 
 	class TextDecoder {
-		// The bits FATAL and KEEP_BOM.
+		// The bits FATAL, KEEP_BOM and WINDOWS_1252.
 		#mode = 0;
 		// The state of the stream the last call left open with stream: true, 0
 		// at the start of one.
@@ -203,14 +225,15 @@
 					this.#mode |= KEEP_BOM;
 				}
 			}
-			if (!isUTF8(l)) {
-				throw new RangeError(what + ": The encoding label provided ('" + (l.length > 40 ? apply(slice, l, [0, 40]) + '...' : l) + "') does not name UTF-8, the only encoding supported.");
+			const encoding = encodingOf(l);
+			if (encoding < 0) {
+				throw new RangeError(what + ": The encoding label provided ('" + (l.length > 40 ? apply(slice, l, [0, 40]) + '...' : l) + "') names neither UTF-8 nor windows-1252, the only encodings supported.");
 			}
+			this.#mode |= encoding;
 		}
 
 		get encoding() {
-			this.#mode;
-			return 'utf-8';
+			return (this.#mode & WINDOWS_1252) !== 0 ? 'windows-1252' : 'utf-8';
 		}
 
 		get fatal() {

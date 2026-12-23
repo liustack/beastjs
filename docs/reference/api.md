@@ -93,7 +93,7 @@ Guides: [Errors and stack traces](../guides/errors-and-stack-traces.md#name-your
 - **`Options.Clock`, `VM.SetClock(now)` and `VM.Now()`** (v0.28.2): the wall clock of a VM, which `Date`, `Intl` and `Temporal` read. nil is `time.Now`.
 - **`Options.TimeZone`** (v0.34.0, an option: v0.36.0): the default time zone of `Intl` and `Temporal.Now`, UTC by default. An unknown name is an error from `NewVM`.
 - **`Temporal`** (v0.27.0), **`URL` and `URLSearchParams`** (v0.30.3) and **`Intl`**: built into every VM since v0.34.0, each made the first time a script uses it. The packages `intl`, `temporal` and `url` are gone (v0.35.0).
-- **`TextEncoder` and `TextDecoder`** (v0.36.3): built into every VM, for UTF-8 only, and made the first time a script uses either.
+- **`TextEncoder` and `TextDecoder`** (v0.36.3): built into every VM, for UTF-8, and made the first time a script uses either. A `TextDecoder` also reads windows-1252 (v0.36.6).
 - **The build tag `beastjs_nointl`** (v0.34.0): leaves `Intl` and `Temporal`, their code and their data, out of the binary. A `TimeZone` in `Options` is then an error, and `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `localeCompare`, `toLocaleUpperCase` and `toLocaleLowerCase` throw a `TypeError` that names the tag when they are given a locale or options (v0.33.8).
 
 ## Rendering React faster

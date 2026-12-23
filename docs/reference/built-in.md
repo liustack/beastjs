@@ -21,7 +21,7 @@ A beastjs VM is a JavaScript engine and nothing more. It has the language, the s
 - **`Intl`**, in every locale Chromium has: `NumberFormat`, `DateTimeFormat`, `Collator`, `PluralRules`, `RelativeTimeFormat`, `ListFormat`, `Segmenter`, `DisplayNames` and the rest. The `toLocaleString` methods and `localeCompare` use it, with `en-US` when no locale is given.
 - **`Temporal`**, every type and method V8 ships.
 - **`URL` and `URLSearchParams`**, the whole standard, parsed in Go.
-- **`TextEncoder` and `TextDecoder`**, for UTF-8 only, with `encodeInto`, `stream`, `fatal` and `ignoreBOM`. `new TextDecoder` with the name of another encoding, such as `'latin1'`, throws a `RangeError`. The streams `TextEncoderStream` and `TextDecoderStream` are not there.
+- **`TextEncoder` and `TextDecoder`**, with `encodeInto`, `stream`, `fatal` and `ignoreBOM`. They write and read UTF-8, and a `TextDecoder` also reads windows-1252, which is what `'ascii'`, `'latin1'` and `'iso-8859-1'` name in the Encoding standard. `new TextDecoder` with the name of any other encoding, such as `'utf-16le'`, throws a `RangeError`. The streams `TextEncoderStream` and `TextDecoderStream` are not there.
 
 Each of the last four is made the first time a script touches it, so a VM that never does pays only for the names.
 

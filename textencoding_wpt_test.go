@@ -23,8 +23,8 @@ const textWPTPrelude = `
 
 // TestTextWPT runs the tests of TextEncoder and TextDecoder of
 // web-platform-tests in a VM (runWPT). textdecoder-labels.any.js gets the table
-// of encodings with UTF-8 only: TestTextLabels checks that every other label is
-// refused.
+// of encodings with UTF-8 and windows-1252 only: TestTextLabels checks that
+// every other label is refused.
 func TestTextWPT(t *testing.T) {
 	table := readFile(t, "testdata/encoding/wpt/resources/encodings.js")
 	runWPT(t, "testdata/encoding", func(t *testing.T, vm *VM, name string) {
@@ -33,7 +33,7 @@ func TestTextWPT(t *testing.T) {
 			t.Fatal(err)
 		}
 		if name == "textdecoder-labels.any.js" {
-			urlEvalString(t, vm, `encodings_table.length = 1; encodings_table[0].encodings.map(e => e.name).join()`)
+			urlEvalString(t, vm, `for (const s of encodings_table) s.encodings = s.encodings.filter((e) => e.name === 'UTF-8' || e.name === 'windows-1252'); encodings_table.flatMap((s) => s.encodings.map((e) => e.name)).join()`)
 		}
 	})
 }

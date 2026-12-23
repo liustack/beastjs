@@ -6,9 +6,12 @@
 package beastjs
 
 // TextEncoder and TextDecoder, as the Encoding standard
-// (https://encoding.spec.whatwg.org/) defines them, for UTF-8 and no other
-// encoding, which NewVM gives every VM. QuickJS has neither, and a bundle such
-// as that of react-dom/server does not load without them.
+// (https://encoding.spec.whatwg.org/) defines them, for UTF-8, which NewVM
+// gives every VM. QuickJS has neither, and a bundle such as that of
+// react-dom/server does not load without them. A TextDecoder also reads
+// windows-1252, the encoding the standard means by ascii, latin1 and
+// iso-8859-1: fontkit, which @react-pdf/renderer loads, makes such a decoder
+// when it is loaded. No other encoding is there.
 //
 // They are built as URL is: the classes are javascript (textencoding.js), made
 // the first time a script touches one of the two names, and the work on the

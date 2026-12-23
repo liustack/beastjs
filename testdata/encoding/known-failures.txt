@@ -61,7 +61,6 @@
 "textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-874"  # needs an encoding other than UTF-8
 "textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-1250"  # needs an encoding other than UTF-8
 "textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-1251"  # needs an encoding other than UTF-8
-"textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-1252"  # needs an encoding other than UTF-8
 "textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-1253"  # needs an encoding other than UTF-8
 "textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-1254"  # needs an encoding other than UTF-8
 "textencoder-constructor-non-utf.any.js Encoding argument supported for decode: windows-1255"  # needs an encoding other than UTF-8
