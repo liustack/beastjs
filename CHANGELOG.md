@@ -2,6 +2,12 @@
 
 What changed in `github.com/liustack/beastjs` (its name from v0.33.0, `github.com/liustack/tifajs` at v0.32.0, `github.com/liustack/slowjs` from v0.28.0 to v0.29.11 and from v0.31.0 to v0.31.12, `github.com/liustack/quickjs` up to v0.27.3 and from v0.30.0 to v0.30.7) that programs using it can see. Each release is tagged on `main`: a patch version, or the next minor version when it removes or changes a public API. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [Fork changes](docs/internals/changes/README.md) has the details of each change, and [Performance](docs/internals/performance.md) how each speedup was measured. Times are for a server render of a page of tifa's example shop, on linux/amd64 (AMD EPYC) unless an entry says otherwise. Entries before v0.32.0 say the name the module had then: `github.com/liustack/slowjs` or `github.com/liustack/quickjs`.
 
+## [v0.36.4] - 2026-12-23
+
+### Fixed
+
+- A timeout or a canceled context now stops the making of a large `ArrayBuffer` or typed array, `slice` of one, a typed array made from another and `set` within a few steps. Each cleared or copied all its bytes in one go, so on 256 MiB the stop came 17 to 43 ms late, and a typed array of 128 Mi elements made or set from one of another type ran to the end of the grace, which left the VM broken.
+
 ## [v0.36.3] - 2026-12-23
 
 ### Added
@@ -1131,6 +1137,7 @@ The first release of the fork, from modernc.org/quickjs v0.25.0 and libquickjs v
 - A VM that runs out of memory inside `JSON.parse`, or anything else that converts a string with non-ASCII characters to UTF-8, no longer leaks that string.
 - `VM.Call` and `VM.CallValue` report the exception thrown while evaluating the function expression instead of `cannot call a non-function`.
 
+[v0.36.4]: https://github.com/liustack/beastjs/compare/v0.36.3...v0.36.4
 [v0.36.3]: https://github.com/liustack/beastjs/compare/v0.36.2...v0.36.3
 [v0.36.2]: https://github.com/liustack/beastjs/compare/v0.36.1...v0.36.2
 [v0.36.1]: https://github.com/liustack/beastjs/compare/v0.36.0...v0.36.1
