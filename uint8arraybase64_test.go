@@ -12,7 +12,8 @@ import "testing"
 // read of the interrupt flag before each step, and fromBase64, fromHex,
 // setFromBase64 and setFromHex read it every MiB of the string they decode,
 // in the groups of four characters, the groups that white space breaks up,
-// and the white space itself, before and after the padding. A stop frees the
+// and the white space itself, before and after the padding, and a long string
+// given as an option is converted with the reads. A stop frees the
 // string or the bytes being made. Before, each went over 64 MiB in one go,
 // for hundreds of polls past the request.
 func TestUint8ArrayBase64Stops(t *testing.T) {
@@ -30,6 +31,8 @@ func TestUint8ArrayBase64Stops(t *testing.T) {
 		{"setFromHex", `var s = u.toHex(); 0`, `d.setFromHex(s)`, `r.read === s.length && r.written === n && d[0] === 7 && d[n >> 1] === 7 && d[n - 1] === 7`},
 		{"fromBase64 of groups", `var s = 'BwcH\n'.repeat(n >> 3); 0`, `Uint8Array.fromBase64(s)`, `r.length === 3 * (n >> 3) && r[0] === 7 && r[r.length - 1] === 7`},
 		{"fromBase64 of spaces", `var s = ' '.repeat(n); 0`, `Uint8Array.fromBase64(s)`, `r.length === 0`},
+		{"a long alphabet", `var e = '\u00e9'.repeat(n); 0`, `(function () { try { u.subarray(0, 3).toBase64({ alphabet: e }) } catch (x) { return x instanceof TypeError } })()`, `r === true`},
+		{"a long lastChunkHandling", `var e = '\u00e9'.repeat(n); 0`, `(function () { try { Uint8Array.fromBase64('AAAA', { lastChunkHandling: e }) } catch (x) { return x instanceof TypeError } })()`, `r === true`},
 		{"fromBase64 of padding", `var s = 'Bw=' + ' '.repeat(n >> 1) + '=' + ' '.repeat(n >> 1); 0`, `Uint8Array.fromBase64(s)`, `r.length === 1 && r[0] === 7`},
 	} {
 		t.Run(c.name, func(t *testing.T) { bufferCallStops(t, setup+c.setup, c.call, c.result, after, want) })

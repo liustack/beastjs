@@ -80589,6 +80589,15 @@ static force_inline size_t b64_encode(const uint8_t *src, size_t len, char *dst,
    with "interrupted" thrown when the host stops it. */
 #define B64_ENC_STEP (JS_ROPE_STEP / 4 * 3)
 
+/* one step of b64_encode_steps, a function of its own so that the loop
+   has the registers to itself: inlined into the loop of the steps, the
+   compiler kept its index in memory */
+static no_inline size_t b64_encode_piece(const uint8_t *src, size_t len,
+                                         char *dst, const unsigned char *alpha)
+{
+    return b64_encode(src, len, dst, alpha);
+}
+
 static no_inline __exception int b64_encode_steps(JSContext *ctx,
                                                   const uint8_t *src,
                                                   size_t len, char *dst,
@@ -80600,7 +80609,7 @@ static no_inline __exception int b64_encode_steps(JSContext *ctx,
     for (;;) {
         /* a step is a multiple of 3 bytes, so only the last one pads */
         m = len - off < B64_ENC_STEP ? len - off : B64_ENC_STEP;
-        j += b64_encode(src + off, m, dst + j, alpha);
+        j += b64_encode_piece(src + off, m, dst + j, alpha);
         off += m;
         if (off >= len)
             break;
@@ -80850,6 +80859,14 @@ static force_inline size_t u8a_hex_encode(const uint8_t *src, size_t len, char *
     return len * 2;
 }
 
+/* one step of u8a_hex_encode_steps, a function of its own as
+   b64_encode_piece is: toHex of 64 MiB took 1.49 of its time without it */
+static no_inline void u8a_hex_encode_piece(const uint8_t *src, size_t len,
+                                           char *dst)
+{
+    u8a_hex_encode(src, len, dst);
+}
+
 /* u8a_hex_encode of JS_ROPE_STEP / 2 bytes or more, in steps that write
    JS_ROPE_STEP digits with the flag read after each but the last. -1 with
    "interrupted" thrown when the host stops it. */
@@ -80861,7 +80878,7 @@ static no_inline __exception int u8a_hex_encode_steps(JSContext *ctx,
 
     for (;;) {
         m = len - off < JS_ROPE_STEP / 2 ? len - off : JS_ROPE_STEP / 2;
-        u8a_hex_encode(src + off, m, dst + off * 2);
+        u8a_hex_encode_piece(src + off, m, dst + off * 2);
         off += m;
         if (off >= len)
             break;
@@ -81030,7 +81047,8 @@ static __exception int parse_alphabet_option(JSContext *ctx, JSValueConst option
         return -1;
     }
 
-    str = JS_ToCString(ctx, val);
+    /* with the reads of the flag when it is long */
+    str = js_number_to_cstring(ctx, NULL, val);
     JS_FreeValue(ctx, val);
     if (!str)
         return -1;
@@ -81068,7 +81086,8 @@ static __exception int parse_last_chunk_option(JSContext *ctx, JSValueConst opti
         return -1;
     }
 
-    str = JS_ToCString(ctx, val);
+    /* with the reads of the flag when it is long */
+    str = js_number_to_cstring(ctx, NULL, val);
     JS_FreeValue(ctx, val);
     if (!str)
         return -1;
