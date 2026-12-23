@@ -7343,7 +7343,8 @@ static const char *js_string_to_cstring_poll(JSContext *ctx, size_t *plen, JSVal
     return js_string_to_cstring_json(ctx, plen, val, cesu8);
 }
 
-/* A value as the C string that parseInt, parseFloat and BigInt read: a
+/* A value as the C string that parseInt, parseFloat and BigInt read and
+   that the base64 and hex functions of a Uint8Array decode: a
    string of JS_ROPE_STEP characters or more is converted with the reads of
    the flag (js_string_to_cstring_json), and a shorter one with the
    conversion of JS_ToCStringLen2, which is faster on a few characters. */
@@ -80544,8 +80545,8 @@ static const uint8_t b64url_dec[256] = {
  [248]=K_ER, [249]=K_ER, [250]=K_ER, [251]=K_ER, [252]=K_ER, [253]=K_ER, [254]=K_ER, [255]=K_ER,
 };
  
-static size_t b64_encode(const uint8_t *src, size_t len, char *dst,
-                         const unsigned char *alpha)
+static force_inline size_t b64_encode(const uint8_t *src, size_t len, char *dst,
+                                      const unsigned char *alpha)
 {
     size_t i, j;
 
@@ -80574,12 +80575,71 @@ static size_t b64_encode(const uint8_t *src, size_t len, char *dst,
     return j;
 }
 
-static size_t b64_skip_ws(const char *src, size_t len, size_t index,
-                          const uint8_t *dec_table)
+/* The base64 and hex functions of a Uint8Array went over their bytes or
+   their string in one go: toBase64 of 64 MiB took 33 ms without a reading of
+   the interrupt flag. An input of a step or more now goes through a
+   function of its own that reads the flag every JS_ROPE_STEP characters,
+   the step of the loops over a string and not JS_COPY_STEP, as each byte
+   costs ten times that of a memcpy. A shorter input runs the code it ran:
+   these functions are not inlined, so that the loops of the callers keep
+   their registers. */
+
+/* b64_encode of B64_ENC_STEP bytes or more, in steps that write
+   JS_ROPE_STEP characters with the flag read after each but the last. -1
+   with "interrupted" thrown when the host stops it. */
+#define B64_ENC_STEP (JS_ROPE_STEP / 4 * 3)
+
+/* one step of b64_encode_steps, a function of its own so that the loop
+   has the registers to itself: inlined into the loop of the steps, the
+   compiler kept its index in memory */
+static no_inline size_t b64_encode_piece(const uint8_t *src, size_t len,
+                                         char *dst, const unsigned char *alpha)
 {
-    while (index < len && dec_table[(unsigned char)src[index]] == K_WS)
-        index++;
-    return index;
+    return b64_encode(src, len, dst, alpha);
+}
+
+static no_inline __exception int b64_encode_steps(JSContext *ctx,
+                                                  const uint8_t *src,
+                                                  size_t len, char *dst,
+                                                  const unsigned char *alpha,
+                                                  size_t *pwritten)
+{
+    size_t off = 0, m, j = 0;
+
+    for (;;) {
+        /* a step is a multiple of 3 bytes, so only the last one pads */
+        m = len - off < B64_ENC_STEP ? len - off : B64_ENC_STEP;
+        j += b64_encode_piece(src + off, m, dst + j, alpha);
+        off += m;
+        if (off >= len)
+            break;
+        if (js_poll_interrupts(ctx))
+            return -1;
+    }
+    *pwritten = j;
+    return 0;
+}
+
+/* Skips the white space at *pindex. With a context, the interrupt flag is
+   read after every JS_ROPE_STEP characters of it: -1 with "interrupted"
+   thrown when the host stops it. */
+static force_inline __exception int b64_skip_ws(JSContext *ctx, const char *src,
+                                                size_t len, size_t *pindex,
+                                                const uint8_t *dec_table)
+{
+    size_t index = *pindex, end;
+
+    for (;;) {
+        end = ctx && len - index > JS_ROPE_STEP ? index + JS_ROPE_STEP : len;
+        while (index < end && dec_table[(unsigned char)src[index]] == K_WS)
+            index++;
+        if (!ctx || index < end || index == len)
+            break;
+        if (js_poll_interrupts(ctx))
+            return -1;
+    }
+    *pindex = index;
+    return 0;
 }
 
 /* Implements the FromBase64 abstract operation.
@@ -80588,14 +80648,21 @@ static size_t b64_skip_ws(const char *src, size_t len, size_t index,
    flags: b64_flags or b64_flags_url (selects valid characters)
    last_chunk: B64_LAST_LOOSE, B64_LAST_STRICT, or B64_LAST_STOP_BEFORE_PARTIAL
    *p_read: set to number of input characters consumed
-   *p_err: set to 1 on error, 0 on success
+   *p_err: set to 1 on error, 0 on success, and -1 when the host stopped
+   the decode, with "interrupted" thrown: with a context, the interrupt
+   flag is read every JS_ROPE_STEP characters of the input. ctx is NULL
+   (from_base64) or not (from_base64_steps) where this is inlined, so each
+   of the two has only its own code
    Returns: number of bytes written to dst */
-static size_t from_base64(const char *src, size_t src_len,
-                          uint8_t *dst, size_t max_len,
-                          const uint8_t *dec_table, int last_chunk,
-                          size_t *p_read, int *p_err)
+static force_inline size_t from_base64_body(JSContext *ctx, const char *src,
+                                            size_t src_len,
+                                            uint8_t *dst, size_t max_len,
+                                            const uint8_t *dec_table,
+                                            int last_chunk,
+                                            size_t *p_read, int *p_err)
 {
     size_t read = 0, written = 0;
+    size_t next_poll = JS_ROPE_STEP, fast_end;
     uint32_t v, acc = 0;
     int seen = 0;
     size_t index = 0;
@@ -80609,10 +80676,18 @@ static size_t from_base64(const char *src, size_t src_len,
     }
 
     for (;;) {
+        if (ctx && unlikely(index >= next_poll)) {
+            if (js_poll_interrupts(ctx))
+                goto stopped;
+            next_poll = index + JS_ROPE_STEP;
+        }
         if (seen == 0) {
             /* Fast path: decode complete groups of 4 valid characters.
-               Breaks out on whitespace, padding, invalid chars, or capacity. */
-            while (index + 4 <= src_len && written + 3 <= max_len) {
+               Breaks out on whitespace, padding, invalid chars, or capacity,
+               and at the next reading of the flag: the slow path takes the
+               characters up to it, one group at most. */
+            fast_end = ctx && next_poll < src_len ? next_poll : src_len;
+            while (index + 4 <= fast_end && written + 3 <= max_len) {
                 uint32_t v0, v1, v2, v3;
                 v0 = dec_table[(unsigned char)src[index]];
                 v1 = dec_table[(unsigned char)src[index + 1]];
@@ -80636,7 +80711,8 @@ static size_t from_base64(const char *src, size_t src_len,
         }
         
         /* Slow path: handle whitespace, padding, partial groups, capacity. */
-        index = b64_skip_ws(src, src_len, index, dec_table);
+        if (b64_skip_ws(ctx, src, src_len, &index, dec_table))
+            goto stopped;
 
         if (index == src_len) {
             if (seen > 0) {
@@ -80666,7 +80742,8 @@ static size_t from_base64(const char *src, size_t src_len,
                 *p_err = 1;
                 return 0;
             }
-            index = b64_skip_ws(src, src_len, index, dec_table);
+            if (b64_skip_ws(ctx, src, src_len, &index, dec_table))
+                goto stopped;
             if (seen == 2) {
                 if (index == src_len) {
                     if (last_chunk == B64_LAST_STOP_BEFORE_PARTIAL) {
@@ -80678,7 +80755,8 @@ static size_t from_base64(const char *src, size_t src_len,
                 }
                 if (src[index] == '=') {
                     index++;
-                    index = b64_skip_ws(src, src_len, index, dec_table);
+                    if (b64_skip_ws(ctx, src, src_len, &index, dec_table))
+                        goto stopped;
                 } else {
                     *p_err = 1;
                     return 0;
@@ -80742,12 +80820,37 @@ static size_t from_base64(const char *src, size_t src_len,
     }
     *p_read = src_len;
     return written;
+ stopped:
+    *p_err = -1;
+    return 0;
+}
+
+/* a string shorter than JS_ROPE_STEP, with no reading of the flag */
+static size_t from_base64(const char *src, size_t src_len,
+                          uint8_t *dst, size_t max_len,
+                          const uint8_t *dec_table, int last_chunk,
+                          size_t *p_read, int *p_err)
+{
+    return from_base64_body(NULL, src, src_len, dst, max_len, dec_table,
+                            last_chunk, p_read, p_err);
+}
+
+/* a string of JS_ROPE_STEP characters or more */
+static no_inline size_t from_base64_steps(JSContext *ctx, const char *src,
+                                          size_t src_len,
+                                          uint8_t *dst, size_t max_len,
+                                          const uint8_t *dec_table,
+                                          int last_chunk,
+                                          size_t *p_read, int *p_err)
+{
+    return from_base64_body(ctx, src, src_len, dst, max_len, dec_table,
+                            last_chunk, p_read, p_err);
 }
 
 /* Hex helpers */
 static const char u8a_hex_digits[] = "0123456789abcdef";
 
-static size_t u8a_hex_encode(const uint8_t *src, size_t len, char *dst)
+static force_inline size_t u8a_hex_encode(const uint8_t *src, size_t len, char *dst)
 {
     for (size_t i = 0; i < len; i++) {
         dst[i * 2]     = u8a_hex_digits[src[i] >> 4];
@@ -80756,11 +80859,40 @@ static size_t u8a_hex_encode(const uint8_t *src, size_t len, char *dst)
     return len * 2;
 }
 
+/* one step of u8a_hex_encode_steps, a function of its own as
+   b64_encode_piece is: toHex of 64 MiB took 1.49 of its time without it */
+static no_inline void u8a_hex_encode_piece(const uint8_t *src, size_t len,
+                                           char *dst)
+{
+    u8a_hex_encode(src, len, dst);
+}
+
+/* u8a_hex_encode of JS_ROPE_STEP / 2 bytes or more, in steps that write
+   JS_ROPE_STEP digits with the flag read after each but the last. -1 with
+   "interrupted" thrown when the host stops it. */
+static no_inline __exception int u8a_hex_encode_steps(JSContext *ctx,
+                                                      const uint8_t *src,
+                                                      size_t len, char *dst)
+{
+    size_t off = 0, m;
+
+    for (;;) {
+        m = len - off < JS_ROPE_STEP / 2 ? len - off : JS_ROPE_STEP / 2;
+        u8a_hex_encode_piece(src + off, m, dst + off * 2);
+        off += m;
+        if (off >= len)
+            break;
+        if (js_poll_interrupts(ctx))
+            return -1;
+    }
+    return 0;
+}
+
 /* Decode hex string to bytes.
    Returns bytes written. Sets *p_read to chars consumed, *p_err on error. */
-static size_t u8a_hex_decode(const char *src, size_t src_len,
-                             uint8_t *dst, size_t max_len,
-                             size_t *p_read, int *p_err)
+static force_inline size_t u8a_hex_decode(const char *src, size_t src_len,
+                                          uint8_t *dst, size_t max_len,
+                                          size_t *p_read, int *p_err)
 {
     size_t written = 0, i = 0;
     *p_err = 0;
@@ -80782,6 +80914,40 @@ static size_t u8a_hex_decode(const char *src, size_t src_len,
     }
 
     *p_read = i;
+    return written;
+}
+
+/* u8a_hex_decode of a string of JS_ROPE_STEP characters or more, in steps
+   of that many with the flag read after each but the last. *p_err is -1
+   when the host stopped the decode, with "interrupted" thrown. */
+static no_inline size_t u8a_hex_decode_steps(JSContext *ctx, const char *src,
+                                             size_t src_len, uint8_t *dst,
+                                             size_t max_len, size_t *p_read,
+                                             int *p_err)
+{
+    size_t written = 0, off = 0, m, n;
+
+    /* before any byte is written, as in one go: a step is an even count of
+       characters, so the steps before the last would write theirs */
+    if (src_len & 1) {
+        *p_err = 1;
+        return 0;
+    }
+    for (;;) {
+        m = src_len - off < JS_ROPE_STEP ? src_len - off : JS_ROPE_STEP;
+        written += u8a_hex_decode(src + off, m, dst + written,
+                                  max_len - written, &n, p_err);
+        if (*p_err)
+            return 0;
+        off += n;
+        if (off >= src_len || written >= max_len)
+            break;
+        if (js_poll_interrupts(ctx)) {
+            *p_err = -1;
+            return 0;
+        }
+    }
+    *p_read = off;
     return written;
 }
 
@@ -80881,7 +81047,8 @@ static __exception int parse_alphabet_option(JSContext *ctx, JSValueConst option
         return -1;
     }
 
-    str = JS_ToCString(ctx, val);
+    /* with the reads of the flag when it is long */
+    str = js_number_to_cstring(ctx, NULL, val);
     JS_FreeValue(ctx, val);
     if (!str)
         return -1;
@@ -80919,7 +81086,8 @@ static __exception int parse_last_chunk_option(JSContext *ctx, JSValueConst opti
         return -1;
     }
 
-    str = JS_ToCString(ctx, val);
+    /* with the reads of the flag when it is long */
+    str = js_number_to_cstring(ctx, NULL, val);
     JS_FreeValue(ctx, val);
     if (!str)
         return -1;
@@ -80947,9 +81115,10 @@ static JSValue js_uint8array_to_base64(JSContext *ctx, JSValueConst this_val,
     JSValueConst options;
     JSObject *p;
     int alphabet, omit_padding;
-    size_t out_len, written;
+    size_t out_len, written, w;
     JSString *ostr;
     char *dst;
+    const unsigned char *alpha;
 
     p = check_uint8array(ctx, this_val);
     if (!p)
@@ -80984,8 +81153,16 @@ static JSValue js_uint8array_to_base64(JSContext *ctx, JSValueConst this_val,
         return JS_EXCEPTION;
 
     dst = (char *)ostr->u.str8;
-    written = b64_encode(data, len, dst,
-                         alphabet == B64_ALPHABET_BASE64URL ? b64url_enc : b64_enc);
+    alpha = alphabet == B64_ALPHABET_BASE64URL ? b64url_enc : b64_enc;
+    if (likely(len < B64_ENC_STEP)) {
+        written = b64_encode(data, len, dst, alpha);
+    } else {
+        if (b64_encode_steps(ctx, data, len, dst, alpha, &w)) {
+            js_free_string(ctx->rt, ostr);
+            return JS_EXCEPTION;
+        }
+        written = w;
+    }
     if (omit_padding) {
         while (written > 0 && dst[written - 1] == '=')
             written--;
@@ -81019,7 +81196,12 @@ static JSValue js_uint8array_to_hex(JSContext *ctx, JSValueConst this_val,
     if (!ostr)
         return JS_EXCEPTION;
 
-    u8a_hex_encode(data, len, (char *)ostr->u.str8);
+    if (likely(len < JS_ROPE_STEP / 2)) {
+        u8a_hex_encode(data, len, (char *)ostr->u.str8);
+    } else if (u8a_hex_encode_steps(ctx, data, len, (char *)ostr->u.str8)) {
+        js_free_string(ctx->rt, ostr);
+        return JS_EXCEPTION;
+    }
     ostr->u.str8[out_len] = '\0';
     return JS_MKPTR(JS_TAG_STRING, ostr);
 }
@@ -81031,6 +81213,7 @@ static JSValue js_uint8array_from_base64(JSContext *ctx, JSValueConst this_val,
     const char *str;
     size_t str_len, read_pos, decoded_len, out_cap;
     int alphabet, last_chunk, err;
+    const uint8_t *dec;
     uint8_t *buf;
     JSValue result;
     JSValueConst options;
@@ -81038,7 +81221,7 @@ static JSValue js_uint8array_from_base64(JSContext *ctx, JSValueConst this_val,
     if (!JS_IsString(argv[0]))
         return JS_ThrowTypeError(ctx, "expected string");
 
-    str = JS_ToCStringLen(ctx, &str_len, argv[0]);
+    str = js_number_to_cstring(ctx, &str_len, argv[0]);
     if (!str)
         return JS_EXCEPTION;
 
@@ -81065,14 +81248,19 @@ static JSValue js_uint8array_from_base64(JSContext *ctx, JSValueConst this_val,
         return JS_EXCEPTION;
     }
 
-    decoded_len = from_base64(str, str_len, buf, out_cap,
-                              alphabet == B64_ALPHABET_BASE64URL
-                                  ? b64url_dec : b64_dec,
-                              last_chunk, &read_pos, &err);
+    dec = alphabet == B64_ALPHABET_BASE64URL ? b64url_dec : b64_dec;
+    if (likely(str_len < JS_ROPE_STEP))
+        decoded_len = from_base64(str, str_len, buf, out_cap, dec,
+                                  last_chunk, &read_pos, &err);
+    else
+        decoded_len = from_base64_steps(ctx, str, str_len, buf, out_cap, dec,
+                                        last_chunk, &read_pos, &err);
     JS_FreeCString(ctx, str);
 
     if (err) {
         js_free(ctx, buf);
+        if (err < 0)
+            return JS_EXCEPTION;
         return JS_ThrowSyntaxError(ctx, "invalid base64 string");
     }
 
@@ -81094,7 +81282,7 @@ static JSValue js_uint8array_from_hex(JSContext *ctx, JSValueConst this_val,
     if (!JS_IsString(argv[0]))
         return JS_ThrowTypeError(ctx, "expected string");
 
-    str = JS_ToCStringLen(ctx, &str_len, argv[0]);
+    str = js_number_to_cstring(ctx, &str_len, argv[0]);
     if (!str)
         return JS_EXCEPTION;
 
@@ -81105,11 +81293,18 @@ static JSValue js_uint8array_from_hex(JSContext *ctx, JSValueConst this_val,
         return JS_EXCEPTION;
     }
 
-    decoded_len = u8a_hex_decode(str, str_len, buf, out_cap, &read_pos, &err);
+    if (likely(str_len < JS_ROPE_STEP))
+        decoded_len = u8a_hex_decode(str, str_len, buf, out_cap,
+                                     &read_pos, &err);
+    else
+        decoded_len = u8a_hex_decode_steps(ctx, str, str_len, buf, out_cap,
+                                           &read_pos, &err);
     JS_FreeCString(ctx, str);
 
     if (err) {
         js_free(ctx, buf);
+        if (err < 0)
+            return JS_EXCEPTION;
         return JS_ThrowSyntaxError(ctx, "invalid hex string");
     }
 
@@ -81148,6 +81343,7 @@ static JSValue js_uint8array_set_from_base64(JSContext *ctx,
     size_t str_len, read_pos, decoded_len;
     JSObject *p;
     int alphabet, last_chunk, err;
+    const uint8_t *dec;
     JSValueConst options;
 
     p = check_uint8array(ctx, this_val);
@@ -81157,7 +81353,7 @@ static JSValue js_uint8array_set_from_base64(JSContext *ctx,
     if (!JS_IsString(argv[0]))
         return JS_ThrowTypeError(ctx, "expected string");
 
-    str = JS_ToCStringLen(ctx, &str_len, argv[0]);
+    str = js_number_to_cstring(ctx, &str_len, argv[0]);
     if (!str)
         return JS_EXCEPTION;
 
@@ -81182,12 +81378,17 @@ static JSValue js_uint8array_set_from_base64(JSContext *ctx,
         return JS_EXCEPTION;
     }
 
-    decoded_len = from_base64(str, str_len, data, len,
-                              alphabet == B64_ALPHABET_BASE64URL
-                                  ? b64url_dec : b64_dec,
-                              last_chunk, &read_pos, &err);
+    dec = alphabet == B64_ALPHABET_BASE64URL ? b64url_dec : b64_dec;
+    if (likely(str_len < JS_ROPE_STEP))
+        decoded_len = from_base64(str, str_len, data, len, dec,
+                                  last_chunk, &read_pos, &err);
+    else
+        decoded_len = from_base64_steps(ctx, str, str_len, data, len, dec,
+                                        last_chunk, &read_pos, &err);
     JS_FreeCString(ctx, str);
 
+    if (err < 0)
+        return JS_EXCEPTION;
     if (err)
         return JS_ThrowSyntaxError(ctx, "invalid base64 string");
 
@@ -81213,7 +81414,7 @@ static JSValue js_uint8array_set_from_hex(JSContext *ctx,
     if (!JS_IsString(argv[0]))
         return JS_ThrowTypeError(ctx, "expected string");
 
-    str = JS_ToCStringLen(ctx, &str_len, argv[0]);
+    str = js_number_to_cstring(ctx, &str_len, argv[0]);
     if (!str)
         return JS_EXCEPTION;
 
@@ -81222,9 +81423,16 @@ static JSValue js_uint8array_set_from_hex(JSContext *ctx,
         return JS_EXCEPTION;
     }
 
-    decoded_len = u8a_hex_decode(str, str_len, data, len, &read_pos, &err);
+    if (likely(str_len < JS_ROPE_STEP))
+        decoded_len = u8a_hex_decode(str, str_len, data, len,
+                                     &read_pos, &err);
+    else
+        decoded_len = u8a_hex_decode_steps(ctx, str, str_len, data, len,
+                                           &read_pos, &err);
     JS_FreeCString(ctx, str);
 
+    if (err < 0)
+        return JS_EXCEPTION;
     if (err)
         return JS_ThrowSyntaxError(ctx, "invalid hex string");
 

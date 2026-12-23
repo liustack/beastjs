@@ -45,83 +45,90 @@ func TestArrayBufferNewStops(t *testing.T) {
 		{"slice to another type", `so.slice(0)`, `r instanceof Int8Array && r.length === n >> 3 && r[0] === 7 && r[(n >> 3) - 1] === 7`},
 		{"slice over its bytes", `ss.slice(0)`, `r.byteOffset === 1 && r.length === n - 1 && r[n - 2] === 7`},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			vm := func() *VM {
-				m, err := NewVM(nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				m.setMemoryLimit(NoLimit)
-				if _, err := m.Eval(bg, setup); err != nil {
-					m.Close()
-					t.Fatal(err)
-				}
-				return m
-			}
-			// one call, then a stop at each sixth of it
-			m := vm()
-			start := time.Now()
-			_, err := m.Eval(bg, `var r = `+c.call+`; 0`)
-			call := time.Since(start)
-			if err == nil {
-				var v any
-				if v, err = m.Eval(bg, c.result); err == nil && v != true {
-					t.Fatalf("the result of one call: got %v, want true", v)
-				}
-			}
-			if err == nil {
-				var v any
-				if v, err = m.Eval(bg, after); err == nil && v != want {
-					t.Fatalf("after one call: got %v, want %s", v, want)
-				}
-			}
+		t.Run(c.name, func(t *testing.T) { bufferCallStops(t, setup, c.call, c.result, after, want) })
+	}
+}
+
+// bufferCallStops times one call on a VM that ran setup, then stops a loop
+// of the call at each sixth of that time. Each stop must be the uncatchable
+// interrupt within copyStopPolls polls of the request, leave after equal to
+// want and the memory of the VM as it was before the loop, and a call after
+// it must give its result.
+func bufferCallStops(t *testing.T, setup, call1, result, after, want string) {
+	vm := func() *VM {
+		m, err := NewVM(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.setMemoryLimit(NoLimit)
+		if _, err := m.Eval(bg, setup); err != nil {
 			m.Close()
-			if err != nil {
-				t.Fatal(err)
-			}
-			for k := 1; k <= 5; k++ {
-				m := vm()
-				if err := m.setEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
-					t.Fatal(err)
-				}
-				size := m.MemorySize()
-				start := time.Now()
-				_, err := m.Eval(bg, `for (;;) `+c.call)
-				took := time.Since(start)
-				polls := m.h.StopPolls()
-				if errors.Is(err, ErrBroken) {
-					m.Close()
-					t.Fatalf("killed after %v of a call of %v, want the interrupt", took, call)
-				}
-				var e *Error
-				if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
-					m.Close()
-					t.Fatalf("got %v after %v, want interrupted", err, took)
-				}
-				if polls > copyStopPolls {
-					t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the start, in a call of %v)", polls, copyStopPolls, took, call)
-				}
-				t.Logf("stopped after %v of a call of %v, %d polls saw the request", took, call, polls)
-				if err := m.setEvalTimeout(0); err != nil {
-					t.Fatal(err)
-				}
-				if v, err := m.Eval(bg, after); err != nil || v != want {
-					m.Close()
-					t.Fatalf("the arrays after the stop: got %v, %v, want %s", v, err, want)
-				}
-				// the buffer the stop found half made is freed
-				if err := m.GC(bg, FullGC); err != nil {
-					t.Fatal(err)
-				}
-				if got := m.MemorySize(); got > size+(1<<20) {
-					t.Errorf("MemorySize %d after the stop, %d before the call: the buffer being made was kept", got, size)
-				}
-				if v, err := m.Eval(bg, `var r = `+c.call+`; `+c.result); err != nil || v != true {
-					m.Close()
-					t.Fatalf("a call after the stop: got %v, %v, want true", v, err)
-				}
-				m.Close()
-			}
-		})
+			t.Fatal(err)
+		}
+		return m
+	}
+	// one call, then a stop at each sixth of it
+	m := vm()
+	start := time.Now()
+	_, err := m.Eval(bg, `var r = `+call1+`; 0`)
+	call := time.Since(start)
+	if err == nil {
+		var v any
+		if v, err = m.Eval(bg, result); err == nil && v != true {
+			t.Fatalf("the result of one call: got %v, want true", v)
+		}
+	}
+	if err == nil {
+		var v any
+		if v, err = m.Eval(bg, after); err == nil && v != want {
+			t.Fatalf("after one call: got %v, want %s", v, want)
+		}
+	}
+	m.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k := 1; k <= 5; k++ {
+		m := vm()
+		if err := m.setEvalTimeout(max(call*time.Duration(k)/6, time.Millisecond)); err != nil {
+			t.Fatal(err)
+		}
+		size := m.MemorySize()
+		start := time.Now()
+		_, err := m.Eval(bg, `for (;;) `+call1)
+		took := time.Since(start)
+		polls := m.h.StopPolls()
+		if errors.Is(err, ErrBroken) {
+			m.Close()
+			t.Fatalf("killed after %v of a call of %v, want the interrupt", took, call)
+		}
+		var e *Error
+		if !errors.As(err, &e) || !e.interrupted || !e.uncatchable {
+			m.Close()
+			t.Fatalf("got %v after %v, want interrupted", err, took)
+		}
+		if polls > copyStopPolls {
+			t.Errorf("%d polls saw the request to stop, want at most %d (stopped %v after the start, in a call of %v)", polls, copyStopPolls, took, call)
+		}
+		t.Logf("stopped after %v of a call of %v, %d polls saw the request", took, call, polls)
+		if err := m.setEvalTimeout(0); err != nil {
+			t.Fatal(err)
+		}
+		if v, err := m.Eval(bg, after); err != nil || v != want {
+			m.Close()
+			t.Fatalf("the arrays after the stop: got %v, %v, want %s", v, err, want)
+		}
+		// the buffer the stop found half made is freed
+		if err := m.GC(bg, FullGC); err != nil {
+			t.Fatal(err)
+		}
+		if got := m.MemorySize(); got > size+(1<<20) {
+			t.Errorf("MemorySize %d after the stop, %d before the call: the buffer being made was kept", got, size)
+		}
+		if v, err := m.Eval(bg, `var r = `+call1+`; `+result); err != nil || v != true {
+			m.Close()
+			t.Fatalf("a call after the stop: got %v, %v, want true", v, err)
+		}
+		m.Close()
 	}
 }
