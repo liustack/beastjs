@@ -111,14 +111,22 @@ func makeStop(t *testing.T, o *beastjs.Options, js string) error {
 }
 
 // makeKilled kills a script, which only the engine can do, and returns the
-// error of the call.
+// error of the call. The script asks for its own stop, by a Go function that
+// cancels the context of the call, and then enters a loop that reads no stop:
+// a stop asked for by a clock may come before the loop, where the script
+// still reads it and ends as stopped, not killed.
 func makeKilled(t *testing.T) error {
-	vm, err := beastjs.NewVM(&beastjs.Options{Timeout: time.Millisecond})
+	vm, err := beastjs.NewVM(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer vm.Close()
-	_, err = vm.Eval(context.Background(), `Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := vm.SetGlobal("stop", func() { cancel() }); err != nil {
+		t.Fatal(err)
+	}
+	_, err = vm.Eval(ctx, `stop(); Array.prototype.lastIndexOf.call({ length: 2 ** 31 - 1 }, -1)`)
 	if !errors.Is(err, beastjs.ErrBroken) {
 		t.Fatalf("the loop gave %v, want a kill", err)
 	}
